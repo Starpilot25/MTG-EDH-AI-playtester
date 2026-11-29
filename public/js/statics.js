@@ -708,6 +708,9 @@ queueMicrotask(() => { G.countPhraseHook = (pid, phrase, srcIid) => countPhrase(
 export function countPhrase(pid, phrase, helpers, srcIid) {
   let p = String(phrase || '').toLowerCase().replace(/^(?:the )?(?:total )?number of /, '').replace(/\.$/, '').trim()
     .replace(/\b(?:defending player|that player|the defending player) controls$/, 'an opponent controls'); // two players: the only one it can be
+  // Chong and Lily, Tom Bombadil: "lore counter among Sagas you control"
+  { const lm = p.match(/^(?:each )?(\w+) counters? among (sagas|permanents|creatures|artifacts|enchantments) you control$/);
+    if (lm && G.s) return G.s.players[pid].zones.battlefield.map((i) => G.s.cards[i]).filter((c) => c && !c.phasedOut && (lm[2] === 'sagas' ? /\bSaga\b/.test(helpers.typeLine(c)) : lm[2] === 'permanents' || new RegExp(lm[2].replace(/s$/, ''), 'i').test(helpers.typeLine(c)))).reduce((a, c) => a + ((c.counters || {})[lm[1]] || 0), 0); }
   // Sage's Reverie: "Aura you control that's attached to a creature" (singular after "for each")
   p = p.replace(/^auras? you control that's attached to a creature$/, 'auras you control that are attached to creatures');
   // Bane of Progress, Whiptongue Hydra, Kaya's Wrath, Deadly Tempest: "permanents / creatures (you|they) controlled (that were) destroyed this way"

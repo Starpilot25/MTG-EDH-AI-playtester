@@ -485,6 +485,11 @@ function parseTriggerText(text, speed) {
       // Firebender Ascension: handled where attack triggers are gathered (matches)
       if ((q = line.match(/^Whenever a creature you control attacking causes a triggered ability of that creature to trigger, (.+)$/i))) { add('ascensionMarker', q[1], {}); continue; }
 
+      // Sigurd, Jarl of Ravensthorpe: "Whenever you put a lore counter on a Saga you control, …"
+      if ((q = line.match(/^Whenever you put (?:a|one or more) lore counters? on a Saga you control, (.+)$/i))) {
+        add('p:counterPut', q[1], { pred: (c, ev) => { const t = card(ev.iid); return ev.kind === 'lore' && ev.n > 0 && !!t && t.controller === c.controller && hasSubtype(t, 'Saga') && (ev.by || t.controller) === c.controller; } });
+        continue;
+      }
       if ((q = line.match(/^Whenever you put (?:a|one or more) counters? on (?:a|an|one or more) ([A-Z][\w-]+(?:, [A-Z][\w-]+)*,? or [A-Z][\w-]+|[^,]+?)(?: you control)?, (.+)$/))) { add('counterPut', q[2], { anyKind: true, kindF: kindWords(q[1]) }); continue; }
       // Abomination: "Whenever a Gamma or Villain you control deals combat damage to a player"
       if ((q = line.match(/^Whenever an? ([A-Z][\w-]+) or ([A-Z][\w-]+) you control deals combat damage to a player, (.+)$/))) { add('combatDamagePlayer', q[3], { anyOfMine: true, kind: `${q[1].toLowerCase()} or ${q[2].toLowerCase()}` }); continue; }
@@ -1509,7 +1514,7 @@ function parseTriggerText(text, speed) {
         continue;
       }
       if ((q = line.match(/^Whenever the final chapter ability of a Saga you control (?:triggers|resolves), (.+)$/i))) {
-        add('p:chapter', q[1], { pred: (c, ev) => { const sg = card(ev.iid); if (!sg || ev.controller !== c.controller) return false; const last = Math.max(0, ...((face(sg).oracle || '').match(/^(I|II|III|IV|V|VI)\b(?=[^\n]*—)/gm) || []).map((r) => ({ I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 })[r] || 0)); return ev.chapter >= last && last > 0 && { it: { iid: sg.iid }, x: DB[sg.def].cmc || 0 }; } });
+        add('p:chapter', q[1], { pred: (c, ev) => { const sg = card(ev.iid); if (!sg || ev.controller !== c.controller) return false; const last = finalChapter(sg); return ev.chapter >= last && last > 0 && { it: { iid: sg.iid }, x: DB[sg.def].cmc || 0 }; } });
         continue;
       }
     }
@@ -3026,11 +3031,13 @@ async function specialEvent(ev) {
 }
 const who = (pid) => (seatName(pid));
 
+// a lore counter goes on (draw step, entering): addCounters queues the chapter, so Doubling Season and Sigurd see it too
 function loreUp(c) {
-  c.counters.lore = (c.counters.lore || 0) + 1;
-  queueEvent({ type: 'chapter', iid: c.iid, chapter: c.counters.lore, controller: c.controller });
-  const last = Math.max(...[...(face(c).oracle || '').matchAll(/^((?:[IVX]+)(?:, [IVX]+)*) — /gm)].flatMap((m) => m[1].split(', ').map((r) => ROMAN[r] || 0)), 0);
-  if (c.counters.lore >= last && last > 0) c.sagaDone = true;
+  addCounters(c, 'lore', 1, { by: c.controller });
+}
+// the Saga's final chapter number (0 if it has none)
+export function finalChapter(c) {
+  return Math.max(...[...(face(c).oracle || '').matchAll(/^((?:[IVX]+)(?:, [IVX]+)*) — /gm)].flatMap((m) => m[1].split(', ').map((r) => ROMAN[r] || 0)), 0);
 }
 
 // ------------------------------------------------------------ settling
@@ -3182,6 +3189,17 @@ export async function settle() {
         }
         hits = hits.concat(extra);
       }
+      // Wizard's Staff: "If a triggered ability of equipped creature triggers, that ability triggers an additional time."
+      if (hits.length) {
+        const extra = [];
+        for (const h of hits) {
+          const src = h.src && h.src.iid ? card(h.src.iid) || h.src : h.src;
+          if (!src || !src.iid || src.zone !== 'battlefield' || !isCreature(src)) continue;
+          const k = Object.values(G.s.cards).filter((x) => x.zone === 'battlefield' && !x.phasedOut && x.attachedTo === src.iid && /If a triggered ability of (?:equipped|enchanted) creature triggers, that ability triggers an additional time/i.test(oracle(x))).length;
+          for (let i = 0; i < k; i++) extra.push(h);
+        }
+        hits = hits.concat(extra);
+      }
       for (const hit of hits) {
         // "This ability triggers only once each turn" / "for the first time each turn": once it has triggered,
         // it doesn't trigger again this turn (so it never shows up on the stack)
@@ -3273,16 +3291,12 @@ export async function settle() {
       // sagas whose last chapter has resolved are sacrificed
       if (ev.type === 'chapter') {
         const c = card(ev.iid);
-        if (c && c.sagaDone && c.zone === 'battlefield' && !isCreature(c)) {
+        // a Saga (Summon creatures included) with lore counters at or past its final chapter is sacrificed once no chapter of it is still waiting
+        const last = c && c.zone === 'battlefield' && hasSubtype(c, 'Saga') ? finalChapter(c) : 0;
+        const waiting = c && (G.s.trigQueue || []).some((h) => h.src && h.src.iid === c.iid && h.trig && h.trig.event === 'chapter');
+        if (last && (c.counters.lore || 0) >= last && !waiting) {
           log(c.controller, `${nameTag(c)} has finished its chapters and is sacrificed.`);
           sacrifice(c.iid);
-        } else if (c && c.sagaDone && isCreature(c) && /Saga Creature|Saga/.test(typeLine(c))) {
-          // Final Fantasy saga creatures: exile and return transformed
-          if (DB[c.def].faces.length > 1) {
-            c.face = 1;
-            c.counters.lore = 0;
-            log(c.controller, `${nameTag(c)} transforms.`);
-          }
         }
       }
       }

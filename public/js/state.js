@@ -933,6 +933,7 @@ export function addCounters(c, kind, n, opts = {}) {
     const dbl = repl('counterDouble', c.controller);
     for (let k = 0; k < dbl; k++) n *= 2;
   }
+  const loreBefore = kind === 'lore' ? c.counters.lore || 0 : 0;
   // +1/+1 and -1/-1 counters annihilate each other
   c.counters[kind] = Math.max(0, (c.counters[kind] || 0) + n);
   if (kind === '+1/+1' || kind === '-1/-1') {
@@ -949,6 +950,10 @@ export function addCounters(c, kind, n, opts = {}) {
   if (n > 0) c.counterTurn = G.s.turn; // "if you put a counter on ~ this turn" 
   if (n > 0 && by && G.s.ts && G.s.ts[by] && c.zone === 'battlefield' && isCreature(c)) G.s.ts[by].counterOnCreature = true;
   if (n > 0 && !opts.silent) queueEvent({ type: 'counterPut', iid: c.iid, kind, n, controller: c.controller, by });
+  // adding lore counters to a Saga triggers each chapter it reaches, whatever put them there (Satsuki, Clash of the Eikons, Sigurd, Doubling Season)
+  if (kind === 'lore' && n > 0 && c.zone === 'battlefield' && /^[IVX]+(?:, [IVX]+)* — /m.test(oracle(c))) {
+    for (let v = loreBefore + 1; v <= c.counters.lore; v++) queueEvent({ type: 'chapter', iid: c.iid, chapter: v, controller: c.controller });
+  }
   // counters can switch statics on (Spacecraft at 2+, levelers) — refresh the static-ability cache
   if (c.zone === 'battlefield' && G.s) G.s.bfv = (G.s.bfv || 0) + 1;
   return n;

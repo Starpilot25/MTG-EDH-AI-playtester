@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.3.313",
+    "title": "Saga fixes (Terra deck)",
+    "notes": [
+      "Summon creatures (Magus Sisters, Titan, Fenrir, Anima, Yojimbo, Esper Valigarmanda) are now sacrificed after their final chapter. Before, they stayed on the battlefield forever.",
+      "Putting lore counters on a Saga now triggers its chapters, whatever puts them there. This covers Satsuki, Chong and Lily, Clash of the Eikons, Sigurd's boast, Dathon, Clockspinning, proliferate and Doubling Season.",
+      "\"Final chapter\" triggers (Historian's Boon, Narci, Tom Bombadil) no longer fire on chapter I of Sagas whose chapters share a line, like \"I, II, III —\".",
+      "Sigurd, Jarl of Ravensthorpe: \"Whenever you put a lore counter on a Saga you control\" now triggers.",
+      "Garnet, Princess of Alexandria now gets a +1/+1 counter for each lore counter it removes. Clash of the Eikons can now remove a lore counter.",
+      "Chong and Lily: the pump mode now counts lore counters. Tom Bombadil gets hexproof and indestructible at four or more lore counters.",
+      "Dathon deals 2 damage to each opponent when you cast a Saga, and its {2} ability adds another counter of a kind already on the target.",
+      "Scholar of New Horizons now actually removes a counter from a permanent you control (e.g. a lore counter) to activate.",
+      "Wizard's Staff: the equipped creature's triggered abilities now trigger twice.",
+      "Yenna untaps and scries only when the copy is an Aura. Eivor can put a milled Saga and/or land onto the battlefield.",
+      "Sagas: The Aesir Escape Valhalla II and III, The Apprentice's Folly (Reflection copies and III), The World Spell III, World War Hulk I (free red or green creature), Maximum Carnage I, The Misty Mountains Cold (Dragon only at four Treasures) and The Brothers' War III (two different targets) now work.",
+      "Obeka, Brute Chronologist: the player whose turn it is can now choose to end the turn."
+    ]
+  },
+  {
     "version": "1.3.312",
     "title": "Random modes are shown",
     "notes": [

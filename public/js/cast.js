@@ -17,7 +17,7 @@ import {
 import { tapPerm } from './state.js';
 import {
   resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
-  matchesFilter, analyze, stripName, spellFilterOk,
+  matchesFilter, matchesAny, analyze, stripName, spellFilterOk,
   predictTargets, enterAsCopy, attachLooseAuras, evalCond, canTarget,
 } from './effects.js';
 import { costDelta, countPhrase, repl } from './statics.js';
@@ -475,6 +475,8 @@ function castOptionsRaw(pid, c) {
     if ((m = o0.match(/(?:^|\n)Awaken (\d+)—((?:\{[^}]+\})+)/))) add({ mode: 'awaken', label: `Awaken ${m[1]} — ${m[2]}`, cost: m[2], awaken: +m[1] });
     if ((m = o0.match(/(?:^|\n)Impending (\d+)—((?:\{[^}]+\})+)/))) add({ mode: 'impending', label: `Impending ${m[1]} — ${m[2]}`, cost: m[2], impending: +m[1] });
     if (/(?:^|\n)(?:Morph|Megamorph|Disguise) /.test(o0)) add({ mode: 'faceDown', label: 'Cast face down for {3}', cost: '{3}' });
+    // World War Hulk I: "The next red or green creature spell you cast this turn can be cast without paying its mana cost."
+    if (s.freeNext && s.freeNext[pid] && s.freeNext[pid].turn === s.turn && !isLandFace(f0) && matchesAny(c, s.freeNext[pid].filter)) add({ mode: 'normal', label: `Cast without paying its mana cost (${s.freeNext[pid].from})`, cost: '', free: true });
     // Marshland Bloodcaster: "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value."
     if (s.lifeCostNext && s.lifeCostNext[pid] === s.turn && !isLandFace(f0)) { const mv = DB[c.def].cmc || 0; if (s.players[pid].life > mv) add({ mode: 'altcost', label: `Pay ${mv} life instead of its mana cost`, cost: '', free: true, payLife: mv }); }
   }
@@ -1040,6 +1042,7 @@ export async function castSpell(pid, iid, opt, env) {
   if (s.nukaRad && s.nukaRad[pid] >= s.turn && !opt.copy) { s.players[pid].counters.rad = (s.players[pid].counters.rad || 0) + 2; log(pid, `${pid === 'p' ? 'You get' : seatName(pid) + ' gets'} two rad counters (Nuka-Nuke Launcher).`); }
   if (s.flashNext && s.flashNext[pid] === s.turn && !opt.copy) delete s.flashNext[pid];
   if (s.lifeCostNext && s.lifeCostNext[pid] === s.turn && !opt.copy) delete s.lifeCostNext[pid]; // Marshland Bloodcaster: only the next spell
+  if (s.freeNext && s.freeNext[pid] && s.freeNext[pid].turn === s.turn && !opt.copy && matchesAny(c, s.freeNext[pid].filter)) delete s.freeNext[pid]; // World War Hulk: only the next matching spell
   if (opt.mode === 'faceDown' && s.faceDownDiscount && s.faceDownDiscount[pid] && !opt.copy) delete s.faceDownDiscount[pid]; // Panoptic Projektor
   if (s.flashNextType && s.flashNextType[pid] && s.flashNextType[pid].turn === s.turn && !opt.copy && ((d.faces[fIdx] || d.faces[0]).typeLine || '').includes(s.flashNextType[pid].type)) delete s.flashNextType[pid];
   if (s.avalanche && s.avalanche[pid] === s.turn && !opt.copy) {
@@ -2280,6 +2283,8 @@ export async function activateAbility(pid, c, ab, env) {
   if (ab.payEnergy && s.players[pid].counters.energy < ab.payEnergy) return env.say('Not enough energy.');
   const rxPool = ab.removeXFrom ? cardsIn(pid, 'battlefield').filter((y) => matchesFilter(y, ab.removeXFrom[1].toLowerCase()) && Object.values(y.counters || {}).some((v) => v > 0)) : [];
   if (ab.removeXFrom && !rxPool.length && !/\{X\}/.test(ab.mana)) return env.say('No permanent with counters to remove.');
+  const r1Pool = ab.removeOneFrom ? cardsIn(pid, 'battlefield').filter((y) => matchesFilter(y, ab.removeOneFrom[1].toLowerCase()) && Object.values(y.counters || {}).some((v) => v > 0)) : [];
+  if (ab.removeOneFrom && !r1Pool.length) return env.say('No permanent with a counter to remove.');
   if (ab.removeAmong && amongPiles(pid, ab.removeAmong).total < amongK(ab.removeAmong)) return env.say('Not enough counters.');
   if (ab.removeCounters) {
     const k = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }[ab.removeCounters[1].toLowerCase()] || +ab.removeCounters[1] || 0;
@@ -2380,6 +2385,18 @@ export async function activateAbility(pid, c, ab, env) {
     for (const i of picks) tapPerm(card(i));
     x = picks.length;
     log(pid, `${nameTag(c)}: taps ${x} ${kind}${x === 1 ? '' : 's'} (X = ${x}).`);
+  }
+  if (ab.removeOneFrom) {
+    // Scholar of New Horizons: "Remove a counter from a permanent you control" — any permanent, any kind (a lore counter rewinds a Saga)
+    const [pick] = await ch.pickCards({ prompt: `${name}: remove a counter from which permanent?`, cards: r1Pool.map((y) => y.iid), min: 1, max: 1, purpose: 'removeCounters', src: c, aiScore: (y) => (hasSubtype(y, 'Saga') ? 3 : 0) + ((y.counters || {})['-1/-1'] ? 4 : 0) - ((y.counters || {})['+1/+1'] ? 1 : 0) });
+    const t = pick && card(pick);
+    if (!t) throw new Cancelled();
+    const kinds = Object.keys(t.counters || {}).filter((k) => t.counters[k] > 0);
+    const ki = kinds.length === 1 ? 0 : await ch.choose({ prompt: `Remove which counter from ${cardName(t)}?`, options: kinds.map((k) => ({ label: `${k} (${t.counters[k]})` })), aiPick: () => Math.max(0, kinds.indexOf(kinds.includes('-1/-1') ? '-1/-1' : kinds.includes('lore') ? 'lore' : kinds[0])) });
+    const kind = kinds[ki];
+    t.counters[kind]--;
+    if (!t.counters[kind] && kind !== 'lore') delete t.counters[kind];
+    log(pid, `${nameTag(c)}: removes a ${kind} counter from ${nameTag(t)}.`);
   }
   if (ab.removeXFrom && rxPool.length) {
     // Moxite Refinery: "Remove X counters from an artifact or creature you control" — X is the number removed
