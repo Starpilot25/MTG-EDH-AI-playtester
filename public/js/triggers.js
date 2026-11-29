@@ -3546,3 +3546,4 @@ async function chooseCreatureType(pid, prompt) {
   return list[k] || list[0];
 }
 
+T.loreUp = loreUp; // Esper Terra: "put up to three lore counters on it" triggers chapters

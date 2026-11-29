@@ -693,6 +693,7 @@ export function move(iid, zone, opts = {}) {
   if (opts.controller) c.controller = opts.controller;
   if (opts.tapped !== undefined) c.tapped = opts.tapped;
   if (opts.faceDown !== undefined) c.faceDown = opts.faceDown;
+  if (opts.face !== undefined && DB[c.def] && DB[c.def].faces && DB[c.def].faces.length > opts.face) c.face = opts.face; // enters transformed: its back face's enter rules apply (Esper Terra's lore counter)
   if (opts.x !== undefined) c.x = opts.x;
   if (opts.y !== undefined) c.y = opts.y;
   c.zone = zone;

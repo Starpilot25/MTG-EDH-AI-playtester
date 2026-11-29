@@ -5138,7 +5138,7 @@ on(/^prevent all combat damage that would be dealt this turn by creatures other 
 on(/^(?:then )?return (~|this card|it) to the battlefield (tapped and )?transformed under (?:your|its owner's) control(?: with (\w+) (\w+) counters on it)?$/, async (m, env) => {
   const c = env.src && card(env.src.iid);
   if (!c || c.zone === 'battlefield') return;
-  toBattlefield(c.iid, c.owner);
+  toBattlefield(c.iid, c.owner, DB[c.def].faces.length > 1 ? { face: 1 } : {});
   const b = card(c.iid);
   if (!b) return;
   if (DB[b.def].faces.length > 1) b.face = 1;
@@ -9397,7 +9397,7 @@ on(/^return (it|that card|the exiled card|them|those cards|the exiled cards|that
       env.did.push(`${nameTag(c)} will return at the next end step`);
       continue;
     }
-    toBattlefield(i, ctlr, { tapped: !!m[4] });
+    toBattlefield(i, ctlr, { tapped: !!m[4], ...(m[2] && DB[c.def].faces.length > 1 ? { face: 1 } : {}) });
     if (m[2] && DB[c.def].faces.length > 1) card(i).face = 1;
     // Luminous Broodmoth: "with a flying counter on it"
     if (m[6] && card(i) && card(i).zone === 'battlefield') addCounters(card(i), m[6], 1);
@@ -12947,7 +12947,7 @@ on(/^roll a d12\. if the result is greater than the damage dealt or the result i
   if (c && (r > dmg || r === 12)) { const k = (c.counters || {})['+1/+1'] || 0; if (k) addCounters(c, '+1/+1', k); env.did.push(`doubles the +1/+1 counters on ${nameTag(c)}`); }
 }, { first: true, multi: true });
 // Szarekh / Tetzin: put a card of a kind from among the milled cards into your hand
-on(/^(?:you may )?put an? ([a-z ]+?) card(?: or ([a-z ]+?) card)? from among (?:the cards milled this way|them) into your hand$/, async (m, env) => {
+on(/^(?:you may )?put (?:an?|up to one) ([a-z ]+?) card(?: or ([a-z ]+?) card)? (?:from among (?:the cards milled this way|them)|milled this way) into your hand$/, async (m, env) => {
   const ids = (env.them_ || env.milled || []).filter((i) => card(i) && card(i).zone === 'graveyard');
   const ok = (c) => [m[1], m[2]].filter(Boolean).some((k) => matchesAny(c, k.replace(/ creature$/, ' creature')));
   const pool = ids.filter((i) => ok(card(i)));
@@ -22373,4 +22373,25 @@ on(/^target player draws x cards plus an additional card for each time they've c
   const k = x + casts(pid);
   if (k) draw(pid, k, true);
   env.did.push(`${who(pid)} ${s_(pid, 'draw')} ${k} (X=${x} + ${casts(pid)} commander cast${casts(pid) === 1 ? '' : 's'})`);
+}, { first: true });
+// Esper Terra IV: "Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}."
+on(/^add ((?:\{[wubrgc]\})+(?:, (?:and )?(?:\{[wubrgc]\})+)+)$/, async (m, env) => {
+  const syms = m[1].toUpperCase().match(/[WUBRGC]/g);
+  addMana(env.me, syms);
+  env.lastAdded = syms;
+  env.did.push(`adds ${syms.map((x) => `{${x}}`).join('')}`);
+}, { first: true });
+// Esper Terra I-III: "If it's a Saga, put up to three lore counters on it." Each counter triggers a chapter.
+on(/^if it's a saga, put up to (one|two|three|\d+) lore counters? on it$/, async (m, env) => {
+  const c = env.it && env.it.iid && card(env.it.iid);
+  if (!c || c.zone !== 'battlefield' || !hasSubtype(c, 'Saga')) return;
+  const max = n(m[1]);
+  const last = Math.max(...[...(face(c).oracle || '').matchAll(/^((?:[IVX]+)(?:, [IVX]+)*) — /gm)].flatMap((x) => x[1].split(', ').map((r) => ({ I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 })[r] || 0)), 0);
+  const room = Math.max(0, Math.min(max, last - (c.counters.lore || 0)));
+  let k = room;
+  if (!isAI(env.me) && room > 0) {
+    k = await env.choosers[env.me].choose({ prompt: `Put how many lore counters on ${cardName(c)}?`, options: Array.from({ length: room + 1 }, (_, i) => ({ label: `${i}` })), aiPick: () => room });
+  }
+  for (let i = 0; i < k; i++) if (T && T.loreUp) T.loreUp(c);
+  env.did.push(`puts ${k} lore counter${k === 1 ? '' : 's'} on ${nameTag(c)}`);
 }, { first: true });
