@@ -1,27 +1,23 @@
 [
   {
     "version": "1.3.314",
-    "title": "\"Your next end step\" waits for your end step",
+    "title": "\"Your next end step\" fix",
     "notes": [
-      "Esper Terra's token copies, and anything else sacrificed \"at the beginning of your next end step\", are now sacrificed only at your own end step. If you end the turn early with Sundial of the Infinite or Obeka, they stay until your next turn's end step. Before, they were sacrificed at the next opponent's end step."
+      "Tokens and permanents sacrificed \"at the beginning of your next end step\" now wait for your own end step. If you end the turn early (Sundial of the Infinite, Obeka), they stay until your next turn's end step. Before, the next opponent's end step took them."
     ]
   },
   {
     "version": "1.3.313",
-    "title": "Saga fixes (Terra deck)",
+    "title": "Saga fixes",
     "notes": [
-      "Summon creatures (Magus Sisters, Titan, Fenrir, Anima, Yojimbo, Esper Valigarmanda) are now sacrificed after their final chapter. Before, they stayed on the battlefield forever.",
-      "Putting lore counters on a Saga now triggers its chapters, whatever puts them there. This covers Satsuki, Chong and Lily, Clash of the Eikons, Sigurd's boast, Dathon, Clockspinning, proliferate and Doubling Season.",
-      "\"Final chapter\" triggers (Historian's Boon, Narci, Tom Bombadil) no longer fire on chapter I of Sagas whose chapters share a line, like \"I, II, III —\".",
-      "Sigurd, Jarl of Ravensthorpe: \"Whenever you put a lore counter on a Saga you control\" now triggers.",
-      "Garnet, Princess of Alexandria now gets a +1/+1 counter for each lore counter it removes. Clash of the Eikons can now remove a lore counter.",
-      "Chong and Lily: the pump mode now counts lore counters. Tom Bombadil gets hexproof and indestructible at four or more lore counters.",
-      "Dathon deals 2 damage to each opponent when you cast a Saga, and its {2} ability adds another counter of a kind already on the target.",
-      "Scholar of New Horizons now actually removes a counter from a permanent you control (e.g. a lore counter) to activate.",
-      "Wizard's Staff: the equipped creature's triggered abilities now trigger twice.",
-      "Yenna untaps and scries only when the copy is an Aura. Eivor can put a milled Saga and/or land onto the battlefield.",
-      "Sagas: The Aesir Escape Valhalla II and III, The Apprentice's Folly (Reflection copies and III), The World Spell III, World War Hulk I (free red or green creature), Maximum Carnage I, The Misty Mountains Cold (Dragon only at four Treasures) and The Brothers' War III (two different targets) now work.",
-      "Obeka, Brute Chronologist: the player whose turn it is can now choose to end the turn."
+      "Saga creatures (the Final Fantasy Summon cards and others) are now sacrificed after their final chapter. Before, they stayed on the battlefield.",
+      "Putting lore counters on a Saga now triggers its chapters, whatever puts them there (abilities, proliferate, Doubling Season).",
+      "\"Final chapter\" triggers no longer fire early on Sagas whose chapters share a line, like \"I, II, III —\".",
+      "\"Whenever you put a lore counter on a Saga\" triggers now work, and lore-counter counts (\"lore counters among Sagas you control\") are now correct.",
+      "Removing lore counters from Sagas, and counting the counters removed, now works.",
+      "Fixed: \"if it's a Saga spell\" conditions, \"put another counter of that kind\" abilities, the \"remove a counter from a permanent you control\" cost, equipment that makes triggered abilities trigger twice, \"if the token is an Aura\" conditions, and putting a milled Saga or land onto the battlefield.",
+      "Several Sagas' chapters now work, including token-copy Reflections, \"sacrifice all [type] you control\", free next creature spells, \"each creature attacks each combat\", Treasure-count conditions and \"any other target\" damage.",
+      "\"The player whose turn it is may end the turn\" now works."
     ]
   },
   {
@@ -34,13 +30,12 @@
   },
   {
     "version": "1.3.311",
-    "title": "Terra, Magical Adept",
+    "title": "Transform and mana fixes",
     "notes": [
-      "Terra, Magical Adept: the enter trigger now puts up to one milled enchantment card into your hand. Before, it only milled.",
-      "Esper Terra now enters with a lore counter when Terra transforms, so chapter I triggers. Before, the Saga never started.",
-      "Esper Terra chapter IV now adds all ten mana ({W}{W}{U}{U}{B}{B}{R}{R}{G}{G}). Before, it only added {W}{W}.",
-      "Esper Terra chapters I-III: when the copied enchantment is a Saga, you now choose to put up to three lore counters on the copy, and each counter triggers its chapter.",
-      "Cards that return to the battlefield transformed now enter as their back face, so the back face's enter rules apply."
+      "Cards that return to the battlefield transformed now enter as their back face, so the back face's rules apply. A Saga back face now starts its chapters.",
+      "\"Put up to one [type] card milled this way into your hand\" now works.",
+      "Mana lists like \"Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}\" now add all of it.",
+      "When a token copy is a Saga, \"put up to three lore counters on it\" now works and triggers its chapters."
     ]
   },
   {
