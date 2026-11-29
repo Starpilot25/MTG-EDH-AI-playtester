@@ -880,7 +880,30 @@ export async function playerEndTurn() {
     }
     if (G.s !== s || s.active !== 'p') return;
   }
+  // passing from the first main phase still goes through combat: "at the beginning of combat" and "end of combat" triggers happen,
+  // and you just don't declare attackers (creatures that must attack stop it there so you can send them in)
+  if (s.step === 'main1' && !s.combat) {
+    const every = G.settings.everyStep;
+    G.settings.everyStep = false;
+    try {
+      await playerNextStep();
+    } finally {
+      G.settings.everyStep = every;
+    }
+    if (G.s !== s || s.active !== 'p' || s.winner) return;
+    if (s.combat && s.combat.stage === 'declare' && s.combat.attackers.length) return hooks.render(); // goaded / must attack: declare first
+  }
   if (s.combat && s.combat.stage !== 'declare') return;
+  if (s.combat && s.step === 'combat') {
+    s.combat.attackers = [];
+    await endCombat('p');
+    if (G.s !== s) return;
+    s.combat = null;
+    setStep('main2');
+    fire({ type: 'main2', active: 'p' });
+    await settle();
+    if (G.s !== s) return;
+  }
   s.combat = null;
   if (s.step !== 'end') {
     // passing the turn still goes through the second main phase ("at the beginning of your postcombat main phase")

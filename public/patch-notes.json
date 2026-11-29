@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.317",
+    "title": "Pass turn goes through combat",
+    "notes": [
+      "Pass turn from your first main phase now runs through the beginning of combat and end of combat steps without declaring attackers, so \"at the beginning of combat\" and \"at end of combat\" triggers happen. Then it continues through the second main phase and end step as before.",
+      "If a creature must attack (goaded, or a token that must attack this combat), Pass turn stops at declare attackers so you can send it in."
+    ]
+  },
+  {
     "version": "1.3.316",
     "title": "\"One or more\" triggers fire once",
     "notes": [
