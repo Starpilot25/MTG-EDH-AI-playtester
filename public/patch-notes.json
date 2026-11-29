@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.319",
+    "title": "Jeleva, Nephalia's Scourge",
+    "notes": [
+      "Jeleva's enter trigger now exiles cards equal to the mana spent to cast her. Before, it exiled nothing.",
+      "Jeleva's attack trigger now lets you cast an instant or sorcery from among the cards exiled with her (yours or an opponent's) for free. Before, it had to be done by hand.",
+      "\"Where X is the amount of mana spent to cast [this card]\" now counts correctly for cards that use their short name.",
+      "\"Cast a card exiled with [this]\" abilities now find cards the source exiled with \"each player exiles\" effects."
+    ]
+  },
+  {
     "version": "1.3.318",
     "title": "\"Choose one or more\" lets you choose more",
     "notes": [

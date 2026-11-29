@@ -12356,7 +12356,7 @@ on(/^each opponent exiles cards from the top of their library until they exile a
 }, { first: true });
 on(/^(?:you may )?cast a card exiled with ~ without paying its mana cost$/, async (m, env) => {
   const src = env.src && env.src.iid;
-  const ids = Object.values(G.s.cards).filter((x) => x.zone === 'exile' && x.exiledLinked === src && !isLand(x)).map((x) => x.iid);
+  const ids = Object.values(G.s.cards).filter((x) => x.zone === 'exile' && (x.exiledLinked === src || x.exiledWith === src) && !isLand(x)).map((x) => x.iid);
   if (!ids.length) return env.did.push('has nothing exiled to cast');
   await castFromPool(env, ids, { free: true, max: 1 });
 }, { first: true });
@@ -22531,4 +22531,11 @@ on(/^the player whose turn it is may end the turn$/, async (m, env) => {
   const yes = isAI(act) ? false : await env.choosers[act].confirm(env.src ? cardName(env.src) : 'End the turn', 'End the turn now? (Spells and abilities on the stack are exiled, you discard down to your hand size, damage wears off and "this turn" effects end.)');
   if (!yes) return env.did.push(`${who(act)} ${isAI(act) ? "doesn't" : "don't"} end the turn`);
   return endTheTurn(env);
+}, { first: true });
+// Jeleva, Nephalia's Scourge: "you may cast an instant or sorcery spell from among cards exiled with ~ without paying its mana cost"
+on(/^(?:you may )?cast an? ([a-z ]+?) spell from among cards exiled with ~ without paying its mana cost$/, async (m, env) => {
+  const src = env.src && env.src.iid;
+  const ids = Object.values(G.s.cards).filter((x) => x.zone === 'exile' && (x.exiledLinked === src || x.exiledWith === src) && !isLand(x) && matchesAny(x, m[1])).map((x) => x.iid);
+  if (!ids.length) return env.did.push(`has no ${m[1]} card exiled with it to cast`);
+  await castFromPool(env, ids, { free: true, max: 1 });
 }, { first: true });
