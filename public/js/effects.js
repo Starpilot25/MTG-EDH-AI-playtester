@@ -17546,12 +17546,15 @@ async function runText(text, env) {
       aiScore: (t) => modeValue(t, env),
     }));
     env.modesChosen = picks;
+    // Summon: Magus Sisters & co.: show which mode the dice picked
+    if (atRandom && T && T.showRandomMode) await T.showRandomMode({ src: env.src, pid: env.me, modes: modes.map((t) => t.replace(/\s+$/, '')), picks });
     if (fresh && fresh.holder) fresh.holder.modesUsed = [...(fresh.holder.modesUsed || []), ...picks.map((k) => modes[k])];
     for (const k of picks) {
       let t = modes[k];
       t = t.replace(/^\+((?:\{[^}]+\})+) — /, ''); // spree costs are paid when casting
+      const modeName = (t.match(/^([A-Z][A-Za-z' ,!-]{2,40}) — (?=[A-Z])/) || [])[1];
       t = t.replace(/^(?:[A-Z][A-Za-z' ,!-]{2,40}|~) — (?=[A-Z])/, ''); // mode names ("Sell Contraband — Create a Treasure token.")
-      if (atRandom) env.did.push(`randomly chose: ${t.replace(/\.$/, '')}`);
+      if (atRandom) env.did.push(`randomly chose ${modeName ? `<b>${modeName}</b>: ` : ''}${t.replace(/\.$/, '')}`);
       await runText(t, env);
     }
     if (mm[4].trim()) await runText(mm[4], env);

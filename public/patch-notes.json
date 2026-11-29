@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.312",
+    "title": "Random modes are shown",
+    "notes": [
+      "When a card chooses a mode at random, such as Summon: Magus Sisters, a popup now shows every mode with the chosen one highlighted. It appears for your cards and the AI's.",
+      "The game log now names the mode that was chosen, for example \"randomly chose Fight!: …\"."
+    ]
+  },
+  {
     "version": "1.3.311",
     "title": "Terra, Magical Adept",
     "notes": [

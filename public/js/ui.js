@@ -1859,6 +1859,19 @@ T.showReveal = ({ iids, src, title, detail }) => new Promise((resolve) => {
   ok.addEventListener('click', () => { closeDialog(true); resolve(); });
   ok.focus();
 });
+// "Choose one at random" (Summon: Magus Sisters): show every mode with the one that was picked highlighted
+T.showRandomMode = ({ src, pid, modes, picks }) => new Promise((resolve) => {
+  if (aiSlaved() || !modes || !modes.length) return resolve();
+  const name = src ? cardName(card(src.iid) || src) : '';
+  const whose = pid === 'p' ? 'Your' : `${seatNameCap(pid)}'s`;
+  const dlg = openDialog(`<span class="eyebrow">${esc(whose)} ${esc(name)}</span>
+    <h3>Mode chosen at random</h3>
+    <ul class="rm-modes">${modes.map((t, k) => `<li class="${picks.includes(k) ? 'chosen' : ''}">${picks.includes(k) ? '<span class="rm-tag">Chosen</span>' : ''}${esc(t.replace(/^•\s*/, '').replace(/~/g, name))}</li>`).join('')}</ul>
+    <div class="btns"><button class="primary" id="rm-ok">OK <kbd>Enter</kbd></button></div>`, { small: true, onClose: () => resolve() });
+  const ok = $('#rm-ok', dlg);
+  ok.addEventListener('click', () => { closeDialog(true); resolve(); });
+  ok.focus();
+});
 // triggers resolving in a row redraw at most once per frame (a board wipe with Blood Artists out is hundreds of triggers)
 let renderQueued = false;
 T.render = () => {
