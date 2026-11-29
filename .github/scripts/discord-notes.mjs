@@ -45,11 +45,12 @@ for (const e of fresh.reverse()) {
     }],
   };
   if (dry) { console.log(JSON.stringify(body, null, 2)); continue; }
-  const r = await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(hook + (hook.includes('?') ? '&' : '?') + 'wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) {
     console.error(`Discord answered ${r.status}: ${await r.text()}`);
     process.exit(1);
   }
-  console.log(`Posted v${e.version}`);
+  const msg = await r.json().catch(() => ({}));
+  console.log(`Posted v${e.version} (Discord message ID ${msg.id || 'unknown'})`); // the ID the delete workflow needs
   await new Promise((res) => setTimeout(res, 1200)); // stay under the webhook rate limit
 }
