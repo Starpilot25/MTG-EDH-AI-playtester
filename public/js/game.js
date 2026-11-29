@@ -459,8 +459,10 @@ async function endStepThings(pid) {
   }
   for (const c of seats().flatMap(allOnField)) {
     if (!c.endOfTurn || c.zone !== 'battlefield') continue;
+    if (c.endOfTurnWho && c.endOfTurnWho !== pid) continue; // Esper Terra's copies: "at the beginning of your next end step"
     const what = c.endOfTurn;
     delete c.endOfTurn;
+    delete c.endOfTurnWho;
     // Tilonalli's Summoner: "… unless you have the city's blessing"
     if (c.eotUnlessBlessing && s.players[c.controller] && s.players[c.controller].cityBlessing) continue;
     if (what === 'hand') {

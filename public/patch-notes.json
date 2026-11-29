@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.314",
+    "title": "\"Your next end step\" waits for your end step",
+    "notes": [
+      "Esper Terra's token copies, and anything else sacrificed \"at the beginning of your next end step\", are now sacrificed only at your own end step. If you end the turn early with Sundial of the Infinite or Obeka, they stay until your next turn's end step. Before, they were sacrificed at the next opponent's end step."
+    ]
+  },
+  {
     "version": "1.3.313",
     "title": "Saga fixes (Terra deck)",
     "notes": [

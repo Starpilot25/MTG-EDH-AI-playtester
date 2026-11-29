@@ -9633,8 +9633,10 @@ on(/^each of them enters with an additional \+1\/\+1 counter on it/, async (m, e
 on(/^(?:(?:sacrifice|exile) (it|them|that creature|those creatures|that token|those tokens) at the beginning of (?:the|your) next end step|at the beginning of (?:the|your) next end step, (?:sacrifice|exile) (it|them|that creature|those creatures|that token|those tokens))( unless you have the city's blessing)?$/, async (m, env) => {
   m[1] = m[1] || m[2];
   const ids = /them|those/.test(m[1]) && (env.them_ || env.made) ? env.them_ || env.made : env.it && env.it.iid ? [env.it.iid] : [];
-  if (ids.length) env.did.push(`${ids.length === 1 && card(ids[0]) ? nameTag(card(ids[0])) : ids.length + ' permanents'} will ${/exile/.test(env.sentence) ? 'be exiled' : 'be sacrificed'} at end of turn${m[3] ? " unless you have the city's blessing" : ''}`);
-  for (const i of ids) if (card(i)) { card(i).endOfTurn = /^exile|, exile/.test(env.sentence) ? 'exile' : 'sacrifice'; if (m[3]) card(i).eotUnlessBlessing = true; }
+  // "your next end step" waits for its controller's end step: ending the turn early (Sundial of the Infinite, Obeka) skips it, so the token stays a full turn cycle
+  const yours = /your next end step/.test(env.sentence);
+  if (ids.length) env.did.push(`${ids.length === 1 && card(ids[0]) ? nameTag(card(ids[0])) : ids.length + ' permanents'} will ${/exile/.test(env.sentence) ? 'be exiled' : 'be sacrificed'} at ${yours ? `${possOf(env.me)} next end step` : 'end of turn'}${m[3] ? " unless you have the city's blessing" : ''}`);
+  for (const i of ids) if (card(i)) { card(i).endOfTurn = /^exile|, exile/.test(env.sentence) ? 'exile' : 'sacrifice'; if (yours) card(i).endOfTurnWho = env.me; if (m[3]) card(i).eotUnlessBlessing = true; }
 });
 on(/^(that creature|it|that permanent|those creatures|target creature|that land) (?:doesn't|don't) untap during (?:its|their) controller'?s'? next untap step$/, async (m, env) => {
   const objs = await objects(env, m[1]);
