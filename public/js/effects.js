@@ -17499,7 +17499,7 @@ async function runText(text, env) {
     }
   }
   // modal spells: "Choose one —" with bullet modes
-  const mm = text.match(/^([\s\S]*?)Choose (one|two|three|four|five|one or both|one or more|any number|up to (?:one|two|three|four|five)|one that hasn't been chosen(?: this turn)?)(?: or more)?(?:\. You may choose the same mode more than once)?(?: at random(?:\. If you discarded a card this turn, you choose one instead)?)?(?: ?(?:—|-)|\.)\s*\n?((?:\s*•[^\n]*\n?)+)([\s\S]*)$/i);
+  const mm = text.match(/^([\s\S]*?)Choose (one or both|one or more|one that hasn't been chosen(?: this turn)?|one|two|three|four|five|any number|up to (?:one|two|three|four|five))(?: or more)?(?:\. You may choose the same mode more than once)?(?: at random(?:\. If you discarded a card this turn, you choose one instead)?)?(?: ?(?:—|-)|\.)\s*\n?((?:\s*•[^\n]*\n?)+)([\s\S]*)$/i);
   if (mm) {
     // "Whenever a player casts a spell, if it isn't that player's turn, choose one —" (an intervening if before the modes)
     const ifm = mm[1].match(/(^|[.\n]\s*)if ([^,.]+),\s*$/i);

@@ -721,7 +721,7 @@ export async function castSpell(pid, iid, opt, env) {
   const info = { kicked: 0, x: 0, modes: null, gift: false, bargained: false, additionalPaid: false, entwined: false, buyback: false, replicate: 0, squad: 0, offspring: false, casualty: null, extraGeneric: 0, spreeCost: '' };
   const label = f.name;
   // --- modes chosen up front when they change the cost (escalate, spree, entwine, tiered)
-  const modal = (spellText({ ...c, face: fIdx }) || '').match(/Choose (one|two|three|one or both|one or more|any number)[^—]*—\s*\n?((?:\s*•[^\n]*\n?)+)/i);
+  const modal = (spellText({ ...c, face: fIdx }) || '').match(/Choose (one or both|one or more|one|two|three|any number)[^—]*—\s*\n?((?:\s*•[^\n]*\n?)+)/i);
   const escalate = kwCost(c, 'Escalate', o);
   const entwine = altCost(o, 'Entwine');
   const spree = /(?:^|\n)Spree\b/.test(o);

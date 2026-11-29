@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.318",
+    "title": "\"Choose one or more\" lets you choose more",
+    "notes": [
+      "Modal cards that say \"Choose one or more —\" (or \"one or both\") now let you pick more than one mode. Before, the game read it as \"Choose one\".",
+      "The same fix applies when choosing modes for escalate, spree and entwine spells as you cast them."
+    ]
+  },
+  {
     "version": "1.3.317",
     "title": "Pass turn goes through combat",
     "notes": [
