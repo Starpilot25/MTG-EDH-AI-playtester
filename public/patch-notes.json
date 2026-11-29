@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.316",
+    "title": "\"One or more\" triggers fire once",
+    "notes": [
+      "\"Whenever one or more … enter\" triggers (Mister Fantastic and others) now trigger once when several permanents enter at the same time. Before, fourteen Treasures from one effect meant fourteen triggers.",
+      "Other \"one or more\" triggers (creatures becoming tapped, cards leaving your graveyard, counters being put on creatures) now trigger once per group of simultaneous events. Before, they could trigger only once per step."
+    ]
+  },
+  {
     "version": "1.3.314",
     "title": "\"Your next end step\" fix",
     "notes": [

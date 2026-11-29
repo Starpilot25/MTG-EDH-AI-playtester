@@ -2126,6 +2126,11 @@ function matches(ev) {
           const key = c.iid + trig.raw;
           if (seenOnce.has(key) || ev.batchSeen) return;
           seenOnce.add(key);
+          // Mister Fantastic: "Whenever one or more tokens you control enter" — once for everything that entered at the same time
+          const bk = `${G.s.turn}:${G.s.evBatch || 0}`;
+          c.batchKeys = c.batchKeys || {};
+          if (c.batchKeys['enter:' + trig.raw] === bk) return;
+          c.batchKeys['enter:' + trig.raw] = bk;
         }
         // "Whenever a land an opponent controls enters, if that player …" (Archaeomancer's Map): that player is its controller
         out.push({ src: c, trig, it: { iid: nc.iid }, ...(nc.controller !== c.controller ? { thatPlayer: nc.controller } : {}) });
@@ -3060,6 +3065,7 @@ export async function settle() {
       // everything that happened at once triggers together: collect the whole batch, then put it on the stack
       // (active player's first, so the other player's resolve first), letting you order your own
       const batch = eventQueue.splice(0, Math.min(eventQueue.length, MAX_EVENTS - processed));
+      G.s.evBatch = (G.s.evBatch || 0) + 1; // "one or more" triggers fire once per batch of simultaneous events (fourteen Treasures from Smaug: one trigger)
       processed += batch.length;
       const pending = [];
       const after = [];
