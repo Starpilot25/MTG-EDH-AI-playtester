@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.321",
+    "title": "The Brothers' War: choose the two players",
+    "notes": [
+      "The Brothers' War chapter II now lets you choose the two players whose creatures must attack each other. You can include yourself. Before, it always picked the first two opponents. The AI picks the two opponents with the strongest boards."
+    ]
+  },
+  {
     "version": "1.3.320",
     "title": "Saga tokens get their entering lore counter",
     "notes": [

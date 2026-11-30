@@ -16030,12 +16030,20 @@ on(/^one or two target creatures you control each get \+1\/\+0 until end of turn
 }, { first: true, multi: true });
 // The Brothers' War II
 on(/^choose two target players\. until your next turn, each creature they control attacks the other chosen player each combat if able$/, async (m, env) => {
-  const os = opponents(env.me).filter(inGame);
-  if (os.length < 2) { for (const o of os) for (const c of cardsIn(o, 'battlefield').filter(isCreature)) goad(c, env.me, nextTurnNumber(env.me)); return env.did.push("opponents' creatures must attack"); }
-  const [a, b] = os;
+  // you choose the two players (any two, yourself included); the AI picks the two opponents with the most creatures
+  const all = seats().filter(inGame);
+  if (all.length < 2) return env.did.push('needs two players');
+  const pw = (p) => cardsIn(p, 'battlefield').filter(isCreature).reduce((t, c) => t + Math.max(0, power(c)), 0);
+  const label = (p) => { const k = cardsIn(p, 'battlefield').filter(isCreature).length; return `${seatNameCap(p)} (${k} creature${k === 1 ? '' : 's'})`; };
+  const ai = all.filter((p) => p !== env.me).sort((x, y) => pw(y) - pw(x));
+  const i1 = await env.choosers[env.me].choose({ prompt: `${cardName(env.src)}: choose the first player`, options: all.map((p) => ({ label: label(p) })), aiPick: () => all.indexOf(ai[0] || all[0]) });
+  const a = all[i1 < 0 ? 0 : i1];
+  const rest = all.filter((p) => p !== a);
+  const i2 = await env.choosers[env.me].choose({ prompt: `${cardName(env.src)}: choose the second player (creatures of each attack the other)`, options: rest.map((p) => ({ label: label(p) })), aiPick: () => Math.max(0, rest.indexOf(ai.find((p) => p !== a) || rest[0])) });
+  const b = rest[i2 < 0 ? 0 : i2];
   for (const c of cardsIn(a, 'battlefield').filter(isCreature)) Object.assign(c, { mustAttackPlayer: b, mustAttackUntil: nextTurnNumber(env.me) });
   for (const c of cardsIn(b, 'battlefield').filter(isCreature)) Object.assign(c, { mustAttackPlayer: a, mustAttackUntil: nextTurnNumber(env.me) });
-  env.did.push(`${seatName(a)} and ${seatName(b)} must attack each other`);
+  env.did.push(`${seatPoss(a)} creatures and ${seatPoss(b)} creatures must attack each other until ${possOf(env.me)} next turn`);
 }, { first: true, multi: true });
 // The Curse of Fenric I
 on(/^for each player, destroy up to one target creature that player controls\. for each creature destroyed this way, its controller creates a (\d+)\/(\d+) ([a-z ]+?) creature token with ([a-z]+)$/, async (m, env) => {
