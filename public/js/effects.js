@@ -22566,3 +22566,12 @@ on(/^(?:you may )?cast an? ([a-z ]+?) spell from among cards exiled with ~ witho
   if (!ids.length) return env.did.push(`has no ${m[1]} card exiled with it to cast`);
   await castFromPool(env, ids, { free: true, max: 1 });
 }, { first: true });
+// World War Hulk III: "Choose target creature you control. Until end of turn, double its power and toughness and it gains trample."
+on(/^until end of turn, double (?:its|that creature's) power and toughness and (?:it|that creature) gains ([a-z ,]+)$/, async (m, env) => {
+  const c = env.it && env.it.iid && card(env.it.iid);
+  if (!c || c.zone !== 'battlefield' || !isCreature(c)) return env.did.push('has no creature to double');
+  pumpEOT(c, { p: Math.max(0, power(c)), t: Math.max(0, toughness(c)) });
+  const kws = m[1].split(/,? and |, /).map((x) => x.trim()).filter(Boolean);
+  c.eotGrants = [...(c.eotGrants || []), ...kws];
+  env.did.push(`doubles ${nameTag(c)}'s power and toughness (${power(c)}/${toughness(c)}) and it gains ${kws.join(' and ')} until end of turn`);
+}, { first: true });

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.323",
+    "title": "\"Double its power and toughness\" fix",
+    "notes": [
+      "\"Choose target creature you control. Until end of turn, double its power and toughness and it gains trample\" now doubles the creature and gives it the keyword. Before, it only chose the creature."
+    ]
+  },
+  {
     "version": "1.3.322",
     "title": "Token copy fixes",
     "notes": [
