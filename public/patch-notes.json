@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.324",
+    "title": "Saga chapters were always on",
+    "notes": [
+      "Some Saga chapters were treated as always-on effects from the moment the Saga entered, instead of happening once when the chapter triggers. For example, Binding the Old Gods III gave permanent deathtouch, War of the Last Alliance III permanent double strike, and Azusa's Many Journeys I an extra land drop every turn. Anthem-style chapters (\"Creatures you control get +1/+1 … until end of turn\") also pumped your creatures the whole time. Chapters now only happen when they trigger."
+    ]
+  },
+  {
     "version": "1.3.323",
     "title": "\"Double its power and toughness\" fix",
     "notes": [

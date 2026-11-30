@@ -13,7 +13,8 @@ const lines = (text) =>
     .replace(/\([^)]*\)/g, '')
     .split('\n')
     .map((l) => l.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((l) => !/^[IVX]+(?:, [IVX]+)* — /.test(l)); // Saga chapters are triggered abilities, never static ones (Three Blind Mice IV isn't an anthem)
 
 const SELF_KW = /^(?:flying|first strike|double strike|deathtouch|lifelink|trample|vigilance|haste|reach|menace|hexproof|indestructible|shroud|defender|infect|wither|skulk|prowess|fear|intimidate|shadow|horsemanship|protection from [a-z ]+|ward \{\d+\}|hexproof from [a-z]+)$/;
 export function kwList(s) {
@@ -376,7 +377,7 @@ function staticsParseText(text, inCommand, d) {
   if (inCommand) text = eminenceText(text, d.name);
   else text = text.replace(/(^|\n)Eminence — As long as [^,]+? is in the command zone or on the battlefield, /g, '$1');
   // flavor ability words before a static line (Inquisitor Greyfax: "Unquestionable Wisdom — Other creatures you control get +1/+0 …")
-  text = text.replace(/(^|\n)(?!Max speed|Eminence|Lieutenant|Chapter|Station|Companion|Coven|Metalcraft|Threshold|Delirium|Ferocious|Domain|Hellbent|Spell mastery|Revolt|Raid|Morbid|Formidable|Undergrowth|Kinship|Imprint)[A-Z][A-Za-z' ,.!?-]{1,40} — (?=(?:Other |Creatures |Each |Spells |Artifacts |Lands |Enchantments |You |Your |Permanents |Equipped |Enchanted ))/g, '$1');
+  text = text.replace(/(^|\n)(?![IVX]+(?:, [IVX]+)* — )(?!Max speed|Eminence|Lieutenant|Chapter|Station|Companion|Coven|Metalcraft|Threshold|Delirium|Ferocious|Domain|Hellbent|Spell mastery|Revolt|Raid|Morbid|Formidable|Undergrowth|Kinship|Imprint)[A-Z][A-Za-z' ,.!?-]{1,40} — (?=(?:Other |Creatures |Each |Spells |Artifacts |Lands |Enchantments |You |Your |Permanents |Equipped |Enchanted ))/g, '$1');
   text = text.replace(/(^|\n)Creatures you control also get /g, '$1Creatures you control get '); // Jetmir
   text = text.replace(/(^|\n)Each ((?:[a-z]+ )*?)(creature|artifact|land|permanent|enchantment)( you control) has /g, '$1$2$3s$4 have '); // Depthshaker Titan: "Each artifact creature you control has …"
   text = text.replace(/(^|\n)Each ((?:[a-z]+ )*?)creature you control with (a|one or more) \+1\/\+1 counters? on it has /g, '$1$2creatures you control with a +1/+1 counter on them have '); // Abzan Battle Priest
