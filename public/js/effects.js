@@ -22592,3 +22592,19 @@ on(/^defending player chooses an? ([a-z ]+?) card in your graveyard\. return tha
   const me = env.src && card(env.src.iid);
   if (m[0].includes('+x/+0') && me && me.zone === 'battlefield' && x) { pumpEOT(me, { p: x, t: 0 }); env.did.push(`${nameTag(me)} gets +${x}/+0 until end of turn`); }
 }, { first: true, multi: true });
+// The Parting of the Ways III: "For each opponent, destroy up to one target artifact that player controls." (also exile / return to hand)
+on(/^for each opponent, (destroy|exile|return) up to one target ([a-z ]+?) that player controls(?: to its owner's hand)?$/, async (m, env) => {
+  let k = 0;
+  for (const o of opponents(env.me).filter(inGame)) {
+    const pool = cardsIn(o, 'battlefield').filter((c) => matchesFilter(c, m[2]) && canTarget(c, env.me, env.src));
+    if (!pool.length) { env.did.push(`finds no ${m[2]} of ${seatName(o)}'s`); continue; }
+    const [pick] = await env.choosers[env.me].pickCards({ prompt: `${cardName(env.src)}: ${m[1]} up to one ${m[2]} ${seatName(o)} controls`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: m[1] === 'return' ? 'bounce' : m[1], src: env.src, aiScore: (c) => cardValue(c) });
+    const c = pick && card(pick);
+    if (!c) continue;
+    k++;
+    if (m[1] === 'destroy') { destroy(c.iid); env.did.push(`destroys ${nameTag(c)}`); }
+    else if (m[1] === 'exile') { move(c.iid, 'exile'); env.did.push(`exiles ${nameTag(c)}`); }
+    else { move(c.iid, 'hand'); env.did.push(`returns ${nameTag(c)} to its owner's hand`); }
+  }
+  if (!k && !env.did.length) env.did.push(`${m[1]}s nothing`);
+}, { first: true });

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.327",
+    "title": "\"For each opponent\" removal",
+    "notes": [
+      "\"For each opponent, destroy (or exile, or return) up to one target [permanent] that player controls\" now works. You pick up to one target from each opponent. Before, it did nothing."
+    ]
+  },
+  {
     "version": "1.3.326",
     "title": "Curses show who they're on",
     "notes": [
