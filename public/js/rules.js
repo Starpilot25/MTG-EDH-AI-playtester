@@ -705,7 +705,7 @@ export function kwCost(inst, name, text) {
 
 export function colorsOf(inst) {
   if (inst.faceDown) return [];
-  let cols = /\bDevoid\b/.test(face(inst).oracle || '') ? [] : DB[inst.def].colors || [];
+  let cols = /\bDevoid\b/.test(face(inst).oracle || '') ? [] : /^(?:~|[^\n.]+?) is all colors\.?$/m.test(face(inst).oracle || '') ? ['W', 'U', 'B', 'R', 'G'] : (inst.face && DB[inst.def].faces[inst.face] && DB[inst.def].faces[inst.face].colors) || DB[inst.def].colors || []; // O-Kagachi Made Manifest: "is all colors"
   for (const f of colorFx(inst)) {
     if (f.c.set) cols = [...f.c.set];
     if (f.c.add) cols = [...new Set([...cols, ...f.c.add])];

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.325",
+    "title": "O-Kagachi Made Manifest",
+    "notes": [
+      "O-Kagachi Made Manifest's attack trigger now works. The defending player chooses a nonland card in your graveyard, it returns to your hand, and O-Kagachi gets +X/+0, where X is that card's mana value. Before, it had to be done by hand. When you're the defending player, you make the choice.",
+      "\"[This] is all colors\" now makes the permanent all five colors."
+    ]
+  },
+  {
     "version": "1.3.324",
     "title": "Saga chapters were always on",
     "notes": [

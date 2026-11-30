@@ -22575,3 +22575,20 @@ on(/^until end of turn, double (?:its|that creature's) power and toughness and (
   c.eotGrants = [...(c.eotGrants || []), ...kws];
   env.did.push(`doubles ${nameTag(c)}'s power and toughness (${power(c)}/${toughness(c)}) and it gains ${kws.join(' and ')} until end of turn`);
 }, { first: true });
+// O-Kagachi Made Manifest: "defending player chooses a nonland card in your graveyard. Return that card to your hand. This creature gets +X/+0 until end of turn, where X is the mana value of that card."
+on(/^defending player chooses an? ([a-z ]+?) card in your graveyard\. return that card to your hand(?:\. (?:~|this creature) gets \+x\/\+0 until end of turn(?:, where x is the mana value of that card)?)?$/, async (m, env) => {
+  const def = (G.s.combat && env.src && G.s.combat.targets && G.s.combat.targets[env.src.iid]) || env.thatPlayer || env.defender || (env.ev && env.ev.defender) || opponents(env.me).find(inGame);
+  const defender = typeof def === 'string' && G.s.players[def] ? def : opponents(env.me).find(inGame);
+  const pool = cardsIn(env.me, 'graveyard').filter((c) => matchesAny(c, m[1]));
+  if (!pool.length) return env.did.push(`has no ${m[1]} card in the graveyard`);
+  // the defending player picks: they want the cheapest, least useful card
+  const [p] = await env.choosers[defender].pickCards({ forced: true, prompt: `${cardName(env.src)} attacks: choose a ${m[1]} card in ${possOf(env.me)} graveyard to return to ${possOf(env.me)} hand (it gets +X/+0, X = its mana value)`, cards: pool.map((c) => c.iid), min: 1, max: 1, purpose: 'opponentChoice', src: env.src, aiScore: (c) => -(DB[c.def].cmc || 0) * 2 - cardValue(c) });
+  const c = card(p);
+  if (!c) return;
+  move(p, 'hand');
+  const x = DB[c.def].cmc || 0;
+  env.it = { iid: p };
+  env.did.push(`${defender === 'p' ? 'you choose' : `${seatName(defender)} chooses`} ${nameTag(c)}; it returns to ${possOf(env.me)} hand`);
+  const me = env.src && card(env.src.iid);
+  if (m[0].includes('+x/+0') && me && me.zone === 'battlefield' && x) { pumpEOT(me, { p: x, t: 0 }); env.did.push(`${nameTag(me)} gets +${x}/+0 until end of turn`); }
+}, { first: true, multi: true });
