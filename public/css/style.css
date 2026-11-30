@@ -1125,3 +1125,6 @@ body.banner-dragging, body.banner-dragging * { cursor: grabbing !important; user
 .rm-modes li { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line, rgb(128 128 128 / 0.3)); opacity: 0.55; font-size: 14px; line-height: 1.35; }
 .rm-modes li.chosen { opacity: 1; border-color: var(--accent, #e0b050); background: color-mix(in srgb, var(--accent, #e0b050) 16%, transparent); font-weight: 600; }
 .rm-tag { display: inline-block; margin-right: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; background: var(--accent, #e0b050); color: #1a1208; }
+
+/* an Aura enchanting a player (Curses): whose it is */
+.tag.curse-on { background: #5b2a86; color: #f3e8ff; border-color: #5b2a86; }

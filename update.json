@@ -1,10 +1,10 @@
 {
-  "version": "1.3.325",
+  "version": "1.3.326",
   "minAppVersion": "1.0.0",
   "files": {
     "public/css/pizza/cheese.png": "30daee868d430963f364d0ae10ab40a7fdee7d2ccd899d1b9433e96027634925",
     "public/css/pizza/crust.png": "85c19e36d442b161e99dde16496aecd85754043c187cabe3448a4a673d8d5fd3",
-    "public/css/style.css": "57b5868233fb14f5ea6a8ab48c3bd881d8dd84d604218e6ad01b125e26c0d047",
+    "public/css/style.css": "1e35d531a6ed47e955490debbdee0508abd665bdfe904eb6c0f2d5f62aee52a0",
     "public/css/theme-arcade.css": "4e666bd9ce239144500bad603ad9cac2cf147ba2422688cb3caf1990645903d9",
     "public/css/theme-broadcast.css": "8c27ca25187acee2d6dd15e74828b176cdb14e9eaf530c2c11c69abf51a80506",
     "public/css/theme-desk.css": "5ccfbbd81ce78c2f171d6b43d9fc1208cba37901364c93a675dec2119264ff6b",
@@ -24,8 +24,8 @@
     "public/js/statics.js": "8aed76c9dffd782e56b65427270fb1e55232209370dade18a843385991b4b8ec",
     "public/js/theme.js": "9b054c70ca931457889e47bd91d753cc0fe879f1541d100ce22946cf976cb956",
     "public/js/triggers.js": "74638283b1da7bd1bdc063a7c7f89179bbc8351519b11d8a7c7cea253821cf53",
-    "public/js/ui.js": "df2fdea96a4e8d913207f00b2285fd8d67df47218da3ceec17d1b747a097b2c8",
+    "public/js/ui.js": "0cc4dd4e7588664d0af4d41f9b43507be196dbae993d6e8007def05a7f7ed50b",
     "public/js/voice.js": "4622a40593b7db7f8997e96207d0412fcbaa4fa4fe658247c91b3345de1dabe6",
-    "public/patch-notes.json": "40ea7d6ff23e4ad06c5ef51018d50cc1e10b906fc6d9ea8803519e5d9b89e029"
+    "public/patch-notes.json": "fa190840f6cb96df97f6c5238b7c58aecfb932789f7069e8e548291c0d11d56a"
   }
 }

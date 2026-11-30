@@ -258,6 +258,12 @@ function cardHTML(c, opts = {}) {
       badges.push(`<span class="badge pw-ready" title="Can use ${left > 1 ? left + ' more loyalty abilities' : 'a loyalty ability'} this turn">⚡${left > 1 ? '×' + left : ''}</span>`);
     } else badges.push('<span class="badge pw-used" title="Already used its loyalty ability this turn">✓ used</span>');
   }
+  // Curses and other Auras that enchant a player: show whose they are on
+  if (c.zone === 'battlefield' && c.enchantedPlayer && G.s.players[c.enchantedPlayer]) {
+    const ep = c.enchantedPlayer;
+    const lbl = ep === 'p' ? 'You' : multiplayer() ? seatName(ep) : 'AI';
+    badges.push(`<span class="tag curse-on" title="Enchanting ${esc(ep === 'p' ? 'you' : seatName(ep))}">on ${esc(lbl.length > 12 ? lbl.split(/[ ,]/)[0] : lbl)}</span>`);
+  }
   if (c.zone === 'battlefield' && c.sick && isCreature(c) && c.controller === G.s.active && !hasKw(c, 'haste') && G.s.phase === 'play')
     badges.push('<span class="badge sick" title="Summoning sick">zz</span>');
   if (cb) {

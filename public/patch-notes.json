@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.326",
+    "title": "Curses show who they're on",
+    "notes": [
+      "Curses, and other Auras that enchant a player, now show a purple \"on [player]\" tag on the card, so you can see at a glance which player each one is attached to. Hover the tag for the full name."
+    ]
+  },
+  {
     "version": "1.3.325",
     "title": "O-Kagachi Made Manifest",
     "notes": [
