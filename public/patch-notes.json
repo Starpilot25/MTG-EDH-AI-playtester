@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.322",
+    "title": "Token copy fixes",
+    "notes": [
+      "A token copy of a transformed double-faced permanent now enters with its back face up. If that face is a Saga, it gets its lore counter and starts its chapters.",
+      "A copy of a token copy now keeps the first copy's exceptions (\"isn't legendary\", added types, \"has haste\"), as the rules say. Before, the legend rule could kill the new copy.",
+      "\"That doesn't have the same name as a token you control\" is now enforced when choosing targets.",
+      "\"Put up to N lore counters\" now always asks how many, so you can choose fewer.",
+      "Safety: an unbounded token-copy loop now stops at 40 copies of the same card in one turn, so the game can't freeze."
+    ]
+  },
+  {
     "version": "1.3.321",
     "title": "The Brothers' War: choose the two players",
     "notes": [

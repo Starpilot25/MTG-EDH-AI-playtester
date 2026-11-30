@@ -414,6 +414,13 @@ export function subtypeWords(phrase) {
 export function matchesFilter(c, phrase) {
   phrase = phrase.toLowerCase();
   let m0;
+  // The Apprentice's Folly: "that doesn't have the same name as a token you control"
+  if ((m0 = phrase.match(/^(.+?) that doesn't have the same name as a token (you|an opponent) control(?:s)?$/))) {
+    const nm = cardName(c);
+    const who = m0[2] === 'you' ? [c.controller] : opponents(c.controller);
+    if (who.some((p) => cardsIn(p, 'battlefield').some((t) => t.token && t.iid !== c.iid && cardName(t) === nm))) return false;
+    return matchesFilter(c, m0[1]);
+  }
   // Iron Spider: "each artifact creature and/or Vehicle you control" — a two-word kind or-ed with another kind
   if ((m0 = phrase.match(/^(?:each |all )?((?:token |nontoken )?[a-z]+ creature)s? and\/or ([a-z]+?)s?((?: you control| an opponent controls| you don't control)?)$/))) return matchesFilter(c, m0[1] + m0[3]) || matchesFilter(c, m0[2] + m0[3]);
   const d = DB[c.def];
@@ -7619,7 +7626,7 @@ on(/^(?:you )?pay (\d+) life/, async (m, env) => {
 // --- tokens
 on(/^create (.+?) tokens? that(?:'s| are) (?:a )?cop(?:y|ies) of (.+?)(?:, except (.+?))?(?:\.|$)/, async (m, env) => {
   const cm = m[1].match(new RegExp('^' + NUM + '(?: tapped)?(?: and attacking)?$'));
-  const count = cm ? n(cm[1], env.x) : 1;
+  let count = cm ? n(cm[1], env.x) : 1;
   let orig = null;
   const of = m[2];
   // the AI copies the best one, whoever controls it (See Double, Spark Double-style tokens)
@@ -7633,7 +7640,15 @@ on(/^create (.+?) tokens? that(?:'s| are) (?:a )?cop(?:y|ies) of (.+?)(?:, excep
   else if (/^(?:it|that creature)/.test(of)) orig = env.it && env.it.iid ? card(env.it.iid) || null : env.src;
   if (!orig && /^(?:~|it)/.test(of)) orig = env.src;
   if (!orig) return env.did.push('has nothing to copy');
-  const made = createToken(orig.def, env.me, count, { tapped: /tapped/.test(m[1]) });
+  // unbounded copy loops (Esper Terra + a nonlegendary copy of herself): stop at 40 copies of one card per turn so the game can't hang
+  const cc = G.s.copyCap && G.s.copyCap.turn === G.s.turn ? G.s.copyCap : (G.s.copyCap = { turn: G.s.turn, n: {} });
+  const cname = cardName(orig);
+  if ((cc.n[cname] || 0) >= 40) return env.did.push(`stops: 40 copies of ${nameTag(orig)} this turn (the loop is treated as done)`);
+  count = Math.min(count, 40 - (cc.n[cname] || 0));
+  cc.n[cname] = (cc.n[cname] || 0) + count;
+  // a copy's own copy exceptions are copiable: a copy of a nonlegendary Reflection is a nonlegendary Reflection
+  const made = createToken(orig.def, env.me, count, { tapped: /tapped/.test(m[1]), face: orig.face || 0 });
+  for (const i of made) { const tk = card(i); if (orig.notLegendary) tk.notLegendary = true; if (orig.makeLegendary) tk.makeLegendary = true; if (orig.addTypes) tk.addTypes = orig.addTypes; if (orig.copyGrants) { tk.copyGrants = [...orig.copyGrants]; tk.grants = [...(tk.grants || []), ...orig.copyGrants]; } }
   const except = (m[3] || '') + ' ' + env.sentence;
   for (const i of made) {
     const tk = card(i);
@@ -7641,7 +7656,8 @@ on(/^create (.+?) tokens? that(?:'s| are) (?:a )?cop(?:y|ies) of (.+?)(?:, excep
     if (/isn't legendary|is not legendary|it's not legendary/.test(except)) tk.notLegendary = true;
     else if (/except it's legendary|except they're legendary|it's legendary/.test(except)) tk.makeLegendary = true;
     { const sl = except.match(/its starting loyalty is (\d+)/); if (sl) tk.counters.loyalty = +sl[1]; }
-    if (/has haste|gains haste|have haste/.test(except)) tk.grants = [...(tk.grants || []), 'haste'];
+    if (/has haste|have haste/.test(m[3] || '')) { tk.grants = [...(tk.grants || []), 'haste']; tk.copyGrants = [...(tk.copyGrants || []), 'haste']; }
+    else if (/has haste|gains haste|have haste/.test(except)) tk.grants = [...(tk.grants || []), 'haste'];
     exceptTypes(tk, except);
     if (/it's 1\/1|it's a 1\/1|they're 1\/1|base power and toughness 1\/1/.test(except)) tk.setPT = { ts: nextStamp(), p: 1, t: 1 };
     // Hashaton: "except it's a 4/4 black Zombie" (its creature types and color are replaced)
@@ -22411,9 +22427,10 @@ on(/^if it's a saga, put up to (one|two|three|\d+) lore counters? on it$/, async
   if ((c.counters.lore || 0) === 0 && T && T.loreUp) T.loreUp(c);
   const last = Math.max(...[...(face(c).oracle || '').matchAll(/^((?:[IVX]+)(?:, [IVX]+)*) — /gm)].flatMap((x) => x[1].split(', ').map((r) => ({ I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 })[r] || 0)), 0);
   const room = Math.max(0, Math.min(max, last - (c.counters.lore || 0)));
-  let k = room;
-  if (!isAI(env.me) && room > 0) {
-    k = await env.choosers[env.me].choose({ prompt: `Put how many lore counters on ${cardName(c)}?`, options: Array.from({ length: room + 1 }, (_, i) => ({ label: `${i}` })), aiPick: () => room });
+  let k = 0;
+  if (room > 0) {
+    k = await env.choosers[env.me].choose({ prompt: `Put how many lore counters on ${cardName(c)}? (Each one triggers the next chapter.)`, options: Array.from({ length: room + 1 }, (_, i) => ({ label: `${i}` })), aiPick: () => room });
+    k = Math.max(0, Math.min(room, k | 0));
   }
   for (let i = 0; i < k; i++) if (T && T.loreUp) T.loreUp(c);
   env.did.push(`puts ${k} lore counter${k === 1 ? '' : 's'} on ${nameTag(c)}`);

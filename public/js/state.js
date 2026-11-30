@@ -1809,7 +1809,7 @@ export function createToken(defId, pid, n = 1, opts = {}) {
   }
   for (let k = 0; k < count; k++) {
     const iid = makeCard(defId, pid, null, { token: true, ...(opts.extra || {}) });
-    toBattlefield(iid, pid, { tapped: opts.tapped });
+    toBattlefield(iid, pid, { tapped: opts.tapped, ...(opts.face ? { face: opts.face } : {}) }); // a copy of a transformed permanent enters back face up (a Saga back face gets its lore counter)
     made.push(iid);
   }
   // the additional tokens come after the ones asked for (callers use the first for "it"/"that token")
