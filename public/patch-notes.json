@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.320",
+    "title": "Saga tokens get their entering lore counter",
+    "notes": [
+      "A Saga token that also gets \"up to three lore counters\" now gets its entering lore counter first (chapter I) and then up to three more, for up to four in total. A four-chapter Saga runs every chapter. Before, it stopped at three."
+    ]
+  },
+  {
     "version": "1.3.319",
     "title": "Jeleva, Nephalia's Scourge",
     "notes": [

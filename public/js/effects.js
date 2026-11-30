@@ -22399,6 +22399,8 @@ on(/^if it's a saga, put up to (one|two|three|\d+) lore counters? on it$/, async
   const c = env.it && env.it.iid && card(env.it.iid);
   if (!c || c.zone !== 'battlefield' || !hasSubtype(c, 'Saga')) return;
   const max = n(m[1]);
+  // a Saga gets its first lore counter as it enters (chapter I); the token was just created, so put that one on now, then up to three more
+  if ((c.counters.lore || 0) === 0 && T && T.loreUp) T.loreUp(c);
   const last = Math.max(...[...(face(c).oracle || '').matchAll(/^((?:[IVX]+)(?:, [IVX]+)*) — /gm)].flatMap((x) => x[1].split(', ').map((r) => ({ I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 })[r] || 0)), 0);
   const room = Math.max(0, Math.min(max, last - (c.counters.lore || 0)));
   let k = room;
