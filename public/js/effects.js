@@ -22608,3 +22608,101 @@ on(/^for each opponent, (destroy|exile|return) up to one target ([a-z ]+?) that 
   }
   if (!k && !env.did.length) env.did.push(`${m[1]}s nothing`);
 }, { first: true });
+// ---- card fixes (scan of the most-played Commander cards) ----
+// Glissa Sunslayer: "Remove up to three counters from target permanent."
+on(/^remove up to (one|two|three|four|five|\d+) counters from target (permanent|creature|artifact|planeswalker|land|enchantment)$/, async (m, env) => {
+  const max = n(m[1]);
+  const good = (k) => ['+1/+1', 'loyalty', 'shield', 'lore', 'charge', 'oil', 'time-'].includes(k) || !['-1/-1', 'stun', 'finality', 'time', 'blight', 'doom', 'age'].includes(k);
+  const [t] = await objects(env, 'target ' + m[2], { harm: false, aiScore: (c) => { const ks = Object.keys(c.counters || {}).filter((k) => c.counters[k] > 0); if (!ks.length) return -1; const mine = c.controller === env.me; return ks.reduce((a, k) => a + (good(k) !== mine ? c.counters[k] : 0), 0) * (mine ? 1 : 1.5); } });
+  if (!t) return;
+  let left = max;
+  const removed = [];
+  while (left > 0) {
+    const ks = Object.keys(t.counters || {}).filter((k) => t.counters[k] > 0);
+    if (!ks.length) break;
+    const mine = t.controller === env.me;
+    const opts = ks.map((k) => ({ label: `a ${k} counter (${t.counters[k]})` }));
+    const stop = opts.length;
+    const pick = await env.choosers[env.me].choose({ prompt: `Remove a counter from ${cardName(t)} (${left} left)`, options: [...opts, { label: 'Stop' }], aiPick: () => { const i = ks.findIndex((k) => good(k) !== mine); return i >= 0 ? i : stop; } });
+    if (pick === stop || pick < 0 || pick == null) break;
+    const k = ks[pick];
+    t.counters[k]--;
+    if (!t.counters[k] && k !== 'lore') delete t.counters[k];
+    removed.push(k);
+    left--;
+  }
+  env.did.push(removed.length ? `removes ${removed.length} counter${removed.length === 1 ? '' : 's'} (${removed.join(', ')}) from ${nameTag(t)}` : `removes no counters from ${nameTag(t)}`);
+}, { first: true });
+// Kozilek's Command: "Exile up to X target cards from graveyards."
+on(/^exile up to (x|one|two|three|four|five|\d+) target cards? from graveyards$/, async (m, env) => {
+  const max = n(m[1], env.x);
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard'));
+  if (!pool.length || !max) return env.did.push('exiles no cards from graveyards');
+  const picks = await env.choosers[env.me].pickCards({ prompt: `Exile up to ${max} cards from graveyards`, cards: pool.map((c) => c.iid), min: 0, max, purpose: 'exile', src: env.src, aiScore: (c) => (c.owner === env.me ? -2 : cardValue(c) + 1) });
+  for (const i of picks || []) move(i, 'exile');
+  env.did.push(`exiles ${(picks || []).length} card${(picks || []).length === 1 ? '' : 's'} from graveyards`);
+}, { first: true });
+// Party Thrasher: "exile the top two cards of your library, then choose one of them. You may play that card this turn."
+on(/^exile the top (two|three|\d+) cards of your library, then choose one of them\. (?:you may )?play that card this turn$/, async (m, env) => {
+  const lib = zoneOf(env.me, 'library');
+  const ids = lib.slice(-n(m[1])).reverse();
+  for (const i of ids) move(i, 'exile');
+  if (!ids.length) return env.did.push('has no cards to exile');
+  const [p] = await env.choosers[env.me].pickCards({ forced: true, prompt: 'Choose one of the exiled cards — you may play it this turn', cards: ids, min: 1, max: 1, purpose: 'play', src: env.src, aiScore: (c) => cardValue(c) });
+  const pick = p || ids[0];
+  grantPlay([pick], env.me, { until: G.s.turn });
+  env.did.push(`exiles ${ids.map((i) => nameTag(card(i))).join(', ')}; may play ${nameTag(card(pick))} this turn`);
+}, { first: true, multi: true });
+// Smuggler's Surprise / Wrenn and Realmbreaker: "put up to two creature and/or land cards from among the milled cards into your hand"
+on(/^put (a|an|one|up to (?:one|two|three|four|\d+)) ([a-z]+(?: and\/or [a-z]+)?) cards? from among the milled cards into your hand$/, async (m, env) => {
+  const max = /up to/.test(m[1]) ? n(m[1].replace('up to ', '')) : 1;
+  const kinds = m[2].split(' and/or ');
+  const milled = (env.them_ || []).filter((i) => card(i) && card(i).zone === 'graveyard' && card(i).owner === env.me);
+  const pool = milled.filter((i) => kinds.some((k) => matchesAny(card(i), k)));
+  if (!pool.length) return env.did.push(`mills no ${m[2]} card to take`);
+  const picks = await env.choosers[env.me].pickCards({ prompt: `Put ${m[1]} ${m[2]} card${max === 1 ? '' : 's'} into your hand`, cards: pool, min: 0, max, purpose: 'hand', src: env.src, aiScore: (c) => cardValue(c) + 1 });
+  for (const i of picks || []) move(i, 'hand');
+  env.did.push((picks || []).length ? `puts ${(picks || []).map((i) => nameTag(card(i))).join(', ')} into ${possOf(env.me)} hand` : 'takes nothing');
+}, { first: true });
+// Wrenn and Seven: "Put any number of land cards from your hand onto the battlefield tapped."
+on(/^put any number of land cards from your hand onto the battlefield( tapped)?$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'hand').filter(isLand);
+  if (!pool.length) return env.did.push('has no land cards in hand');
+  const picks = await env.choosers[env.me].pickCards({ prompt: 'Put any number of lands from your hand onto the battlefield', cards: pool.map((c) => c.iid), min: 0, max: pool.length, purpose: 'battlefield', src: env.src, aiScore: () => 1 });
+  for (const i of picks || []) toBattlefield(i, env.me, { tapped: !!m[1] });
+  env.did.push(`puts ${(picks || []).length} land${(picks || []).length === 1 ? '' : 's'} onto the battlefield${m[1] ? ' tapped' : ''}`);
+}, { first: true });
+// Bow of Nylea: "Put up to four target cards from your graveyard on the bottom of your library in any order."
+on(/^put up to (one|two|three|four|five|\d+) target cards? from your graveyard on the bottom of your library(?: in any order)?$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'graveyard');
+  if (!pool.length) return env.did.push('has no cards in the graveyard');
+  const picks = await env.choosers[env.me].pickCards({ prompt: `Put up to ${m[1]} cards from your graveyard on the bottom of your library`, cards: pool.map((c) => c.iid), min: 0, max: n(m[1]), purpose: 'bottom', src: env.src, aiScore: (c) => cardValue(c) });
+  for (const i of picks || []) { move(i, 'library'); const lib = zoneOf(env.me, 'library'); lib.splice(lib.indexOf(i), 1); lib.unshift(i); }
+  env.did.push(`puts ${(picks || []).length} card${(picks || []).length === 1 ? '' : 's'} from the graveyard on the bottom of the library`);
+}, { first: true });
+// Eladamri, Korvecdal: "Reveal a card from your hand or the top card of your library. If you reveal a creature card this way, put it onto the battlefield."
+on(/^reveal a card from your hand or the top card of your library\. if you reveal a creature card this way, put it onto the battlefield$/, async (m, env) => {
+  const lib = zoneOf(env.me, 'library');
+  const top = lib.length ? lib[lib.length - 1] : null;
+  const hand = cardsIn(env.me, 'hand');
+  const pool = [...hand.map((c) => c.iid), ...(top ? [top] : [])];
+  if (!pool.length) return env.did.push('has nothing to reveal');
+  const [p] = await env.choosers[env.me].pickCards({ forced: true, prompt: 'Reveal a card from your hand (or the top card of your library)', cards: hand.filter(isCreature).length ? hand.map((c) => c.iid) : pool, min: 1, max: 1, purpose: 'reveal', src: env.src, aiScore: (c) => (isCreature(c) ? cardValue(c) + 5 : 0) });
+  const c = card(p);
+  if (!c) return;
+  if (isCreature(c)) { toBattlefield(p, env.me); env.did.push(`reveals ${nameTag(c)} and puts it onto the battlefield`); }
+  else env.did.push(`reveals ${nameTag(c)} (not a creature)`);
+}, { first: true, multi: true });
+// Akiri, Fearless Voyager: "You may unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn."
+on(/^(?:you may )?unattach an equipment from a creature you control\. if you do, tap that creature and it gains indestructible until end of turn$/, async (m, env) => {
+  const eqs = cardsIn(env.me, 'battlefield').filter((e) => hasSubtype(e, 'Equipment') && e.attachedTo && card(e.attachedTo) && card(e.attachedTo).controller === env.me);
+  if (!eqs.length) return env.did.push('has no attached Equipment');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Unattach which Equipment? (its creature taps and gains indestructible)', cards: eqs.map((e) => e.iid), min: 0, max: 1, purpose: 'unattach', src: env.src, aiScore: () => 1 });
+  const e = p && card(p);
+  if (!e) return env.did.push("doesn't unattach anything");
+  const cr = card(e.attachedTo);
+  e.attachedTo = null;
+  cr.tapped = true;
+  cr.eotGrants = [...(cr.eotGrants || []), 'indestructible'];
+  env.did.push(`unattaches ${nameTag(e)} from ${nameTag(cr)}; ${nameTag(cr)} taps and gains indestructible until end of turn`);
+}, { first: true, multi: true });
