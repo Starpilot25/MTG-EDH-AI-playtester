@@ -22937,3 +22937,14 @@ on(/^the next spell you cast this turn has affinity for artifacts$/, async (m, e
   G.s.affinityNextAny = { ...(G.s.affinityNextAny || {}), [env.me]: G.s.turn };
   env.did.push('the next spell this turn has affinity for artifacts');
 }, { first: true });
+// Jaws of Defeat: "Whenever a creature you control enters, target opponent loses life equal to the difference between that
+// creature's power and its toughness."
+on(/^target opponent loses life equal to the difference between (?:that creature's|its) power and (?:its|that creature's) toughness$/, async (m, env) => {
+  const c = env.it && env.it.iid && card(env.it.iid);
+  if (!c) return;
+  const d = Math.abs(power(c) - toughness(c));
+  const [o] = await playerTarget(env, 'target opponent');
+  if (!o) return;
+  if (d > 0) changeLife(o, -d, false);
+  env.did.push(`${who(o)} ${s_(o, 'lose')} ${d} life`);
+}, { first: true });
