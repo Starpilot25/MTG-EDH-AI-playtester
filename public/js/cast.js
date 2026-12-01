@@ -612,6 +612,8 @@ function genericAdjust(pid, c, opt) {
   if (G.s.nextSpellLess && G.s.nextSpellLess[pid] && G.s.nextSpellLess[pid].turn === G.s.turn && (!G.s.nextSpellLess[pid].isOnly || /\b(?:Instant|Sorcery)\b/.test(f.typeLine || d.typeLine || ''))) delta -= G.s.nextSpellLess[pid].n; // Kaza: instants and sorceries only
   // Don & Raph: "the next noncreature spell you cast this turn has affinity for artifacts"
   else if (G.s.affinityNext && G.s.affinityNext[pid] === G.s.turn && !/\bCreature\b/.test((f.typeLine || d.typeLine || '').split('—')[0]) && !/\bLand\b/.test(f.typeLine || d.typeLine || '')) delta -= cardsIn(pid, 'battlefield').filter((x) => isType(x, 'Artifact')).length;
+  // Saheeli, the Gifted: "the next spell you cast this turn has affinity for artifacts" (any spell, not on top of its own affinity)
+  if (G.s.affinityNextAny && G.s.affinityNextAny[pid] === G.s.turn && !/Affinity for artifacts/i.test(o) && !/\bLand\b/.test(f.typeLine || d.typeLine || '')) delta -= cardsIn(pid, 'battlefield').filter((x) => isType(x, 'Artifact')).length;
   const nOpp = opponents(pid).filter((k) => G.s.players[k] && !G.s.players[k].lost).length;
   if (/\bUndaunted\b/.test(o)) delta -= nOpp; // "This spell costs {1} less to cast for each opponent you have."
   // Võx: "the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted"
@@ -1072,6 +1074,7 @@ async function castSpellInner(pid, iid, opt, env) {
     }
   }
   if (s.affinityNext && s.affinityNext[pid] === s.turn && !isCreature(c)) delete s.affinityNext[pid];
+  if (s.affinityNextAny && s.affinityNextAny[pid] === s.turn && !opt.copy) delete s.affinityNextAny[pid];
   if (s.convokeNext && s.convokeNext[pid] === s.turn && !opt.copy) delete s.convokeNext[pid];
   if (s.improviseNext && s.improviseNext[pid] === s.turn && !opt.copy) delete s.improviseNext[pid]; // Archway of Innovation
   if (s.nextSpellLess && s.nextSpellLess[pid] && !opt.copy && (!s.nextSpellLess[pid].isOnly || /\b(?:Instant|Sorcery)\b/.test(DB[c.def].faces[c.face || 0].typeLine || ''))) delete s.nextSpellLess[pid];

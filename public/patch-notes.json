@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.337",
+    "title": "Saheeli and Lady Octopus",
+    "notes": [
+      "Saheeli, the Gifted: her second +1 now works. The next spell you cast that turn has affinity for artifacts, so it costs {1} less for each artifact you control.",
+      "Lady Octopus, Inspired Inventor: her tap ability now lets you pick an artifact spell from your hand with mana value up to her ingenuity counters and cast it for free."
+    ]
+  },
+  {
     "version": "1.3.336",
     "title": "Land drops in the second main phase",
     "notes": [

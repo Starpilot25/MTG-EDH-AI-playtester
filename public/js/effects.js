@@ -22920,3 +22920,16 @@ on(/^exile cards equal to its mana value from the top of target player's library
   grantPlay(ids, env.me, { until: G.s.turn + seats().length, anyMana: true });
   env.did.push(`exiles ${ids.length} card${ids.length === 1 ? '' : 's'} from ${possOf(o)} library; ${who(env.me)} may play them until ${possOf(env.me)} next end step`);
 }, { first: true, multi: true });
+// Lady Octopus: "{T}: You may cast an artifact spell from your hand with mana value less than or equal to the number of
+// ingenuity counters on ~ without paying its mana cost."
+on(/^(?:then )?(?:you may )?cast an? ([a-z ]+?) spell from your hand with mana value less than or equal to (?:the number of ([a-z+\/0-9-]+) counters on ~|(.+?)) without paying its mana cost$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  const n = m[2] ? ((src && src.counters) || {})[m[2]] || 0 : countPhrase(env.me, m[3], helpers, env.src && env.src.iid);
+  if (n === null || n === undefined) return 'pass';
+  await castOneFree(env, cardsIn(env.me, 'hand').filter((c) => !isLand(c) && matchesAny(c, m[1]) && (DB[c.def].cmc || 0) <= n), { prompt: `Cast ${/^[aeiou]/.test(m[1]) ? 'an' : 'a'} ${m[1]} spell with mana value ${n} or less for free?` });
+}, { first: true });
+// Saheeli, the Gifted: "The next spell you cast this turn has affinity for artifacts."
+on(/^the next spell you cast this turn has affinity for artifacts$/, async (m, env) => {
+  G.s.affinityNextAny = { ...(G.s.affinityNextAny || {}), [env.me]: G.s.turn };
+  env.did.push('the next spell this turn has affinity for artifacts');
+}, { first: true });
