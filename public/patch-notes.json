@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.340",
+    "title": "Defenders on the attack",
+    "notes": [
+      "Arcades, the Strategist and High Alert now let your creatures with defender attack. Rolling Stones does the same for Walls.",
+      "Arcades, High Alert, Assault Formation, Doran, the Siege Tower and similar cards now make creatures deal combat damage equal to their toughness. Doran affects every creature."
+    ]
+  },
+  {
     "version": "1.3.339",
     "title": "Kinnan",
     "notes": [

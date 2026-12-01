@@ -1999,7 +1999,7 @@ export function canAttack(inst) {
     if (G.s && vs.length && seats().filter((p) => p !== inst.controller && G.s.players[p] && !G.s.players[p].lost).every((p) => vs.includes(p))) return false;
   }
   if (G.s && G.s.onlyAttackers && G.s.onlyAttackers.turn === G.s.turn && (G.s.combatNo || {})[inst.controller] >= 1 && !G.s.onlyAttackers.ids.includes(inst.iid) && (G.s.ts[inst.controller] || {}).attacked) return false; // Last Night Together
-  if (hasKw(inst, 'defender') && inst.ignoreDefenderTurn !== (G.s && G.s.turn) && !/can attack as though it didn't have defender/i.test(oracle(inst))) return false;
+  if (hasKw(inst, 'defender') && inst.ignoreDefenderTurn !== (G.s && G.s.turn) && !/can attack as though it didn't have defender/i.test(oracle(inst)) && !defenderAttackFrom(inst)) return false;
   if (/(?:^|\n|\. )[^.\n]*can't attack\.?(?:$|\n)/.test(oracle(inst)) && !/can't attack (?:alone|unless)/i.test(oracle(inst))) return false;
   if (inst.sick && !hasKw(inst, 'haste')) return false;
   return true;
@@ -2219,10 +2219,42 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
 // handed to statics.js so it can test types without importing this module's state
 export const helpers = { typeLine, hasSubtype, isCreature, power, toughness, hasKw };
 
+// another permanent's static: "Each creature [you control] [with defender] assigns combat damage equal to its toughness rather than its power"
+function toughnessDamageFrom(c) {
+  if (!G.s || !isCreature(c)) return null;
+  for (const x of Object.values(G.s.cards)) {
+    if (x.zone !== 'battlefield' || x.phasedOut ) continue;
+    const xr = (DB[x.def].faces[x.face || 0] || {}).oracle || '';
+    if (!/combat damage equal to (?:its|their) toughness rather than/i.test(xr) || abilitiesGone(x)) continue;
+    const m = oracle(x).match(/(?:^|\n)(?:Each creature|Creatures)( you control)?( with defender)? assigns? combat damage equal to (?:its|their) toughness rather than (?:its|their) power/i);
+    if (!m) continue;
+    if (m[1] && x.controller !== c.controller) continue;
+    if (m[2] && !hasKw(c, 'defender')) continue;
+    return x;
+  }
+  return null;
+}
+// another permanent lets c attack despite defender: Arcades ("each creature you control with defender … can attack as though it
+// didn't have defender"), High Alert ("Creatures you control can attack as though they didn't have defender"), Rolling Stones (Walls)
+function defenderAttackFrom(c) {
+  if (!G.s) return null;
+  for (const x of Object.values(G.s.cards)) {
+    if (x.zone !== 'battlefield' || x.phasedOut) continue;
+    const xr = (DB[x.def].faces[x.face || 0] || {}).oracle || '';
+    if (!/as though (?:it|they) didn't have defender/i.test(xr) || abilitiesGone(x)) continue;
+    const o = oracle(x);
+    if (x.controller === c.controller && /(?:^|\n)Each creature you control with defender [^.\n]*can attack as though it didn't have defender/i.test(o)) return x;
+    if (x.controller === c.controller && /(?:^|\n)Creatures you control(?: with defender)? can attack as though they didn't have defender/i.test(o)) return x;
+    if (/(?:^|\n)Wall creatures can attack as though they didn't have defender/i.test(o) && hasSubtype(c, 'Wall')) return x;
+  }
+  return null;
+}
+
 // combat damage a creature assigns: its power, or its toughness (Kingpin of Crime, "assigns combat damage equal to its toughness")
 export function combatDmgOf(c) {
   if (c && c.noCombatDamageTurn === (G.s && G.s.turn)) return 0; // Master of Cruelties
   if (/assigns combat damage equal to its toughness/i.test(oracle(c))) return toughness(c);
+  if (toughnessDamageFrom(c)) return toughness(c); // Doran, Arcades, High Alert, Assault Formation, Belligerent Brontodon
   if (c.toughDmgTurn === (G.s && G.s.turn)) return toughness(c); // Walking Bulwark
   const td = G.s && G.s.toughDmg && G.s.toughDmg[c.controller];
   if (td === G.s.turn && toughness(c) > power(c)) return toughness(c);
