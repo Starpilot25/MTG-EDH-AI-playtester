@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.3.333",
+    "title": "More card fixes",
+    "notes": [
+      "Shay Cormac: opponents' permanents now lose hexproof, indestructible, protection, shroud and ward until end of turn.",
+      "Rite of Harmony: you now draw a card whenever a creature or enchantment enters under your control that turn.",
+      "Fade from History: each player who controls an artifact or enchantment now gets a Bear before they're destroyed.",
+      "Brought Back: returns up to two permanent cards that went from the battlefield to your graveyard this turn.",
+      "Cauldron of Souls: the chosen creatures now gain persist until end of turn.",
+      "Rakdos, the Muscle: sacrificing a creature now exiles cards equal to its mana value from the target player's library, and you can play them."
+    ]
+  },
+  {
     "version": "1.3.332",
     "title": "More card fixes",
     "notes": [

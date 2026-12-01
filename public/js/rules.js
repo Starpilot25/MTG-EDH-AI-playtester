@@ -626,7 +626,7 @@ export function hasKw(inst, kw) {
   kw = kw.toLowerCase();
   if (kw === 'indestructible' && G.s && inst.loseIndestructibleTurn === G.s.turn) return false; // Exterminatus, Smite the Deathless
   // Shadowspear / Arcane Lighthouse: "Permanents your opponents control lose hexproof and indestructible until end of turn"
-  if ((kw === 'hexproof' || kw === 'indestructible' || kw === 'shroud') && G.s && (G.s.loseKw || []).some((x) => x.turn === G.s.turn && x.kws.includes(kw) && inst.controller && inst.controller !== x.by && (!x.creatures || isCreature(inst) || (x.vehicles && hasSubtype(inst, 'Vehicle'))))) return false;
+  if ((kw === 'hexproof' || kw === 'indestructible' || kw === 'shroud' || kw === 'ward') && G.s && (G.s.loseKw || []).some((x) => x.turn === G.s.turn && x.kws.includes(kw) && inst.controller && inst.controller !== x.by && (!x.creatures || isCreature(inst) || (x.vehicles && hasSubtype(inst, 'Vehicle'))))) return false;
   if (readCache.on) {
     const twin = cacheTwin(inst);
     if (twin && twin.grants === inst.grants && twin.eotGrants === inst.eotGrants && twin.ntGrants === inst.ntGrants && twin.auraBuffs === inst.auraBuffs) {
@@ -714,8 +714,13 @@ export function colorsOf(inst) {
 }
 
 // ------------------------------------------------------------ protection
+// Shay Cormac: "Permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward until end of turn."
+export function lostKw(inst, kw) {
+  return !!(G.s && inst && (G.s.loseKw || []).some((x) => x.turn === G.s.turn && x.kws.includes(kw) && inst.controller && inst.controller !== x.by && (!x.creatures || isCreature(inst))));
+}
 export function protections(inst) {
   const out = [];
+  if (lostKw(inst, 'protection')) return out;
   for (const m of oracle(inst).matchAll(/[Pp]rotection from ([a-z ,]+?)(?:\.|\n|$)/g))
     out.push(...m[1].split(/, and from | and from |, from | from /).map((x) => x.trim()));
   for (const g of grantsOf(inst)) {

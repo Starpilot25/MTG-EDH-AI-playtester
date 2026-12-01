@@ -48,7 +48,7 @@ function zoneOf(pid, z) {
   return z === 'hand' ? out.filter((i) => !onStackIid(i)) : out;
 }
 import { countPhrase, kwList, repl } from './statics.js';
-import { helpers, damageMods, redirectTarget, playerProtectedFrom, abilitiesGone, treasured } from './rules.js';
+import { helpers, damageMods, redirectTarget, playerProtectedFrom, abilitiesGone, treasured, lostKw } from './rules.js';
 import { venture, takeInitiative } from './dungeon.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame, seatName } from './state.js';
 import { nextTurnNumber, noteBend } from './state.js';
@@ -1443,6 +1443,7 @@ function wardPartsPayable(pid, t, text) {
 }
 
 function wardCost(c) {
+  if (lostKw(c, 'ward')) return null; // Shay Cormac
   const w = wardCostRaw(c);
   // Unsettled Mariner: "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls,
   // counter that spell or ability unless its controller pays {1}." — works like an extra ward {1} on your permanents
@@ -20905,8 +20906,8 @@ on(/^spells you control can't be countered this turn$/, async (m, env) => {
   env.did.push("spells can't be countered this turn");
 }, { first: true });
 // Shadowspear / Arcane Lighthouse
-on(/^(permanents|creatures) your opponents control lose (hexproof and indestructible|hexproof and shroud)(?: and can't have hexproof or shroud)? until end of turn$/, async (m, env) => {
-  G.s.loseKw = [...(G.s.loseKw || []).filter((x) => x.turn === G.s.turn), { by: env.me, turn: G.s.turn, kws: m[2].split(' and '), creatures: m[1] === 'creatures' }];
+on(/^(permanents|creatures) your opponents control lose (hexproof and indestructible|hexproof and shroud|hexproof, indestructible, protection, shroud, and ward)(?: and can't have hexproof or shroud)? until end of turn$/, async (m, env) => {
+  G.s.loseKw = [...(G.s.loseKw || []).filter((x) => x.turn === G.s.turn), { by: env.me, turn: G.s.turn, kws: m[2].split(/,? and |, /), creatures: m[1] === 'creatures' }];
   G.s.bfv = (G.s.bfv || 0) + 1;
   env.did.push(`${m[1]} opponents control lose ${m[2]} this turn`);
 }, { first: true });
@@ -22875,4 +22876,44 @@ on(/^sacrifice an artifact\. if you do, search your library for an artifact card
   shuffle(env.me);
   if (ok) { toBattlefield(p, env.me); env.did.push(`sacrifices ${nameTag(sac)}; puts ${nameTag(c)} onto the battlefield`); }
   else { move(p, 'graveyard'); env.did.push(`sacrifices ${nameTag(sac)}; ${nameTag(c)} goes to the graveyard`); }
+}, { first: true, multi: true });
+
+// Rite of Harmony: "Whenever a creature or enchantment you control enters this turn, draw a card."
+on(/^whenever a ([a-z]+) or ([a-z]+) you control enters this turn, draw a card$/, async (m, env) => {
+  G.s.riteOfHarmony = [...(G.s.riteOfHarmony || []).filter((x) => x.turn === G.s.turn), { turn: G.s.turn, pid: env.me, kinds: [m[1], m[2]] }];
+  env.did.push(`draws a card whenever a ${m[1]} or ${m[2]} enters under ${possOf(env.me)} control this turn`);
+}, { first: true });
+// Fade from History: "Each player who controls an artifact or enchantment creates a 2/2 green Bear creature token. Then destroy all artifacts and enchantments."
+on(/^each player who controls an? ([a-z]+) or ([a-z]+) creates (a .+? token)$/, async (m, env) => {
+  const who_ = seats().filter(inGame).filter((p) => cardsIn(p, 'battlefield').some((c) => isType(c, capWords(m[1])) || isType(c, capWords(m[2]))));
+  for (const p of who_) await runText(`Create ${m[3]}.`, { ...env, me: p, did: env.did });
+  if (!who_.length) env.did.push(`no one controls an ${m[1]} or ${m[2]}`);
+}, { first: true });
+// Brought Back: "Choose up to two target permanent cards in your graveyard that were put there from the battlefield this turn. Return them to the battlefield tapped."
+on(/^choose up to (one|two|three|\d+) target permanent cards in your graveyard that were put there from the battlefield this turn\. return them to the battlefield( tapped)?$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'graveyard').filter((c) => c.gyTurn === G.s.turn && c.fromBfTurn === G.s.turn && !/Instant|Sorcery/.test(DB[c.def].faces[0].typeLine || ''));
+  if (!pool.length) return env.did.push('finds no permanent card that went to the graveyard from the battlefield this turn');
+  const picks = await env.choosers[env.me].pickCards({ prompt: `Return up to ${m[1]} permanent cards that died this turn`, cards: pool.map((c) => c.iid), min: 0, max: n(m[1]), purpose: 'reanimate', src: env.src, aiScore: (c) => cardValue(c) });
+  for (const i of picks || []) toBattlefield(i, env.me, { tapped: !!m[2] });
+  env.did.push(`returns ${(picks || []).map((i) => nameTag(card(i))).join(', ') || 'nothing'} to the battlefield${m[2] ? ' tapped' : ''}`);
+}, { first: true, multi: true });
+// Cauldron of Souls: "Choose any number of target creatures. Each of those creatures gains persist until end of turn."
+on(/^choose any number of target creatures\. each of (?:those|them) creatures? gains ([a-z ]+) until end of turn$/, async (m, env) => {
+  const pool = seats().flatMap((p) => cardsIn(p, 'battlefield')).filter((c) => isCreature(c) && canTarget(c, env.me, env.src));
+  if (!pool.length) return;
+  const picks = await env.choosers[env.me].pickCards({ prompt: `Choose any number of creatures to gain ${m[1]}`, cards: pool.map((c) => c.iid), min: 0, max: pool.length, purpose: 'buff', src: env.src, aiScore: (c) => (c.controller === env.me ? 1 : -1) });
+  for (const i of picks || []) { const c = card(i); c.eotGrants = [...(c.eotGrants || []), m[1]]; }
+  env.did.push(`${(picks || []).length} creature${(picks || []).length === 1 ? '' : 's'} gain ${m[1]} until end of turn`);
+}, { first: true, multi: true });
+// Rakdos, the Muscle: "exile cards equal to its mana value from the top of target player's library. Until your next end step, you may play those cards, and mana of any type can be spent to cast those spells."
+on(/^exile cards equal to its mana value from the top of target player's library(?:\. until your next end step, you may play those cards, and mana of any type can be spent to cast those spells)?$/, async (m, env) => {
+  const sac = env.it && card(env.it.iid);
+  const k = sac ? DB[sac.def].cmc || 0 : 0;
+  const o = playerTarget(env, 'target player')[0] || opponents(env.me).find(inGame);
+  if (!o || !k) return env.did.push('exiles nothing');
+  const lib = zoneOf(o, 'library');
+  const ids = lib.slice(-k).reverse();
+  for (const i of ids) move(i, 'exile');
+  grantPlay(ids, env.me, { until: G.s.turn + seats().length, anyMana: true });
+  env.did.push(`exiles ${ids.length} card${ids.length === 1 ? '' : 's'} from ${possOf(o)} library; ${who(env.me)} may play them until ${possOf(env.me)} next end step`);
 }, { first: true, multi: true });

@@ -2109,6 +2109,9 @@ function matches(ev) {
       if (!nc) break;
       // Theoretical Duplication: a token copy of each nontoken creature an opponent gets this turn
       if (!nc.token && isCreature(nc)) for (const e of (G.s.theoDup || []).filter((x) => x.turn === G.s.turn && x.pid !== nc.controller)) out.push({ src: card(e.src) || nc, controller: e.pid, trig: { event: 'enters', raw: 'Theoretical Duplication', fn: async () => { const [t] = createToken(nc.def, e.pid, 1); return t ? [`creates a token copy of ${nameTag(nc)}`] : []; } } });
+      // Rite of Harmony: "Whenever a creature or enchantment you control enters this turn, draw a card."
+      for (const e of (G.s.riteOfHarmony || []).filter((x) => x.turn === G.s.turn && x.pid === nc.controller && x.kinds.some((k) => isType(nc, k[0].toUpperCase() + k.slice(1)))))
+        out.push({ src: nc, controller: e.pid, trig: { event: 'enters', raw: 'Rite of Harmony', fn: async () => { drawCards(e.pid, 1); return ['draws a card (Rite of Harmony)']; } } });
       // the permanent's own "when ~ enters"
       if (!nc.faceDown) for (const trig of triggersOf(nc)) if (trig.event === 'enters' && trig.self && !(trig.untappedOnly && nc.tapped)) out.push({ src: nc, trig });
       const seenOnce = new Set();
