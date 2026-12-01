@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.339",
+    "title": "Kinnan",
+    "notes": [
+      "Kinnan, Bonder Prodigy: tapping a nonland permanent for mana now adds one more mana. Sol Ring makes 3, mana dorks make 2, Grim and Basalt Monolith make 4. Lands are unaffected."
+    ]
+  },
+  {
     "version": "1.3.338",
     "title": "Naming cards, Chrome Mox, Urza, Power Artifact",
     "notes": [

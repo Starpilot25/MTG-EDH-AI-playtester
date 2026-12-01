@@ -1151,6 +1151,8 @@ export function manaAbility(inst) {
       if (land && isBasic && /Whenever a player taps a basic land for mana, that player adds one mana of any type that land produced/i.test(xo)) r = same(r);
       if (land && /Whenever a player taps a land for mana, that player adds one mana of any type that land produced/i.test(xo)) r = same(r);
       if (land && mine && /Whenever you tap a land for mana, add one mana of any type that land produced/i.test(xo)) r = same(r);
+      // Kinnan, Bonder Prodigy: nonland permanents (Sol Ring, mana dorks, Treasures with {T}) make one more
+      if (!land && mine && /Whenever you tap a nonland permanent for mana, add (?:one|an) (?:additional )?mana of any type that permanent produced/i.test(xo) && /\{T\}[^:\n]*: Add/.test(oracle(inst) + (r.text || ''))) r = same(r);
       let tm;
       if (land && mine && (tm = xo.match(/Whenever you tap an? (Plains|Island|Swamp|Mountain|Forest) for mana, add an additional \{([WUBRG])\}/i)) && hasSubtype(inst, tm[1])) r = addColor(r, tm[2].toUpperCase());
       if (land && isBasic && x.chosenColor && /Whenever a basic land is tapped for mana of the chosen color, its controller adds an additional one mana of that color/i.test(xo) && (r.colors || []).includes(x.chosenColor)) r = addColor(r, x.chosenColor);
