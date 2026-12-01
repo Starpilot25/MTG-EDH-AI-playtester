@@ -4904,8 +4904,12 @@ on(/^if the sacrificed creature was a hamster, draw x cards$/, async (m, env) =>
 }, { first: true });
 // Felothar
 on(/^draw cards equal to the sacrificed creature's toughness, then discard cards equal to its power$/, async (m, env) => {
-  const c = env.it && card(env.it.iid);
+  // the creature sacrificed to pay the cost (its last-known power and toughness), else whatever the trigger handed over
+  const ls = G.s.lastSacCost;
+  const sc = ls && ls.pid === env.me && ls.turn === G.s.turn && ls.iids[0] && card(ls.iids[0]);
+  const c = sc || (env.it && card(env.it.iid));
   const pt = c ? lkiPT(c) : { p: 0, t: 0 };
+  if (sc && ls.power && ls.power[0] !== undefined) pt.p = ls.power[0];
   if (pt.t > 0) draw(env.me, pt.t);
   if (pt.p > 0) await runSentence(`discard ${pt.p} cards`, env);
   env.did.push(`draws ${Math.max(0, pt.t)}, discards ${Math.max(0, pt.p)}`);

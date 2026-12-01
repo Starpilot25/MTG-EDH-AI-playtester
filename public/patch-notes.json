@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.342",
+    "title": "Felothar",
+    "notes": [
+      "Felothar the Steadfast: the sacrifice ability now draws cards equal to the sacrificed creature's toughness, then discards cards equal to its power. It used to draw nothing. Its toughness-damage and defender-attack abilities work as of the last update."
+    ]
+  },
+  {
     "version": "1.3.341",
     "title": "Jaws of Defeat",
     "notes": [
