@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.3.329",
+    "title": "Card fixes",
+    "notes": [
+      "Glissa Sunslayer: \"Remove up to three counters from target permanent\" now works. You choose which counters to remove.",
+      "Kozilek's Command: \"Exile up to X target cards from graveyards\" now works.",
+      "Party Thrasher: you now choose one of the two exiled cards, and only that one can be played this turn.",
+      "Smuggler's Surprise and Wrenn and Realmbreaker: putting cards from among the milled cards into your hand now works.",
+      "Wrenn and Seven: putting any number of lands from your hand onto the battlefield now works.",
+      "Bow of Nylea: putting up to four cards from your graveyard on the bottom of your library now works.",
+      "Eladamri, Korvecdal: revealing a creature from your hand (or the top of your library) now puts it onto the battlefield.",
+      "Akiri, Fearless Voyager: unattaching an Equipment now taps the creature and gives it indestructible until end of turn."
+    ]
+  },
+  {
     "version": "1.3.328",
     "title": "Faster on big boards",
     "notes": [
