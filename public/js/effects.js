@@ -9818,6 +9818,7 @@ on(/^earthbend (\d+|x)$/, async (m, env) => {
   l.grants = [...(l.grants || []), 'haste'];
   l.earthbent = true;
   addCounters(l, '+1/+1', k);
+  env.bentLand = l.iid;
   noteBend(env.me, 'earthbend');
   env.did.push(`earthbends ${nameTag(l)} (${k} counters)`);
 });
@@ -22758,4 +22759,84 @@ on(/^([\s\S]+?)\.? (?:then )?repeat this process (x|one|two|three|four|five|six|
     await runText(body, env);
     if (G.s.winner) break;
   }
+}, { first: true, multi: true });
+
+// Eluge / Minas Morgul: "It's an Island in addition to its other types for as long as it has a flood counter on it."
+on(/^(?:it's|that creature's|it is) an? ([a-z]+) in addition to its other types for as long as it has an? ([a-z]+) counter on it$|^for as long as (?:it|that creature|that land) has an? ([a-z]+) counter on it, it's an? ([a-z]+) in addition to its other types$/, async (m, env) => {
+  const type = capWords(m[1] || m[4]), counter = m[2] || m[3];
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'battlefield') return;
+  c.typeWhileCounter = { type, counter };
+  env.did.push(`${nameTag(c)} is ${/^[AEIOU]/.test(type) ? 'an' : 'a'} ${type} while it has a ${counter} counter`);
+}, { first: true });
+// Toph, Hardheaded Teacher: "If that spell is a Lesson, put an additional +1/+1 counter on that land."
+on(/^if that spell is an? ([a-z]+), put an additional \+1\/\+1 counter on that land$/, async (m, env) => {
+  const sp = env.it0 && card(env.it0.iid);
+  const land = env.bentLand && card(env.bentLand);
+  if (!sp || !land || !(hasSubtype(sp, capWords(m[1])) || isType(sp, capWords(m[1])))) return (env.did.handled = true);
+  addCounters(land, '+1/+1', 1);
+  env.did.push(`puts an additional +1/+1 counter on ${nameTag(land)}`);
+}, { first: true });
+// Meathook Massacre II: "you may pay 3 life. If you do, return that card under your control with a finality counter on it."
+//                       "they may pay 3 life. If they don't, return that card under your control with a finality counter on it."
+on(/^(you|they) may pay (\d+) life\. if (?:you do|they don't), return that card under your control with a finality counter on it$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || !['graveyard'].includes(c.zone)) return env.did.push('the card is no longer in the graveyard');
+  const k = +m[2];
+  const payer = m[1] === 'you' ? env.me : c.owner;
+  const canPay = G.s.players[payer].life > k;
+  const pays = canPay && (await env.choosers[payer].choose({ prompt: `Pay ${k} life? ${m[1] === 'you' ? `(return ${cardName(c)} with a finality counter)` : `(if you don't, ${seatName(env.me)} gets ${cardName(c)})`}`, options: [{ label: `Pay ${k} life` }, { label: "Don't pay" }], aiPick: () => (G.s.players[payer].life > k + 8 && cardValue(c) >= 3 ? 0 : 1) })) === 0;
+  if (pays) { changeLife(payer, -k, false); env.did.push(`${who(payer)} ${payer === 'p' ? 'pay' : 'pays'} ${k} life`); }
+  if ((m[1] === 'you') === pays) {
+    toBattlefield(c.iid, env.me);
+    addCounters(card(c.iid), 'finality', 1);
+    env.did.push(`returns ${nameTag(c)} under ${possOf(env.me)} control with a finality counter`);
+  }
+}, { first: true, multi: true });
+// Rev, Tithe Extractor: "look at the top card of that player's library and exile it face down. You may cast that card for as long as it remains exiled."
+on(/^look at the top card of that player's library and exile it face down(?:\. (?:you may )?cast that card for as long as it remains exiled)?$/, async (m, env) => {
+  const o = playerTarget(env, 'that player')[0] || opponents(env.me).find(inGame);
+  const lib = o && zoneOf(o, 'library');
+  if (!lib || !lib.length) return env.did.push('finds no card');
+  const top = lib[lib.length - 1];
+  move(top, 'exile', { faceDown: true });
+  Object.assign(card(top), { exiledWith: env.src && env.src.iid, faceDownBy: env.me });
+  grantPlay([top], env.me, { castOnly: true, hidden: env.me });
+  env.did.push(`exiles the top card of ${possOf(o)} library face down (${env.me === 'p' ? nameTag(card(top)) : 'hidden'}); ${who(env.me)} may cast it`);
+}, { first: true, multi: true });
+// Zack Fair: "Put Zack Fair's counters on that creature and attach an Equipment that was attached to Zack Fair to that creature."
+on(/^put ~'s counters on that creature and attach an equipment that was attached to ~ to that creature$/, async (m, env) => {
+  const t = env.it && card(env.it.iid);
+  const me = env.src && card(env.src.iid);
+  if (!t || t.zone !== 'battlefield') return;
+  const ctr = (me && (me.lkiCounters || me.counters)) || env.src.counters || {};
+  for (const [k, v] of Object.entries(ctr)) if (v > 0 && k !== 'lore') addCounters(t, k, v);
+  const eqs = cardsIn(env.me, 'battlefield').filter((e) => hasSubtype(e, 'Equipment') && (e.attachedTo === env.src.iid || e.lastAttachedTo === env.src.iid) && !(e.attachedTo && card(e.attachedTo) && card(e.attachedTo).zone === 'battlefield'));
+  if (eqs[0]) eqs[0].attachedTo = t.iid;
+  env.did.push(`puts ${Object.values(ctr).reduce((a, b) => a + b, 0)} counters on ${nameTag(t)}${eqs[0] ? ` and attaches ${nameTag(eqs[0])}` : ''}`);
+}, { first: true });
+// Sphinx's Tutelage: "target opponent mills two cards. If two nonland cards that share a color were milled this way, repeat this process."
+on(/^target opponent mills (two|\d+) cards\. if two nonland cards that share a color were milled this way, repeat this process$/, async (m, env) => {
+  const o = playerTarget(env, 'target opponent')[0];
+  if (!o) return;
+  let total = 0;
+  for (let i = 0; i < 50; i++) {
+    const lib = zoneOf(o, 'library');
+    const ids = lib.slice(-n(m[1])).reverse();
+    if (!ids.length) break;
+    for (const x of ids) move(x, 'graveyard');
+    total += ids.length;
+    const cs = ids.map(card).filter((c) => c && !isLand(c));
+    const share = cs.length === 2 && colorsOf(cs[0]).some((x) => colorsOf(cs[1]).includes(x));
+    if (!share) break;
+  }
+  env.did.push(`${who(o)} ${o === 'p' ? 'mill' : 'mills'} ${total}`);
+}, { first: true, multi: true });
+// Mnemonic Betrayal
+on(/^exile all opponents' graveyards\. you may cast spells from among those cards this turn, and mana of any type can be spent to cast them\. at the beginning of the next end step, if any of those cards remain exiled, return them to their owners' graveyards$/, async (m, env) => {
+  const ids = opponents(env.me).flatMap((o) => cardsIn(o, 'graveyard')).map((c) => c.iid);
+  for (const i of ids) move(i, 'exile');
+  grantPlay(ids, env.me, { until: G.s.turn, anyMana: true, castOnly: true });
+  G.s.delayed.push({ at: 'endStep', kind: 'exiledBackToGy', ids, pid: env.me, why: env.src ? cardName(env.src) : 'Mnemonic Betrayal' });
+  env.did.push(`exiles ${ids.length} cards from opponents' graveyards; ${who(env.me)} may cast spells from among them this turn`);
 }, { first: true, multi: true });

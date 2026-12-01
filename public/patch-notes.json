@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.3.331",
+    "title": "More card fixes",
+    "notes": [
+      "Meathook Massacre II: both return triggers now work. You choose whether to pay 3 life to get your creature back; opponents choose whether to pay to stop you taking theirs.",
+      "Rev, Tithe Extractor: the top card of the damaged player's library is now exiled face down, and you can cast it.",
+      "Eluge, the Shoreless Sea and Minas Morgul, Dark Fortress: lands with a flood counter are Islands (and tap for blue); creatures with a shadow counter are Wraiths.",
+      "Lands that gain a basic land type now tap for that color too.",
+      "Toph, Hardheaded Teacher: casting a Lesson now puts the extra +1/+1 counter on the earthbent land.",
+      "Zack Fair: sacrificing it now moves its counters and Equipment to the target creature.",
+      "Sphinx's Tutelage: the mill now repeats while the two milled nonland cards share a color.",
+      "Mnemonic Betrayal: you can cast spells from the exiled cards this turn with any mana, and the rest return to their owners' graveyards at end of turn."
+    ]
+  },
+  {
     "version": "1.3.330",
     "title": "More card fixes",
     "notes": [

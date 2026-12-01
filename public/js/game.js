@@ -496,6 +496,13 @@ async function endStepThings(pid) {
       continue;
     }
     // Glimpse the Impossible: what's still exiled goes to the graveyard, and a token for each
+    // Mnemonic Betrayal: unused exiled cards go back to their owners' graveyards
+    if (d.kind === 'exiledBackToGy') {
+      const left = (d.ids || []).filter((i) => card(i) && card(i).zone === 'exile');
+      for (const i of left) { const c = card(i); c.mayPlay = null; move(i, 'graveyard'); }
+      if (left.length) log(d.pid, `${d.why}: ${left.length} card${left.length === 1 ? '' : 's'} return${left.length === 1 ? 's' : ''} to ${left.length === 1 ? 'its owner' : 'their owners'}' graveyard${left.length === 1 ? '' : 's'}.`);
+      continue;
+    }
     if (d.kind === 'leftoverExileToGy') {
       const left = (d.ids || []).filter((i) => card(i) && card(i).zone === 'exile');
       for (const i of left) move(i, 'graveyard');

@@ -1455,7 +1455,12 @@ function manaAbilityRaw(inst) {
         return { colors: [...new Set(each)], amount: each.length, each };
       }
     }
-    if (produced.length) return { colors: produced, amount: 1 };
+    if (produced.length) {
+      // a land that gained a basic land type (Eluge's flood counters make it an Island) taps for that color too
+      const tl = typeLine(inst);
+      const extra = Object.entries({ Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' }).filter(([k, v]) => tl.includes(k) && !produced.includes(v)).map(([, v]) => v);
+      return { colors: [...produced, ...extra], amount: 1 };
+    }
     {
       const tm = o.match(/(?:^|\n)\{T\}: Add ((?:\{[WUBRGC]\})+)\./);
       if (tm) {
