@@ -246,7 +246,7 @@ function cardHTML(c, opts = {}) {
   if (c.zone === 'battlefield') {
     const COLN = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
     if (c.chosenColor) badges.push(`<span class="badge chosen" title="Chosen color: ${COLN[c.chosenColor] || c.chosenColor}"><i class="cdot c-${c.chosenColor}"></i>${COLN[c.chosenColor] || c.chosenColor}</span>`);
-    for (const [v, what] of [[c.chosenType, 'creature type'], [c.chosenCardType, 'card type'], [c.chosenMode, 'mode']])
+    for (const [v, what] of [[c.chosenType, 'creature type'], [c.chosenCardType, 'card type'], [c.chosenMode, 'mode'], [c.chosenName, 'name']])
       if (v) badges.push(`<span class="badge chosen" title="Chosen ${what}: ${esc(v)}">${esc(v)}</span>`);
   }
   if (c.sector && c.zone === 'battlefield' && sculptors().length) badges.push(`<span class="badge sector" title="${c.sector} sector">${SECTOR_SIGN[c.sector]}</span>`);
@@ -1023,7 +1023,7 @@ function stackKey(c) {
   if (isType(c, 'Planeswalker') || c.isCommander || c.faceDown || c.attachedTo) return null;
   const sick = isCreature(c) && c.sick && !hasKw(c, 'haste') && c.controller === G.s.active;
   return [c.def, c.face || 0, c.tapped ? 1 : 0, c.token ? 1 : 0, sick ? 1 : 0, c.damage || 0, JSON.stringify(c.counters || {}), JSON.stringify(c.grants || []), JSON.stringify(c.eot || null),
-    JSON.stringify(c.eotGrants || []), JSON.stringify(c.auraBuffs || {}), c.chosenType || '', c.chosenMode || '', c.chosenColor || '', c.chosenCardType || '', JSON.stringify(c.unlocked || null), c.prepared ? 1 : 0, c.pacifiedBy || '', c.notLegendary ? 1 : 0, c.sector || '', c.floated ? 1 : 0, atk ? 'A' : ''].join('|');
+    JSON.stringify(c.eotGrants || []), JSON.stringify(c.auraBuffs || {}), c.chosenType || '', c.chosenMode || '', c.chosenColor || '', c.chosenCardType || '', c.chosenName || '', JSON.stringify(c.unlocked || null), c.prepared ? 1 : 0, c.pacifiedBy || '', c.notLegendary ? 1 : 0, c.sector || '', c.floated ? 1 : 0, atk ? 'A' : ''].join('|');
 }
 // the other cards in the same board pile as c (same stackKey, nothing attached to them)
 function pileMates(c) {
@@ -1712,6 +1712,26 @@ export const playerChooser = {
     const extra = info && info.cost ? ` (${String(info.cost).replace(/[{}]/g, '')})` : '';
     return confirmDialog({ title, body }, info && info.cost ? `Pay${extra}` : (info && info.yes) || 'Yes', info && info.cost ? "Don't" : (info && info.no) || 'No');
   },
+  // "choose a card name": pick one the opponents have shown, or type any name
+  chooseName(req) {
+    return new Promise((resolve) => {
+      const all = [...new Set(Object.values(DB).map((d) => d && d.name).filter(Boolean))].sort();
+      const dlg = openDialog(`<h3>${esc(req.prompt)}</h3>
+        ${req.suggestions.length ? `<p class="hint">Cards your opponents have shown:</p><div class="choices">${req.suggestions.map((n, k) => `<button class="choice" data-k="${k}"><b>${esc(n)}</b></button>`).join('')}</div>` : ''}
+        <p class="hint">Or type any card name:</p>
+        <input type="text" id="cn-in" list="cn-list" autocomplete="off" placeholder="Card name" style="width:100%">
+        <datalist id="cn-list">${all.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+        <div class="btns"><button class="primary" id="cn-ok">Name it</button></div>`, { noClose: true });
+      const done = (v) => { closeDialog(true); resolve(v); };
+      dlg.addEventListener('click', (e) => {
+        const b = e.target.closest('.choice');
+        if (b) done(req.suggestions[+b.dataset.k]);
+      });
+      const ok = () => { const v = $('#cn-in', dlg).value.trim(); if (!v) return toast('Type a card name, or pick one above.'); const exact = all.find((n) => n.toLowerCase() === v.toLowerCase()); done(exact || v); };
+      $('#cn-ok', dlg).addEventListener('click', ok);
+      $('#cn-in', dlg).addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
+    });
+  },
   chooseNumber(req) {
     return askNumber(req.prompt, req.min ?? 0, { min: req.min ?? 0 }).then((v) => {
       if (v === null) throw new Cancelled();
@@ -2328,6 +2348,8 @@ function toggleTap(iid) {
   const c = card(iid);
   // Arena-style: tapping your own mana source adds its mana to your pool ("floating" mana)
   if (G.settings.arenaMode && c && c.controller === 'p' && !c.tapped && manaAbility(c)) return floatMana(c);
+  // Urza, Lord High Artificer / Relic of Legends: "Tap an untapped artifact you control: Add {U}." — tapping the artifact adds it
+  if (G.settings.arenaMode && c && c.controller === 'p' && !c.tapped) { const tv = tapViaSource(c); if (tv) return floatMana(c, tv); }
   act(() => {
     // untapping a land you just tapped for mana takes that mana back out of the pool
     if (c.tapped && c.floated && c.floated.step === G.s.step && c.floated.turn === G.s.turn && G.s.pool) {
@@ -2344,8 +2366,22 @@ function toggleTap(iid) {
   });
 }
 
-async function floatMana(c) {
-  let m = manaAbility(c);
+// another permanent's "Tap an untapped artifact/creature you control: Add …" ability that can tap this one for mana
+function tapViaSource(c) {
+  const v = manaSources('p').find((x) => x.iid === c.iid && x.relicVia);
+  if (v) return { colors: v.colors, amount: 1, via: v.relicVia };
+  for (const x of cardsIn('p', 'battlefield')) {
+    if (x.phasedOut) continue;
+    const um = oracle(x).match(/(?:^|\n)Tap an untapped (artifact|creature|legendary creature) you control: Add (one mana of any color|\{[WUBRGC]\})\./i);
+    if (!um || c.tapped || c.zone !== 'battlefield') continue;
+    const k = um[1].toLowerCase();
+    if (k === 'artifact' ? !isType(c, 'Artifact') : !isCreature(c) || (k === 'legendary creature' && !/\bLegendary\b/.test((DB[c.def].typeLine || "")))) continue;
+    return { colors: /any color/i.test(um[2]) ? ['W', 'U', 'B', 'R', 'G'] : [um[2][1]], amount: 1, via: x.iid };
+  }
+  return null;
+}
+async function floatMana(c, m0) {
+  let m = m0 || manaAbility(c);
   // Shrine of the Forsaken Gods: the plain ability or the bigger, restricted one
   if (m.alts && m.alts.length) {
     const all = [m, ...m.alts];
@@ -2819,6 +2855,8 @@ function menuForCard(c, x, y) {
         if (spentX) items.push({ label: `<span class="ab spent">${esc(xm[1])} <i>(already used)</i></span>`, fn: () => toast('Exhaust abilities can only be activated once.') });
         else items.push({ label: `<span class="ab">${esc(xm[1])}</span>`, fn: () => (manaAbility(c) ? floatMana(c) : toast(c.tapped ? `${cardName(c)} is tapped.` : `${cardName(c)} can't use that right now.`)) });
       }
+      // Urza: tap an artifact that has its own mana ability (Sol Ring) for {U} instead
+      { const tv = !c.tapped && manaAbility(c) && tapViaSource(c); if (tv) items.push({ label: `<span class="ab">Tap for ${tv.colors.length > 1 ? 'one mana of any color' : '{' + tv.colors[0] + '}'} (${esc(cardName(card(tv.via)).split(',')[0])})</span>`, fn: () => floatMana(c, tv) }); }
       const abs = activatedAbilities(c);
       for (const ab of abs) {
         const short = cardName(c).split(',')[0];

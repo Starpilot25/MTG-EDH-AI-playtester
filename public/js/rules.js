@@ -983,6 +983,12 @@ export function manaAbility(inst) {
     if (inst.lostAbilities && !treasured(inst)) return null;
     if (abilitiesGone(inst)) return null;
   }
+  // Chrome Mox: "{T}: Add one mana of any of the exiled card's colors." — nothing exiled (or a colorless card): no mana
+  if (/(?:^|\n)\{T\}: Add one mana of any of the exiled card's colors\./.test(oracle(inst)) && !abilitiesGone(inst)) {
+    if (inst.tapped || inst.phasedOut) return null;
+    const cols = [...new Set(Object.values(G.s.cards).filter((x) => x.zone === 'exile' && (x.exiledLinked === inst.iid || x.imprintedOn === inst.iid || x.exiledWith === inst.iid)).flatMap((x) => colorsOf(x)))].filter((x) => 'WUBRG'.includes(x));
+    return cols.length ? { colors: cols, amount: 1 } : null;
+  }
   // The Eternity Elevator (20+): "{T}: Add X mana of any one color, where X is the number of charge counters on ~."
   // Queen's Diamond: "{T}: Choose a color. Add one mana of that color for each charge counter on ~. Spend this mana only to cast your commander."
   {
@@ -2219,4 +2225,43 @@ export function combatDmgOf(c) {
   const td = G.s && G.s.toughDmg && G.s.toughDmg[c.controller];
   if (td === G.s.turn && toughness(c) > power(c)) return toughness(c);
   return power(c);
+}
+
+// ------------------------------------------------------------ "choose a card name" (Pithing Needle, Disruptor Flute, Meddling Mage…)
+function namesOfCard(c) {
+  const d = c && DB[c.def];
+  if (!d) return [];
+  return [d.name, ...(d.faces || []).map((f) => f.name)].filter(Boolean);
+}
+function namers(re) {
+  const out = [];
+  if (!G.s || !G.s.namedAny) return out; // set once anything has chosen a name: keeps this off the hot path otherwise
+  for (const x of Object.values(G.s.cards)) {
+    if (x.zone !== 'battlefield') continue;
+    if (!x.chosenName || x.phasedOut || abilitiesGone(x)) continue;
+    const m = oracle(x).match(re);
+    if (m) out.push({ x, m });
+  }
+  return out;
+}
+// Pithing Needle / Phyrexian Revoker / Sorcerous Spyglass: can this ability of c be activated?
+export function nameLockedAbility(c, ab) {
+  if (!c || c.faceDown) return null;
+  const names = namesOfCard(c);
+  for (const { x, m } of namers(/Activated abilities of sources with the chosen name can't be activated( unless they're mana abilities)?/i)) {
+    if (!names.includes(x.chosenName)) continue;
+    if (m[1] && ab && ab.kind === 'mana') continue;
+    return x;
+  }
+  return null;
+}
+// Disruptor Flute: "Spells with the chosen name cost {3} more to cast."
+export function nameSpellTax(c) {
+  const names = namesOfCard(c);
+  return namers(/Spells with the chosen name cost \{(\d+)\} more to cast/i).reduce((a, { x, m }) => a + (names.includes(x.chosenName) ? +m[1] : 0), 0);
+}
+// Meddling Mage, Nevermore: "Spells with the chosen name can't be cast."
+export function nameSpellBanned(c) {
+  const names = namesOfCard(c);
+  return namers(/Spells with the chosen name can't be cast/i).find(({ x }) => names.includes(x.chosenName)) || null;
 }

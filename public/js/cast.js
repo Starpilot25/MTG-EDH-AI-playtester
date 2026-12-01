@@ -24,6 +24,7 @@ import { costDelta, countPhrase, repl } from './statics.js';
 import { helpers } from './rules.js';
 import { fire, settle, T } from './triggers.js';
 import { seats, opponents, isAI, multiplayer, allBattlefields, seatName, inGame } from './state.js';
+import { nameLockedAbility, nameSpellTax, nameSpellBanned } from './rules.js';
 import { nextTurnNumber, noteBend, noteExert } from './state.js';
 import { goad } from './state.js';
 import { seatNameCap } from './state.js';
@@ -95,6 +96,16 @@ export function manaSources(pid, opts = {}) {
     const relic = cardsIn(pid, 'battlefield').find((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)Tap an untapped legendary creature you control: Add one mana of any color/i.test(oracle(x)));
     if (relic) for (const c of cardsIn(pid, 'battlefield')) if (isCreature(c) && !c.tapped && /\bLegendary\b/.test(typeLine(c)) && !out.some((o) => o.iid === c.iid) && c.iid !== (opts.self || null))
       out.push({ iid: c.iid, colors: ['W', 'U', 'B', 'R', 'G'], amount: 1, relicVia: relic.iid });
+    // Urza, Lord High Artificer: "Tap an untapped artifact you control: Add {U}." — each untapped artifact (one that taps for
+    // mana itself is used that way first; summoning sickness doesn't matter, it isn't the artifact's own {T} ability)
+    for (const x of cardsIn(pid, 'battlefield')) {
+      if (x.phasedOut || abilitiesGone(x)) continue;
+      const um = oracle(x).match(/(?:^|\n)Tap an untapped (artifact|creature) you control: Add (one mana of any color|\{[WUBRGC]\})\./i);
+      if (!um) continue;
+      const cols = /any color/i.test(um[2]) ? ['W', 'U', 'B', 'R', 'G'] : [um[2][1]];
+      for (const c of cardsIn(pid, 'battlefield')) if (!c.tapped && !c.phasedOut && (um[1].toLowerCase() === 'artifact' ? isType(c, 'Artifact') : isCreature(c)) && !out.some((o) => o.iid === c.iid) && c.iid !== (opts.self || null))
+        out.push({ iid: c.iid, colors: cols, amount: 1, relicVia: x.iid });
+    }
   }
   // Channel: "any time you could activate a mana ability, you may pay 1 life. If you do, add {C}."
   if (G.s.lifeForC && G.s.lifeForC[pid] === G.s.turn) {
@@ -623,6 +634,7 @@ function genericAdjust(pid, c, opt) {
     const giver = cardsIn(pid, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)Spells you cast have affinity for artifacts/i.test(oracle(x)));
     if (giver) delta -= cardsIn(pid, 'battlefield').filter((x) => isType(x, 'Artifact')).length;
   }
+  delta += nameSpellTax(c); // Disruptor Flute
   if (opt.extraGeneric) delta += opt.extraGeneric;
   if (c.playTax && c.zone === 'exile' && opt.mode === 'impulse') delta += c.playTax; // Lightstall Inquisitor: "Each spell cast this way costs {1} more"
   return delta;
@@ -678,6 +690,7 @@ export function effectiveCost(pid, c, opt) {
 export function timingOk(pid, c, opt) {
   const s = G.s;
   if (s.noSpellsUntil && s.noSpellsUntil[pid] > s.turn) return false; // Innocuous Researcher
+  if (nameSpellBanned(c)) return false; // Meddling Mage, Nevermore
   if (s.noNoncreatureTurn && s.noNoncreatureTurn.turn === s.turn && s.noNoncreatureTurn.pids.includes(pid) && !/\bCreature\b/.test(((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '').split('—')[0])) return false; // Ranger-Captain of Eos
   if (s.noCreatureSpellsUntil && s.noCreatureSpellsUntil >= s.turn && /\b(?:Creature|Planeswalker)\b/.test(((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '').split('—')[0])) return false; // Single Combat
   if (s.flashNext && s.flashNext[pid] === s.turn && !opt.sorcery) return true; // Ride the Avalanche
@@ -712,6 +725,36 @@ function exileInstead(iid) {
 }
 // a cast that stops partway (an error, or a choice cancelled while it waits on the stack) must not leave its stack slot
 // filled: that slot is what blocks land drops and sorcery-speed actions ("Lands can only be played in your main phase")
+// Power Artifact, Training Grounds, Heartstone, Zirda: "…activated abilities … cost {N} less to activate. This effect can't
+// reduce the mana in that cost to less than one mana." Returns the cost with the generic part lowered.
+export function reducedAbilityCost(pid, c, ab, cost) {
+  if (!cost || !c || !ab || ab.kind === 'mana' || ab.kind === 'loyalty' || c.zone !== 'battlefield') return cost;
+  let n = 0;
+  let floor = false;
+  const note = (x, k) => { n += k; if (/can't reduce the mana in that cost to less than one mana/i.test(oracle(x))) floor = true; };
+  const ofType = (phrase) => phrase.split(/,\s*(?:and |or )?|\s+(?:and|or)\s+/).some((w) => {
+    const ty = w.trim().replace(/s$/, '');
+    if (!ty) return false;
+    if (/^permanent$/i.test(ty)) return true;
+    return isType(c, ty[0].toUpperCase() + ty.slice(1).toLowerCase());
+  });
+  for (const k of seats()) for (const x of cardsIn(k, 'battlefield')) {
+    if (x.phasedOut || abilitiesGone(x)) continue;
+    const o = oracle(x);
+    let m;
+    if (x.attachedTo === c.iid && (m = o.match(/(?:Enchanted|Equipped) (?:artifact|creature|permanent|land)'s activated abilities cost \{(\d+)\} less to activate/i))) note(x, +m[1]);
+    if ((m = o.match(/(?:^|\n)Activated abilities of ([a-z, ]+?)( you control)? cost \{(\d+)\} less to activate/i)) && (!m[2] || k === pid) && ofType(m[1])) note(x, +m[3]);
+    if (k === pid && (m = o.match(/(?:^|\n)Abilities you activate that aren't mana abilities cost \{(\d+)\} less to activate/i))) note(x, +m[1]);
+  }
+  if (!n) return cost;
+  const before = (cost.match(/\{[^}]+\}/g) || []).filter((y) => y !== '{X}').length;
+  let left = n;
+  let out = cost.replace(/\{(\d+)\}/, (mm, d) => { const k = Math.max(0, +d - left); left -= +d - k; return k ? `{${k}}` : ''; });
+  const after = (out.match(/\{[^}]+\}/g) || []).filter((y) => y !== '{X}').length;
+  if (floor && before > 0 && after === 0 && !/\{X\}/.test(out)) out = '{1}' + out;
+  return out;
+}
+
 export async function castSpell(pid, iid, opt, env) {
   const s = G.s;
   try {
@@ -2069,6 +2112,7 @@ export async function activateAbility(pid, c, ab, env) {
     return cardsIn(pid, 'battlefield').reduce((a, x) => { const mm = oracle(x).match(/The first activated ability of an artifact you activate each turn costs \{(\d+)\} less to activate/i); return a + (mm ? +mm[1] : 0); }, 0);
   };
   const payM = async (cost, opts = {}) => {
+    cost = reducedAbilityCost(pid, c, ab, cost);
     const less = artLess();
     if (less && cost) {
       let left = less;
@@ -2083,6 +2127,7 @@ export async function activateAbility(pid, c, ab, env) {
   };
   const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && s.stack ? s.stack.iid : null, ...extra });
   if (c && c.noAbilitiesTurn === s.turn && ab.kind !== 'mana') return env.say("That permanent's activated abilities can't be activated this turn.");
+  { const lk = c && nameLockedAbility(c, ab); if (lk) return env.say(`${cardName(c)}'s activated abilities can't be activated (${cardName(lk)} named it).`); }
   if (s.noAbilities && (s.noAbilities.pids || [s.noAbilities.pid]).includes(pid) && s.noAbilities.turn === s.turn && ab.kind !== 'mana') {
     return env.say(`${pid === 'p' ? "You" : 'The AI'} can't activate abilities this turn.`);
   }
@@ -2365,9 +2410,9 @@ export async function activateAbility(pid, c, ab, env) {
     if (!p) return false;
     applyPayment(pid, p);
     x = p.x || 0;
-  } else if (ab.mana) {
+  } else if (ab.mana && reducedAbilityCost(pid, c, ab, ab.mana)) {
     const wbN = /Waterbend/i.test(ab.costText || '') ? +((ab.costText.match(/Waterbend \{(\d+)\}/i) || [])[1] || 0) : 0;
-    const p = await env.pay(pid, ab.mana, name, { ability: true, exclude: ab.tap ? [c.iid] : [], ...(wbN ? { waterbend: wbN, self: ab.tap ? c.iid : undefined } : {}) });
+    const p = await env.pay(pid, reducedAbilityCost(pid, c, ab, ab.mana), name, { ability: true, exclude: ab.tap ? [c.iid] : [], ...(wbN ? { waterbend: wbN, self: ab.tap ? c.iid : undefined } : {}) });
     if (!p) return false;
     applyPayment(pid, p);
   }

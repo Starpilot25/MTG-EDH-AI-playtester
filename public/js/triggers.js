@@ -12,7 +12,7 @@ import {
 import { tapPerm } from './state.js';
 import { emblemObjects, tempTriggerObjects } from './statics.js';
 import {
-  resolveEffects, stripName, knownEffect, bindTriggerHooks, addMana, Cancelled, attachTo, matchesFilter, spellText, pumpEOT, subtypeWords, evalCond,
+  resolveEffects, stripName, knownEffect, bindTriggerHooks, addMana, Cancelled, attachTo, matchesFilter, spellText, pumpEOT, subtypeWords, evalCond, activatedAbilities,
 } from './effects.js';
 import { kwList } from './statics.js';
 // Intervening "if" (rule 603.4): "At the beginning of your end step, if you gained life this turn, …" doesn't trigger at all
@@ -1784,6 +1784,49 @@ function keywordTriggersRaw(c) {
       card(c.iid).chosenCardType = types[k] || 'Creature';
       return [`chooses ${card(c.iid).chosenCardType.toLowerCase()}`];
     }, 'Choose a card type', { self: true, asEnters: true });
+  // Pithing Needle, Disruptor Flute, Phyrexian Revoker, Meddling Mage, Sorcerous Spyglass, Runed Halo: "As ~ enters, choose a card name."
+  {
+    const nm = o.split(DB[c.def].name).join('~').match(/(?:^|\n|\. )As (?:~|this [a-z]+|it) enters(?: the battlefield)?, (look at an opponent's hand, then )?choose (?:a|any) (nonland |creature |nonland creature )?card name/i);
+    if (nm && !c.chosenName)
+      f('enters', async () => {
+        const me = c.controller;
+        const kind = (nm[2] || '').trim();
+        const ab = /Activated abilities of sources with the chosen name/i.test(o);
+        // Sorcerous Spyglass: look at an opponent's hand first (the cards in it are offered as names)
+        let seen = [];
+        if (nm[1]) {
+          const foes = opponents(me).filter(inGame);
+          const who = foes.length > 1 && T.choosers[me] && !isAI(me) ? foes[await T.choosers[me].choose({ prompt: `${cardName(c)}: look at whose hand?`, options: foes.map((k) => ({ label: seatName(k) })), aiPick: () => 0 })] || foes[0] : foes.sort((a, b) => cardsIn(b, 'hand').length - cardsIn(a, 'hand').length)[0];
+          if (who) { seen = cardsIn(who, 'hand'); log(me, `${nameTag(c)}: ${me === 'p' ? 'you look' : seatName(me) + ' looks'} at ${seatName(who)}'s hand${me === 'p' ? ': ' + (seen.map((x) => cardName(x)).join(', ') || 'empty') : ''}.`); }
+        }
+        const okKind = (x) => (!/nonland/.test(kind) || !isLand(x)) && (!/creature/.test(kind) || /\bCreature\b/.test(DB[x.def].typeLine || ''));
+        // names worth naming: what the opponents have shown (commanders, permanents, graveyards), plus the hand just seen
+        const pool = new Map();
+        const score = (x) => {
+          let v = cardValue(x) / 10;
+          if (x.isCommander) v += 6;
+          if (ab) v += activatedAbilities(x).some((a) => a.kind !== 'mana' && a.kind !== 'loyalty') ? 4 : activatedAbilities(x).some((a) => a.kind === 'loyalty') ? 5 : -3;
+          if (x.zone === 'battlefield') v += 1;
+          return v;
+        };
+        for (const x of Object.values(G.s.cards)) {
+          if (x.owner === me || x.token || x.faceDown || !DB[x.def] || !okKind(x)) continue;
+          if (!['battlefield', 'graveyard', 'exile', 'command'].includes(x.zone) && !seen.includes(x)) continue;
+          const n0 = DB[x.def].name;
+          pool.set(n0, Math.max(pool.get(n0) ?? -99, score(x)));
+        }
+        const names = [...pool.keys()].sort((a, b) => pool.get(b) - pool.get(a));
+        const ch = T.choosers[me] || T.choosers.p;
+        let pick = null;
+        if (!isAI(me) && ch.chooseName) pick = await ch.chooseName({ prompt: `${cardName(c)}: choose a ${kind ? kind + ' ' : ''}card name`, suggestions: names.slice(0, 24), src: c });
+        else if (names.length) { const k = await ch.choose({ prompt: `${cardName(c)}: choose a card name`, options: names.slice(0, 24).map((x) => ({ label: x })), aiPick: () => 0 }); pick = names[k] || null; }
+        if (!card(c.iid)) return [];
+        if (!pick) return ['names nothing'];
+        card(c.iid).chosenName = pick;
+        G.s.namedAny = true;
+        return [`chooses ${pick}`];
+      }, 'Choose a card name', { self: true, asEnters: true });
+  }
   // Cloud Key: "As ~ enters, choose artifact, creature, enchantment, instant, or sorcery."
   {
     const lm = o.split(DB[c.def].name).join('~').match(/(?:^|\n|\. )As (?:~|this [a-z]+|it) enters(?: the battlefield)?, choose ((?:(?:artifact|creature|enchantment|instant|sorcery|planeswalker|land|battle), )+or (?:artifact|creature|enchantment|instant|sorcery|planeswalker|land|battle))\./i);

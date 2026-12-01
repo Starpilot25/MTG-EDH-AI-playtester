@@ -7173,6 +7173,8 @@ on(/^create a number of (.+?) tokens?( with [^.]+?)? equal to (.+)$/, async (m, 
 }, { first: true });
 // Avenger of Zendikar, Izoni, Squad Commander: "create a 0/1 green Plant creature token for each land you control"
 on(/^create (a|an|one|two|three) (.+?) tokens?( with [^.]+?)? for each (.+)$/, async (m, env) => {
+  // Urza: 'a 0/0 Construct token with "This token gets +1/+1 for each artifact you control."' — that "for each" is the token's own ability
+  if (((m[2] + (m[3] || '')).match(/["“”]/g) || []).length % 2) return 'pass';
   const per = n(m[1]);
   const what = m[4];
   let cnt;
@@ -19341,9 +19343,11 @@ on(/^(target creature you control|it|target creature) gains your choice of ([a-z
   env.did.push(`${nameTag(t)} gains ${k} until end of turn`);
 }, { first: true });
 // Soul Foundry (Imprint): "you may exile a creature card from your hand" — remembered on the artifact
-on(/^(?:you may )?exile an? ([a-z ]*?)card from your hand$/, async (m, env) => {
-  const kind = m[1].trim();
-  const pool = cardsIn(env.me, 'hand').filter((c) => !kind || matchesFilter({ ...c, zone: 'hand' }, kind) || new RegExp('\\b' + kind + '\\b', 'i').test(DB[c.def].faces[0].typeLine || ''));
+on(/^(?:you may )?exile an? ([a-z, ]*?)card from your hand$/, async (m, env) => {
+  const kind = m[1].trim().replace(/,$/, '');
+  // Chrome Mox: "a nonartifact, nonland card" — every part has to hold
+  const one = (c, k) => matchesFilter({ ...c, zone: 'hand' }, k) || new RegExp('\\b' + k + '\\b', 'i').test(DB[c.def].faces[0].typeLine || '');
+  const pool = cardsIn(env.me, 'hand').filter((c) => !kind || kind.split(/,\s*/).filter(Boolean).every((k) => one(c, k.trim())));
   if (!pool.length) return env.did.push(`has no ${kind || ''} card to exile`.replace(/  +/g, ' '));
   const [p] = await env.choosers[env.me].pickCards({ prompt: `Exile a ${kind ? kind + ' ' : ''}card from your hand${/you may/.test(env.sentence || '') ? ' (optional)' : ''}`, cards: pool.map((c) => c.iid), min: /you may/i.test(env.text || '') ? 0 : 1, max: 1, purpose: 'exile', src: env.src, aiScore: (c) => (DB[c.def].cmc || 0) + cardValue(c) / 10 });
   if (!p) return;
