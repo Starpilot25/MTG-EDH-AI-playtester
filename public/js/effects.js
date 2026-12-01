@@ -18563,7 +18563,7 @@ export async function attachAura(aura, me, choose, opts = {}) {
 }
 
 // What an Aura / Equipment line gives: keywords ("has flying, haste, and …"), base P/T, quoted abilities.
-const GRANTABLE = /^(?:flying|trample|haste|vigilance|reach|lifelink|deathtouch|menace|first strike|double strike|defender|hexproof|shroud|indestructible|infect|wither|prowess|intimidate|fear|shadow|horsemanship|flanking|banding|exalted|undying|persist|islandwalk|swampwalk|forestwalk|mountainwalk|plainswalk|protection from [a-z ]+|ward \{\d+\}|ward—.+|toxic \d+|annihilator \d+|bushido \d+|rampage \d+|afflict \d+|skulk|changeling|devoid|absorb \d+)$/;
+const GRANTABLE = /^(?:flying|trample|haste|vigilance|reach|lifelink|deathtouch|menace|first strike|double strike|defender|hexproof|shroud|indestructible|infect|wither|prowess|intimidate|fear|shadow|horsemanship|flanking|banding|exalted|undying|persist|islandwalk|swampwalk|forestwalk|mountainwalk|plainswalk|protection from [a-z ]+|ward \{\d+\}|ward—.+|toxic \d+|annihilator \d+|bushido \d+|rampage \d+|afflict \d+|skulk|changeling|devoid|absorb \d+|myriad|melee|battle cry|mentor|training|dethrone|provoke|enlist)$/; // Blade of Selves grants myriad
 export function auraGrants(o) {
   const out = { kws: [], base: null, texts: [], conds: [] };
   for (const raw of String(o || '').split('\n')) {

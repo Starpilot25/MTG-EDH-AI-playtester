@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.334",
+    "title": "Myriad works",
+    "notes": [
+      "Myriad now works in multiplayer games. When a creature with myriad attacks, you can create a token copy of it attacking each other opponent. The copies are exiled at end of combat. Before, myriad did nothing.",
+      "Equipment and Auras can now grant myriad (Blade of Selves), as well as melee, battle cry, mentor, training, dethrone, provoke and enlist."
+    ]
+  },
+  {
     "version": "1.3.333",
     "title": "More card fixes",
     "notes": [

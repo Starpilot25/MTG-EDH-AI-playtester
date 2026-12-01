@@ -28,7 +28,7 @@ function interveningIfFails(hit, ev) {
   }
 }
 import { venture, takeInitiative } from './dungeon.js';
-import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats } from './state.js';
+import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame } from './state.js';
 import { isGoaded, noteBend, noteExert } from './state.js';
 import { seatName } from './state.js';
 
@@ -1659,7 +1659,31 @@ function keywordTriggersRaw(c) {
   }, 'Renown', { self: true });
   if (kwNum(c, 'Frenzy')) t('unblocked', `~ gets +${kwNum(c, 'Frenzy')}/+0 until end of turn`, { self: true });
   if (kwNum(c, 'Mobilize')) t('attacks', `create ${kwNum(c, 'Mobilize')} 1/1 red Warrior creature tokens tapped and attacking. sacrifice them at the beginning of the next end step`, { self: true });
-  if (hasKw(c, 'myriad')) void 0; // one opponent: nothing to copy
+  // Myriad: "Whenever this creature attacks, for each opponent other than defending player, you may create a token that's a copy of
+  // this creature that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat."
+  if (hasKw(c, 'myriad')) f('attacks', async (ctx) => {
+    const me = card(c.iid);
+    if (!me || me.zone !== 'battlefield' || !G.s.combat) return [];
+    const hit = (G.s.combat.targets || {})[me.iid];
+    const defender = hit && G.s.players[hit] ? hit : hit && card(hit) ? card(hit).controller : attackedPlayer(me);
+    const others = opponents(me.controller).filter((o) => inGame(o) && o !== defender);
+    if (!others.length) return [];
+    const yes = await ctx.choosers[me.controller].choose({ prompt: `Myriad: create an attacking copy of ${cardName(me)} for each other opponent?`, options: [{ label: `Yes (${others.length} cop${others.length === 1 ? 'y' : 'ies'})` }, { label: 'No' }], aiPick: () => 0 });
+    if (yes !== 0) return [];
+    const made = [];
+    for (const o of others) {
+      const [tk] = createToken(me.def, me.controller, 1, { tapped: true, face: me.face || 0 });
+      const t = card(tk);
+      if (!t) continue;
+      if (me.notLegendary) t.notLegendary = true;
+      t.endOfCombat = 'exile';
+      G.s.combat.attackers.push(tk);
+      G.s.combat.targets = { ...(G.s.combat.targets || {}), [tk]: o };
+      t.attacking = true;
+      made.push(`a copy attacking ${seatName(o)}`);
+    }
+    return made.length ? [`myriad: ${made.join(', ')}`] : [];
+  }, 'Myriad', { self: true });
   if (hasKw(c, 'provoke')) f('attacks', async (ctx) => {
     const def = attackedPlayer(c);
     const cands = cardsIn(def, 'battlefield').filter(isCreature);
