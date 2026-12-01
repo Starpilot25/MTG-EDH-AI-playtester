@@ -310,8 +310,32 @@ function readBody(req) {
   });
 }
 
+// Only answer pages served by this app. A web page open in a browser on the same machine could otherwise
+// talk to this server: the Host check stops DNS rebinding, the Origin check stops cross-site writes.
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+const hostOk = (h) => {
+  if (!h) return false;
+  try {
+    return LOCAL_HOSTS.has(new URL('http://' + h).hostname);
+  } catch (e) {
+    return false;
+  }
+};
+const originOk = (o) => {
+  if (!o || o === 'null') return !o; // no Origin (same-origin GET, curl) is fine; an opaque "null" origin is not
+  try {
+    return LOCAL_HOSTS.has(new URL(o).hostname);
+  } catch (e) {
+    return false;
+  }
+};
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
+  if (!hostOk(req.headers.host) || !originOk(req.headers.origin)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    return res.end('Forbidden');
+  }
   try {
     if (u.pathname === '/api/deck' && req.method === 'GET') {
       const deck = await fetchDeck(u.searchParams.get('url') || '');

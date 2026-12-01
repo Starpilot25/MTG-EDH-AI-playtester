@@ -59,27 +59,19 @@ body { background: linear-gradient(rgb(52 16 10 / 0.55), rgb(36 10 6 / 0.62)), v
 .card .pt { font: 800 12.5px var(--f-body); background: var(--cheese); color: var(--card-ink); border: 1px solid #c99a3c; border-radius: 4px; }
 .card.attacking { box-shadow: 0 0 0 2px var(--danger), 0 0 14px rgb(208 48 31 / 0.6); }
 
-/* cards on the pizza get greasy and a little warped from the heat */
-.field .card { filter: url(#pz-warp); rotate: var(--pz-rot, -1deg); }
+/* cards on the pizza sit a little crooked in a puddle of grease; the card image itself is left untouched */
+.field .card { rotate: var(--pz-rot, -1deg); }
+.field .card::before {
+  content: ''; position: absolute; inset: -9px -7px -11px -8px; z-index: -1; pointer-events: none; border-radius: 40% 46% 42% 50%;
+  background: radial-gradient(ellipse at 50% 55%, rgb(226 140 40 / 0.75) 55%, rgb(214 128 30 / 0.4) 72%, transparent 82%);
+  /* only the part around the card shows: the middle (where the card is) is cut out */
+  padding: 9px 7px 11px 8px; box-sizing: border-box;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
 .field .card:nth-child(3n+1) { --pz-rot: 1.4deg; }
 .field .card:nth-child(4n+2) { --pz-rot: -1.8deg; }
 .field .card:nth-child(5n) { --pz-rot: 0.6deg; }
-body.target-mode .field .card:not(.targetable):not(.source) { filter: url(#pz-warp) brightness(0.45) saturate(0.6); }
-.field .card::before {
-  content: ''; position: absolute; inset: 0; border-radius: var(--cr); pointer-events: none; z-index: 2; mix-blend-mode: multiply;
-  background:
-    radial-gradient(ellipse 34% 26% at var(--g1, 28% 30%), rgb(214 128 30 / 0.7), rgb(222 140 40 / 0.35) 60%, transparent 72%),
-    radial-gradient(ellipse 22% 16% at var(--g2, 72% 66%), rgb(200 110 30 / 0.6), transparent 70%),
-    radial-gradient(circle 9% at var(--g3, 60% 22%), rgb(190 60 30 / 0.45), transparent 75%),
-    linear-gradient(170deg, rgb(240 190 110 / 0.25), rgb(220 150 70 / 0.38));
-}
-.field .card:not(.facedown)::after {
-  content: ''; position: absolute; inset: 0; border-radius: var(--cr); pointer-events: none; z-index: 3; mix-blend-mode: screen;
-  background: radial-gradient(ellipse 26% 18% at var(--g1, 28% 30%), rgb(255 240 200 / 0.35), transparent 70%);
-}
-.field .card:nth-child(3n+1) { --g1: 70% 24%; --g2: 30% 78%; --g3: 24% 50%; }
-.field .card:nth-child(4n+2) { --g1: 40% 62%; --g2: 78% 20%; --g3: 70% 84%; }
-.field .card:nth-child(5n) { --g1: 22% 82%; --g2: 66% 40%; --g3: 40% 16%; }
 
 /* ---------- player panels: brick-oven fronts with a tomato-red name sign ---------- */
 .panel, .seat-panel {
