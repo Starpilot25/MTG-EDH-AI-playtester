@@ -24,7 +24,7 @@ import {
   setLife, toBattlefield, createToken, stateBased, commanderTax, cardName, makeCard, CARD_W, CARD_H,
   STEPS, STEP_LABEL, checkLoss, untapAll, opp, freeSpot, genericTokenDef, onChange, eventQueue, isLegendary, ringLevel, RING_TEXT, restoreInPlace, sacrifice, changeLife, withReadCache, aiSlaved, handControl,
 } from './state.js';
-import { tapPerm, queueEvent } from './state.js';
+import { tapPerm, queueEvent, readCache } from './state.js';
 import {
   hooks, run, playerNextStep, playerEndTurn, toggleAttacker, confirmAttacks, resolvePlayerCombat, beginTurn, attackTax, attackTaxOf,
 } from './game.js';
@@ -874,7 +874,8 @@ function bestGrid(n, W, H) {
 function layoutGrid(grid) {
   const kids = [...grid.querySelectorAll(':scope > .seat')];
   const order = seats();
-  kids.sort((a, b) => order.indexOf(a.dataset.seat) - order.indexOf(b.dataset.seat)).forEach((el) => grid.appendChild(el)); // seating order
+  const sorted = [...kids].sort((a, b) => order.indexOf(a.dataset.seat) - order.indexOf(b.dataset.seat));
+  if (sorted.some((el, k) => el !== kids[k])) sorted.forEach((el) => grid.appendChild(el)); // seating order (only move them if it changed)
   const ph = grid.querySelector(':scope > .pod-ph');
   // players who are out shrink to a one-line bar at the top; the rest share the space
   const live = kids.filter((el) => !el.classList.contains('out'));
@@ -896,6 +897,23 @@ function sizeField(field) {
   field.style.setProperty('--ch', `${ch}px`);
   field.style.setProperty('--cw', `${Math.round(ch * 0.716)}px`);
 }
+// Replace an element's contents only when its markup actually changed. Rebuilding a big board (hundreds of cards,
+// each with an image) is the slow part of a click, and most clicks only change one player's area.
+function setHTML(el, html) {
+  if (el.__html === html && el.firstChild) return false;
+  el.innerHTML = html;
+  el.__html = html;
+  return true;
+}
+// fit a battlefield's cards to its size, but only when its contents or its size changed since the last fit
+function fitField(field, changed, sized) {
+  const key = `${field.clientWidth}x${field.clientHeight}`;
+  if (!changed && field.__fitKey === key) return;
+  field.__fitKey = key;
+  if (sized) sizeField(field);
+  fitLanes(field);
+}
+
 function renderPod() {
   const s = G.s;
   let wrap = $('#pod-opps');
@@ -945,26 +963,24 @@ function renderPod() {
     const popBtn = `<button class="popout-btn" data-act="seatmenu" data-pid="${pid}" title="Move ${esc(pl.name)} to its own window, another window, or back${inWin ? ' to the main window' : ''}">${inWin ? '⧉ ▾' : '⧉'}</button>`;
     const head = `<div class="pname"><span class="dot ${pid}"></span>${esc(pl.name)} <small>${esc(s.decks[pid].name)}</small>${s.active === pid && !out ? '<span class="turn-tag">Turn</span>' : ''}${popBtn}</div>`;
     const panel = sec.querySelector('.seat-panel');
-    panel.innerHTML = out
+    setHTML(panel, out
       ? `${head}<div class="out-note">Out of the game — ${esc(pl.lost)}</div>`
       : `${head}
       <div class="seat-top"><div class="seat-life">${lifeBlock(pid, true)}</div>
         <div class="seat-zones"><div class="piles">${pile(pid, 'library', 'Library')}${pile(pid, 'graveyard', 'Grave')}${pile(pid, 'exile', 'Exile')}${commandZone(pid)}</div>
           <div class="hand-row"><span class="lbl">Hand</span>${handRow(pid)}</div></div></div>
       ${exileReady(pid)}${libraryTop(pid)}${graveyardReady(pid)}
-      ${handControl('p', pid) ? `<p class="hint sl-hint">Sen Triplets: double-click ${esc(pl.name)}'s cards to play or cast them with your mana.</p>` : ''}`;
+      ${handControl('p', pid) ? `<p class="hint sl-hint">Sen Triplets: double-click ${esc(pl.name)}'s cards to play or cast them with your mana.</p>` : ''}`);
   }
   for (const grid of podGrids()) layoutGrid(grid);
   for (const pid of list) {
     const sec = seatEl(pid);
     const field = sec.querySelector('.seat-field');
     if (s.players[pid].lost) {
-      field.innerHTML = '<div class="field-hint">Out of the game</div>';
+      setHTML(field, '<div class="field-hint">Out of the game</div>');
       continue;
     }
-    field.innerHTML = boardLanes(pid);
-    sizeField(field);
-    fitLanes(field);
+    fitField(field, setHTML(field, boardLanes(pid)), true);
   }
 }
 
@@ -977,7 +993,7 @@ function renderOpp() {
   const backs = shown
     ? `<div class="ai-hand-reveal">${hand.map((i) => cardHTML(card(i), { small: true })).join('')}</div>`
     : `<div class="ai-hand" title="AI hand">${hand.map(() => '<i></i>').join('')}<b>${hand.length}</b></div>`;
-  $('#opp-panel').innerHTML = `
+  setHTML($('#opp-panel'), `
     <div class="pname"><span class="dot ai"></span>AI <small>${esc(s.decks.ai.name)}</small><button class="popout-btn" data-act="${popouts.has('ai') ? 'popin' : 'popout'}" data-pid="ai" title="${popouts.has('ai') ? 'Put the AI\'s board back in the main window' : 'Pop the AI\'s board out into its own window (for a second screen)'}">${popouts.has('ai') ? '⇲ Bring back' : '⧉ Pop out'}</button></div>
     ${lifeBlock('ai')}
     <div class="piles">${pile('ai', 'library', 'Library')}${pile('ai', 'graveyard', 'Grave')}${pile('ai', 'exile', 'Exile')}${commandZone('ai')}</div>
@@ -985,13 +1001,12 @@ function renderOpp() {
     ${libraryTop('ai')}
     ${graveyardReady('ai')}
     <div class="hand-row"><span class="lbl">Hand</span>${backs}</div>
-    ${handControl('p', 'ai') ? '<p class="hint sl-hint">Sen Triplets: double-click the AI\'s cards to play or cast them with your mana.</p>' : ''}`;
+    ${handControl('p', 'ai') ? '<p class="hint sl-hint">Sen Triplets: double-click the AI\'s cards to play or cast them with your mana.</p>' : ''}`);
 
   // AI battlefield: lanes, mirrored (its creatures face yours)
   const of = $('#opp-field');
   of.classList.add('organized');
-  of.innerHTML = boardLanes('ai');
-  fitLanes(of);
+  fitField(of, setHTML(of, boardLanes('ai')));
 }
 
 // ------------------------------------------------------------ organized battlefield
@@ -1045,6 +1060,7 @@ function askPileCount(c, max, removing) {
   });
 }
 
+const ROCK_MEMO = new Map();
 function boardLanes(pid) {
   const bf = cardsIn(pid, 'battlefield');
   const onField = new Set(bf.map((c) => c.iid));
@@ -1057,7 +1073,13 @@ function boardLanes(pid) {
   const nm = (c) => cardName(c);
   const byName = (a, b) => nm(a).localeCompare(nm(b)) || (a.tapped ? 1 : 0) - (b.tapped ? 1 : 0);
   // mana rocks (noncreature, nonland permanents that make mana) live next to the lands
-  const isRock = (c) => !isCreature(c) && !isLand(c) && !isType(c, 'Planeswalker') && !!manaAbility({ ...c, tapped: false, sick: false });
+  const isRock = (c) => {
+    if (isCreature(c) || isLand(c) || isType(c, 'Planeswalker')) return false;
+    // only decides which lane it's drawn in, so remember the answer per card name/state (working out mana abilities is slow)
+    const k = `${c.def}|${c.face || 0}|${c.controller}|${c.lostAbilities ? 1 : 0}|${(c.layerFx || []).length}|${c.attachedTo || ''}`;
+    if (!ROCK_MEMO.has(k)) { if (ROCK_MEMO.size > 4000) ROCK_MEMO.clear(); ROCK_MEMO.set(k, !!manaAbility({ ...c, tapped: false, sick: false })); }
+    return ROCK_MEMO.get(k);
+  };
   const creatures = free.filter((c) => isCreature(c));
   const lands = free.filter((c) => isLand(c) && !isCreature(c));
   const rocks = free.filter(isRock);
@@ -1171,22 +1193,22 @@ function renderMine() {
   const organized = G.settings.boardLayout !== 'free';
   field.classList.toggle('organized', organized);
   if (organized) {
-    field.innerHTML = bf.length ? boardLanes('p') : '<div class="field-hint">Drag cards here from your hand, or double-click them.</div>';
-    fitLanes(field);
+    fitField(field, setHTML(field, bf.length ? boardLanes('p') : '<div class="field-hint">Drag cards here from your hand, or double-click them.</div>'));
   } else {
+    field.__html = null; // free layout: always rebuilt (cards are moved by hand)
     for (const c of bf) if (c.x === null || c.x === undefined) Object.assign(c, freeSpotFor(c));
     field.innerHTML = bf.map((c) => cardHTML(c, { abs: true })).join('') +
       (bf.length ? '' : '<div class="field-hint">Drag cards here from your hand, or double-click them.</div>');
   }
   const tb = $('#btn-tidy');
   if (tb) tb.hidden = organized;
-  $('#my-panel').innerHTML = `
+  setHTML($('#my-panel'), `
     <div class="pname"><span class="dot you"></span>You <small>${esc(s.decks.p.name)}</small></div>
     ${lifeBlock('p')}
     <div class="piles">${pile('p', 'library', 'Library')}${pile('p', 'graveyard', 'Grave')}${pile('p', 'exile', 'Exile')}${commandZone('p')}</div>
     ${libraryTop('p')}
     ${exileReady('p')}
-    ${graveyardReady('p')}`;
+    ${graveyardReady('p')}`);
 }
 
 function freeSpotFor(c) {
@@ -1195,8 +1217,8 @@ function freeSpotFor(c) {
 
 function renderHand() {
   const hand = cardsIn('p', 'hand');
-  $('#hand').innerHTML = hand.map((c) => cardHTML(c)).join('') ||
-    '<div class="field-hint">Your hand is empty.</div>';
+  setHTML($('#hand'), hand.map((c) => cardHTML(c)).join('') ||
+    '<div class="field-hint">Your hand is empty.</div>');
   $('#hand-count').textContent = hand.length;
 }
 
@@ -3490,6 +3512,14 @@ export function bindEvents() {
 // cards attached to a permanent (Auras, Equipment, Fortifications) — found each render, cached per render pass
 function attachmentsOf(iid) {
   if (!G.s) return [];
+  // while drawing, index every attachment once instead of scanning all cards for each card
+  if (readCache.on) {
+    if (!readCache.attached) {
+      readCache.attached = new Map();
+      for (const a of Object.values(G.s.cards)) if (a.attachedTo && a.zone === 'battlefield') { if (!readCache.attached.has(a.attachedTo)) readCache.attached.set(a.attachedTo, []); readCache.attached.get(a.attachedTo).push(a); }
+    }
+    return readCache.attached.get(iid) || [];
+  }
   return Object.values(G.s.cards).filter((a) => a.attachedTo === iid && a.zone === 'battlefield');
 }
 // hovering an Aura / Equipment lights up what it's attached to (and the other way round)

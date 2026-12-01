@@ -1,5 +1,5 @@
 {
-  "version": "1.3.327",
+  "version": "1.3.328",
   "minAppVersion": "1.0.0",
   "files": {
     "public/css/pizza/cheese.png": "30daee868d430963f364d0ae10ab40a7fdee7d2ccd899d1b9433e96027634925",
@@ -19,13 +19,13 @@
     "public/js/effects.js": "28b20f09696f178a53ff09c2e497216830df51c40f8b334b2dff51aedd0194a5",
     "public/js/game.js": "8dbf8af2f7b1f0bddb55b679a9f53e51a78c8febffc3898a4f53430760a9a369",
     "public/js/main.js": "baddf5d60133777bfdf673b90eac6f7346ba0167980e1df76cc792350836834a",
-    "public/js/rules.js": "3df9cf1da4d1e63e1a3d053281e0fe4bd1b8923e451329d55a2ad8cb7e969140",
-    "public/js/state.js": "7e47bdf30977314f2a74970476a3a9606edc3e7b7461ae839cca22c64d66ad21",
+    "public/js/rules.js": "025f42c0090fbee38f8d74a21aa5ab8ea43e102fc9e0662c8437234bc1f89226",
+    "public/js/state.js": "bf52fad2122e74335643079beecc498cd65c8a211b9df1ff9a921747b9fd8044",
     "public/js/statics.js": "8aed76c9dffd782e56b65427270fb1e55232209370dade18a843385991b4b8ec",
     "public/js/theme.js": "9b054c70ca931457889e47bd91d753cc0fe879f1541d100ce22946cf976cb956",
     "public/js/triggers.js": "74638283b1da7bd1bdc063a7c7f89179bbc8351519b11d8a7c7cea253821cf53",
-    "public/js/ui.js": "0cc4dd4e7588664d0af4d41f9b43507be196dbae993d6e8007def05a7f7ed50b",
+    "public/js/ui.js": "98a38fa122f45151b6fd10ef094bff434913d27416eda3682ba76aee38dd26f4",
     "public/js/voice.js": "4622a40593b7db7f8997e96207d0412fcbaa4fa4fe658247c91b3345de1dabe6",
-    "public/patch-notes.json": "0b5a80d43aba9003a893545a2953a36a0b0ea06cead433954af7901412819ae8"
+    "public/patch-notes.json": "8d528d595116697c422337dd54a5f94db1bdc216232b8fb72924d93127959096"
   }
 }

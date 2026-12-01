@@ -1194,11 +1194,21 @@ function grantedManaText(inst) {
     if (/^nontoken$/.test(w)) return !inst.token;
     return hasSubtype(inst, w[0].toUpperCase() + w.slice(1)) || hasSubtype(inst, sing(w[0].toUpperCase() + w.slice(1)));
   });
-  for (const pid of seats()) for (const i of G.s.players[pid].zones.battlefield) {
-    const x = G.s.cards[i];
-    if (!x || x.phasedOut || x.faceDown) continue;
-    const raw = (DB[x.def].faces[x.face || 0] || DB[x.def].faces[0]).oracle || '';
-    if (!/(?:has|have)[^".]*"[^"]*\bAdd\b/i.test(raw) || abilitiesGone(x)) continue;
+  // the permanents that grant mana abilities: the same for every card being checked, so worked out once per read pass
+  // (scanning the whole battlefield for each card made big boards slow to draw)
+  let sources = readCache.on ? readCache.manaGrants : null;
+  if (!sources) {
+    sources = [];
+    for (const pid of seats()) for (const i of G.s.players[pid].zones.battlefield) {
+      const x = G.s.cards[i];
+      if (!x || x.phasedOut || x.faceDown) continue;
+      const raw = (DB[x.def].faces[x.face || 0] || DB[x.def].faces[0]).oracle || '';
+      if (!/(?:has|have)[^".]*"[^"]*\bAdd\b/i.test(raw) || abilitiesGone(x)) continue;
+      sources.push({ x, raw });
+    }
+    if (readCache.on) readCache.manaGrants = sources;
+  }
+  for (const { x, raw } of sources) {
     for (const m of raw.matchAll(/(?:^|\n|\. )((?:[A-Z][^.\n"]*?)) (?:has|have)(?: [a-z ,]+? and)? "([^"]*\bAdd\b[^"]*)"/g)) {
       const subj = m[1].trim().toLowerCase();
       if (/^(?:it|they|the token|the tokens)\b/.test(subj) || /\btreasures you control\b/.test(subj)) continue; // tokens it makes; Treasures are handled above

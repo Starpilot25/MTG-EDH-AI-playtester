@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.328",
+    "title": "Faster on big boards",
+    "notes": [
+      "Clicks on very large boards are much snappier. Redrawing the table after a click now takes about a quarter of the time it did on a 240-permanent, 4-player board, because the app no longer rebuilds players' areas that didn't change and no longer re-checks every permanent's mana abilities and attachments over and over while drawing."
+    ]
+  },
+  {
     "version": "1.3.327",
     "title": "\"For each opponent\" removal",
     "notes": [

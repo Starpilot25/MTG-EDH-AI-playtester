@@ -1194,6 +1194,8 @@ export function withReadCache(fn) {
   readCache.threat = null;
   readCache.kw = null;
   readCache.layerFx = null;
+  readCache.manaGrants = null;
+  readCache.attached = null;
   try {
     return fn();
   } finally {
