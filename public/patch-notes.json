@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.335",
+    "title": "Demonstrate works",
+    "notes": [
+      "Demonstrate now works on the cards that have it (the Strixhaven Techniques and others). When you cast one, you can copy it. If you do, you choose an opponent, who also gets a copy. Before, the keyword did nothing.",
+      "In multiplayer, granted demonstrate now lets you choose which opponent copies the spell, instead of always the first one.",
+      "A copy of a spell that says \"Exile [this card]\" no longer exiles the original card."
+    ]
+  },
+  {
     "version": "1.3.334",
     "title": "Myriad works",
     "notes": [

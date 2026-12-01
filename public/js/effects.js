@@ -17890,10 +17890,13 @@ on(/^demonstrate$/, async (m, env) => {
   const yes = await env.choosers[env.me].confirm(cardName(env.src), `Demonstrate: copy ${cardName(sp)}? If you do, your opponent also copies it.`, { aiPick: () => true });
   if (!yes) return;
   await runSentence('copy it', env);
-  const o = opp(env.me);
+  const opps = opponents(env.me).filter(inGame);
+  if (!opps.length) return;
+  const k = opps.length === 1 ? 0 : await env.choosers[env.me].choose({ prompt: 'Demonstrate: which opponent also copies it?', options: opps.map((x) => ({ label: seatName(x) })), aiPick: () => opps.reduce((b, x, i) => (G.s.players[x].life < G.s.players[opps[b]].life ? i : b), 0) });
+  const o = opps[k < 0 ? 0 : k];
   const did = [];
   await runSentence('copy it', { ...env, me: o, did, src: { ...sp, controller: o } });
-  env.did.push(`${who(o)} also ${o === "ai" ? "copies" : "copy"} it${did.length ? ' (' + did.join('; ') + ')' : ''}`);
+  env.did.push(`${who(o)} also ${o === "p" ? "copy" : "copies"} it${did.length ? ' (' + did.join('; ') + ')' : ''}`);
 }, { first: true });
 // Watcher for Tomorrow: "When ~ leaves the battlefield, put the exiled card into its owner's hand."
 on(/^put the exiled card into its owner's hand$/, async (m, env) => {

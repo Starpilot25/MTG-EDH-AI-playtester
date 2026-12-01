@@ -1258,6 +1258,18 @@ export async function castSpell(pid, iid, opt, env) {
   // cascade: exile until a nonland card with lesser mana value, cast it free
   for (; cascades > 0; cascades--) await cascade(pid, DB[c.def].cmc, env);
   for (let k = 0; k < copies; k++) await resolveCopy(pid, c, fIdx, info, env);
+  // Demonstrate: "When you cast this spell, you may copy it. If you do, choose an opponent to also copy it."
+  if (!opt.copy && /(?:^|\n)Demonstrate\b/.test(oracle({ ...c, face: fIdx }))) {
+    const opps = opponents(pid).filter(inGame);
+    const yes = opps.length && (await ch.confirm(cardName(c), `Demonstrate: copy ${cardName(c)}? If you do, you choose an opponent who also copies it.`, { aiPick: () => true }));
+    if (yes) {
+      await resolveCopy(pid, c, fIdx, info, env);
+      const k = opps.length === 1 ? 0 : await ch.choose({ prompt: `Demonstrate: which opponent also copies ${cardName(c)}?`, options: opps.map((o) => ({ label: seatName(o) })), aiPick: () => opps.reduce((b, o, i) => (s.players[o].life < s.players[opps[b]].life ? i : b), 0) });
+      const o = opps[k < 0 ? 0 : k];
+      log(pid, `Demonstrate: ${pid === 'p' ? 'you' : seatName(pid)} and ${seatName(o)} each copy ${nameTag(c)}.`);
+      await resolveCopy(o, { ...c, controller: o }, fIdx, info, env);
+    }
+  }
   // --- resolve
   // while it resolves, the spell isn't in its old zone as far as effects can see ("put two cards from your hand…")
   s.resolving = [...(s.resolving || []), iid];
@@ -1301,7 +1313,9 @@ async function resolveCopy(pid, c, fIdx, info, env) {
     log(pid, `A copy of ${nameTag(c)} enters as a token.`);
     return;
   }
-  const did = await resolveEffects(spellText({ ...c, face: fIdx }), { ...c, face: fIdx }, ctxFor(pid, env, { kicked: info.kicked, x: info.x, modes: info.modes }));
+  // a copy's "Exile ~." (Healing Technique, the Techniques) refers to the copy, which just ceases to exist — never the original card
+  const ctext = spellText({ ...c, face: fIdx }).replace(/(^|\n|\. )Exile ~\.?(?=\n|$)/g, '$1').trim();
+  const did = await resolveEffects(ctext, { ...c, face: fIdx }, ctxFor(pid, env, { kicked: info.kicked, x: info.x, modes: info.modes }));
   log(pid, `Copy of ${nameTag(c)}: ${did.join('; ') || 'resolves'}.`);
 }
 
