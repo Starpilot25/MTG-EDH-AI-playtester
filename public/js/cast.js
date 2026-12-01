@@ -23,7 +23,7 @@ import {
 import { costDelta, countPhrase, repl } from './statics.js';
 import { helpers } from './rules.js';
 import { fire, settle, T } from './triggers.js';
-import { seats, opponents, isAI, multiplayer, allBattlefields, seatName } from './state.js';
+import { seats, opponents, isAI, multiplayer, allBattlefields, seatName, inGame } from './state.js';
 import { nextTurnNumber, noteBend, noteExert } from './state.js';
 import { goad } from './state.js';
 import { seatNameCap } from './state.js';
@@ -442,6 +442,12 @@ function castOptionsRaw(pid, c) {
         rest = rest.replace(pm[0], '').replace(/^,? ?and /i, '').trim();
       }
       if (altPayable(pid, c, rest)) add({ mode: 'altcost', label: `Alternative cost: ${m[1]}`, cost: mana, other: rest || undefined, free: !mana && !rest ? true : undefined });
+    }
+    // Invigorate: "If you control a Forest, rather than pay this spell's mana cost, you may have an opponent gain 3 life."
+    if ((m = o0.match(/(?:^|\n)If ([^,\n]+), rather than pay (?:this spell's|~'s) mana cost, you may (have an opponent gain \d+ life)\./i))) {
+      let ok = false;
+      try { ok = !!evalCond(m[1].trim().toLowerCase(), { me: pid, src: c }); } catch (e) { ok = false; }
+      if (ok && opponents(pid).some(inGame)) add({ mode: 'altcost', label: `Alternative cost: ${m[2]}`, cost: '', other: m[2] });
     }
     // Mindbreak Trap and the other Traps: "If an opponent cast three or more spells this turn, you may pay {0} rather than pay this spell's mana cost."
     if ((m = o0.match(/(?:^|\n)If ([^,\n]+), you may pay ((?:\{[^}]+\})+) rather than pay (?:this spell's|~'s|[^.\n]+?'s) mana cost\./i))) {
@@ -1599,6 +1605,15 @@ export async function payOtherCost(pid, text, src, env) {
   const parts = t.split(/, and |, | and (?=sacrifice|discard|pay|exile|tap|return|remove|collect|forage|reveal)/);
   for (const p of parts) {
     let m;
+    // Invigorate: "have an opponent gain 3 life"
+    if ((m = p.match(/^have an opponent gain (\d+) life$/))) {
+      const opps = opponents(pid).filter(inGame);
+      if (!opps.length) return false;
+      const i = opps.length === 1 ? 0 : await ch.choose({ prompt: `Which opponent gains ${m[1]} life?`, options: opps.map((o) => ({ label: seatName(o) })), aiPick: () => opps.reduce((b, o, k) => (G.s.players[o].life < G.s.players[opps[b]].life ? k : b), 0) });
+      changeLife(opps[i < 0 ? 0 : i], +m[1], false);
+      log(pid, `${opps[i < 0 ? 0 : i] === 'p' ? 'You gain' : seatName(opps[i < 0 ? 0 : i]) + ' gains'} ${m[1]} life (alternative cost).`);
+      continue;
+    }
     // Demand Answers: "sacrifice an artifact or discard a card" — either one
     if ((m = p.match(/^((?:sacrifice|discard|exile|tap|return|pay|reveal|blight) .+?) or ((?:sacrifice|discard|exile|tap|return|pay|reveal|blight) .+)$/))) {
       const opts = [m[1], m[2]];
@@ -1936,6 +1951,7 @@ export async function useZoneAbility(pid, iid, ab, env) {
       card(iid).attacking = true;
       if (target) cb.targets[iid] = target;
       log(pid, `Ninjutsu: ${nameTag(card(iid))} replaces an unblocked attacker.`);
+      queueEvent({ type: 'ninjutsu', controller: pid, iid }); // Satoru Umezawa
       return true;
     }
     case 'foretell': {

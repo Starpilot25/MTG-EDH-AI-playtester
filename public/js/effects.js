@@ -332,6 +332,11 @@ export function zoneAbilities(c) {
       if ((m = line.match(/^((?:basic )?\w*)cycling ((?:\{[^}]+\})+)/i))) out.push({ kind: 'cycling', type: m[1].toLowerCase().trim(), mana: m[2], label: `${m[1] ? m[1] + 'cycling' : 'Cycling'} ${m[2]}` });
       else if ((m = line.match(/^Cycling—(.+)$/i))) out.push({ kind: 'cycling', type: '', mana: '', other: m[1], label: `Cycling—${m[1]}` });
       if ((m = line.match(/^(Commander )?Ninjutsu ((?:\{[^}]+\})+)/i))) out.push({ kind: 'ninjutsu', mana: m[2], label: `Ninjutsu ${m[2]}` });
+      // Satoru Umezawa: "Each creature card in your hand has ninjutsu {2}{U}{B}."
+      if (/^Creature\b|\bCreature\b/.test(DB[c.def].faces[0].typeLine || '') && !out.some((x) => x.kind === 'ninjutsu') && G.s) {
+        const giver = cardsIn(c.owner, 'battlefield').find((x) => /Each creature card in your hand has ninjutsu ((?:\{[^}]+\})+)/i.test(oracle(x)));
+        if (giver) { const gm = oracle(giver).match(/Each creature card in your hand has ninjutsu ((?:\{[^}]+\})+)/i)[1]; out.push({ kind: 'ninjutsu', mana: gm, label: `Ninjutsu ${gm} (${cardName(giver)})` }); }
+      }
       if ((m = line.match(/^Channel — ((?:\{[^}]+\})*),? ?Discard ~: (.+)$/i))) out.push({ kind: 'channel', mana: m[1], text: m[2], label: `Channel ${m[1]}` });
       if ((m = line.match(/^Bloodrush — ((?:\{[^}]+\})+), Discard ~: (.+)$/i))) out.push({ kind: 'channel', mana: m[1], text: m[2], label: `Bloodrush ${m[1]}` });
       // Magma Opus: "{U/R}{U/R}, Discard ~: Create a Treasure token."
@@ -22839,4 +22844,35 @@ on(/^exile all opponents' graveyards\. you may cast spells from among those card
   grantPlay(ids, env.me, { until: G.s.turn, anyMana: true, castOnly: true });
   G.s.delayed.push({ at: 'endStep', kind: 'exiledBackToGy', ids, pid: env.me, why: env.src ? cardName(env.src) : 'Mnemonic Betrayal' });
   env.did.push(`exiles ${ids.length} cards from opponents' graveyards; ${who(env.me)} may cast spells from among them this turn`);
+}, { first: true, multi: true });
+
+// Invigorate: the alternative cost is used while casting; nothing to do on resolution
+on(/^if [^,]+, rather than pay (?:this spell's|~'s) mana cost, you may .+$/, async (m, env) => { env.did.handled = true; }, { first: true });
+// Glorious Sunrise: 'Target land gains "{T}: Add {G}{G}{G}" until end of turn.'
+on(/^target land gains "\{t\}: add ((?:\{[wubrgc]\})+)" until end of turn$/, async (m, env) => {
+  const [t] = await objects(env, 'target land', { harm: false, aiScore: (c) => (c.controller === env.me ? (c.tapped ? 0 : 2) : -5) });
+  if (!t) return;
+  const syms = m[1].toUpperCase().match(/[WUBRGC]/g);
+  t.eotManaGrant = { turn: G.s.turn, colors: [...new Set(syms)], amount: syms.length };
+  env.did.push(`${nameTag(t)} taps for ${m[1].toUpperCase()} this turn`);
+}, { first: true });
+// Transmute Artifact
+on(/^sacrifice an artifact\. if you do, search your library for an artifact card\. if that card's mana value is less than or equal to the sacrificed artifact's mana value, put it onto the battlefield\. if it's greater, you may pay \{x\}, where x is the difference\. if you do, put it onto the battlefield\. if you don't, put it into its owner's graveyard\. then shuffle$/, async (m, env) => {
+  const arts = cardsIn(env.me, 'battlefield').filter((c) => isType(c, 'Artifact'));
+  if (!arts.length) return env.did.push('has no artifact to sacrifice');
+  const [sp] = await env.choosers[env.me].pickCards({ forced: true, prompt: 'Sacrifice an artifact', cards: arts.map((c) => c.iid), min: 1, max: 1, purpose: 'sacrifice', src: env.src, aiScore: (c) => -cardValue(c) + (DB[c.def].cmc || 0) });
+  const sac = card(sp);
+  const mv = DB[sac.def].cmc || 0;
+  sacrifice(sp);
+  const pool = cardsIn(env.me, 'library').filter((c) => isType(c, 'Artifact'));
+  if (!pool.length) { shuffle(env.me); return env.did.push(`sacrifices ${nameTag(sac)}; finds no artifact`); }
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Search for an artifact (free if mana value ${mv} or less)`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'tutor', src: env.src, aiScore: (c) => cardValue(c) - Math.max(0, (DB[c.def].cmc || 0) - mv) });
+  const c = p && card(p);
+  if (!c) return env.did.push(`sacrifices ${nameTag(sac)}; finds nothing`);
+  const diff = (DB[c.def].cmc || 0) - mv;
+  let ok = diff <= 0;
+  if (!ok && T && T.payMana) { try { ok = !!(await T.payMana(env.me, `{${diff}}`, `Transmute Artifact: pay {${diff}} for ${cardName(c)}`)); } catch (e) { ok = false; } }
+  shuffle(env.me);
+  if (ok) { toBattlefield(p, env.me); env.did.push(`sacrifices ${nameTag(sac)}; puts ${nameTag(c)} onto the battlefield`); }
+  else { move(p, 'graveyard'); env.did.push(`sacrifices ${nameTag(sac)}; ${nameTag(c)} goes to the graveyard`); }
 }, { first: true, multi: true });

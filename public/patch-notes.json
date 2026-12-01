@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.332",
+    "title": "More card fixes",
+    "notes": [
+      "Satoru Umezawa: creature cards in your hand now have ninjutsu {2}{U}{B}, and activating ninjutsu triggers its look-at-three.",
+      "Glorious Sunrise: the land mode now makes the land tap for {G}{G}{G} this turn.",
+      "Invigorate: you can now cast it by having an opponent gain 3 life while you control a Forest.",
+      "Transmute Artifact: now sacrifices, searches, and puts the artifact onto the battlefield (paying the difference if it costs more)."
+    ]
+  },
+  {
     "version": "1.3.331",
     "title": "More card fixes",
     "notes": [

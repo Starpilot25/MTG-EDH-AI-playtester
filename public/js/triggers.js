@@ -485,6 +485,11 @@ function parseTriggerText(text, speed) {
       // Firebender Ascension: handled where attack triggers are gathered (matches)
       if ((q = line.match(/^Whenever a creature you control attacking causes a triggered ability of that creature to trigger, (.+)$/i))) { add('ascensionMarker', q[1], {}); continue; }
 
+      // Satoru Umezawa: "Whenever you activate a ninjutsu ability, …"
+      if ((q = line.match(/^Whenever you activate a ninjutsu ability, (.+?)(?: This ability triggers only once each turn\.)?$/i))) {
+        add('p:ninjutsu', q[1], { pred: (c, ev) => ev.controller === c.controller, oncePerTurn: /only once each turn/i.test(line) });
+        continue;
+      }
       // Sigurd, Jarl of Ravensthorpe: "Whenever you put a lore counter on a Saga you control, …"
       if ((q = line.match(/^Whenever you put (?:a|one or more) lore counters? on a Saga you control, (.+)$/i))) {
         add('p:counterPut', q[1], { pred: (c, ev) => { const t = card(ev.iid); return ev.kind === 'lore' && ev.n > 0 && !!t && t.controller === c.controller && hasSubtype(t, 'Saga') && (ev.by || t.controller) === c.controller; } });

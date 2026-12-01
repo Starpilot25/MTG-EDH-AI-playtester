@@ -1446,6 +1446,7 @@ function manaAbilityRaw(inst) {
       return cols.length ? { colors: cols, amount: 1 } : null;
     }
   }
+  if (isLand(inst) && inst.eotManaGrant && G.s && inst.eotManaGrant.turn === G.s.turn) return { colors: inst.eotManaGrant.colors, amount: inst.eotManaGrant.amount }; // Glorious Sunrise
   if (isLand(inst)) {
     // bounce lands, Sol lands: "{T}: Add {W}{U}." makes both
     {
