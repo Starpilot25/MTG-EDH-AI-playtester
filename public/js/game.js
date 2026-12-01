@@ -102,6 +102,10 @@ export async function beginTurn(pid) {
   const prevSpells = prevActive ? s.ts[prevActive].spells : -1;
   s.lastTurnSpells = { total: seats().reduce((a, k) => a + ((s.ts[k] || {}).spells || 0), 0), max: Math.max(...seats().map((k) => (s.ts[k] || {}).spells || 0)) };
   s.turn++;
+  // nothing is on the stack between turns: clear any slot an interrupted spell or ability left behind
+  s.stack = null;
+  s.pstack = null;
+  if (pid === 'p') { run.aiWin = 0; run.aiBusy = false; }
   s.turns = s.turns || Object.fromEntries(seats().map((k) => [k, 0]));
   s.turns[pid] = (s.turns[pid] || 0) + 1;
   s.active = pid;
@@ -662,6 +666,7 @@ async function aiWindow(kind, only = null) {
   const s = G.s;
   const was = run.aiBusy;
   run.aiBusy = true;
+  run.aiWin = (run.aiWin || 0) + 1; // windows can overlap: the last one to close must not restore a stale "busy"
   hooks.render();
   try {
     for (const k of aiSeatsAfter(s.active)) {
@@ -670,7 +675,8 @@ async function aiWindow(kind, only = null) {
       await asSeat(k, () => aiInstantWindow(hooks, kind));
     }
   } finally {
-    run.aiBusy = was;
+    run.aiWin = Math.max(0, (run.aiWin || 1) - 1);
+    run.aiBusy = run.aiWin > 0 || (was && G.s === s && s.active !== 'p');
     hooks.render();
   }
 }

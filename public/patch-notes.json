@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.336",
+    "title": "Land drops in the second main phase",
+    "notes": [
+      "Fixed a bug where you sometimes could not play a land in your second main phase (\"Lands can only be played in your main phase\"). A spell that was interrupted partway, or overlapping opponent response windows, could leave the game thinking something was still on the stack. That state now clears itself, and it is reset at the start of every turn."
+    ]
+  },
+  {
     "version": "1.3.335",
     "title": "Demonstrate works",
     "notes": [

@@ -708,7 +708,18 @@ function exileInstead(iid) {
   if (G.s.linkOnExile && G.s.linkOnExile[iid]) { const c = card(iid); if (c) c.exiledWith = G.s.linkOnExile[iid]; delete G.s.linkOnExile[iid]; }
   return true;
 }
+// a cast that stops partway (an error, or a choice cancelled while it waits on the stack) must not leave its stack slot
+// filled: that slot is what blocks land drops and sorcery-speed actions ("Lands can only be played in your main phase")
 export async function castSpell(pid, iid, opt, env) {
+  const s = G.s;
+  try {
+    return await castSpellInner(pid, iid, opt, env);
+  } catch (e) {
+    for (const k of ['stack', 'pstack']) if (s[k] && s[k].iid === iid && !s[k].ability) s[k] = null;
+    throw e;
+  }
+}
+async function castSpellInner(pid, iid, opt, env) {
   const s = G.s;
   const c = card(iid);
   if (!c) return false;
