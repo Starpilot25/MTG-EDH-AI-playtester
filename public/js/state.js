@@ -1240,7 +1240,7 @@ export function checkLoss(pid) {
 }
 function hasLoseImmunity(pid) {
   if (G.s.players[pid] && G.s.players[pid].cantLoseTurn === G.s.turn) return true;
-  return cardsIn(pid, 'battlefield').some((c) => /You can't lose the game/i.test(oracle(c)));
+  return cardsIn(pid, 'battlefield').some((c) => c.cantLoseGrant || /You can't lose the game/i.test(oracle(c))); // The Book of Exalted Deeds grants it to an Angel
 }
 
 export function loseGame(pid, why) {

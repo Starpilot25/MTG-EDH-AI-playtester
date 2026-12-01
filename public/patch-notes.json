@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.330",
+    "title": "More card fixes",
+    "notes": [
+      "Tevesh Szat, Doom of Fools: the −10 now takes only commanders (from the battlefield and every command zone). Before, it took control of every permanent on the battlefield.",
+      "Professor Onyx and Another Round: \"Repeat this process N more times\" now repeats.",
+      "Will of the Abzan: the \"sacrifice the creature with the greatest power and lose 3 life\" mode now works. It targets every opponent.",
+      "Abyssal Harvester: exiling a creature card put into a graveyard this turn now works.",
+      "The Book of Exalted Deeds: the Angel now actually gives you \"you can't lose the game\"."
+    ]
+  },
+  {
     "version": "1.3.329",
     "title": "Card fixes",
     "notes": [

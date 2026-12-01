@@ -22706,3 +22706,56 @@ on(/^(?:you may )?unattach an equipment from a creature you control\. if you do,
   cr.eotGrants = [...(cr.eotGrants || []), 'indestructible'];
   env.did.push(`unattaches ${nameTag(e)} from ${nameTag(cr)}; ${nameTag(cr)} taps and gains indestructible until end of turn`);
 }, { first: true, multi: true });
+// Tevesh Szat, Doom of Fools −10: "Gain control of all commanders. Put all commanders from the command zone onto the battlefield under your control."
+// (only commanders — before, "all commanders" read as "all permanents")
+on(/^gain control of all commanders\. put all commanders from the command zone onto the battlefield under your control$/, async (m, env) => {
+  const got = [];
+  for (const c of seats().flatMap((p) => cardsIn(p, 'battlefield')).filter((c) => c.isCommander && c.controller !== env.me)) { move(c.iid, 'battlefield', { controller: env.me }); got.push(c.iid); }
+  for (const c of seats().flatMap((p) => cardsIn(p, 'command')).filter((c) => c.isCommander && /Creature|Planeswalker|Artifact|Enchantment|Battle/.test(DB[c.def].faces[0].typeLine || '') && !/^Land|\bLand\b(?!.*Creature)/.test(DB[c.def].faces[0].typeLine || ''))) { toBattlefield(c.iid, env.me); got.push(c.iid); }
+  env.did.push(got.length ? `takes ${got.map((i) => nameTag(card(i))).join(', ')}` : 'finds no commanders');
+}, { first: true, multi: true });
+// The Book of Exalted Deeds: "It gains 'You can't lose the game and your opponents can't win the game.'"
+on(/^it gains "you can't lose the game and your opponents can't win the game\."(?: activate only as a sorcery)?$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'battlefield') return env.did.push('has nothing to give it to');
+  c.cantLoseGrant = true;
+  env.did.push(`${nameTag(c)} gains "You can't lose the game and your opponents can't win the game"`);
+}, { first: true });
+// Abyssal Harvester: "Exile target creature card from a graveyard that was put there this turn."
+on(/^exile target ([a-z ]+?) card from a graveyard that was put there this turn$/, async (m, env) => {
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => c.gyTurn === G.s.turn && matchesAny(c, m[1]));
+  if (!pool.length) return env.did.push(`finds no ${m[1]} card put into a graveyard this turn`);
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Exile a ${m[1]} card put into a graveyard this turn`, cards: pool.map((c) => c.iid), min: 1, max: 1, purpose: 'exile', src: env.src, aiScore: (c) => cardValue(c) + (c.owner === env.me ? 0 : 2) });
+  const c = card(p);
+  if (!c) return;
+  move(p, 'exile');
+  env.it = { iid: p };
+  env.did.push(`exiles ${nameTag(c)}`);
+}, { first: true });
+// Will of the Abzan: "Any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life."
+on(/^any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose (\d+) life$/, async (m, env) => {
+  const opps = opponents(env.me).filter(inGame);
+  if (!opps.length) return;
+  const picks = await env.choosers[env.me].pickPlayers ? await env.choosers[env.me].pickPlayers({ prompt: 'Choose any number of opponents', players: opps, min: 0, max: opps.length }) : opps;
+  for (const o of picks || opps) {
+    const cs = cardsIn(o, 'battlefield').filter(isCreature);
+    if (cs.length) {
+      const top = Math.max(...cs.map((c) => power(c)));
+      const ties = cs.filter((c) => power(c) === top);
+      const [p] = ties.length > 1 ? await env.choosers[o].pickCards({ forced: true, prompt: `Sacrifice one of your greatest-power creatures`, cards: ties.map((c) => c.iid), min: 1, max: 1, purpose: 'sacrifice', src: env.src, aiScore: (c) => -cardValue(c) }) : [ties[0].iid];
+      const c = card(p);
+      if (c) { sacrifice(c.iid); env.did.push(`${who(o)} ${o === 'p' ? 'sacrifice' : 'sacrifices'} ${nameTag(c)}`); }
+    }
+    changeLife(o, -n(m[1]), false);
+    env.did.push(`${who(o)} ${o === 'p' ? 'lose' : 'loses'} ${m[1]} life`);
+  }
+}, { first: true });
+// Professor Onyx −8, Another Round: "… Repeat this process N more times." — run the earlier sentences again
+on(/^([\s\S]+?)\.? (?:then )?repeat this process (x|one|two|three|four|five|six|seven|\d+) more times?$/, async (m, env) => {
+  const times = Math.min(20, n(m[2], env.x));
+  const body = m[1].replace(/\.$/, '') + '.';
+  for (let i = 0; i <= times; i++) {
+    await runText(body, env);
+    if (G.s.winner) break;
+  }
+}, { first: true, multi: true });
