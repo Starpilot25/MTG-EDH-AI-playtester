@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.344",
+    "title": "Picking from token piles",
+    "notes": [
+      "Card pickers (blight, sacrifice and others) now stack only permanents that are truly identical. Before, a pile of tokens where one had a -1/-1 counter showed as a single tile with the counter, so it looked like the whole pile had it, and you couldn't choose which token to pick. Tokens with different counters, tapped state or damage now get separate tiles."
+    ]
+  },
+  {
     "version": "1.3.343",
     "title": "Doran, Besieged by Time",
     "notes": [

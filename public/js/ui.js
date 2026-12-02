@@ -1961,7 +1961,9 @@ function pickCardsDialog(req, resolve, reject) {
   for (const iid of req.cards) {
     const c = card(iid);
     // legend-rule choices show every copy separately (their counters may differ)
-    const key = req.purpose === 'legend' ? iid : c.def + ':' + (c.face || 0) + ':' + pickOwner(c) + ':' + c.zone;
+    // on the battlefield only truly identical permanents share a tile (same counters, tapped state, damage…), so a pile of
+    // tokens where one has a -1/-1 counter shows as two tiles and you pick exactly the one you mean
+    const key = req.purpose === 'legend' ? iid : c.zone === 'battlefield' ? (stackKey(c) ? 'bf:' + stackKey(c) + ':' + pickOwner(c) : iid) : c.def + ':' + (c.face || 0) + ':' + pickOwner(c) + ':' + c.zone;
     let g = groups.find((x) => x.key === key);
     if (!g) groups.push((g = { key, ids: [] }));
     g.ids.push(iid);
