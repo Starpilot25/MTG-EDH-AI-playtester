@@ -903,6 +903,12 @@ function parseTriggerText(text, speed) {
     else if ((m = line.match(/^Whenever (a|another) ((?:[\w-]+ ){0,2}?)creature you control (with [^,]+?) attacks, (.+)$/i)))
       // Duskana: "Whenever a creature you control with base power and toughness 2/2 attacks"
       add('attacks', m[4], { anyOfMine: true, kind: `${m[2].trim()} creature ${m[3]}`.trim(), other: m[1] === 'another' });
+    else if ((m = line.match(/^Whenever (a|another) ((?:[\w-]+ ){0,2}?)creature you control attacks or blocks, (.+)$/i))) {
+      // Doran, Besieged by Time
+      add('attacks', m[3], { anyOfMine: true, kind: m[2].trim(), other: m[1] === 'another' });
+      const kind = m[2].trim(), other = m[1] === 'another';
+      add('p:blocks', m[3], { pred: (c, ev) => { const b = card(ev.iid); return !!b && b.controller === c.controller && isCreature(b) && (!other || b.iid !== c.iid) && (!kind || matchesFilter(b, kind)) && { it: { iid: b.iid } }; } });
+    }
     else if ((m = line.match(/^Whenever (?:a|another) ((?:[\w-]+ ){0,2}?)creature you control attacks[^,]*, (.+)$/i)))
       add('attacks', m[2], { anyOfMine: true, kind: m[1].trim() });
     else if ((m = line.match(/^Whenever (a|an|another) ([A-Z][\w-]+) you control attacks[^,]*, (.+)$/)))

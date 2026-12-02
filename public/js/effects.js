@@ -18329,6 +18329,11 @@ function whereX(env) {
   const src = env.src && card(env.src.iid) && card(env.src.iid).zone === env.src.zone ? card(env.src.iid) : env.src;
   let v = null;
   let km;
+  // Doran, Besieged by Time: "where X is the difference between its power and toughness"
+  if (/^(?:the )?difference between (?:its|that creature's) power and (?:its )?toughness$/.test(ph)) {
+    const c = env.it && card(env.it.iid);
+    if (c) { env.x = Math.abs(power(c) - toughness(c)); return; }
+  }
   // Elenda's Hierophant: "where X is its power" as it died (last known information)
   // Disciple of Bolas: "where X is that creature's power" (the creature sacrificed or chosen a moment ago)
   if (/^that creature's (power|toughness)$/.test(ph)) {
@@ -22951,4 +22956,12 @@ on(/^target opponent loses life equal to the difference between (?:that creature
   if (!o) return;
   if (d > 0) changeLife(o, -d, false);
   env.did.push(`${who(o)} ${s_(o, 'lose')} ${d} life`);
+}, { first: true });
+// Doran, Besieged by Time: "it gets +X/+X until end of turn, where X is the difference between its power and toughness"
+on(/^(it|that creature|target creature) gets \+x\/\+x until end of turn, where x is the difference between its power and (?:its )?toughness$/, async (m, env) => {
+  const [c] = m[1] === 'target creature' ? await objects(env, 'target creature', { harm: false }) : [env.it && card(env.it.iid)];
+  if (!c || c.zone !== 'battlefield') return;
+  const x = Math.abs(power(c) - toughness(c));
+  if (x) pumpEOT(c, { p: x, t: x });
+  env.did.push(`${nameTag(c)} gets +${x}/+${x} until end of turn`);
 }, { first: true });

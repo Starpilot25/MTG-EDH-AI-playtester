@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.343",
+    "title": "Doran, Besieged by Time",
+    "notes": [
+      "Doran, Besieged by Time: creature spells with toughness greater than power now cost {1} less.",
+      "Doran, Besieged by Time: whenever one of your creatures attacks or blocks, it now gets +X/+X, where X is the difference between its power and toughness. A 0/4 wall becomes 4/8."
+    ]
+  },
+  {
     "version": "1.3.342",
     "title": "Felothar",
     "notes": [

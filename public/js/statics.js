@@ -292,6 +292,11 @@ function parseStatics(text, selfName) {
       out.costs.push({ who: 'mine', filter: m[2].trim(), from: m[3] || '', delta: -m[7], ...(m[4] ? { stat: m[4], statN: +m[5], statDir: m[6] } : {}), ...(m[1] ? { yourTurn: true } : {}), ...(m[8] ? { each: m[8] } : {}), ...(/of the chosen type/.test(l) ? { chosen: true } : {}) });
       continue;
     }
+    // Doran, Besieged by Time: "Each creature spell you cast with toughness greater than its power costs {1} less to cast."
+    if ((m = l.match(/^each ([\w-]+) spell you cast with toughness greater than its power costs \{(\d+)\} less to cast\.?$/))) {
+      out.costs.push({ who: 'mine', filter: m[1], from: '', delta: -m[2], toughOverPow: true });
+      continue;
+    }
     if ((m = l.match(/^((?:[\w-]+ ){0,4}?)spells your opponents cast cost \{(\d+)\} more to cast/))) {
       out.costs.push({ who: 'theirs', filter: m[1].trim(), delta: +m[2] });
       continue;
@@ -637,6 +642,11 @@ export function costDelta(pid, c, fromZone, faceIdx = 0) {
         const k = countPhrase(src.controller, cm.each, rulesHelpersObj, src.iid) || 0;
         delta += cm.delta * k;
         continue;
+      }
+      if (cm.toughOverPow) { // Doran, Besieged by Time: "with toughness greater than its power"
+        const f = d.faces[c.face || 0] || d.faces[0];
+        const pw = parseInt(f.power, 10), tg = parseInt(f.toughness, 10);
+        if (!Number.isFinite(pw) || !Number.isFinite(tg) || tg <= pw) continue;
       }
       if (cm.stat) {
         const f = d.faces[c.face || 0] || d.faces[0];
