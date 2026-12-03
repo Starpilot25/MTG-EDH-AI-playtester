@@ -10643,7 +10643,8 @@ function villainCost(text, them, me) {
   if (/you create [^,]*token/.test(t)) v += /copy/.test(t) ? 4 : 3;
   if (/you gain control/.test(t)) v += creatures.length ? Math.max(...creatures.map(cardValue)) : 0;
   if (/you may cast a spell from your hand without paying/.test(t)) v += 4;
-  if (/you may put [^,]* card from your hand onto the battlefield/.test(t)) v += 3;
+  // Dr. Eggman: "you may put a Construct, Robot, or Vehicle card from your hand onto the battlefield" (worth nothing to them if that hand is empty)
+  if (/you may put [^.]*? card from your hand onto the battlefield/.test(t)) v += cardsIn(me, 'hand').length ? 3 : 0;
   if (/shuffles? another creature they own into their library/.test(t)) v += creatures.length ? Math.min(...creatures.map(cardValue)) : 0;
   if (/deals damage to that player equal to the number of cards in their hand/.test(t)) v += cardsIn(them, 'hand').length * 0.6;
   if (/each artifact creature you control deals (\w+) damage/.test(t)) v += cardsIn(me, 'battlefield').filter((c) => isCreature(c) && isType(c, 'Artifact')).length * n(t.match(/deals (\w+) damage/)[1]) * 0.6;
@@ -10684,10 +10685,10 @@ async function villainousChoice(env, them, opts, label) {
     // "they sacrifice …" / "they lose 2 life and you draw two cards" / "that player discards a card"
     const third = (v) => (/(?:s|sh|ch|x|z)$/.test(v) ? v + 'es' : v + 's');
     const pick = opts[k]
-      .replace(/^they (\w+)/, (x, v) => `target opponent ${third(v)}`)
-      .replace(/^(?:that player|that opponent) /, 'target opponent ')
+      .replace(/^they (\w+)/, (x, v) => `that player ${third(v)}`)
+      .replace(/^that opponent /, 'that player ') // the player facing the choice (env.thatPlayer), not a fresh target: with several opponents each one pays for their own choice
       .replace(/ (?:they|that player) controls?\b/, '');
-    for (const part of pick.split(/(?<=\S) and (?=you |~ |that player |they )/)) await runSentence(part.replace(/^they /, 'target opponent '), env);
+    for (const part of pick.split(/(?<=\S) and (?=you |~ |that player |they )/)) await runSentence(part.replace(/^they /, 'that player '), env);
   }
 }
 const origCase = (env, t) => {
@@ -10695,7 +10696,14 @@ const origCase = (env, t) => {
   return at >= 0 ? env.fullText.slice(at, at + t.length) : t;
 };
 on(/^(.*?)\b(?:faces|face) a villainous choice — (.+?), or (.+)$/, async (m, env) => {
-  let subj = m[1].trim();
+  let subj = m[1].trim().replace(/^then /, '');
+  // Dr. Eggman: "Then each opponent faces a villainous choice — …" — every opponent, one after another
+  // Davros: "each opponent who lost 3 or more life this turn"
+  const eo = subj.match(/^each opponent(?: who lost (\w+) or more life this turn)?$/);
+  if (eo) {
+    for (const o of opponents(env.me).filter(inGame)) if (!eo[1] || ((G.s.ts[o] || {}).lifeLost || 0) >= n(eo[1])) await villainousChoice(env, o, [m[2], m[3]]);
+    return;
+  }
   // "Target creature's owner shuffles it into their library, then faces a villainous choice — …"
   const then = subj.match(/^(.+?),? then$/);
   let them = opp(env.me);

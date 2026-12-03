@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.345",
+    "title": "Villainous choices",
+    "notes": [
+      "Dr. Eggman: every opponent now faces the villainous choice. Before, only one did.",
+      "Villainous choices (Dr. Eggman, Davros, Ensnared by the Mara and others): each opponent now pays for their own choice. With several opponents, a discard or life loss could land on the wrong player before.",
+      "Davros: only opponents who lost 3 or more life that turn face the choice.",
+      "AI opponents now weigh Dr. Eggman's choice properly. They usually discard rather than let you put a Construct, Robot or Vehicle onto the battlefield for free."
+    ]
+  },
+  {
     "version": "1.3.344",
     "title": "Picking from token piles",
     "notes": [
