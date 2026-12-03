@@ -10727,6 +10727,8 @@ on(/^(.*?)\b(?:faces|face) a villainous choice — (.+?), or (.+)$/, async (m, e
     if (env.it && env.it.iid && card(env.it.iid)) them = card(env.it.iid).owner;
     subj = 'that player';
   }
+  // Great Intelligence's Plan, Genesis of the Daleks: "target opponent faces a villainous choice" — the caster picks who
+  if (/^target opponent$/.test(subj)) { const [t0] = await playerTarget(env, 'target opponent'); if (!t0) return; them = t0; }
   // The Master: "choose an opponent with the most life … That player faces a villainous choice" — the player just chosen
   if (/^(?:that player|that opponent)$/.test(subj) && env.thatPlayer && env.thatPlayer !== env.me) them = env.thatPlayer;
   const lost = subj.match(/who lost (\w+) or more life this turn$/);

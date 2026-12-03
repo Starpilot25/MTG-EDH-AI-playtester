@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.349",
+    "title": "Targeted villainous choices",
+    "notes": [
+      "Great Intelligence's Plan and Genesis of the Daleks (chapter IV): you now choose which opponent faces the villainous choice. Before, it always went to the next opponent in turn order."
+    ]
+  },
+  {
     "version": "1.3.348",
     "title": "Smarter villainous choices",
     "notes": [
