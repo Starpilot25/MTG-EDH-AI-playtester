@@ -10681,14 +10681,16 @@ async function villainousChoice(env, them, opts, label) {
     });
     env.thatPlayer = them;
     env.it = { player: them };
-    env.did.push(`${who(them)} ${s_(them, 'choose')}: ${opts[k]}`);
+    env.did.push(`${who(them)} ${s_(them, 'choose')}: ${opts[k].replace(/~/g, env.src ? cardName(env.src) : 'it')}`);
     // "they sacrifice …" / "they lose 2 life and you draw two cards" / "that player discards a card"
     const third = (v) => (/(?:s|sh|ch|x|z)$/.test(v) ? v + 'es' : v + 's');
     const pick = opts[k]
       .replace(/^they (\w+)/, (x, v) => `that player ${third(v)}`)
       .replace(/^that opponent /, 'that player ') // the player facing the choice (env.thatPlayer), not a fresh target: with several opponents each one pays for their own choice
       .replace(/ (?:they|that player) controls?\b/, '');
-    for (const part of pick.split(/(?<=\S) and (?=you |~ |that player |they )/)) await runSentence(part.replace(/^they /, 'that player '), env);
+    // Ensnared by the Mara's "… and ~ deals damage equal to the total mana value of those exiled cards" is one action
+    const parts = /those exiled cards/.test(pick) ? [pick] : pick.split(/(?<=\S) and (?=you |~ |that player |they )/);
+    for (const part of parts) await runSentence(part.replace(/^they /, 'that player '), env);
   }
 }
 const origCase = (env, t) => {
@@ -10713,6 +10715,8 @@ on(/^(.*?)\b(?:faces|face) a villainous choice — (.+?), or (.+)$/, async (m, e
     if (env.it && env.it.iid && card(env.it.iid)) them = card(env.it.iid).owner;
     subj = 'that player';
   }
+  // The Master: "choose an opponent with the most life … That player faces a villainous choice" — the player just chosen
+  if (/^(?:that player|that opponent)$/.test(subj) && env.thatPlayer && env.thatPlayer !== env.me) them = env.thatPlayer;
   const lost = subj.match(/who lost (\w+) or more life this turn$/);
   if (lost && ((G.s.ts[them] || {}).lifeLost || 0) < n(lost[1])) return;
   if (them === env.me) them = opp(env.me);
@@ -10748,9 +10752,9 @@ on(/^for each of them, that creature's controller faces a villainous choice — 
   }
 }, { first: true });
 // Sycorax Commander: "That opponent discards all the cards in their hand, then draws that many cards minus one"
-on(/^(target opponent|each player) discards all the cards in their hand, then draws that many cards minus one$/, async (m, env) => {
+on(/^(target opponent|that player|that opponent|each player) discards all the cards in their hand, then draws that many cards minus one$/, async (m, env) => {
   // Dark Deal: each player
-  const pids = m[1] === 'each player' ? seats().filter(inGame) : [env.thatPlayer || (await playerTarget(env, 'target opponent'))[0] || opp(env.me)];
+  const pids = m[1] === 'each player' ? seats().filter(inGame) : [(m[1] !== 'target opponent' && env.thatPlayer) || env.thatPlayer || (await playerTarget(env, 'target opponent'))[0] || opp(env.me)];
   const counts = {};
   for (const them of pids) { const hand = cardsIn(them, 'hand'); counts[them] = hand.length; for (const c of hand) discardCard(c.iid); }
   for (const them of pids) {
@@ -10767,7 +10771,7 @@ on(/^each (artifact creature|creature|[a-z]+) you control deals (\w+) damage to 
   if (!srcs.length) env.did.push(`no ${m[1]}s to deal damage`);
 }, { first: true });
 // Ensnared by the Mara: "that player exiles the top four cards of their library and ~ deals damage equal to the total mana value of those exiled cards to that player"
-on(/^target opponent exiles the top (\w+) cards of their library and ~ deals damage equal to the total mana value of those exiled cards to that player$/, async (m, env) => {
+on(/^(?:target opponent|that player) exiles the top (\w+) cards of their library and ~ deals damage equal to the total mana value of those exiled cards to that player$/, async (m, env) => {
   const them = env.thatPlayer || (await playerTarget(env, 'target opponent'))[0] || opp(env.me);
   const ids = libTop(them, n(m[1]));
   let tot = 0;
@@ -10775,11 +10779,11 @@ on(/^target opponent exiles the top (\w+) cards of their library and ~ deals dam
     tot += DB[card(i).def].cmc || 0;
     move(i, 'exile');
   }
-  env.did.push(`exiles ${ids.length} cards from ${who(them)}'s library`);
+  env.did.push(`exiles ${ids.length} cards from ${them === 'p' ? 'your' : who(them) + "'s"} library`);
   if (tot) damagePlayer(env, env.src, them, tot);
 }, { first: true });
 // This Is How It Ends: "they shuffle another creature they own into their library"
-on(/^target opponent shuffles another creature they own into their library$/, async (m, env) => {
+on(/^(?:target opponent|that player) shuffles another creature they own into their library$/, async (m, env) => {
   const them = env.thatPlayer || (await playerTarget(env, 'target opponent'))[0] || opp(env.me);
   const cs = cardsIn(them, 'battlefield').filter((c) => isCreature(c) && c.owner === them);
   if (!cs.length) return env.did.push('has no other creature');

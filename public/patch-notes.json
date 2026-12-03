@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.346",
+    "title": "More villainous choice fixes",
+    "notes": [
+      "The Master, Gallifrey's End: the villainous choice now goes to the opponent with the most life, as chosen. Before, it went to a different opponent.",
+      "Sycorax Commander: \"discard your hand, then draw that many minus one\" works again.",
+      "Ensnared by the Mara: the damage option now deals damage equal to the total mana value of the four exiled cards.",
+      "This Is How It Ends: the \"shuffle another creature\" option works again."
+    ]
+  },
+  {
     "version": "1.3.345",
     "title": "Villainous choices",
     "notes": [
