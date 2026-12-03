@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.348",
+    "title": "Smarter villainous choices",
+    "notes": [
+      "AI opponents now weigh villainous choices by what they would really lose. They happily discard a land or a spare card, but with only a couple of strong cards left they may let you put a card onto the battlefield instead (Dr. Eggman and similar)."
+    ]
+  },
+  {
     "version": "1.3.347",
     "title": "Bug sweep",
     "notes": [

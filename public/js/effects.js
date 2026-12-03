@@ -10635,7 +10635,13 @@ function villainCost(text, them, me) {
     v += pool.length ? Math.min(...pool.map(cardValue)) + 0.5 : 0;
   }
   const disc = t.match(/discards? (a|one|two|three|\w+) cards?/);
-  if (disc) v += Math.min(n(disc[1]), cardsIn(them, 'hand').length) * 1.2;
+  // what the discard really costs: the cheapest cards it would pitch (a land or a spare spell is cheap; the last good card
+  // in a small hand is not)
+  if (disc) {
+    const hand = cardsIn(them, 'hand').map((c) => (isLand(c) ? 1 : cardValue(c))).sort((a, b) => a - b);
+    const k = Math.min(n(disc[1]), hand.length);
+    v += hand.slice(0, k).reduce((a, x) => a + x * 0.4, 0) + (k && hand.length <= 2 ? 1.5 : 0);
+  }
   if (/discards? all the cards in (?:their|your) hand/.test(t)) v += 0.5;
   const dr = t.match(/you draw (a|one|two|three|\w+) cards?/);
   if (dr) v += n(dr[1]) * 1.3;
@@ -10644,7 +10650,13 @@ function villainCost(text, them, me) {
   if (/you gain control/.test(t)) v += creatures.length ? Math.max(...creatures.map(cardValue)) : 0;
   if (/you may cast a spell from your hand without paying/.test(t)) v += 4;
   // Dr. Eggman: "you may put a Construct, Robot, or Vehicle card from your hand onto the battlefield" (worth nothing to them if that hand is empty)
-  if (/you may put [^.]*? card from your hand onto the battlefield/.test(t)) v += cardsIn(me, 'hand').length ? 3 : 0;
+  // the bigger their hand and the more of those card types they already run, the likelier the free put is a real threat
+  if (/you may put [^.]*? card from your hand onto the battlefield/.test(t)) {
+    const h = cardsIn(me, 'hand').length;
+    const kinds = (t.match(/put an? (.+?) card from your hand/) || [])[1] || '';
+    const themed = kinds ? cardsIn(me, 'battlefield').filter((c) => matchesAny(c, kinds)).length : 0;
+    v += h ? 1 + Math.min(h, 4) * 0.75 + Math.min(themed, 4) * 0.5 : 0;
+  }
   if (/shuffles? another creature they own into their library/.test(t)) v += creatures.length ? Math.min(...creatures.map(cardValue)) : 0;
   if (/deals damage to that player equal to the number of cards in their hand/.test(t)) v += cardsIn(them, 'hand').length * 0.6;
   if (/each artifact creature you control deals (\w+) damage/.test(t)) v += cardsIn(me, 'battlefield').filter((c) => isCreature(c) && isType(c, 'Artifact')).length * n(t.match(/deals (\w+) damage/)[1]) * 0.6;
