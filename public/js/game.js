@@ -493,6 +493,14 @@ async function endStepThings(pid) {
     s.delayed.splice(s.delayed.indexOf(d), 1);
     // Final Fortune: "At the beginning of that turn's end step, you lose the game."
     if (d.kind === 'loseGame') { log(d.pid, `${nameTag(card(d.src) || { def: null })} — ${d.pid === 'p' ? 'you lose' : seatName(d.pid) + ' loses'} the game.`); loseGame(d.pid, d.why); continue; }
+    // Faramir, Prince of Ithilien: "you draw a card if they didn't attack you that turn. If they did, create three 1/1 … tokens."
+    if (d.kind === 'faramir') {
+      if (!inGame(d.pid) || s.players[d.pid].lost) continue;
+      const hit = ((s.ts[d.who] || {}).attackedPlayers || []).includes(d.pid);
+      if (!hit) { draw(d.pid, 1); log(d.pid, `${nameTag(card(d.src) || { def: null })}: ${seatName(d.who)} didn't attack — ${d.pid === 'p' ? 'you draw' : seatName(d.pid) + ' draws'} a card.`); }
+      else { createToken(d.token, d.pid, 3); log(d.pid, `${nameTag(card(d.src) || { def: null })}: ${seatName(d.who)} attacked — ${d.pid === 'p' ? 'you create' : seatName(d.pid) + ' creates'} three tokens.`); }
+      continue;
+    }
     // Synthetic Destiny: reveal until that many creature cards, put them onto the battlefield
     if (d.kind === 'revealCreatures') {
       const { revealCreaturesOnto } = await import('./effects.js');
@@ -1184,6 +1192,8 @@ function declareAttack(cb, pid) {
   }
   s.ts[pid].attacked = true;
   s.ts[pid].attackedWith = (s.ts[pid].attackedWith || 0) + cb.attackers.length; // Windbrisk Heights: "attacked with three or more creatures this turn"
+  // which players were attacked this turn (Faramir: "if they didn't attack you that turn")
+  s.ts[pid].attackedPlayers = [...new Set([...(s.ts[pid].attackedPlayers || []), ...cb.attackers.map((i) => cb.targets[i]).filter((t) => isPlayer(t))])];
   const at = (i) => {
     const t = cb.targets[i];
     if (isPlayer(t)) return multiplayer() ? ` → ${seatName(t)}` : '';

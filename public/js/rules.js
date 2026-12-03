@@ -145,6 +145,7 @@ export function treasured(inst) {
 export function typeLine(inst) {
   if (inst.faceDown) return inst.faceDownTypes || 'Creature'; // Doctor Who: "It's a 2/2 Cyberman artifact creature"
   if (treasured(inst)) return 'Artifact — Treasure'; // Vraska, Betrayal's Sting
+  if (inst.becomeAs && inst.zone === 'battlefield') return inst.becomeAs.type; // The Irencrag → Everflame, Heroes' Legacy
   if (inst.bestowed && inst.zone === 'battlefield') return 'Enchantment — Aura'; // bestowed: an Aura, not a creature (702.103)
   let t = printedTypes(inst);
   if (inst.becameLand && inst.zone === 'battlefield') t = /^Legendary/.test(t) ? 'Legendary Land' : 'Land'; // Princess Yue as Moon
@@ -277,6 +278,7 @@ export function isCreature(i) {
   if (i.faceDown) return !i.faceDownTypes || /\bCreature\b/.test(i.faceDownTypes); // morph / manifest / disguise / cloak: a 2/2 creature (Yedora's face-down Forests aren't)
   if (i.bestowed && i.zone === 'battlefield') return false; // bestowed: an Aura until what it enchants leaves
   if (i.becameLand && i.zone === 'battlefield') return false; // Princess Yue as Moon
+  if (i.zone === 'battlefield' && treasured(i)) return false; // Vraska / Minimus Containment: a Treasure artifact, nothing else
   if (i.impending && (i.counters || {}).time > 0) return false;
   // layer 4: Opalescence, March of the Machines, Song of the Dryads, Darksteel Mutation… can make it a creature or stop it being one
   const layered = (i.layerFx && i.layerFx.some((e) => e.types)) || (i.zone === 'battlefield' && globalLayerFx().some((g) => g.k === 'opal' || g.k === 'march'));
@@ -341,7 +343,7 @@ const plainCache = new Map();
 let plainCacheGame = null;
 function plainKey(inst) {
   if (inst.unlocked || (inst.merged && inst.merged.length) || inst.kohChosen || inst.pairedWith || inst.grantedText || inst.craftedFrom || inst.isCommander
-    || inst.chosenCardType || inst.chosenMode || inst.chosenType || inst.becameTreasure || inst.minimusBy) return null;
+    || inst.chosenCardType || inst.chosenMode || inst.chosenType || inst.becameTreasure || inst.minimusBy || inst.becomeAs || inst.chosenName) return null;
   if (inst.auraBuffs) for (const k in inst.auraBuffs) return null;
   const s = G.s;
   const ctl = inst.controller || inst.owner;
@@ -438,6 +440,7 @@ const printedHas = (src, k) => PRINTED_RE[k].test(face(src).oracle || '');
 function oracleRaw(inst) {
   const f = face(inst);
   if (treasured(inst)) return inst.becameTreasure ? inst.extraText || '' : '{T}, Sacrifice this artifact: Add one mana of any color.';
+  if (inst.becomeAs && inst.zone === 'battlefield') return inst.becomeAs.text;
   let text = f.oracle || '';
   // a Room on the battlefield has the abilities of its unlocked doors ("this door" → which one)
   if (inst.zone === 'battlefield' && inst.unlocked && isRoomCard(DB[inst.def])) {

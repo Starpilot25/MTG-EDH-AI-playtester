@@ -22977,3 +22977,136 @@ on(/^(it|that creature|target creature) gets \+x\/\+x until end of turn, where x
   if (x) pumpEOT(c, { p: x, t: x });
   env.did.push(`${nameTag(c)} gets +${x}/+${x} until end of turn`);
 }, { first: true });
+// Vraska, the Silencer: "return that card to the battlefield tapped under your control. It's a Treasure artifact with "{T},
+// Sacrifice this artifact: Add one mana of any color," and it loses all other card types."
+on(/^return that card to the battlefield tapped under your control\.? it's a treasure artifact with .*and it loses all other card types\.?$/, async (m, env) => {
+  const c = env.it && env.it.iid && card(env.it.iid);
+  if (!c || c.zone === 'battlefield' || c.zone === 'library') return;
+  toBattlefield(c.iid, env.me, { tapped: true });
+  const t = card(c.iid);
+  if (!t || t.zone !== 'battlefield') return;
+  t.becameTreasure = true;
+  loseAllAbilities(t);
+  t.extraText = '{T}, Sacrifice this artifact: Add one mana of any color.';
+  env.did.push(`returns ${nameTag(t)} as a tapped Treasure`);
+}, { first: true, multi: true });
+// Vraska, the Silencer (after "if you do, return that card to the battlefield tapped under your control"): the second sentence
+on(/^it's a treasure artifact with "[^"]*,?" and it loses all other card types$/, async (m, env) => {
+  const t = env.it && env.it.iid && card(env.it.iid);
+  if (!t || t.zone !== 'battlefield') return;
+  t.becameTreasure = true;
+  loseAllAbilities(t);
+  t.extraText = '{T}, Sacrifice this artifact: Add one mana of any color.';
+  env.did.push(`${nameTag(t)} is a Treasure`);
+}, { first: true });
+// "return that card to the battlefield [tapped] under your control" (Vraska, the Silencer and other death triggers)
+on(/^return that card to the battlefield( tapped)? under (your|its owner's) control$/, async (m, env) => {
+  const c = env.it && env.it.iid && card(env.it.iid);
+  if (!c || !['graveyard', 'exile'].includes(c.zone)) return env.did.push('that card is gone');
+  toBattlefield(c.iid, m[2] === 'your' ? env.me : c.owner, { tapped: !!m[1] });
+  env.did.push(`returns ${nameTag(c)} to the battlefield${m[1] ? ' tapped' : ''}`);
+});
+// Nazgûl Battle-Mace (granted): "Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under
+// your control unless that player pays 3 life."
+on(/^put that card onto the battlefield under your control unless that player pays (\w+) life$/, async (m, env) => {
+  const c = env.it && env.it.iid && card(env.it.iid);
+  if (!c || c.zone === 'battlefield' || c.zone === 'library') return;
+  const them = c.owner !== env.me ? c.owner : env.thatPlayer;
+  const k = n(m[1]);
+  if (them && them !== env.me && G.s.players[them].life >= k) {
+    const yes = isAI(them) ? G.s.players[them].life > k + 8 && cardValue(c) >= 3 : await env.choosers[them].confirm(cardName(env.src), `Pay ${k} life to keep ${cardName(c)} from coming back under ${seatName(env.me)}'s control?`, {});
+    if (yes) { changeLife(them, -k, false); return env.did.push(`${who(them)} ${s_(them, 'pay')} ${k} life`); }
+  }
+  toBattlefield(c.iid, env.me);
+  env.did.push(`puts ${nameTag(c)} onto the battlefield under ${env.me === 'p' ? 'your' : seatName(env.me) + "'s"} control`);
+}, { first: true });
+// The Irencrag: "you may have ~ become a legendary Equipment artifact named Everflame, Heroes' Legacy. If you do, it gains
+// equip {3} and "Equipped creature gets +3/+3" and loses all other abilities."
+on(/^(you may )?have ~ become a legendary equipment artifact named ([^.]+)\. if you do, it gains equip \{(\d+)\} and "?equipped creature gets \+(\d+)\/\+(\d+)/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || c.zone !== 'battlefield' || c.becomeAs) return;
+  // (the trigger's "you may" was already asked when it arrives as "have ~ become …")
+  const yes = !m[1] || isAI(env.me) ? true : await env.choosers[env.me].confirm(cardName(c), `Turn ${cardName(c)} into an Equipment (equip {${m[3]}}, equipped creature gets +${m[4]}/+${m[5]})? It stops tapping for mana.`, {});
+  if (!yes) return env.did.push('stays as it is');
+  const nm = origCase(env, m[2]);
+  c.becomeAs = { type: 'Legendary Artifact — Equipment', text: `Equipped creature gets +${m[4]}/+${m[5]}.\nEquip {${m[3]}}` };
+  env.did.handled = true;
+  c.nameOverride = nm.replace(/\b\w/g, (x) => x.toUpperCase()).replace(/'S\b/g, "'s");
+  env.did.push(`${cardName(c)} becomes an Equipment`);
+}, { first: true, multi: true });
+// The Ancient One: "Draw a card, then discard a card. When you discard a card this way, target player mills cards equal to its mana value."
+on(/^draw a card, then discard a card\. when you discard a card this way, target player mills cards equal to its mana value$/, async (m, env) => {
+  draw(env.me, 1);
+  const hand = cardsIn(env.me, 'hand');
+  if (!hand.length) return env.did.push('draws a card; nothing to discard');
+  // the AI pitches what mills most (an opponent) — big spells it can't cast soon
+  const [d] = await env.choosers[env.me].pickCards({ forced: true, prompt: `${cardName(env.src)}: discard a card (target player mills cards equal to its mana value)`, cards: hand.map((c) => c.iid), min: 1, max: 1, purpose: 'discard', src: env.src, aiScore: (c) => (isLand(c) ? -2 : (DB[c.def].cmc || 0) - cardValue(c) / 3) });
+  const c = card(d);
+  const mv = DB[c.def].cmc || 0;
+  discardCard(d);
+  env.did.push(`draws a card and discards ${nameTag(c)}`);
+  if (!mv) return;
+  const [pid] = await playerTarget(env, 'target player');
+  if (!pid) return;
+  millCards(pid, mv);
+  env.did.push(`${who(pid)} ${s_(pid, 'mill')} ${mv}`);
+}, { first: true, multi: true });
+// Mirror March: "flip a coin until you lose a flip. For each flip you won, create a token that's a copy of that creature. Those
+// tokens gain haste. Exile them at the beginning of the next end step."
+on(/^flip a coin until you lose a flip\. for each flip you won, create a token that's a copy of that creature\. those tokens gain haste\. exile them at the beginning of the next end step$/, async (m, env) => {
+  let won = 0;
+  while (won < 30 && flipC(env.me)) won++;
+  env.did.push(`wins ${won} flip${won === 1 ? '' : 's'} before losing one`);
+  const c = env.it && env.it.iid && card(env.it.iid);
+  if (!won || !c) return;
+  const made = createToken(c.def, env.me, won);
+  for (const i of made) { const t = card(i); if (t) { t.grants = [...(t.grants || []), 'haste']; t.endOfTurn = 'exile'; } }
+  env.them_ = made;
+  env.did.push(`creates ${made.length} hasty cop${made.length === 1 ? 'y' : 'ies'} of ${nameTag(c)}, exiled at end of turn`);
+}, { first: true, multi: true });
+// Banefire / Crater's Claws-style riders: "If X is 5 or more, ~ can't be countered and the damage can't be prevented."
+on(/^~ can't be countered and the damage can't be prevented$/, async (m, env) => {
+  env.did.handled = true; // it's resolving already, and nothing in the engine prevents that damage
+});
+// Elder Brain: "exile all cards from that player's hand, then they draw that many cards. You may play lands and cast spells from
+// among the exiled cards for as long as they remain exiled. If you cast a spell this way, you may spend mana as though it were
+// mana of any color to cast it."
+on(/^exile all cards from that player's hand, then they draw that many cards\. you may play lands and cast spells from among the exiled cards for as long as they remain exiled\. if you cast a spell this way, you may spend mana as though it were mana of any color to cast it$/, async (m, env) => {
+  const them = env.thatPlayer || (env.it && env.it.player) || (await playerTarget(env, 'target opponent'))[0];
+  if (!them || them === env.me) return;
+  const ids = cardsIn(them, 'hand').map((c) => c.iid);
+  for (const i of ids) move(i, 'exile');
+  if (ids.length) draw(them, ids.length);
+  grantPlay(ids, env.me, { anyMana: true });
+  env.did.push(`exiles ${them === 'p' ? 'your' : who(them) + "'s"} hand (${ids.length}) and ${who(them)} ${s_(them, 'draw')} ${ids.length}; ${env.me === 'p' ? 'you' : seatName(env.me)} may play them`);
+}, { first: true, multi: true });
+// Kellan, the Kid: "you may cast a permanent spell with equal or lesser mana value from your hand without paying its mana cost.
+// If you don't, you may put a land card from your hand onto the battlefield."
+on(/^you may cast a permanent spell with equal or lesser mana value from your hand without paying its mana cost\. if you don't, you may put a land card from your hand onto the battlefield$/, async (m, env) => {
+  const sp = env.it && env.it.iid && card(env.it.iid);
+  const mv = sp ? DB[sp.def].cmc || 0 : 0;
+  const pool = cardsIn(env.me, 'hand').filter((c) => !isLand(c) && /\b(?:Creature|Artifact|Enchantment|Planeswalker|Battle)\b/.test(DB[c.def].faces[0].typeLine || DB[c.def].typeLine || '') && (DB[c.def].cmc || 0) <= mv);
+  const cast = pool.length ? await castOneFree(env, pool, { prompt: `Cast a permanent spell with mana value ${mv} or less for free?` }) : null;
+  if (cast) return;
+  const lands = cardsIn(env.me, 'hand').filter(isLand);
+  if (!lands.length) return env.did.push('casts nothing');
+  const [l] = await env.choosers[env.me].pickCards({ prompt: 'You may put a land card from your hand onto the battlefield', cards: lands.map((c) => c.iid), min: 0, max: 1, purpose: 'put', src: env.src, aiScore: (c) => 1 });
+  if (!l) return env.did.push('puts nothing onto the battlefield');
+  toBattlefield(l, env.me);
+  env.did.push(`puts ${nameTag(card(l))} onto the battlefield`);
+}, { first: true, multi: true });
+// Faramir, Prince of Ithilien: "choose an opponent. At the beginning of that player's next end step, you draw a card if they didn't
+// attack you that turn. If they did, create three 1/1 white Human Soldier creature tokens."
+on(/^at the beginning of that player's next end step, you draw a card if they didn't attack you that turn\. (?:if they did|otherwise), create three 1\/1 white human soldier creature tokens$/, async (m, env) => {
+  const them = env.thatPlayer;
+  if (!them || them === env.me) return;
+  G.s.delayed.push({ at: 'endStep', whoseEnd: them, afterTurn: G.s.active === them ? G.s.turn : undefined, kind: 'faramir', pid: env.me, who: them, src: env.src && env.src.iid, token: genericTokenDef(1, 1, 'Human Soldier', 'W') });
+  env.did.push(`at ${seatName(them)}'s next end step: a card if they don't attack ${env.me === 'p' ? 'you' : seatName(env.me)}, three Soldiers if they do`);
+}, { first: true, multi: true });
+// Lathiel, the Bounteous Dawn: "if you gained life this turn, distribute up to that many +1/+1 counters among any number of other target creatures"
+on(/^if you gained life this turn, distribute up to that many \+1\/\+1 counters among any number of other target creatures$/, async (m, env) => {
+  const k = (G.s.ts[env.me] || {}).lifeGained || 0;
+  if (!k) return env.did.push("didn't gain life this turn");
+  env.x = k;
+  await runSentence('distribute x +1/+1 counters among any number of other target creatures', env);
+}, { first: true });

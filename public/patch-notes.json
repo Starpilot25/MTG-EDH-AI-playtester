@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.3.347",
+    "title": "Bug sweep",
+    "notes": [
+      "Vraska, the Silencer: the creature now comes back under your control as a tapped Treasure. Before, the trigger didn't work. Vraska, Betrayal's Sting's Treasure no longer stays a creature.",
+      "Nazgûl Battle-Mace: when an opponent sacrifices a nontoken permanent, it now comes to you unless they pay 3 life.",
+      "The Irencrag: it can now become Everflame, Heroes' Legacy, an Equipment with equip {3} that gives +3/+3.",
+      "The Ancient One: discarding now makes the target player mill cards equal to the discarded card's mana value.",
+      "Mirror March: flips until you lose and makes one hasty copy per flip won. The copies are exiled at end of turn.",
+      "Elder Brain: exiles the defending player's hand, they draw that many, and you may play the exiled cards using any color of mana.",
+      "Kellan, the Kid: casts a cheaper permanent from your hand for free, or else lets you put a land from your hand onto the battlefield.",
+      "Faramir, Prince of Ithilien: now waits for the chosen opponent's next end step. You draw a card if they didn't attack you, or get three Soldiers if they did. Before, it made the tokens right away.",
+      "Lathiel, the Bounteous Dawn: now distributes +1/+1 counters equal to the life you gained this turn.",
+      "Banefire's \"can't be countered\" rider no longer asks you to apply it by hand."
+    ]
+  },
+  {
     "version": "1.3.346",
     "title": "More villainous choice fixes",
     "notes": [

@@ -1,5 +1,5 @@
 {
-  "version": "1.3.346",
+  "version": "1.3.347",
   "minAppVersion": "1.0.0",
   "files": {
     "public/css/pizza/cheese.png": "30daee868d430963f364d0ae10ab40a7fdee7d2ccd899d1b9433e96027634925",
@@ -16,16 +16,16 @@
     "public/js/cast.js": "8c761a1c0927af0f7e7654c73ac4b916bb8e9f2bc02bdb41bdb5fd41b835517d",
     "public/js/data.js": "9b264344953e85fcac309e6d031ab39621377f5d8fcf1b7d5701e67e498ea147",
     "public/js/dungeon.js": "a42de281cbd9fed4f5470e03f56483a7ce8a82c9a52434f30f90cdaf655ee096",
-    "public/js/effects.js": "bfa9ce8ec49bb77f88d679ca6ec27854ca724a09619c1addad169d6229befd38",
-    "public/js/game.js": "97edea82dd0dfcecbf9771732e2757aa542420ef9337841d5d1fb3dbd4ba0a3e",
+    "public/js/effects.js": "fe90df29fe5c949251919ce6135f5bd253dc1dbda6dcd9369021096c0de5de45",
+    "public/js/game.js": "1b92162ef5d1d62c1c88836d276fcddb5944787153e58af983df5bdf92d46f36",
     "public/js/main.js": "baddf5d60133777bfdf673b90eac6f7346ba0167980e1df76cc792350836834a",
-    "public/js/rules.js": "71054f5e28ccd3cc7df4dd1802ae232412c8bdadec20aabbfe9751db4c3e07f5",
-    "public/js/state.js": "40ffe5b6666e76ea7e986698195f646fc654cbd4dd7a1db29f58d4c6986f0d24",
+    "public/js/rules.js": "a1fd5d5f711621abb610f8d0838f10396bcdb558781c119444b58f7bec4cf6f9",
+    "public/js/state.js": "74065ab147ed5d4edbc58fdb89e4976638ded6ed724a8948b7f8994905777aa8",
     "public/js/statics.js": "ac3360c2cd33c8877faed6074c329550f6d2fc0c508389edd9d7a3dbdf7f9e82",
     "public/js/theme.js": "9b054c70ca931457889e47bd91d753cc0fe879f1541d100ce22946cf976cb956",
     "public/js/triggers.js": "e4e1bc9d2dadbe9a87ac3ec9bc0951a5f94330787917cdc37b4141a16cbfb836",
     "public/js/ui.js": "ba1e36d2815756211890b2b516aff7ab073e173483cecf822ed3fd9be84a6031",
     "public/js/voice.js": "4622a40593b7db7f8997e96207d0412fcbaa4fa4fe658247c91b3345de1dabe6",
-    "public/patch-notes.json": "cef8e26eaab81a13047f3946a91961b42c2fb640363052fc4f5262e15cac469b"
+    "public/patch-notes.json": "a22bb885056199ae9d9caba8c906ff1bee7242c3216ea5fbfad4ec61c69d08d1"
   }
 }
