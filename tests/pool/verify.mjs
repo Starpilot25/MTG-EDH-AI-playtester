@@ -24,17 +24,28 @@ for (const [name, probs] of Object.entries(base).sort((a, b) => rank[a[0]] - ran
   if (rank[name] >= top) continue;
   checked++;
   const gaps = [];
-  for (const p of probs) {
-    const [kind, ...rest] = p.split(': ');
-    if (kind === 'missing-trigger' || /crash/.test(kind)) { gaps.push(p); continue; } // never registered: real by definition
-    const text = rest.join(': ');
+  for (const p of probs) if (/^missing-trigger|crash/.test(p)) gaps.push(p); // never registered: real by definition
+  // the card's full effect texts (the baseline keeps only the first 160 characters of each)
+  board();
+  let probe;
+  try { probe = T.put(name, 'ai', /^spell/.test(probs.join('|')) || /Instant|Sorcery/.test((T.pool.find((c) => c.name === name) || {}).type_line || '') ? 'hand' : 'battlefield'); } catch (e) { gaps.push('crash-put'); }
+  const texts = [];
+  if (probe) {
+    try {
+      if (probe.zone === 'hand') texts.push(['spell', T.E.spellText(probe)]);
+      for (const tr of T.TR.triggersOf(probe)) texts.push(['trigger', tr.text]);
+      for (const a of T.E.activatedAbilities(probe)) if (a.kind !== 'mana' && a.text) texts.push(['ability', a.text]);
+    } catch (e) {}
+  }
+  for (const [kind, text] of texts) {
+    if (!text || !probs.some((p) => p.startsWith(kind) && text.startsWith(p.replace(/^[^:]+: /, '').slice(0, 40)))) continue; // only the flagged ones
     board();
     let src;
-    try { src = T.put(name, 'ai', /spell/.test(kind) ? 'hand' : 'battlefield'); } catch (e) { gaps.push(p); continue; }
+    try { src = T.put(name, 'ai', kind === 'spell' ? 'hand' : 'battlefield'); } catch (e) { continue; }
     try {
       const r = await T.resolve(text, src, 'ai');
-      if (r.byHand.length) gaps.push(p);
-    } catch (e) { gaps.push(p + ' [error: ' + String(e.message).slice(0, 80) + ']'); }
+      if (r.byHand.length) gaps.push(`${kind}: ${text.slice(0, 160)} → by hand: ${r.byHand.join(' | ').slice(0, 160)}`);
+    } catch (e) { gaps.push(`${kind}: ${text.slice(0, 120)} [error: ${String(e.message).slice(0, 80)}]`); }
   }
   if (gaps.length) { out[name] = { rank: rank[name] + 1, gaps }; real++; } else staticOnly++;
 }

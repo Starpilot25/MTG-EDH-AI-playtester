@@ -23167,3 +23167,66 @@ on(/^if you gained life this turn, distribute up to that many \+1\/\+1 counters 
   env.x = k;
   await runSentence('distribute x +1/+1 counters among any number of other target creatures', env);
 }, { first: true });
+// Chain of Vapor: "Return target nonland permanent to its owner's hand. Then that permanent's controller may sacrifice a land
+// of their choice. If the player does, they may copy this spell and may choose a new target for that copy."
+on(/^return target nonland permanent to its owner's hand\. then that permanent's controller may sacrifice a land of their choice\. if the player does, they may copy (?:this spell|~) and may choose a new target for that copy$/, async (m, env) => {
+  const src = (env.src && card(env.src.iid)) || env.src;
+  let caster = env.me;
+  for (let hop = 0; hop < 10; hop++) {
+    const cenv = hop === 0 ? env : { ...env, me: caster, did: env.did };
+    const [t] = await objects(cenv, 'target nonland permanent', { harm: true });
+    if (!t) return;
+    const p = t.controller;
+    move(t.iid, 'hand');
+    env.did.push(`returns ${nameTag(t)} to ${t.owner === 'p' ? 'your' : seatName(t.owner) + "'s"} hand`);
+    if (!p || !inGame(p)) return;
+    const lands = cardsIn(p, 'battlefield').filter(isLand);
+    if (!lands.length) return;
+    // the AI keeps the chain going only with lands to spare and something of an opponent's worth bouncing
+    const worth = cardsIn(p, 'battlefield').length && opponents(p).some((o) => cardsIn(o, 'battlefield').some((c) => !isLand(c) && cardValue(c) >= 4));
+    const want = isAI(p) ? lands.length >= 6 && worth : await env.choosers[p].confirm(cardName(src), `Sacrifice a land to copy ${cardName(src)} and choose a new target?`, {});
+    if (!want) return;
+    const [l] = await env.choosers[p].pickCards({ forced: true, prompt: 'Sacrifice a land', cards: lands.map((c) => c.iid), min: 1, max: 1, purpose: 'sacrifice', src, aiScore: (c) => (c.tapped ? 2 : 0) - (/Basic/.test(DB[c.def].typeLine || '') ? 0 : 1) });
+    if (!l) return;
+    sacrifice(l);
+    env.did.push(`${who(p)} ${s_(p, 'sacrifice')} ${nameTag(card(l))} and ${p === 'p' ? 'copy' : 'copies'} it`);
+    caster = p;
+  }
+}, { first: true, multi: true });
+// Hall of Echoes: "The "legend rule" doesn't apply to permanents you control this turn."
+on(/^the "legend rule" doesn't apply to permanents you control this turn$/, async (m, env) => {
+  G.s.legendRuleOff = { ...(G.s.legendRuleOff || {}), [env.me]: G.s.turn };
+  env.did.push('the legend rule is off for your permanents this turn');
+}, { first: true });
+// Xu-Ifit: "It's a Skeleton in addition to its other types and has no abilities."
+on(/^it's an? ([a-z]+) in addition to its other types and has no abilities$/, async (m, env) => {
+  const c = env.it && env.it.iid && card(env.it.iid);
+  if (!c || c.zone !== 'battlefield') return;
+  const sub = m[1][0].toUpperCase() + m[1].slice(1);
+  c.layerFx = [...(c.layerFx || []), { ts: nextStamp(), types: { subAdd: sub } }];
+  loseAllAbilities(c);
+  env.did.push(`${nameTag(c)} is a ${sub} with no abilities`);
+}, { first: true });
+// Kitesail Larcenist: "for each player, choose up to one other target artifact or creature that player controls. For as long as
+// ~ remains on the battlefield, the chosen permanents become Treasure artifacts with "…" and lose all other abilities."
+on(/^for each player, choose up to one other target artifact or creature that player controls\. for as long as ~ remains on the battlefield, the chosen permanents become treasure artifacts with .* and lose all other (?:card types and )?abilities$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  if (!src) return;
+  const picked = [];
+  for (const pid of seats().filter(inGame)) {
+    const cands = cardsIn(pid, 'battlefield').filter((c) => c.iid !== src.iid && (isCreature(c) || isType(c, 'Artifact')) && canTarget(c, env.me, src) && !treasuredBy(c));
+    if (!cands.length) continue;
+    // the AI takes an opponent's best permanent and passes on its own
+    const pick = await env.choosers[env.me].target({ prompt: `Choose up to one artifact or creature ${pid === env.me ? 'you control' : seatName(pid) + ' controls'} to become a Treasure`, candidates: cands.map((c) => c.iid), players: [], harm: pid !== env.me, src, optional: true, aiScore: (c) => (c.controller === env.me ? -10 : cardValue(c)) });
+    if (!pick || !pick.iid || (isAI(env.me) && card(pick.iid).controller === env.me)) continue;
+    const c = card(pick.iid);
+    c.larcenistBy = src.iid;
+    picked.push(c);
+  }
+  env.did.push(picked.length ? `${picked.map((c) => nameTag(c)).join(', ')} ${picked.length === 1 ? 'becomes a Treasure' : 'become Treasures'} while ${nameTag(src)} remains` : 'chooses nothing');
+}, { first: true, multi: true });
+const treasuredBy = (c) => !!c.larcenistBy && card(c.larcenistBy) && card(c.larcenistBy).zone === 'battlefield';
+// Aetheric Amplifier-style modal abilities: "Choose one. Activate only as a sorcery. • … • …" (the restriction sits between)
+on(/^choose (one|two|one or both|one or more)\.(?: activate only[^.]*\.)?\s*((?:•[^•]+)+)$/, async (m, env) => {
+  await runText(`Choose ${m[1]} — ${m[2].trim()}`, env);
+}, { first: true, multi: true });

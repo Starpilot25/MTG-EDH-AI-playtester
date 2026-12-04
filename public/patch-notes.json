@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.353",
+    "title": "Popular-card fixes",
+    "notes": [
+      "Chain of Vapor: after a bounce, the permanent's controller may sacrifice a land to copy the spell and pick a new target. The chain keeps going.",
+      "Kitesail Larcenist: the chosen artifacts and creatures become Treasures for as long as the Larcenist stays. When it leaves, they go back to normal.",
+      "Hall of Echoes: the legend rule is turned off for your permanents that turn.",
+      "Xu-Ifit, Osteoharmonist: the returned creature becomes a Skeleton with no abilities.",
+      "Aetheric Amplifier: its counter-doubling modes now work."
+    ]
+  },
+  {
     "version": "1.3.352",
     "title": "Interpreter: more phrases",
     "notes": [

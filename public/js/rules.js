@@ -138,6 +138,8 @@ export const blighted = (inst) => !!(inst && inst.blightLand && ((inst.counters 
 export function treasured(inst) {
   if (!inst) return false;
   if (inst.becameTreasure) return true;
+  // Kitesail Larcenist: a Treasure for as long as the Larcenist stays on the battlefield
+  if (inst.larcenistBy && G.s) { const l = G.s.cards[inst.larcenistBy]; if (l && l.zone === 'battlefield') return true; }
   if (!inst.minimusBy || !G.s) return false;
   const a = G.s.cards[inst.minimusBy];
   return !!a && a.zone === 'battlefield' && a.attachedTo === inst.iid;
@@ -343,7 +345,7 @@ const plainCache = new Map();
 let plainCacheGame = null;
 function plainKey(inst) {
   if (inst.unlocked || (inst.merged && inst.merged.length) || inst.kohChosen || inst.pairedWith || inst.grantedText || inst.craftedFrom || inst.isCommander
-    || inst.chosenCardType || inst.chosenMode || inst.chosenType || inst.becameTreasure || inst.minimusBy || inst.becomeAs || inst.chosenName) return null;
+    || inst.chosenCardType || inst.chosenMode || inst.chosenType || inst.becameTreasure || inst.minimusBy || inst.larcenistBy || inst.becomeAs || inst.chosenName) return null;
   if (inst.auraBuffs) for (const k in inst.auraBuffs) return null;
   const s = G.s;
   const ctl = inst.controller || inst.owner;

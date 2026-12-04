@@ -145,9 +145,6 @@
  "Aetherblade Agent // Gitaxian Mindstinger": [
   "ability: Transform ~. Activate only as a sorcery."
  ],
- "Aetheric Amplifier": [
-  "ability: Choose one. Activate only as a sorcery.\n• Double the number of each kind of counter on target permanent.\n• Double the number of each kind of counter you have."
- ],
  "Aetherjacket": [
   "ability: Destroy another target artifact. Activate only as a sorcery."
  ],
@@ -5639,9 +5636,6 @@
  "Halfdane": [
   "trigger: ~'s base power and toughness become equal to the power and toughness of target creature other than ~ until the end of your next upkeep."
  ],
- "Hall of Echoes": [
-  "ability: ~ becomes a copy of target creature you control until end of turn. The \"legend rule\" doesn't apply to permanents you control this turn."
- ],
  "Hallow": [
   "spell: Prevent all damage target spell would deal this turn. You gain life equal to the damage prevented this way."
  ],
@@ -7014,9 +7008,6 @@
  ],
  "Kirk, Enterprising Captain": [
   "trigger: exile the top card of your library. You may play that card this turn."
- ],
- "Kitesail Larcenist": [
-  "trigger: for each player, choose up to one other target artifact or creature that player controls. For as long as ~ remains on the battlefield, the chosen permanents bec"
  ],
  "Kithkeeper": [
   "trigger: create X 1/1 green and white Kithkin creature tokens, where X is the number of colors among permanents you control."
@@ -12039,9 +12030,6 @@
  "Skilled Animator": [
   "trigger: target artifact you control becomes an artifact creature with base power and toughness 5/5 for as long as ~ remains on the battlefield."
  ],
- "Skinshifter": [
-  "ability: Choose one. Activate only once each turn.\n• Until end of turn, ~ becomes a Rhino with base power and toughness 4/4 and gains trample.\n• Until end of turn, ~ bec"
- ],
  "Skirk Drill Sergeant": [
   "trigger: you may pay {2}{R}. If you do, reveal the top card of your library. If it's a Goblin permanent card, put it onto the battlefield. Otherwise, put it into your gr",
   "trigger: you may pay {2}{R}. If you do, reveal the top card of your library. If it's a Goblin permanent card, put it onto the battlefield. Otherwise, put it into your gr"
@@ -14082,9 +14070,6 @@
  ],
  "Trial of a Time Lord": [
   "trigger: Starting with you, each player votes for innocent or guilty. If guilty gets more votes, the owner of each card exiled with ~ puts that card on the bottom of the"
- ],
- "Triassic Egg": [
-  "ability: Choose one. Activate only if there are two or more hatchling counters on ~.\n• You may put a creature card from your hand onto the battlefield.\n• Return target c"
  ],
  "Tribune of Rot": [
   "trigger: mill two cards. For each creature card milled this way, create a 1/1 green Saproling creature token."
