@@ -3,9 +3,6 @@
   "trigger: open an Attraction.",
   "missing-trigger: When this creature dies, open an Attraction. | Whenever you roll to visit your Attractions, if you roll a 6, you may return this card from your graveyard to the"
  ],
- "A Good Day to Pie": [
-  "missing-trigger: Whenever you put a name sticker on a creature, you may return this card from your graveyard to your hand."
- ],
  "A Killer Among Us": [
   "trigger: create a 1/1 white Human creature token, a 1/1 blue Merfolk creature token, and a 1/1 red Goblin creature token. Then secretly choose Human, Merfolk, or Goblin."
  ],
@@ -27,9 +24,6 @@
  ],
  "Absolving Lammasu": [
   "trigger: all suspected creatures are no longer suspected."
- ],
- "Abstract Performance": [
-  "spell: Exile the top four cards of your library in a face-down pile, then exile the top four cards of your library in a face-up pile. An opponent chooses one of those "
  ],
  "Abstruse Appropriation": [
   "spell: Exile target nonland permanent. You may cast that card for as long as it remains exiled, and you may spend colorless mana as though it were mana of any color to"
@@ -57,9 +51,6 @@
  ],
  "Acererak the Archlich": [
   "trigger: for each opponent, you create a 2/2 black Zombie creature token unless that player sacrifices a creature of their choice."
- ],
- "Aclazotz, Deepest Betrayal // Temple of the Dead": [
-  "trigger: each opponent discards a card. For each opponent who can't, you draw a card."
  ],
  "Acrobatic Cheerleader": [
   "trigger: if ~ is tapped, put a flying counter on it. This ability triggers only once."
@@ -124,9 +115,6 @@
  "Aether Spike": [
   "spell: Choose target spell. You get {E}{E} , then you may pay any amount of {E}. Counter that spell unless its controller pays {1} for each {E} paid this way."
  ],
- "Aether Vial": [
-  "ability: You may put a creature card with mana value equal to the number of charge counters on ~ from your hand onto the battlefield."
- ],
  "Aethermage's Touch": [
   "spell: Reveal the top four cards of your library. You may put a creature card from among them onto the battlefield. It gains \"At the beginning of your end step, return"
  ],
@@ -185,9 +173,6 @@
  "Airtight Alibi": [
   "trigger: untap enchanted creature. It gains hexproof until end of turn. If it's suspected, it's no longer suspected."
  ],
- "Ajani Unyielding": [
-  "ability: Reveal the top three cards of your library. Put all nonland permanent cards revealed this way into your hand and the rest on the bottom of your library in any o"
- ],
  "Ajani's Last Stand": [
   "missing-trigger: Whenever a creature or planeswalker you control dies, you may sacrifice this enchantment. If you do, create a 4/4 white Avatar creature token with flying. | Whe"
  ],
@@ -231,9 +216,6 @@
  "Alliance of Arms": [
   "spell: Join forces — Starting with you, each player may pay any amount of mana. Each player creates X 1/1 white Soldier creature tokens, where X is the total amount of"
  ],
- "Allies at Last": [
-  "spell: Up to two target creatures you control each deal damage equal to their power to target creature an opponent controls."
- ],
  "Allure of the Unknown": [
   "spell: Reveal the top six cards of your library. An opponent exiles a nonland card from among them, then you put the rest into your hand. That opponent may cast the ex"
  ],
@@ -273,9 +255,6 @@
  "Ambassador Blorpityblorpboop": [
   "trigger: you may have ~'s base power become equal to the total power of all stickers on permanents you control and its base toughness become equal to those stickers' tot"
  ],
- "Ambassador K'Ehleyr": [
-  "trigger: each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~."
- ],
  "Amber Prison": [
   "ability: Tap target artifact, creature, or land. That permanent doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
@@ -301,12 +280,6 @@
   "trigger: create a 1/1 red Satyr creature token with \"This token can't block.\" If the creature had power 4 or greater, create two of those tokens instead.",
   "trigger: create a 1/1 red Satyr creature token with \"This token can't block.\" If the creature had power 4 or greater, create two of those tokens instead."
  ],
- "Ancestral Communion": [
-  "missing-trigger: When you cast this spell while you control your commander, copy this spell. You may choose a new target for the copy."
- ],
- "Ancient Brass Dragon": [
-  "trigger: roll a d20. When you do, put any number of target creature cards with total mana value X or less from graveyards onto the battlefield under your control, where "
- ],
  "Ancient Vendetta": [
   "spell: Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. Then that player shuffles."
  ],
@@ -321,9 +294,6 @@
  ],
  "Angrath, the Flame-Chained": [
   "ability: Gain control of target creature until end of turn. Untap it. It gains haste until end of turn. Sacrifice it at the beginning of the next end step if it has mana"
- ],
- "Animist's Awakening": [
-  "spell: Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random or"
  ],
  "Annie Flash, the Veteran": [
   "trigger: exile the top two cards of your library. You may play those cards this turn."
@@ -375,9 +345,6 @@
  ],
  "Araumi of the Dead Tide": [
   "ability: Target creature card in your graveyard gains encore until end of turn. The encore cost is equal to its mana cost."
- ],
- "Araña, Heart of the Spider": [
-  "trigger: exile the top card of your library. You may play that card this turn."
  ],
  "Arbalest Elite": [
   "ability: ~ deals 3 damage to target attacking or blocking creature. ~ doesn't untap during your next untap step."
@@ -486,9 +453,6 @@
   "ability: If ~ is a Warrior, put a flying counter on it and it becomes a Spirit Warrior Angel with base power and toughness 4/4.",
   "ability: If ~ is an Angel, put two +1/+1 counters on it and it gains \"Whenever ~ deals combat damage to a player, draw a card.\""
  ],
- "Asgardian Inspiration": [
-  "spell: Exile the top card of your library. You may play it this turn."
- ],
  "Ashaya's Enduring Bond": [
   "spell: Discover X, where X is the amount of mana spent to cast ~. \n~ can be your commander."
  ],
@@ -532,9 +496,6 @@
  "Assert Authority": [
   "spell: Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
  ],
- "Astral Cornucopia": [
-  "ability: Choose a color. Add one mana of that color for each charge counter on ~."
- ],
  "Astral Drift": [
   "missing-trigger: Whenever you cycle this card or cycle another card while this enchantment is on the battlefield, you may exile target creature. If you do, return that card to t"
  ],
@@ -547,9 +508,6 @@
  ],
  "Atomwheel Acrobats": [
   "missing-trigger: Whenever you roll a 1 or 2, put that many +1/+1 counters on this creature."
- ],
- "Atraxa, Grand Unifier": [
-  "trigger: reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the "
  ],
  "Atris, Oracle of Half-Truths": [
   "trigger: target opponent looks at the top three cards of your library and separates them into a face-down pile and a face-up pile. Put one pile into your hand and the ot"
@@ -600,9 +558,6 @@
  "Auspicious Starrix": [
   "trigger: exile cards from the top of your library until you exile X permanent cards, where X is the number of times ~ has mutated. Put those permanent cards onto the bat"
  ],
- "Author of Shadows": [
-  "trigger: exile all opponents' graveyards. Choose a nonland card exiled this way. You may cast that card for as long as it remains exiled, and you may spend mana as thoug"
- ],
  "Autumn's Veil": [
   "spell: Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this turn."
  ],
@@ -615,14 +570,8 @@
  "Avatar Kyoshi, Earthbender": [
   "trigger: earthbend 8, then untap that land."
  ],
- "Aven Courier": [
-  "trigger: choose a counter on a permanent you control. Put a counter of that kind on target permanent you control if it doesn't have a counter of that kind on it."
- ],
  "Aven Farseer": [
   "missing-trigger: Whenever a permanent is turned face up, put a +1/+1 counter on this creature."
- ],
- "Aven Interrupter": [
-  "trigger: exile target spell. It becomes plotted."
  ],
  "Aven Soulgazer": [
   "ability: Look at target face-down creature."
@@ -709,17 +658,11 @@
  "Bamboozling Beeble": [
   "ability: The next time target player would roll one or more dice this turn, instead they roll that many dice plus one and you choose one of those rolls to ignore."
  ],
- "Band Together": [
-  "spell: Up to two target creatures you control each deal damage equal to their power to another target creature."
- ],
  "Bane's Contingency": [
   "spell: Counter target spell. If that spell targets a commander you control, instead counter that spell, scry 2, then draw a card."
  ],
  "Bane, Lord of Darkness": [
   "trigger: target opponent may have you draw a card. If they don't, you may put a creature card with equal or lesser toughness from your hand onto the battlefield."
- ],
- "Banish into Fable": [
-  "missing-trigger: When you cast this spell from your hand, copy it if you control an artifact, then copy it if you control an enchantment. You may choose new targets for the copi"
  ],
  "Banishing Slash": [
   "spell: Destroy up to one target artifact, enchantment, or tapped creature. Then if you control an artifact and an enchantment, create a 2/2 white Samurai creature toke"
@@ -764,9 +707,6 @@
  "Bartered Cow": [
   "missing-trigger: When this creature dies and when you discard this card, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")"
  ],
- "Bartz and Boko": [
-  "trigger: each other Bird you control deals damage equal to its power to target creature an opponent controls."
- ],
  "Baru, Fist of Krosa": [
   "ability: Create an X/X green Wurm creature token, where X is the number of lands you control."
  ],
@@ -778,9 +718,6 @@
  ],
  "Battle Angels of Tyr": [
   "trigger: draw a card if that player has more cards in hand than each other player. Then you create a Treasure token if that player controls more lands than each other pl"
- ],
- "Battle Cry": [
-  "missing-trigger: Whenever a creature blocks this turn, it gets +0/+1 until end of turn."
  ],
  "Battle Strain": [
   "missing-trigger: Whenever a creature blocks, this enchantment deals 1 damage to that creature's controller."
@@ -800,9 +737,6 @@
  "Beamsplitter Mage": [
   "trigger: if you control one or more other creatures that spell could target, choose one of those creatures. Copy that spell. The copy targets the chosen creature."
  ],
- "Beast Hunt": [
-  "spell: Reveal the top three cards of your library. Put all creature cards revealed this way into your hand and the rest into your graveyard."
- ],
  "Beast Mode": [
   "spell: Target creature gets +2/+2 and gains trample until end of turn. Also put a +1/+1 counter on that creature if ~ was cast using teamwork."
  ],
@@ -811,9 +745,6 @@
  ],
  "Beastmaster's Magemark": [
   "missing-trigger: Whenever a creature you control that's enchanted becomes blocked, it gets +1/+1 until end of turn for each creature blocking it."
- ],
- "Beck // Call": [
-  "missing-trigger: Whenever a creature enters this turn, you may draw a card."
  ],
  "Beckett Mariner, Impetuous Ensign": [
   "trigger: put a promotion counter on her. Then if there are three or more promotion counters on her, remove those counters and she deals 2 damage to each opponent."
@@ -839,17 +770,11 @@
  "Belfry Spirit": [
   "missing-trigger: When this creature enters or the creature it haunts dies, create two 1/1 black Bat creature tokens with flying."
  ],
- "Bell Borca, Spectral Sergeant": [
-  "trigger: exile the top card of your library. You may play that card this turn."
- ],
  "Belltower Sphinx": [
   "trigger: that source's controller mills that many cards."
  ],
  "Bend or Break": [
   "spell: Each player separates all nontoken lands they control into two piles. For each player, one of their piles is chosen by one of their opponents of their choice. D"
- ],
- "Benediction of Moons": [
-  "missing-trigger: When the creature this card haunts dies, you gain 1 life for each player."
  ],
  "Benefaction of Rhonas": [
   "spell: Reveal the top five cards of your library. You may put a creature card and/or an enchantment card from among them into your hand. Put the rest into your graveya"
@@ -1064,9 +989,6 @@
  "Bone Mask": [
   "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. Exile cards from the top of your library equal to the damage prev"
  ],
- "Bonehoard Dracosaur": [
-  "trigger: exile the top two cards of your library. You may play them this turn. If you exiled a land card this way, create a 3/1 red Dinosaur creature token. If you exile"
- ],
  "Bonethorn Valesk": [
   "missing-trigger: Whenever a permanent is turned face up, this creature deals 1 damage to any target."
  ],
@@ -1091,9 +1013,6 @@
  "Boonweaver Giant": [
   "trigger: you may search your graveyard, hand, and/or library for an Aura card and put it onto the battlefield attached to ~. If you search your library this way, shuffle"
  ],
- "Borborygmos Enraged": [
-  "trigger: reveal the top three cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard."
- ],
  "Boreal Outrider": [
   "trigger: if {S} of any of that spell's colors was spent to cast it, that creature enters with an additional +1/+1 counter on it."
  ],
@@ -1116,10 +1035,6 @@
   "trigger: exile all cards from your hand face down.",
   "trigger: return all cards you own exiled with ~ to your hand, then draw a card."
  ],
- "Bottomless Pool // Locker Room": [
-  "ability: Unlock Bottomless Pool",
-  "ability: Unlock Locker Room"
- ],
  "Bounty of the Hunt": [
   "spell: Distribute three +1/+1 counters among one, two, or three target creatures. For each +1/+1 counter you put on a creature this way, remove a +1/+1 counter from th"
  ],
@@ -1131,9 +1046,6 @@
  ],
  "Braided Net // Braided Quipu": [
   "ability: Tap another target nonland permanent. Its activated abilities can't be activated for as long as it remains tapped."
- ],
- "Braids, Arisen Nightmare": [
-  "trigger: you may sacrifice an artifact, creature, enchantment, land, or planeswalker. If you do, each opponent may sacrifice a permanent of their choice that shares a ca"
  ],
  "Brain Gorgers": [
   "trigger: any player may sacrifice a creature of their choice. If a player does, counter ~."
@@ -1177,9 +1089,6 @@
  ],
  "Breath of Fury": [
   "missing-trigger: When enchanted creature deals combat damage to a player, sacrifice it and attach this Aura to a creature you control. If you do, untap all creatures you control"
- ],
- "Breeches, Eager Pillager": [
-  "trigger-mode: Exile the top card of your library. You may play it this turn."
  ],
  "Breeches, the Blastmaker": [
   "trigger: you may sacrifice an artifact. If you do, flip a coin. When you win the flip, copy that spell. You may choose new targets for the copy. When you lose the flip, "
@@ -1303,9 +1212,6 @@
  "Burning of Xinye": [
   "spell: You destroy four lands you control, then target opponent destroys four lands they control. Then ~ deals 4 damage to each creature."
  ],
- "Burning-Rune Demon": [
-  "trigger: you may search your library for exactly two cards not named ~ that have different names. If you do, reveal those cards. An opponent chooses one of them. Put the"
- ],
  "Burning-Tree Bloodscale": [
   "ability: Target creature can't block ~ this turn.",
   "ability: Target creature blocks ~ this turn if able."
@@ -1420,9 +1326,6 @@
  ],
  "Capricious Hellraiser": [
   "trigger: exile three cards at random from your graveyard. Choose a noncreature, nonland card from among them and copy it. You may cast the copy without paying its mana c"
- ],
- "Capricious Sliver": [
-  "trigger: exile the top card of your library. You may play that card this turn."
  ],
  "Capricopian": [
   "ability: Put a +1/+1 counter on ~, then you may reselect which player ~ is attacking. Only the player ~ is attacking may activate this ability and only during the declar"
@@ -1588,10 +1491,6 @@
   "trigger: roll five six-sided dice and store those results on it.",
   "trigger: you may reroll any number of ~'s stored results."
  ],
- "Central Elevator // Promising Stairs": [
-  "ability: Unlock Central Elevator",
-  "ability: Unlock Promising Stairs"
- ],
  "Cephalid Shrine": [
   "trigger: counter that spell unless that player pays {X}, where X is the number of cards in all graveyards with the same name as the spell."
  ],
@@ -1610,9 +1509,6 @@
  "Ceta Sanctuary": [
   "trigger: if you control a red or green permanent, draw a card, then discard a card. If you control a red permanent and a green permanent, instead draw two cards, then di"
  ],
- "Chain Lightning": [
-  "spell: ~ deals 3 damage to any target. Then that player or that permanent's controller may pay {R}{R}. If the player does, they may copy ~ and may choose a new target "
- ],
  "Chain Stasis": [
   "spell: You may tap or untap target creature. Then that creature's controller may pay {2}{U}. If the player does, they may copy ~ and may choose a new target for that c"
  ],
@@ -1624,9 +1520,6 @@
  ],
  "Chain of Silence": [
   "spell: Prevent all damage target creature would deal this turn. That creature's controller may sacrifice a land of their choice. If the player does, they may copy ~ an"
- ],
- "Chain of Vapor": [
-  "spell: Return target nonland permanent to its owner's hand. Then that permanent's controller may sacrifice a land of their choice. If the player does, they may copy ~ "
  ],
  "Chainer's Torment": [
   "trigger: Create an X/X black Nightmare Horror creature token, where X is half your life total, rounded up. It deals X damage to you."
@@ -1671,7 +1564,6 @@
   "ability: Exile the top five cards of your library. You may cast red spells from among them this turn. You get an emblem with \"Whenever you cast a red spell, this emblem "
  ],
  "Chandra, Fire Artisan": [
-  "ability: Exile the top card of your library. You may play it this turn.",
   "ability: Exile the top seven cards of your library. You may play them this turn.",
   "missing-trigger: Whenever one or more loyalty counters are removed from Chandra, she deals that much damage to target opponent or planeswalker."
  ],
@@ -1688,14 +1580,12 @@
   "ability: Search your graveyard and library for any number of red instant and/or sorcery cards, exile them, then shuffle. You may cast them this turn. Add six {R}."
  ],
  "Chandra, Hope's Beacon": [
-  "trigger: copy it. You may choose new targets for the copy.",
-  "ability: Exile the top five cards of your library. Until the end of your next turn, you may cast an instant or sorcery spell from among those exiled cards."
+  "trigger: copy it. You may choose new targets for the copy."
  ],
  "Chandra, Legacy of Fire": [
   "ability: Remove a loyalty counter from each of any number of permanents you control. Exile that many cards from the top of your library. You may play them this turn."
  ],
  "Chandra, Pyromaster": [
-  "ability: Exile the top card of your library. You may play it this turn.",
   "ability: Exile the top ten cards of your library. Choose an instant or sorcery card exiled this way and copy it three times. You may cast the copies without paying their"
  ],
  "Chandra, Spark Hunter": [
@@ -1713,23 +1603,11 @@
  "Channel Harm": [
   "spell: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have ~"
  ],
- "Chaos Dragon": [
-  "trigger: each player rolls a d20. If one or more opponents had the highest result, ~ can't attack those players or planeswalkers they control this combat."
- ],
  "Chaos Moon": [
   "trigger: count the number of permanents. If the number is odd, until end of turn, red creatures get +1/+1 and whenever a player taps a Mountain for mana, that player add"
  ],
- "Chaos Mutation": [
-  "spell: Exile any number of target creatures controlled by different players. For each creature exiled this way, its controller reveals cards from the top of their libr"
- ],
- "Chaos Wand": [
-  "ability: Target opponent exiles cards from the top of their library until they exile an instant or sorcery card. You may cast that card without paying its mana cost. The"
- ],
  "Chaotic Transformation": [
   "spell: Exile up to one target artifact, up to one target creature, up to one target enchantment, up to one target planeswalker, and/or up to one target land. For each "
- ],
- "Charforger": [
-  "ability: Exile the top card of your library. You may play that card this turn."
  ],
  "Charge Across the Araba": [
   "spell: Sweep — Return any number of Plains you control to their owner's hand. Creatures you control get +1/+1 until end of turn for each Plains returned this way."
@@ -1754,11 +1632,6 @@
  ],
  "Charnel Troll": [
   "trigger: exile a creature card from your graveyard. If you do, put a +1/+1 counter on ~. Otherwise, sacrifice it."
- ],
- "Charred Foyer // Warped Space": [
-  "trigger: exile the top card of your library. You may play it this turn.",
-  "ability: Unlock Charred Foyer",
-  "ability: Unlock Warped Space"
  ],
  "Chart a Course": [
   "spell: Draw two cards. Then discard a card unless you attacked this turn."
@@ -1813,14 +1686,8 @@
  "Chromatic Armor": [
   "ability: Put a sleight counter on ~ and choose a color. X is the number of sleight counters on ~."
  ],
- "Chrome Courier": [
-  "trigger: reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard. If you put an artifact card into your hand this way,"
- ],
  "Chrome Replicator": [
   "trigger: if you control two or more nonland, nontoken permanents with the same name as one another, create a 4/4 colorless Construct artifact creature token."
- ],
- "Chromescale Drake": [
-  "trigger: reveal the top three cards of your library. Put all artifact cards revealed this way into your hand and the rest into your graveyard."
  ],
  "Chronic Flooding": [
   "missing-trigger: Whenever enchanted land becomes tapped, its controller mills three cards."
@@ -1912,9 +1779,6 @@
  "Cloven Casting": [
   "trigger: you may pay {1}. If you do, copy that spell. You may choose new targets for the copy."
  ],
- "Cmdr. Troi, Outgoing Empath": [
-  "ability: Target opponent whose turn it is may cast a spell from their hand without paying its mana cost. If they do, you copy that spell. You may choose new targets for "
- ],
  "Coalstoke Gearhulk": [
   "trigger: put target creature card with mana value 4 or less from a graveyard onto the battlefield under your control with a finality counter on it. That creature gains m"
  ],
@@ -1979,9 +1843,6 @@
  "Command the Stage": [
   "spell: Create a 2/2 colorless Wizard Soldier creature token named Cadet, then put a +1/+1 counter on each other Wizard token you control."
  ],
- "Commandeer": [
-  "spell: Gain control of target noncreature spell. You may choose new targets for it. "
- ],
  "Commander Liara Portyr": [
   "trigger: spells you cast from exile this turn cost {X} less to cast, where X is the number of players being attacked. Exile the top X cards of your library. Until end of"
  ],
@@ -2005,8 +1866,7 @@
   "trigger: open an Attraction."
  ],
  "Complete the Circuit": [
-  "spell: You may cast sorcery spells this turn as though they had flash.\nWhen you next cast an instant or sorcery spell this turn, copy that spell twice. You may choose ",
-  "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell twice. You may choose new targets for the copies."
+  "spell: You may cast sorcery spells this turn as though they had flash.\nWhen you next cast an instant or sorcery spell this turn, copy that spell twice. You may choose "
  ],
  "Component Collector": [
   "missing-trigger: Whenever day becomes night or night becomes day, you may tap or untap target nonland permanent."
@@ -2017,14 +1877,8 @@
  "Compulsive Research": [
   "spell: Target player draws three cards. Then that player discards two cards unless they discard a land card."
  ],
- "Concerted Effort": [
-  "trigger: creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike, landwalk, prot"
- ],
  "Concord with the Kami": [
   "trigger-mode: Create a 1/1 colorless Spirit creature token if you control an equipped creature."
- ],
- "Conduit of Worlds": [
-  "ability: Choose target nonland permanent card in your graveyard. If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spel"
  ],
  "Cone of Cold": [
   "spell: Roll a d20.\n1—9 | Tap all creatures your opponents control.\n10—19 | Tap all creatures your opponents control. Those creatures don't untap during their controlle"
@@ -2074,9 +1928,6 @@
  ],
  "Contraband Livestock": [
   "spell: Exile target creature, then roll a d20.\n1—9 | Its controller creates a 4/4 green Ox creature token.\n10—19 | Its controller creates a 2/2 green Boar creature tok"
- ],
- "Contractual Safeguard": [
-  "spell: Addendum — If you cast ~ during your main phase, put a shield counter on a creature you control. \nChoose a kind of counter on a creature you control. Put a coun"
  ],
  "Controvert": [
   "spell: Counter target spell.\nRecover {2}{U}{U} "
@@ -2134,9 +1985,6 @@
  ],
  "Council's Deliberation": [
   "trigger: if you control an Island, you may exile ~ from your graveyard. If you do, draw a card."
- ],
- "Count on Luck": [
-  "trigger: exile the top card of your library. You may play that card this turn."
  ],
  "Counterbore": [
   "spell: Counter target spell. Search its controller's graveyard, hand, and library for all cards with the same name as that spell and exile them. Then that player shuff"
@@ -2204,10 +2052,6 @@
  "Crag Saurian": [
   "trigger: that source's controller gains control of ~."
  ],
- "Cramped Vents // Access Maze": [
-  "ability: Unlock Cramped Vents",
-  "ability: Unlock Access Maze"
- ],
  "Cranial Extraction": [
   "spell: Choose a nonland card name. Search target player's graveyard, hand, and library for all cards with that name and exile them. Then that player shuffles."
  ],
@@ -2229,9 +2073,6 @@
  "Credit Voucher": [
   "ability: Shuffle any number of cards from your hand into your library, then draw that many cards."
  ],
- "Creeping Chill": [
-  "missing-trigger: When Creeping Chill is put into your graveyard from your library, you may exile it. If you do, Creeping Chill deals 3 damage to each opponent and you gain 3 lif"
- ],
  "Creepy Puppeteer": [
   "trigger: if you attacked with exactly one other creature this combat, you may have that creature's base power and toughness become 4/3 until end of turn."
  ],
@@ -2243,9 +2084,6 @@
  ],
  "Crimson Operative": [
   "trigger: exile the top card of your library. Until the end of your next turn, you may play that card."
- ],
- "Critical Hit": [
-  "missing-trigger: When you roll a natural 20, return this card from your graveyard to your hand. (A natural 20 is a roll that displays 20 on the die.)"
  ],
  "Crosis, the Purger": [
   "trigger: you may pay {2}{B}. If you do, choose a color, then that player reveals their hand and discards all cards of that color."
@@ -2282,9 +2120,6 @@
  ],
  "Crusher Zendikon": [
   "missing-trigger: When enchanted land dies, return that card to its owner's hand."
- ],
- "Cry of Contrition": [
-  "missing-trigger: When the creature this card haunts dies, target player discards a card."
  ],
  "Cryoshatter": [
   "missing-trigger: When enchanted creature becomes tapped or is dealt damage, destroy it."
@@ -2395,12 +2230,6 @@
  "Cut the Tethers": [
   "spell: For each Spirit, return it to its owner's hand unless that player pays {3}."
  ],
- "Cutthroat Negotiator": [
-  "trigger: each player reveals the top card of their library. For each nonland card revealed this way, you create a tapped Treasure token. Then each player draws a card."
- ],
- "Cyber Conversion": [
-  "spell: Turn target creature face down. It's a 2/2 Cyberman artifact creature."
- ],
  "Cybernetica Datasmith": [
   "ability: Target player draws a card. Another target player creates a 4/4 colorless Robot artifact creature token with \"This token can't block.\""
  ],
@@ -2444,9 +2273,6 @@
  "Dance of the Tumbleweeds": [
   "spell-mode: Create an X/X green Elemental creature token, where X is the number of lands you control."
  ],
- "Dance with Calamity": [
-  "spell: Shuffle your library. As many times as you choose, you may exile the top card of your library. If the total mana value of the cards exiled this way is 13 or les"
- ],
  "Dancing Sword": [
   "trigger: you may have ~ become a 2/1 Construct artifact creature with flying and ward {1}. If you do, it isn't an Equipment."
  ],
@@ -2484,9 +2310,6 @@
  "Dark Dabbling": [
   "spell: Regenerate target creature. Draw a card. \nIf there are two or more instant and/or sorcery cards in your graveyard, also regenerate each other creature you contr"
  ],
- "Dark Intimations": [
-  "missing-trigger: When you cast a Bolas planeswalker spell, exile this card from your graveyard. That planeswalker enters with an additional loyalty counter on it."
- ],
  "Dark Leo & Shredder": [
   "trigger: create a 1/1 black Ninja creature token. Then if you control five or more Ninjas, that player loses half their life, rounded up."
  ],
@@ -2498,9 +2321,6 @@
  ],
  "Dark Tutelage": [
   "trigger: reveal the top card of your library and put that card into your hand. You lose life equal to its mana value."
- ],
- "Dark-Dweller Oracle": [
-  "ability: Exile the top card of your library. You may play that card this turn."
  ],
  "Darkstar Augur": [
   "trigger: reveal the top card of your library and put that card into your hand. You lose life equal to its mana value."
@@ -2518,9 +2338,6 @@
  "Dash Hopes": [
   "trigger: any player may pay 5 life. If a player does, counter ~."
  ],
- "Dathon, His Heart Open": [
-  "ability: Choose a counter on target enchantment you control. Put another counter of that kind on it. Activate only as a sorcery."
- ],
  "Daughter of Autumn": [
   "ability: The next 1 damage that would be dealt to target white creature this turn is dealt to ~ instead."
  ],
@@ -2533,10 +2350,6 @@
  "Dawnbreak Reclaimer": [
   "trigger: choose a creature card in an opponent's graveyard, then that player chooses a creature card in your graveyard. You may return those cards to the battlefield und"
  ],
- "Day of the Dragons": [
-  "trigger: exile all creatures you control. Then create that many 5/5 red Dragon creature tokens with flying.",
-  "trigger: sacrifice all Dragons you control. Then return the exiled cards to the battlefield under your control."
- ],
  "Dazzling Beauty": [
   "spell: Target unblocked attacking creature becomes blocked. \nDraw a card at the beginning of the next turn's upkeep."
  ],
@@ -2545,13 +2358,6 @@
  ],
  "Dazzling Reflection": [
   "spell: You gain life equal to target creature's power. The next time that creature would deal damage this turn, prevent that damage."
- ],
- "Dazzling Sphinx": [
-  "trigger: that player exiles cards from the top of their library until they exile an instant or sorcery card. You may cast that card without paying its mana cost. Then th"
- ],
- "Dazzling Theater // Prop Room": [
-  "ability: Unlock Dazzling Theater",
-  "ability: Unlock Prop Room"
  ],
  "Dead-Iron Sledge": [
   "missing-trigger: Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures."
@@ -2614,10 +2420,6 @@
  "Dee Kay, Finder of the Lost": [
   "trigger: open an Attraction."
  ],
- "Deep Space 9": [
-  "trigger: exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield.",
-  "trigger: exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield."
- ],
  "Deep Space Scan": [
   "spell: Strange new worlds — Draw X cards, where X is the number of differently named lands you control. You have no maximum hand size until your next turn."
  ],
@@ -2636,10 +2438,6 @@
  "Defiant Vanguard": [
   "trigger: at end of combat, destroy it and all creatures it blocked this turn."
  ],
- "Defiled Crypt // Cadaver Lab": [
-  "ability: Unlock Defiled Crypt",
-  "ability: Unlock Cadaver Lab"
- ],
  "Deicide": [
   "spell: Exile target enchantment. If the exiled card is a God card, search its controller's graveyard, hand, and library for any number of cards with the same name as t"
  ],
@@ -2655,17 +2453,8 @@
  "Deliver Unto Evil": [
   "spell: Choose up to four target cards in your graveyard. If you control a Bolas planeswalker, return those cards to your hand. Otherwise, an opponent chooses two of th"
  ],
- "Deliver from Chaos": [
-  "spell: Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value."
- ],
- "Delver of Secrets // Insectile Aberration": [
-  "trigger: look at the top card of your library. You may reveal that card. If an instant or sorcery card is revealed this way, transform ~."
- ],
  "Demilich": [
   "trigger: exile up to one target instant or sorcery card from your graveyard. Copy it. You may cast the copy."
- ],
- "Demolition Field": [
-  "ability: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuf"
  ],
  "Demon of Dark Schemes": [
   "ability: Put target creature card from a graveyard onto the battlefield tapped under your control."
@@ -2673,14 +2462,8 @@
  "Demonic Bargain": [
   "spell: Exile the top thirteen cards of your library, then search your library for a card. Put that card into your hand, then shuffle."
  ],
- "Demonic Consultation": [
-  "spell: Choose a card name. Exile the top six cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name. Put th"
- ],
  "Demonic Hordes": [
   "trigger: unless you pay {B}{B}{B}, tap ~ and sacrifice a land of an opponent's choice."
- ],
- "Demonlord Belzenlok": [
-  "trigger: exile cards from the top of your library until you exile a nonland card, then put that card into your hand. If the card's mana value is 4 or greater, repeat thi"
  ],
  "Denry Klin, Editor in Chief": [
   "trigger: if ~ has counters on it, put the same number of each kind of counter on that creature."
@@ -2709,21 +2492,11 @@
  "Depth Defiler": [
   "trigger: choose one. If it was kicked, choose both instead.\n• Return target creature to its owner's hand.\n• Target player draws two cards, then discards a card."
  ],
- "Derelict Attic // Widow's Walk": [
-  "ability: Unlock Derelict Attic",
-  "ability: Unlock Widow's Walk"
- ],
  "Dermoplasm": [
   "trigger: you may put a creature card with a morph ability from your hand onto the battlefield face up. If you do, return ~ to its owner's hand."
  ],
- "Descendants' Path": [
-  "trigger: reveal the top card of your library. If it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana co"
- ],
  "Descent into Avernus": [
   "trigger: put two descent counters on ~. Then each player creates X Treasure tokens and ~ deals X damage to each player, where X is the number of descent counters on ~."
- ],
- "Desdemona, Freedom's Edge": [
-  "trigger: target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana "
  ],
  "Desecrate Reality": [
   "spell: For each opponent, exile up to one target permanent that player controls with an even mana value. \nIf at least three colorless mana was spent to cast ~, return "
@@ -2772,9 +2545,6 @@
  ],
  "Dichotomancy": [
   "spell: For each tapped nonland permanent target opponent controls, search that player's library for a card with the same name as that permanent. Put those cards onto t"
- ],
- "Dihada, Binder of Wills": [
-  "ability: Reveal the top four cards of your library. Put any number of legendary cards from among them into your hand and the rest into your graveyard. Create a Treasure "
  ],
  "Dimensional Breach": [
   "spell: Exile all permanents. For as long as any of those cards remain exiled, at the beginning of each player's upkeep, that player returns one of the exiled cards the"
@@ -2839,12 +2609,6 @@
  "Diver Skaab": [
   "trigger: target creature's owner puts it on their choice of the top or bottom of their library."
  ],
- "Divergent Transformations": [
-  "spell: Exile two target creatures. For each of those creatures, its controller reveals cards from the top of their library until they reveal a creature card, puts that"
- ],
- "Diversion Specialist": [
-  "ability: Exile the top card of your library. You may play it this turn."
- ],
  "Divert": [
   "spell: Change the target of target spell with a single target unless that spell's controller pays {2}."
  ],
@@ -2859,9 +2623,6 @@
  ],
  "Diviner's Portent": [
   "spell: Roll a d20 and add the number of cards in your hand.\n1—14 | Draw X cards.\n15+ | Scry X, then draw X cards."
- ],
- "Divining Witch": [
-  "ability: Choose a card name. Exile the top six cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name. Put th"
  ],
  "Djinn of Wishes": [
   "ability: Reveal the top card of your library. You may play that card without paying its mana cost. If you don't, exile it."
@@ -2878,15 +2639,8 @@
  "Dokuchi Silencer": [
   "trigger: you may discard a creature card. When you do, destroy target creature or planeswalker that player controls."
  ],
- "Dollmaker's Shop // Porcelain Gallery": [
-  "ability: Unlock Dollmaker's Shop",
-  "ability: Unlock Porcelain Gallery"
- ],
  "Dominating Licid": [
   "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect."
- ],
- "Domineering Will": [
-  "spell: Target player gains control of up to three target nonattacking creatures until end of turn. Untap those creatures. They block this turn if able."
  ],
  "Dominion Infiltration": [
   "spell: Choose X target creatures your opponents control. For each of them, create a token that's a copy of that creature, except it has changeling. Those tokens gain h"
@@ -2922,9 +2676,6 @@
  "Doom Reigns Supreme": [
   "trigger: sacrifice it. When you do, target opponent exiles the top five cards of their library. You may cast up to two spells from among the exiled cards without paying "
  ],
- "Doomsday": [
-  "spell: Search your library and graveyard for five cards and exile the rest. Put the chosen cards on top of your library in any order. You lose half your life, rounded "
- ],
  "Doomsday Confluence": [
   "spell: Choose X. You may choose the same mode more than once.\n• Each player sacrifices a nonartifact creature of their choice.\n• Create a 3/3 black Dalek artifact crea"
  ],
@@ -2954,8 +2705,7 @@
   "trigger: copy that spell. You may choose new targets for the copy."
  ],
  "Doublecast": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.",
-  "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
+  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
  ],
  "Doubling Chant": [
   "spell: For each creature you control, you may search your library for a creature card with the same name as that creature. Put those cards onto the battlefield, then s"
@@ -3013,9 +2763,6 @@
  "Draugr Thought-Thief": [
   "trigger: look at the top card of target player's library. You may put that card into their graveyard."
  ],
- "Dread Summons": [
-  "spell: Each player mills X cards. For each creature card put into a graveyard this way, you create a tapped 2/2 black Zombie creature token. "
- ],
  "Dread Wight": [
   "trigger: put a paralyzation counter on each creature blocking or blocked by ~ and tap those creatures. Each of those creatures doesn't untap during its controller's unta"
  ],
@@ -3068,8 +2815,7 @@
   "missing-trigger: Whenever a nontoken creature enters, its controller creates a token that's a copy of that creature. | Whenever a nontoken creature leaves the battlefield, exile"
  ],
  "Dual Strike": [
-  "spell: When you next cast an instant or sorcery spell with mana value 4 or less this turn, copy that spell. You may choose new targets for the copy.",
-  "missing-trigger: When you next cast an instant or sorcery spell with mana value 4 or less this turn, copy that spell. You may choose new targets for the copy."
+  "spell: When you next cast an instant or sorcery spell with mana value 4 or less this turn, copy that spell. You may choose new targets for the copy."
  ],
  "Dualcaster Mage": [
   "trigger: copy target instant or sorcery spell. You may choose new targets for the copy."
@@ -3130,9 +2876,6 @@
  "Echoes of Eternity": [
   "trigger: copy it. You may choose new targets for the copy."
  ],
- "Echoing Assault": [
-  "trigger: choose target nontoken creature that's attacking that player. Create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attack"
- ],
  "Ecological Appreciation": [
   "spell: Search your library and graveyard for up to four creature cards with different names that each have mana value X or less and reveal them. An opponent chooses tw"
  ],
@@ -3141,9 +2884,6 @@
  ],
  "Eden, Seat of the Sanctum": [
   "ability: Mill two cards. Then you may sacrifice ~. When you do, return another target permanent card from your graveyard to your hand."
- ],
- "Edgar's Awakening": [
-  "missing-trigger: When you discard this card, you may pay {B}. When you do, return target creature card from your graveyard to your hand."
  ],
  "Edifice of Authority": [
   "ability: Target creature can't attack this turn. Put a brick counter on ~."
@@ -3160,17 +2900,11 @@
  "Egon, God of Death // Throne of Death": [
   "trigger: exile two cards from your graveyard. If you can't, sacrifice ~ and draw a card."
  ],
- "Eladamri, Korvecdal": [
-  "ability: Reveal a card from your hand or the top card of your library. If you reveal a creature card this way, put it onto the battlefield. Activate only during your tur"
- ],
  "Elbrus, the Binding Blade // Withengar Unbound": [
   "missing-trigger: When equipped creature deals combat damage to a player, unattach Elbrus, then transform it."
  ],
  "Elder Land Wurm": [
   "trigger: it loses defender."
- ],
- "Elder Pine of Jukai": [
-  "trigger: reveal the top three cards of your library. Put all land cards revealed this way into your hand and the rest on the bottom of your library in any order."
  ],
  "Elder Spawn": [
   "trigger: unless you sacrifice an Island, sacrifice ~ and it deals 6 damage to you."
@@ -3216,9 +2950,6 @@
  ],
  "Elixir": [
   "ability: Shuffle all nonland cards from your graveyard into your library. You gain life equal to the number of cards shuffled into your library this way."
- ],
- "Elixir of Immortality": [
-  "ability: You gain 5 life. Shuffle ~ and your graveyard into their owner's library."
  ],
  "Elkin Bottle": [
   "ability: Exile the top card of your library. Until the beginning of your next upkeep, you may play that card."
@@ -3286,9 +3017,6 @@
  "Emrakul, the Exigent Doom": [
   "ability: Target land gains \"{T}: Add {C}{C}\" until ~ is cast from exile. You may cast ~ for as long as it remains exiled."
  ],
- "Emry, Lurker of the Loch": [
-  "ability: Choose target artifact card in your graveyard. You may cast that card this turn."
- ],
  "Encounter the Unknown": [
   "spell-mode: Exile the top two cards of your library. Until the end of your next turn, you may play those cards."
  ],
@@ -3343,14 +3071,8 @@
  "Enkira, Hostile Scavenger": [
   "missing-trigger: When Enkira, Hostile Scavenger enters, create two Walker tokens. (They're 2/2 black Zombie creatures.) | Whenever Enkira and at least two Zombies attack, Enkira"
  ],
- "Enlistment Officer": [
-  "trigger: reveal the top four cards of your library. Put all Soldier cards revealed this way into your hand and the rest on the bottom of your library in any order."
- ],
  "Enraging Licid": [
   "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {R} to end this effect."
- ],
- "Enshrined Memories": [
-  "spell: Reveal the top X cards of your library. Put all creature cards revealed this way into your hand and the rest on the bottom of your library in any order."
  ],
  "Ensign Pavel Chekov": [
   "trigger: each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that "
@@ -3363,12 +3085,6 @@
  ],
  "Entrancing Lyre": [
   "ability: Tap target creature with power X or less. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
- ],
- "Epic Experiment": [
-  "spell: Exile the top X cards of your library. You may cast instant and sorcery spells with mana value X or less from among them without paying their mana costs. Then p"
- ],
- "Epiphany at the Drownyard": [
-  "spell: Reveal the top X plus one cards of your library and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the o"
  ],
  "Epistolary Librarian": [
   "trigger: you may cast a spell with mana value X or less from your hand without paying its mana cost, where X is the number of attacking creatures."
@@ -3416,8 +3132,7 @@
   "missing-trigger: When this creature phases out or leaves the battlefield, mill three cards."
  ],
  "Ertai's Meddling": [
-  "spell: X can't be 0.\nTarget spell's controller exiles it with X delay counters on it.\nAt the beginning of each of that player's upkeeps, if that card is exiled, remove",
-  "missing-trigger: At the beginning of each of that player's upkeeps, if that card is exiled, remove a delay counter from it. If the card has no delay counters on it, the player p"
+  "spell: X can't be 0.\nTarget spell's controller exiles it with X delay counters on it.\nAt the beginning of each of that player's upkeeps, if that card is exiled, remove"
  ],
  "Ertha Jo, Frontier Mentor": [
   "missing-trigger: When Ertha Jo enters, create a 1/1 red Mercenary creature token with \"{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
@@ -3428,17 +3143,11 @@
  "Esper Sojourners": [
   "missing-trigger: When you cycle this card and when this creature dies, you may tap or untap target permanent."
  ],
- "Espers to Magicite": [
-  "spell: Exile each opponent's graveyard. When you do, choose up to one target creature card exiled this way. Create a token that's a copy of that card, except it's an a"
- ],
  "Essence Symbiote": [
   "missing-trigger: Whenever a creature you control mutates, put a +1/+1 counter on that creature and you gain 2 life."
  ],
  "Estrid, the Masked": [
   "ability: Create a white Aura enchantment token named Mask attached to another target permanent. The token has enchant permanent and umbra armor."
- ],
- "Etali, Primal Conqueror // Etali, Primal Sickness": [
-  "trigger: each player exiles cards from the top of their library until they exile a nonland card. You may cast any number of spells from among the nonland cards exiled th"
  ],
  "Etched Host Doombringer": [
   "trigger-mode: Choose target battle. If an opponent protects it, remove three defense counters from it. Otherwise, put three defense counters on it."
@@ -3452,10 +3161,6 @@
  "Eternity Vessel": [
   "trigger: you may have your life total become the number of charge counters on ~."
  ],
- "Ethereal Valkyrie": [
-  "trigger: draw a card, then exile a card from your hand face down. It becomes foretold. Its foretell cost is its mana cost reduced by {2}.",
-  "trigger: draw a card, then exile a card from your hand face down. It becomes foretold. Its foretell cost is its mana cost reduced by {2}."
- ],
  "Etrata, the Silencer": [
   "trigger: exile target creature that player controls and put a hit counter on that card. That player loses the game if they own three or more exiled cards with hit counte"
  ],
@@ -3468,9 +3173,6 @@
  "Evelyn, the Covetous": [
   "trigger: exile the top card of each player's library with a collection counter on it.",
   "trigger: exile the top card of each player's library with a collection counter on it."
- ],
- "Evendo Brushrazer": [
-  "trigger: exile the top card of your library. You may play cards exiled this way during your turn if you sacrificed a nontoken permanent this turn."
  ],
  "Evercoat Ursine": [
   "trigger: if there are cards exiled with it, you may play one of them without paying its mana cost."
@@ -3504,9 +3206,6 @@
  "Excalbian Gamemaster": [
   "trigger: create X 1/1 red Officer creature tokens, where X is the number of differently named lands you control."
  ],
- "Excava, the Risen Past": [
-  "trigger: return up to one target artifact, creature, or non-Aura enchantment card with mana value 3 or less from your graveyard to the battlefield with a finality counte"
- ],
  "Exchange of Words": [
   "trigger: choose two target creatures. For as long as ~ remains on the battlefield, exchange the text boxes of those creatures."
  ],
@@ -3527,10 +3226,6 @@
  ],
  "Expedited Inheritance": [
   "missing-trigger: Whenever a creature is dealt damage, its controller may exile that many cards from the top of their library. They may play those cards until the end of their ne"
- ],
- "Experimental Lab // Staff Room": [
-  "ability: Unlock Experimental Lab",
-  "ability: Unlock Staff Room"
  ],
  "Experimental Overload": [
   "spell: Create an X/X blue and red Weird creature token, where X is the number of instant and sorcery cards in your graveyard. Then you may return an instant or sorcery"
@@ -3564,9 +3259,6 @@
  ],
  "Extract": [
   "spell: Search target player's library for a card and exile it. Then that player shuffles."
- ],
- "Extract Brain": [
-  "spell: Target opponent chooses X cards from their hand. Look at those cards. You may cast a spell from among them without paying its mana cost."
  ],
  "Extract Power": [
   "spell: Look at the top card of each player's library, then exile those cards face down. You may play them without paying their mana costs for as long as they remain ex"
@@ -3619,9 +3311,6 @@
  "Face Yourself": [
   "spell: For each creature target player controls, create a token that's a copy of that creature, except it has haste and \"At the beginning of the end step, if you don't"
  ],
- "Fact or Fiction": [
-  "spell: Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard."
- ],
  "Fade Away": [
   "spell: For each creature, its controller sacrifices a permanent of their choice unless they pay {1}."
  ],
@@ -3648,9 +3337,6 @@
  ],
  "Falcon, Joaquin Torres": [
   "trigger: put a +1/+1 counter on him and scry 1."
- ],
- "Faldorn, Dread Wolf Herald": [
-  "ability: Exile the top card of your library. You may play it this turn."
  ],
  "Fall of Cair Andros": [
   "missing-trigger: Whenever a creature an opponent controls is dealt excess noncombat damage, amass Orcs X, where X is that excess damage. (Put X +1/+1 counters on an Army you con"
@@ -3768,9 +3454,6 @@
  "Feudkiller's Verdict": [
   "spell: You gain 10 life. Then if you have more life than an opponent, create a 5/5 white Giant Warrior creature token."
  ],
- "Fevered Suspicion": [
-  "spell: Each opponent exiles cards from the top of their library until they exile a nonland card. You may cast any number of spells from among those nonland cards witho"
- ],
  "Fiend of the Shadows": [
   "trigger: that player exiles a card from their hand. You may play that card for as long as it remains exiled."
  ],
@@ -3809,9 +3492,6 @@
  ],
  "Final Frontier": [
   "spell: Search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.\nBeam me up {1}{G} "
- ],
- "Final Parting": [
-  "spell: Search your library for two cards. Put one into your hand and the other into your graveyard. Then shuffle."
  ],
  "Final Showdown": [
   "spell-mode: +{3}{W}{W} — Destroy all creatures."
@@ -3855,20 +3535,11 @@
  "Firemind's Foresight": [
   "spell: Search your library for an instant card with mana value 3, reveal it, and put it into your hand. Then repeat this process for instant cards with mana values 2 a"
  ],
- "Fires of Mount Doom": [
-  "ability: Exile the top card of your library. You may play that card this turn. When you play a card this way, ~ deals 2 damage to each player."
- ],
  "Firesong and Sunspeaker": [
   "missing-trigger: Whenever a white instant or sorcery spell causes you to gain life, Firesong and Sunspeaker deals 3 damage to target creature or player."
  ],
  "Firmament Sage": [
   "missing-trigger: Whenever day becomes night or night becomes day, draw a card."
- ],
- "First Day of Class": [
-  "missing-trigger: Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn."
- ],
- "Fisher's Talent": [
-  "trigger: look at the top card of your library. You may reveal it if it's a land card. Create a 1/1 blue Fish creature token if you revealed it this way. Then draw a card"
  ],
  "Fishing Pole": [
   "missing-trigger: Whenever equipped creature becomes untapped, remove a bait counter from this Equipment. If you do, create a 1/1 blue Fish creature token."
@@ -4070,9 +3741,6 @@
  "Friendly Fire": [
   "spell: Target creature's controller reveals a card at random from their hand. ~ deals damage to that creature and that player equal to the revealed card's mana value."
  ],
- "Friendly Rivalry": [
-  "spell: Target creature you control and up to one other target legendary creature you control each deal damage equal to their power to target creature you don't control"
- ],
  "Frightshroud Courier": [
   "ability: Target Zombie creature gets +2/+2 and has fear for as long as ~ remains tapped."
  ],
@@ -4104,15 +3772,8 @@
  "Fulgent Distraction": [
   "spell: Choose two target creatures. Tap those creatures, then unattach all Equipment from them."
  ],
- "Full Throttle": [
-  "missing-trigger: At the beginning of each combat this turn, untap all creatures that attacked this turn."
- ],
  "Funeral March": [
   "missing-trigger: When enchanted creature leaves the battlefield, its controller sacrifices a creature of their choice."
- ],
- "Funeral Room // Awakening Hall": [
-  "ability: Unlock Funeral Room",
-  "ability: Unlock Awakening Hall"
  ],
  "Fungal Fortitude": [
   "trigger: return it to the battlefield tapped under its owner's control."
@@ -4148,9 +3809,6 @@
  "Gadget Technician": [
   "missing-trigger: When this creature enters or is turned face up, create a 1/1 colorless Thopter artifact creature token with flying."
  ],
- "Gaea's Blessing": [
-  "missing-trigger: When this card is put into your graveyard from your library, shuffle your graveyard into your library."
- ],
  "Gaea's Liege": [
   "ability: Target land becomes a Forest until ~ leaves the battlefield."
  ],
@@ -4176,8 +3834,7 @@
   "spell: ~ deals 2 damage to any target.\n~ deals 4 damage instead if you control three or more artifacts."
  ],
  "Galvanic Iteration": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.",
-  "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
+  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
  ],
  "Galvanic Relay": [
   "spell: Exile the top card of your library. During your next turn, you may play that card."
@@ -4209,9 +3866,6 @@
  "Gandalf, Wandering Wizard": [
   "ability: ~'s owner shuffles him into their library and draws three cards."
  ],
- "Gandalf, Westward Voyager": [
-  "trigger: each opponent reveals the top card of their library. If any of those cards shares a card type with that spell, copy that spell, you may choose new targets for t"
- ],
  "Garbage Fire": [
   "spell: Reveal ~ as you draft it and note how many cards you've drafted this draft round, including ~.\n~ deals damage to target creature equal to the highest number you"
  ],
@@ -4226,9 +3880,6 @@
  ],
  "Garruk's Harbinger": [
   "trigger: look at that many cards from the top of your library. You may reveal a creature card or Garruk planeswalker card from among them and put it into your hand. Put "
- ],
- "Garruk, Caller of Beasts": [
-  "ability: Reveal the top five cards of your library. Put all creature cards revealed this way into your hand and the rest on the bottom of your library in any order."
  ],
  "Garruk, Unleashed": [
   "ability: Create a 3/3 green Beast creature token. Then if an opponent controls more creatures than you, put a loyalty counter on ~."
@@ -4249,8 +3900,7 @@
   "trigger: that player reveals the top card of their library. If it's an artifact, creature, enchantment, or land card, the player may put it onto the battlefield."
  ],
  "Gate to the Afterlife": [
-  "trigger: you gain 1 life. Then you may draw a card. If you do, discard a card.",
-  "ability: Search your graveyard, hand, and/or library for a card named God-Pharaoh's Gift and put it onto the battlefield. If you search your library this way, shuffle. A"
+  "trigger: you gain 1 life. Then you may draw a card. If you do, discard a card."
  ],
  "Gather Specimens": [
   "spell: If a creature would enter the battlefield under an opponent's control this turn, it enters under your control instead."
@@ -4260,9 +3910,6 @@
  ],
  "Gather the Townsfolk": [
   "spell: Create two 1/1 white Human creature tokens.\nIf you have 5 or less life, create five of those tokens instead."
- ],
- "Gatta and Luzzu": [
-  "trigger: choose target creature you control. If damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it."
  ],
  "Gauntlet of Might": [
   "missing-trigger: Whenever a Mountain is tapped for mana, its controller adds an additional {R}."
@@ -4282,9 +3929,6 @@
  "Geistblast": [
   "spell: ~ deals 2 damage to any target.\n{2}{U}, Exile ~ from your graveyard: Copy target instant or sorcery spell you control. You may choose new targets for the copy.",
   "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
- ],
- "Geistflame Reservoir": [
-  "ability: Exile the top card of your library. You may play that card this turn."
  ],
  "Gelatinous Cube": [
   "ability: Put target creature card with mana value X exiled with ~ into its owner's graveyard."
@@ -4307,14 +3951,8 @@
  "Genesis Device": [
   "ability: Sacrifice any number of lands you control, then search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle. Activate"
  ],
- "Genesis Hydra": [
-  "trigger: reveal the top X cards of your library. You may put a nonland permanent card with mana value X or less from among them onto the battlefield. Then shuffle the re"
- ],
  "Genesis Storm": [
   "spell: Reveal cards from the top of your library until you reveal a nonland permanent card. You may put that card onto the battlefield. Then put all cards revealed thi"
- ],
- "Genesis Wave": [
-  "spell: Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield. Then put all c"
  ],
  "Genju of the Cedars": [
   "missing-trigger: When enchanted Forest is put into a graveyard, you may return this card from your graveyard to your hand."
@@ -4410,29 +4048,17 @@
  "Gideon's Avenger": [
   "missing-trigger: Whenever a creature an opponent controls becomes tapped, put a +1/+1 counter on this creature."
  ],
- "Gideon's Sacrifice": [
-  "spell: Choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent inste"
- ],
  "Gideon, Champion of Justice": [
   "ability: Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible. He'"
  ],
- "Gift of Perfection": [
-  "spell: Each opponent reveals cards from the top of their library until they reveal a creature card. Assimilate one of the creature cards revealed this way. Then each o"
- ],
  "Gift of the Woods": [
   "missing-trigger: Whenever enchanted creature blocks or becomes blocked, it gets +0/+3 until end of turn and you gain 1 life."
- ],
- "Gifts Ungiven": [
-  "spell: Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your gravey"
  ],
  "Gigapede": [
   "trigger: if ~ is in your graveyard, you may discard a card. If you do, return ~ to your hand."
  ],
  "Gila Courser": [
   "trigger: exile the top card of your library. Until the end of your next turn, you may play that card."
- ],
- "Gix, Yawgmoth Praetor": [
-  "ability: Exile the top X cards of target opponent's library. You may play lands and cast spells from among cards exiled this way without paying their mana costs."
  ],
  "Glacial Revelation": [
   "spell: Reveal the top six cards of your library. You may put any number of snow permanent cards from among them into your hand. Put the rest into your graveyard."
@@ -4457,10 +4083,6 @@
  ],
  "Glarecaster": [
   "ability: The next time damage would be dealt to ~ and/or you this turn, that damage is dealt to any target instead."
- ],
- "Glassworks // Shattered Yard": [
-  "ability: Unlock Glassworks",
-  "ability: Unlock Shattered Yard"
  ],
  "Glava, Five-Advents Mage": [
   "trigger: you may have the value of X become 5."
@@ -4493,14 +4115,10 @@
   "trigger: choose one and ~ gets +1/+1 until end of turn.\n• ~ must be blocked this turn if able.\n• ~ can't be blocked by more than one creature each combat this turn."
  ],
  "Glorious End": [
-  "spell: End the turn. \nAt the beginning of your next end step, you lose the game.",
-  "missing-trigger: At the beginning of your next end step, you lose the game."
+  "spell: End the turn. \nAt the beginning of your next end step, you lose the game."
  ],
  "Glowspore Shaman": [
   "trigger: mill three cards. You may put a land card from your graveyard on top of your library."
- ],
- "Gluttonous Hellkite": [
-  "trigger: each player sacrifices X creatures. ~ enters with two +1/+1 counters on it for each creature sacrificed this way."
  ],
  "Glyph Keeper": [
   "trigger: counter that spell or ability."
@@ -4556,9 +4174,6 @@
  ],
  "Goblin Researcher": [
   "trigger: exile the top card of your library. During any turn you attacked with ~, you may play that card."
- ],
- "Goblin Ringleader": [
-  "trigger: reveal the top four cards of your library. Put all Goblin cards revealed this way into your hand and the rest on the bottom of your library in any order."
  ],
  "Goblin Ski Patrol": [
   "ability: ~ gets +2/+0 and gains flying. Its controller sacrifices it at the beginning of the next end step. Activate only once and only if you control a snow Mountain."
@@ -4625,9 +4240,6 @@
  "Gonti's Machinations": [
   "missing-trigger: Whenever you lose life for the first time each turn, you get {E}. (You get an energy counter. Damage causes loss of life.)"
  ],
- "Gonti, Night Minister": [
-  "trigger: its controller looks at the top card of that opponent's library and exiles it face down. They may play that card for as long as it remains exiled. Mana of any t"
- ],
  "Gorbag of Minas Morgul": [
   "trigger: you may sacrifice it. When you do,"
  ],
@@ -4646,9 +4258,6 @@
  "Graceful Antelope": [
   "trigger: you may have target land become a Plains until ~ leaves the battlefield."
  ],
- "Graceful Reprieve": [
-  "missing-trigger: When target creature dies this turn, return that card to the battlefield under its owner's control."
- ],
  "Graceful Takedown": [
   "spell: Any number of target enchanted creatures you control and up to one other target creature you control each deal damage equal to their power to target creature yo"
  ],
@@ -4657,10 +4266,6 @@
  ],
  "Grakmaw, Skyclave Ravager": [
   "trigger: create an X/X black and green Hydra creature token, where X is the number of +1/+1 counters on ~."
- ],
- "Grand Entryway // Elegant Rotunda": [
-  "ability: Unlock Grand Entryway",
-  "ability: Unlock Elegant Rotunda"
  ],
  "Grand Warlord Radha": [
   "trigger: add that much mana in any combination of {R} and/or {G}. Until end of turn, you don't lose this mana as steps and phases end."
@@ -4676,9 +4281,6 @@
  ],
  "Grave Consequences": [
   "spell: Each player may exile any number of cards from their graveyard. Then each player loses 1 life for each card in their graveyard.\nDraw a card."
- ],
- "Grave Defiler": [
-  "trigger: reveal the top four cards of your library. Put all Zombie cards revealed this way into your hand and the rest on the bottom of your library in any order."
  ],
  "Gravebind": [
   "spell: Target creature can't be regenerated this turn.\nDraw a card at the beginning of the next turn's upkeep."
@@ -4722,10 +4324,6 @@
  "Greener Pastures": [
   "trigger: if that player controls more lands than each other player, the player creates a 1/1 green Saproling creature token."
  ],
- "Greenhouse // Rickety Gazebo": [
-  "ability: Unlock Greenhouse",
-  "ability: Unlock Rickety Gazebo"
- ],
  "Gremlin Infestation": [
   "missing-trigger: At the beginning of your end step, this Aura deals 2 damage to enchanted artifact's controller. | When enchanted artifact is put into a graveyard, create a 2/2 "
  ],
@@ -4734,9 +4332,6 @@
  ],
  "Grenzo's Rebuttal": [
   "spell: Create a 4/4 red Ogre creature token. Starting with you, each player chooses an artifact, a creature, and a land from among the permanents controlled by the pla"
- ],
- "Grey Host Reinforcements": [
-  "trigger: exile target player's graveyard. Put a number of +1/+1 counters on ~ equal to the number of creature cards exiled this way."
  ],
  "Grim Contest": [
   "spell: Choose target creature you control and target creature an opponent controls. Each of those creatures deals damage equal to its toughness to the other."
@@ -4775,9 +4370,6 @@
  "Grizzly Fate": [
   "spell: Create two 2/2 green Bear creature tokens.\nCreate four 2/2 green Bear creature tokens instead if there are seven or more cards in your graveyard."
  ],
- "Grotag Night-Runner": [
-  "trigger: exile the top card of your library. You may play that card this turn."
- ],
  "Growing Dread": [
   "missing-trigger: When this enchantment enters, manifest dread. (Look at the top two cards of your library. Put one onto the battlefield face down as a 2/2 creature and the other"
  ],
@@ -4796,9 +4388,6 @@
  "Gruff Triplets": [
   "trigger: put a number of +1/+1 counters equal to its power on each creature you control named ~."
  ],
- "Gríma, Saruman's Footman": [
-  "trigger: that player exiles cards from the top of their library until they exile an instant or sorcery card. You may cast that card without paying its mana cost. Then th"
- ],
  "Guan Yu, Sainted Warrior": [
   "trigger: you may shuffle ~ into your library."
  ],
@@ -4807,9 +4396,6 @@
  ],
  "Guardian of the Ages": [
   "missing-trigger: When a creature attacks you or a planeswalker you control, if this creature has defender, it loses defender and gains trample."
- ],
- "Guerrilla Tactics": [
-  "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, it deals 4 damage to any target."
  ],
  "Guidance Failure": [
   "spell: Target creature or Spacecraft's owner puts it on their choice of the top or bottom of their library."
@@ -4929,9 +4515,6 @@
  "Hatchery Spider": [
   "trigger: reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value X or less "
  ],
- "Hate Mirage": [
-  "spell: Choose up to two target creatures you don't control. For each of those creatures, create a token that's a copy of that creature. Those tokens gain haste. Exile "
- ],
  "Haunt the Network": [
   "spell: Choose target opponent. Create two 1/1 colorless Thopter artifact creature tokens with flying. Then the chosen player loses X life and you gain X life, where X "
  ],
@@ -4940,9 +4523,6 @@
  ],
  "Haunting Echoes": [
   "spell: Exile all cards from target player's graveyard other than basic land cards. For each card exiled this way, search that player's library for all cards with the s"
- ],
- "Haunting Imitation": [
-  "spell: Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a "
  ],
  "Haunting Wind": [
   "missing-trigger: Whenever an artifact becomes tapped or a player activates an artifact's ability without {T} in its activation cost, this enchantment deals 1 damage to that arti"
@@ -4984,9 +4564,6 @@
  "Heart-Shaped Herb": [
   "ability: You may sacrifice a creature. If you do, return that card to the battlefield under its owner's control with three +1/+1 counters on it and you become the monarc"
  ],
- "Heartless Conscription": [
-  "spell: Exile all creatures. For each card exiled this way, you may play that card for as long as it remains exiled, and mana of any type can be spent to cast that spel"
- ],
  "Heartwarming Redemption": [
   "spell: Discard all the cards in your hand, then draw that many cards plus one. You gain life equal to the number of cards in your hand."
  ],
@@ -5010,9 +4587,6 @@
  ],
  "Hedron Blade": [
   "missing-trigger: Whenever equipped creature becomes blocked by one or more colorless creatures, it gains deathtouch until end of turn. (Any amount of damage it deals to a creatu"
- ],
- "Hedron Detonator": [
-  "ability: Exile the top card of your library. You may play that card this turn."
  ],
  "Hei Bai, Forest Guardian": [
   "ability: For each legendary enchantment you control, create a 1/1 colorless Spirit creature token with \"This token can't block or be blocked by non-Spirit creatures.\""
@@ -5059,14 +4633,8 @@
  "Heretic's Punishment": [
   "ability: Choose any target, then mill three cards. ~ deals damage to that permanent or player equal to the greatest mana value among the milled cards."
  ],
- "Heroes for Hire": [
-  "ability: Exile the top card of your library. You may play it this turn."
- ],
  "Heroes in a Half Shell": [
   "trigger: put a +1/+1 counter on each of those creatures and draw a card."
- ],
- "Heroes' Hangout": [
-  "spell-mode: Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card."
  ],
  "Heroic Feast": [
   "trigger: choose up to that many target creatures you control. Put a +1/+1 counter on each of them."
@@ -5099,14 +4667,8 @@
  "Hidden Stag": [
   "missing-trigger: Whenever an opponent plays a land, if this permanent is an enchantment, it becomes a 3/2 Elk Beast creature. | Whenever you play a land, if this permanent is a "
  ],
- "Hideous Taskmaster": [
-  "trigger: for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain trample, haste, and annihi"
- ],
  "Hidetsugu and Kairi": [
   "trigger: exile the top card of your library. Target opponent loses life equal to its mana value. If it's an instant or sorcery card, you may cast it without paying its m"
- ],
- "Hidetsugu, Devouring Chaos": [
-  "ability: Exile the top card of your library. You may play that card this turn. When you exile a nonland card this way, ~ deals damage equal to the exiled card's mana val"
  ],
  "Highcliff Felidar": [
   "trigger: for each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures."
@@ -5128,9 +4690,6 @@
  ],
  "Hive Mind": [
   "trigger: each other player copies that spell. Each of those players may choose new targets for their copy."
- ],
- "Hoarder's Greed": [
-  "spell: You lose 2 life and draw two cards, then clash with an opponent. If you win, repeat this process. "
  ],
  "Hoarding Recluse": [
   "trigger: put up to one other target card from a graveyard on the bottom of its owner's library."
@@ -5165,9 +4724,6 @@
  "Horde of Notions": [
   "ability: You may play target Elemental card from your graveyard without paying its mana cost."
  ],
- "Hordewing Skaab": [
-  "trigger: you may draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards."
- ],
  "Horn of Gondor": [
   "ability: Create X 1/1 white Human Soldier creature tokens, where X is the number of Humans you control."
  ],
@@ -5199,9 +4755,6 @@
  "Hostile Takeover": [
   "spell: Up to one target creature has base power and toughness 1/1 until end of turn. Up to one other target creature has base power and toughness 4/4 until end of turn"
  ],
- "Hour of Eternity": [
-  "spell: Exile X target creature cards from your graveyard. For each card exiled this way, create a token that's a copy of that card, except it's a 4/4 black Zombie."
- ],
  "Hour of Need": [
   "spell: Exile any number of target creatures. For each creature exiled this way, its controller creates a 4/4 blue Sphinx creature token with flying."
  ],
@@ -5209,14 +4762,10 @@
   "spell: Search your library for up to two land cards, put them onto the battlefield tapped, then shuffle. Then if you control three or more Deserts, create two 2/2 blac"
  ],
  "Howl of the Horde": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\nIf you attacked this turn, when you next cas",
-  "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
+  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\nIf you attacked this turn, when you next cas"
  ],
  "Howltooth Hollow": [
   "ability: You may play the exiled card without paying its mana cost if each player has no cards in hand."
- ],
- "Huatli, Dinosaur Knight": [
-  "ability: Target Dinosaur you control deals damage equal to its power to target creature you don't control."
  ],
  "Hugs, Grisly Guardian": [
   "trigger: exile the top X cards of your library. Until the end of your next turn, you may play those cards."
@@ -5311,14 +4860,8 @@
  "Ill-Timed Explosion": [
   "spell: Draw two cards. Then you may discard two cards. When you do, ~ deals X damage to each creature, where X is the greatest mana value among cards discarded this wa"
  ],
- "Illicit Auction": [
-  "spell: Each player may bid life for control of target creature. You start the bidding with a bid of 0. In turn order, each player may top the high bid. The bidding end"
- ],
  "Illithid Harvester // Plant Tadpoles": [
   "trigger: turn any number of target tapped nontoken creatures face down. They're 2/2 Horror creatures."
- ],
- "Illuna, Apex of Wishes": [
-  "trigger: exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand."
  ],
  "Illusionary Armor": [
   "missing-trigger: When enchanted creature becomes the target of a spell or ability, sacrifice this Aura."
@@ -5348,9 +4891,6 @@
  "Immortal Coil": [
   "missing-trigger: When there are no cards in your graveyard, you lose the game."
  ],
- "Immortal Obligation": [
-  "spell: Return target creature card from an opponent's graveyard to the battlefield under their control with a duty counter on it. For as long as that creature has a du"
- ],
  "Imodane, the Pyrohammer": [
   "missing-trigger: Whenever an instant or sorcery spell you control that targets only a single creature deals damage to that creature, Imodane deals that much damage to each oppon"
  ],
@@ -5374,9 +4914,6 @@
  ],
  "Impromptu Raid": [
   "ability: Reveal the top card of your library. If it isn't a creature card, put it into your graveyard. Otherwise, put that card onto the battlefield. That creature gains"
- ],
- "Improvisation Capstone": [
-  "spell: Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without pay"
  ],
  "Impulsive Maneuvers": [
   "missing-trigger: Whenever a creature attacks, flip a coin. If you win the flip, the next time that creature would deal combat damage this turn, it deals double that damage inste"
@@ -5480,14 +5017,8 @@
  "Innocent Traveler // Malicious Invader": [
   "trigger: any opponent may sacrifice a creature of their choice. If no one does, transform ~."
  ],
- "Innocuous Researcher": [
-  "trigger: each player reveals the top card of their library. For each nonland card revealed this way, you investigate. Then each player draws a card."
- ],
  "Insatiable Avarice": [
   "spell-mode: +{B}{B} — Target player draws three cards and loses 3 life."
- ],
- "Insatiable Frugivore": [
-  "trigger: create a Food token, then you may exile three cards from your graveyard. If you do, repeat this process."
  ],
  "Inside Information": [
   "spell: Exile the top X cards of target opponent's library. You may play those cards this turn. If you cast a spell this way, pay life equal to its mana value rather th"
@@ -5523,9 +5054,6 @@
  "Interdimensional Web Watch": [
   "trigger: exile the top two cards of your library. Until the end of your next turn, you may play those cards."
  ],
- "Intervention Pact": [
-  "missing-trigger: At the beginning of your next upkeep, pay {1}{W}{W}. If you don't, you lose the game."
- ],
  "Intet, the Dreamer": [
   "trigger: you may pay {2}{U}. If you do, exile the top card of your library face down. You may look at that card for as long as it remains exiled. You may play that card "
  ],
@@ -5543,9 +5071,6 @@
  ],
  "Intrepid Adversary": [
   "trigger: you may pay {1}{W} any number of times. When you pay this cost one or more times, put that many valor counters on ~."
- ],
- "Intrude on the Mind": [
-  "spell: Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the other i"
  ],
  "Invasion Submersible": [
   "ability: ~ becomes an artifact creature. Put three +1/+1 counters on it."
@@ -5590,9 +5115,6 @@
  "Iridescent Drake": [
   "trigger: put target Aura card from a graveyard onto the battlefield under your control attached to ~."
  ],
- "Irma, Part-Time Mutant": [
-  "trigger: ~ becomes a copy of up to one other target creature you control, except her name is ~ and she has this ability. Then put a +1/+1 counter on her."
- ],
  "Iroh, Dragon of the West": [
   "trigger: each creature you control with a counter on it gains firebending 2 until end of turn."
  ],
@@ -5620,9 +5142,6 @@
  "Itazura, Lingering Wick": [
   "trigger: exile the top three cards of your library. Each opponent secretly chooses a number 0 or greater. Then those numbers are revealed. Choose an opponent with the hi"
  ],
- "Itzquinth, Firstborn of Gishath": [
-  "trigger: you may pay {2}. When you do, target Dinosaur you control deals damage equal to its power to another target creature."
- ],
  "Ivory Gargoyle": [
   "trigger: return it to the battlefield under its owner's control at the beginning of the next end step and you skip your next draw step."
  ],
@@ -5631,9 +5150,6 @@
  ],
  "Ivy, Gleeful Spellthief": [
   "trigger: you may copy that spell. The copy targets ~."
- ],
- "Ixhel, Scion of Atraxa": [
-  "trigger: each opponent who has three or more poison counters exiles the top card of their library face down. You may look at and play those cards for as long as they rem"
  ],
  "Iymrith, Desert Doom": [
   "trigger: draw a card. Then if you have fewer than three cards in hand, draw cards equal to the difference."
@@ -5647,17 +5163,10 @@
   "ability: Copy target sorcery spell you control with mana value 2 or less. You may choose new targets for the copy."
  ],
  "Jace Reawakened": [
-  "ability: You may exile a nonland card with mana value 3 or less from your hand. If you do, it becomes plotted.",
   "ability: Until end of turn, whenever you cast a spell, copy it. You may choose new targets for the copy."
- ],
- "Jace, Architect of Thought": [
-  "ability: Reveal the top three cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other on the bottom of your li"
  ],
  "Jace, Reality Sculptor": [
   "ability: Empower ~ X, where X is the number of Islands you control."
- ],
- "Jace, the Mind Sculptor": [
-  "ability: Look at the top card of target player's library. You may put that card on the bottom of that player's library."
  ],
  "Jace, the Perfected Mind": [
   "ability: Target player mills three cards. Then if a graveyard has twenty or more cards in it, you draw three cards. Otherwise, you draw a card."
@@ -5697,9 +5206,6 @@
  ],
  "Jasmine Seer": [
   "ability: Reveal any number of white cards in your hand. You gain 2 life for each card revealed this way."
- ],
- "Jaxis, the Troublemaker": [
-  "ability: Create a token that's a copy of another target creature you control. It gains haste and \"When this token dies, draw a card.\" Sacrifice it at the beginning of th"
  ],
  "Jaya Ballard, Task Mage": [
   "ability: ~ deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn."
@@ -5761,9 +5267,6 @@
  ],
  "Johan": [
   "trigger: you may have ~ gain \"~ can't attack\" until end of combat. If you do, attacking doesn't cause creatures you control to tap this combat if ~ is untapped."
- ],
- "Join the Collective": [
-  "spell: Destroy all creatures. Create X 1/1 colorless Borg artifact creature tokens, where X is the number of nonartifact creatures destroyed this way."
  ],
  "Jokulmorder": [
   "missing-trigger: When this creature enters, sacrifice it unless you sacrifice five lands. | Whenever you play an Island, you may untap this creature."
@@ -5847,12 +5350,6 @@
  "Kamahl's Summons": [
   "spell: Each player may reveal any number of creature cards from their hand. Then each player creates a 2/2 green Bear creature token for each card they revealed this w"
  ],
- "Kamahl's Will": [
-  "spell-mode: Choose target creature you don't control. Each creature you control deals damage equal to its power to that creature."
- ],
- "Kami of Celebration": [
-  "trigger: exile the top card of your library. You may play that card this turn."
- ],
  "Kami of Jealous Thirst": [
   "ability: Each opponent loses 2 life and you gain 2 life. This ability costs {4}{B} less to activate if you've drawn three or more cards this turn. Activate only once eac"
  ],
@@ -5865,17 +5362,11 @@
  "Kang the Conqueror": [
   "ability: Put a +1/+1 counter on ~. Take an extra turn after this one. During that turn, power-up abilities can't be activated."
  ],
- "Kang, Suspicious Captain": [
-  "trigger: choose target creature an opponent controls. ~ and that creature are goaded for as long as you control ~."
- ],
  "Karai, Future of the Foot": [
   "trigger: return target creature card from your graveyard to your hand. If her sneak cost was paid this turn, instead return that card to the battlefield."
  ],
  "Kargan Intimidator": [
   "ability-mode: Target creature becomes a Coward until end of turn."
- ],
- "Kari Zev, Skyship Raider": [
-  "trigger: create Ragavan, a legendary 2/1 red Monkey creature token. Ragavan enters tapped and attacking. Exile that token at end of combat."
  ],
  "Karn Liberated": [
   "ability: Restart the game, leaving in exile all non-Aura permanent cards exiled with ~. Then put those cards onto the battlefield under your control."
@@ -5885,10 +5376,6 @@
  ],
  "Karn, Living Legacy": [
   "ability: Pay any amount of mana. Look at that many cards from the top of your library, then put one of those cards into your hand and the rest on the bottom of your libr"
- ],
- "Karn, Scion of Urza": [
-  "ability: Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it.",
-  "ability: Put a card you own with a silver counter on it from exile into your hand."
  ],
  "Karn, Silver Golem": [
   "ability: Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn."
@@ -5919,9 +5406,6 @@
  ],
  "Kavaron Harrier": [
   "trigger: you may pay {2}. If you do, create a 2/2 colorless Robot artifact creature token that's tapped and attacking. Sacrifice that token at end of combat."
- ],
- "Kavu Howler": [
-  "trigger: reveal the top four cards of your library. Put all Kavu cards revealed this way into your hand and the rest on the bottom of your library in any order."
  ],
  "Kavu Recluse": [
   "ability: Target land becomes a Forest until end of turn."
@@ -5957,9 +5441,6 @@
  ],
  "Keldon Battlewagon": [
   "trigger: sacrifice it at end of combat."
- ],
- "Kellan Joins Up": [
-  "trigger: you may exile a nonland card with mana value 3 or less from your hand. If you do, it becomes plotted."
  ],
  "Kellan, Daring Traveler // Journey On": [
   "trigger: reveal the top card of your library. If it's a creature card with mana value 3 or less, put it into your hand. Otherwise, you may put it into your graveyard."
@@ -6019,9 +5500,6 @@
  "Kindred Charge": [
   "spell: Choose a creature type. For each creature you control of the chosen type, create a token that's a copy of that creature. Those tokens gain haste. Exile them at "
  ],
- "Kindred Summons": [
-  "spell: Choose a creature type. Reveal cards from the top of your library until you reveal X creature cards of the chosen type, where X is the number of creatures you c"
- ],
  "King Darien XLVIII": [
   "ability: Put a +1/+1 counter on ~ and create a 1/1 white Soldier creature token."
  ],
@@ -6034,9 +5512,6 @@
  "Kinscaer Harpoonist": [
   "trigger: you may have target creature lose flying until end of turn."
  ],
- "Kinscaer Sentry": [
-  "trigger: you may put a creature card with mana value X or less from your hand onto the battlefield tapped and attacking, where X is the number of attacking creatures you"
- ],
  "Kiora, Master of the Depths": [
   "ability: Reveal the top four cards of your library. You may put a creature card and/or a land card from among them into your hand. Put the rest into your graveyard."
  ],
@@ -6045,12 +5520,6 @@
  ],
  "Kira, Great Glass-Spinner": [
   "trigger: counter that spell or ability."
- ],
- "Kirk, Commanding Officer": [
-  "trigger: exile the top card of your library. You may play that card this turn."
- ],
- "Kirk, Enterprising Captain": [
-  "trigger: exile the top card of your library. You may play that card this turn."
  ],
  "Kithkeeper": [
   "trigger: create X 1/1 green and white Kithkin creature tokens, where X is the number of colors among permanents you control."
@@ -6076,9 +5545,6 @@
  "Klothys, God of Destiny": [
   "trigger: exile target card from a graveyard. If it was a land card, add {R} or {G}. Otherwise, you gain 2 life and ~ deals 2 damage to each opponent."
  ],
- "Knickknack Ouphe": [
-  "trigger: reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards "
- ],
  "Knight of Wundagore": [
   "missing-trigger: Whenever you put a +1/+1 counter on another creature, put a +1/+1 counter on this creature. This ability triggers only once each turn."
  ],
@@ -6100,9 +5566,6 @@
  "Kolodin, Triumph Caster": [
   "trigger: it becomes saddled until end of turn.",
   "trigger: it becomes an artifact creature until end of turn."
- ],
- "Koma, Cosmos Serpent": [
-  "ability-mode: Tap target permanent. Its activated abilities can't be activated this turn."
  ],
  "Konstrari Improviser // Soul Tether": [
   "ability: Cast a copy of Soul Tether"
@@ -6237,12 +5700,6 @@
  "Lae'zel's Acrobatics": [
   "spell: Exile all nontoken creatures you control, then roll a d20.\n1—9 | Return those cards to the battlefield under their owner's control at the beginning of the next "
  ],
- "Laelia, the Blade Reforged": [
-  "trigger: exile the top card of your library. You may play that card this turn."
- ],
- "Lair Delve": [
-  "spell: Reveal the top two cards of your library. Put all creature and land cards revealed this way into your hand and the rest on the bottom of your library in any ord"
- ],
  "Lammastide Weave": [
   "spell: Choose a card name, then target player mills a card. If a card with the chosen name was milled this way, you gain life equal to its mana value.\nDraw a card."
  ],
@@ -6275,9 +5732,6 @@
  ],
  "Last Light of Durin's Day": [
   "trigger: put a quest counter on ~. If it has six or more quest counters on it, sacrifice it. If you do, search your hand and/or library for a Dragon card and put it onto"
- ],
- "Last Night Together": [
-  "spell: Choose two target creatures. Untap them. Put two +1/+1 counters on each of them. They gain vigilance, indestructible, and haste until end of turn. After this ma"
  ],
  "Last One Standing": [
   "spell: Choose a creature at random, then destroy the rest."
@@ -6366,9 +5820,6 @@
  "Lich's Mastery": [
   "trigger: for each 1 life you lost, exile a permanent you control or a card from your hand or graveyard."
  ],
- "Lidless Gaze": [
-  "spell: Exile the top card of each player's library. Until the end of your next turn, you may play those cards, and mana of any type can be spent to cast those spells."
- ],
  "Liege of the Hollows": [
   "trigger: each player may pay any amount of mana. Then each player creates a number of 1/1 green Squirrel creature tokens equal to the amount of mana they paid this way."
  ],
@@ -6415,9 +5866,6 @@
  "Lightning, Security Sergeant": [
   "trigger: exile the top card of your library. You may play that card for as long as you control ~."
  ],
- "Lightstall Inquisitor": [
-  "trigger: each opponent exiles a card from their hand and may play that card for as long as it remains exiled. Each spell cast this way costs {1} more to cast. Each land "
- ],
  "Lilah, Undefeated Slickshot": [
   "trigger: exile that spell instead of putting it into your graveyard as it resolves. If you do, it becomes plotted."
  ],
@@ -6429,9 +5877,6 @@
  ],
  "Liliana, the Necromancer": [
   "ability: Destroy up to two target creatures. Put up to two creature cards from graveyards onto the battlefield under your control."
- ],
- "Lily Bowen, Raging Grandma": [
-  "trigger: double the number of +1/+1 counters on ~ if its power is 16 or less. Otherwise, remove all but one +1/+1 counter from it, then you gain 1 life for each +1/+1 co"
  ],
  "Lim-Dûl the Necromancer": [
   "trigger: you may pay {1}{B}. If you do, return that card to the battlefield under your control. If it's a creature, it's a Zombie in addition to its other creature types"
@@ -6530,9 +5975,6 @@
  "Long River's Pull": [
   "spell: Counter target creature spell. If the gift was promised, instead counter target spell."
  ],
- "Lonis, Cryptozoologist": [
-  "ability: Target opponent reveals the top X cards of their library. You may put a nonland permanent card with mana value X or less from among them onto the battlefield un"
- ],
  "Loot, the Key to Everything": [
   "trigger: exile the top X cards of your library, where X is the number of card types among other nonland permanents you control. You may play those cards this turn."
  ],
@@ -6611,9 +6053,6 @@
  "Lurking Jackals": [
   "missing-trigger: When an opponent has 10 or less life, if this permanent is an enchantment, it becomes a 3/2 Jackal creature."
  ],
- "Lurking Predators": [
-  "trigger: reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library."
- ],
  "Lurking Skirge": [
   "missing-trigger: When a creature is put into an opponent's graveyard from the battlefield, if this permanent is an enchantment, it becomes a 3/2 Phyrexian Imp creature with flyi"
  ],
@@ -6662,12 +6101,6 @@
  "Mage Hunter": [
   "missing-trigger: Whenever an opponent casts or copies an instant or sorcery spell, they lose 1 life."
  ],
- "Mage Hunters' Onslaught": [
-  "missing-trigger: Whenever a creature blocks this turn, its controller loses 1 life."
- ],
- "Mages' Contest": [
-  "spell: You and target spell's controller bid life. You start the bidding with a bid of 1. In turn order, each player may top the high bid. The bidding ends if the high"
- ],
  "Mageta the Lion": [
   "ability: Destroy all creatures except for ~. Those creatures can't be regenerated."
  ],
@@ -6676,9 +6109,6 @@
  ],
  "Magmasaur": [
   "trigger: you may remove a +1/+1 counter from ~. If you don't, sacrifice ~ and it deals damage equal to the number of +1/+1 counters on it to each creature without flying"
- ],
- "Magmatic Channeler": [
-  "ability: Exile the top two cards of your library, then choose one of them. You may play that card this turn."
  ],
  "Magmatic Galleon": [
   "missing-trigger: When this Vehicle enters, it deals 5 damage to target creature an opponent controls. | Whenever one or more creatures your opponents control are dealt excess no"
@@ -6700,9 +6130,6 @@
  ],
  "Magus Lucea Kane": [
   "ability: Add {C}{C}. When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability. Y"
- ],
- "Magus of the Balance": [
-  "ability: Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Play"
  ],
  "Magus of the Bridge": [
   "missing-trigger: Whenever a nontoken creature is put into your graveyard from the battlefield, create a 2/2 black Zombie creature token. | When a creature is put into an opponen"
@@ -6735,9 +6162,6 @@
   "trigger: you may put a name sticker on it.",
   "missing-trigger: When this enchantment enters, you may put a name sticker on it. | Whenever you put a sticker on this enchantment, tap up to X target creatures, where X is the n"
  ],
- "Make an Example": [
-  "spell: Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in t"
- ],
  "Malcolm, Alluring Scoundrel": [
   "trigger: put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on ~, you may cast the discarded card without paying its"
  ],
@@ -6758,9 +6182,6 @@
  ],
  "Mana Clash": [
   "spell: You and target opponent each flip a coin. ~ deals 1 damage to each player whose coin comes up tails. Repeat this process until both players' coins come up heads"
- ],
- "Mana Drain": [
-  "spell: Counter target spell. At the beginning of your next main phase, add an amount of {C} equal to that spell's mana value."
  ],
  "Mana Leech": [
   "ability: Tap target land. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
@@ -6786,9 +6207,6 @@
  "Mandate of Peace": [
   "spell: Your opponents can't cast spells this turn.\nEnd the combat phase. "
  ],
- "Mangara's Blessing": [
-  "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, you gain 2 life, and you return this card from your graveyard to your hand at the "
- ],
  "Mangara's Equity": [
   "missing-trigger: At the beginning of your upkeep, sacrifice this enchantment unless you pay {1}{W}. | Whenever a creature of the chosen color deals damage to you or a white crea"
  ],
@@ -6804,9 +6222,6 @@
  ],
  "Maraleaf Rider": [
   "ability: Target creature blocks ~ this turn if able."
- ],
- "March of Progress": [
-  "spell: Choose target artifact creature you control. For each creature chosen this way, create a token that's a copy of it."
  ],
  "March of Reckless Joy": [
   "spell: Exile the top X cards of your library. You may play up to two of those cards until the end of your next turn."
@@ -6840,9 +6255,6 @@
  "Market Gnome": [
   "missing-trigger: When this creature dies, you gain 1 life and draw a card. | When this creature is exiled from the battlefield while you're activating a craft ability, you gain "
  ],
- "Markov Retribution": [
-  "spell-mode: Target Vampire you control deals damage equal to its power to another target creature."
- ],
  "Marrow-Gnawer": [
   "ability: Create X 1/1 black Rat creature tokens, where X is the number of Rats you control."
  ],
@@ -6871,9 +6283,6 @@
  "Master of Barbs": [
   "missing-trigger: Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn."
  ],
- "Master of Ceremonies": [
-  "trigger: each opponent chooses money, friends, or secrets. For each player who chose money, you and that player each create a Treasure token. For each player who chose f"
- ],
  "Master of Predicaments": [
   "trigger: choose a card in your hand. That player guesses whether the card's mana value is greater than 4. If the player guessed wrong, you may cast the card without payi"
  ],
@@ -6892,9 +6301,6 @@
  "Matsu-Tribe Decoy": [
   "ability: Target creature blocks ~ this turn if able."
  ],
- "Matter Reshaper": [
-  "trigger: reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card int"
- ],
  "Mavinda, Students' Advocate": [
   "ability: You may cast target instant or sorcery card from your graveyard this turn. If that spell doesn't target a creature you control, it costs {8} more to cast this w"
  ],
@@ -6911,10 +6317,6 @@
   "trigger: sacrifice ~ and you lose 8 life.",
   "missing-trigger: At the beginning of your end step, sacrifice this enchantment and you lose 8 life. | Whenever another card is put into your graveyard from anywhere, target oppo"
  ],
- "Meat Locker // Drowned Diner": [
-  "ability: Unlock Meat Locker",
-  "ability: Unlock Drowned Diner"
- ],
  "Meathook Massacre II": [
   "trigger: you may pay 3 life. If you do, return that card under your control with a finality counter on it."
  ],
@@ -6927,9 +6329,6 @@
  "Meddle": [
   "spell: If target spell has only one target and that target is a creature, change that spell's target to another creature."
  ],
- "Meek Attack": [
-  "ability: You may put a creature card with total power and toughness 5 or less from your hand onto the battlefield. That creature gains haste. At the beginning of the nex"
- ],
  "Meeting of the Five": [
   "spell: Exile the top ten cards of your library. You may cast spells with exactly three colors from among them this turn. Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Spend this"
  ],
@@ -6941,9 +6340,6 @@
  ],
  "Meldweb Strider": [
   "ability: It becomes an artifact creature until end of turn."
- ],
- "Melee": [
-  "missing-trigger: Whenever a creature attacks and isn't blocked this combat, untap it and remove it from combat."
  ],
  "Melek, Izzet Paragon": [
   "trigger: copy it. You may choose new targets for the copy."
@@ -6999,15 +6395,6 @@
  "Mercy Killing": [
   "spell: Target creature's controller sacrifices it, then creates X 1/1 green and white Elf Warrior creature tokens, where X is that creature's power."
  ],
- "Meren of Clan Nel Toth": [
-  "trigger: choose target creature card in your graveyard. If that card's mana value is less than or equal to the number of experience counters you have, return it to the b"
- ],
- "Merfolk Wayfinder": [
-  "trigger: reveal the top three cards of your library. Put all Island cards revealed this way into your hand and the rest on the bottom of your library in any order."
- ],
- "Meria, Scholar of Antiquity": [
-  "ability: Exile the top card of your library. You may play it this turn."
- ],
  "Merseine": [
   "ability: Remove a net counter from ~. Only the controller of the enchanted creature may activate this ability."
  ],
@@ -7028,9 +6415,6 @@
  ],
  "Metrognome": [
   "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, create four 1/1 colorless Gnome artifact creature tokens."
- ],
- "Mezzio Mugger": [
-  "trigger: exile the top card of each player's library. You may play those cards this turn, and you may spend mana as though it were mana of any color to cast those spells"
  ],
  "Michelangelo, On the Scene": [
   "trigger: return ~ to your hand."
@@ -7101,9 +6485,6 @@
  "Mindmoil": [
   "trigger: put the cards in your hand on the bottom of your library in any order, then draw that many cards."
  ],
- "Mindwrack Liege": [
-  "ability: You may put a blue or red creature card from your hand onto the battlefield."
- ],
  "Mine Layer": [
   "missing-trigger: Whenever a land with a mine counter on it becomes tapped, destroy it. | When this creature leaves the battlefield, remove all mine counters from all lands."
  ],
@@ -7119,15 +6500,8 @@
  "Mirkwood Meditator": [
   "trigger: you may have ~'s base power and toughness become 4/2 until end of turn."
  ],
- "Mirror March": [
-  "trigger: flip a coin until you lose a flip. For each flip you won, create a token that's a copy of that creature. Those tokens gain haste. Exile them at the beginning of"
- ],
  "Mirror Match": [
   "spell: For each creature attacking you or a planeswalker you control, create a token that's a copy of that creature and that's blocking that creature. Exile those toke"
- ],
- "Mirror Room // Fractured Realm": [
-  "ability: Unlock Mirror Room",
-  "ability: Unlock Fractured Realm"
  ],
  "Mirror Sheen": [
   "ability: Copy target instant or sorcery spell that targets you. You may choose new targets for the copy."
@@ -7159,15 +6533,8 @@
  "Misfortune": [
   "spell: An opponent chooses one —\n• You put a +1/+1 counter on each creature you control and gain 4 life.\n• You put a -1/-1 counter on each creature that player control"
  ],
- "Misfortune Teller": [
-  "trigger: exile target card from a graveyard. If it was a creature card, create a 2/2 black Rogue creature token. If it was a land card, create a Treasure token. Otherwis",
-  "trigger: exile target card from a graveyard. If it was a creature card, create a 2/2 black Rogue creature token. If it was a land card, create a Treasure token. Otherwis"
- ],
  "Mishra's Command": [
   "spell-mode: Choose target player. They may discard up to X cards. Then they draw a card for each card discarded this way."
- ],
- "Mishra's Research Desk": [
-  "ability: Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card."
  ],
  "Mishra, Artificer Prodigy": [
   "trigger: you may search your graveyard, hand, and/or library for a card with the same name as that spell and put it onto the battlefield. If you search your library this"
@@ -7190,9 +6557,6 @@
  "Mist Dragon": [
   "ability: ~ gains flying.",
   "ability: ~ loses flying."
- ],
- "Mistbreath Elder": [
-  "trigger: return another creature you control to its owner's hand. If you do, put a +1/+1 counter on ~. Otherwise, you may return ~ to its owner's hand."
  ],
  "Mister Gutsy": [
   "trigger: create X Junk tokens, where X is the number of +1/+1 counters on it."
@@ -7240,9 +6604,6 @@
  "Mistmoon Griffin": [
   "trigger: exile it, then return the top creature card of your graveyard to the battlefield."
  ],
- "Mizzix's Mastery": [
-  "spell: Exile target card that's an instant or sorcery from your graveyard. For each card exiled this way, copy it, and you may cast the copy without paying its mana co"
- ],
  "Mizzix, Replica Rider": [
   "trigger: you may pay {1}{U/R}. If you do, copy that spell and you may choose new targets for the copy. If the copy is a permanent spell, it gains haste and \"At the begin"
  ],
@@ -7252,14 +6613,8 @@
  "Mjölnir, Storm Hammer": [
   "trigger: tap target creature defending player controls and put a stun counter on it. Then ~ deals damage to each opponent equal to the number of tapped creatures that op"
  ],
- "Mnemonic Betrayal": [
-  "spell: Exile all opponents' graveyards. You may cast spells from among those cards this turn, and mana of any type can be spent to cast them. At the beginning of the n"
- ],
  "Mob Mentality": [
   "missing-trigger: Whenever all non-Wall creatures you control attack, enchanted creature gets +X/+0 until end of turn, where X is the number of attacking creatures."
- ],
- "Mog, Moogle Warrior": [
-  "trigger: each player may discard a card. Each player who discarded a card this way draws a card. If a creature card was discarded this way, you create a 1/2 white Moogle"
  ],
  "Mogg Bombers": [
   "trigger: sacrifice ~ and it deals 3 damage to target player or planeswalker."
@@ -7267,10 +6622,6 @@
  "Mohiam, Imperial Truthsayer": [
   "trigger: you may pay {2}. When you do, exile the top card of two target players' libraries. For each nonland card exiled this way, its owner loses life equal to its mana",
   "ability: Look at the top card of target player's library. You may put it into their graveyard."
- ],
- "Moldering Gym // Weight Room": [
-  "ability: Unlock Moldering Gym",
-  "ability: Unlock Weight Room"
  ],
  "Moldgraf Monstrosity": [
   "trigger: exile it, then return two creature cards at random from your graveyard to the battlefield."
@@ -7326,9 +6677,6 @@
  "Moonbow Illusionist": [
   "ability: Target land becomes the basic land type of your choice until end of turn."
  ],
- "Moonlight Hunt": [
-  "spell: Choose target creature you don't control. Each creature you control that's a Wolf or a Werewolf deals damage equal to its power to that creature."
- ],
  "Moonring Mirror": [
   "trigger: you may exile all cards from your hand face down. If you do, put all other cards you own exiled with ~ into your hand."
  ],
@@ -7365,9 +6713,6 @@
  "Morgue Burst": [
   "spell: Return target creature card from your graveyard to your hand. ~ deals damage to any target equal to the power of the card returned this way."
  ],
- "Moria Marauder": [
-  "trigger: exile the top card of your library. You may play that card this turn."
- ],
  "Mortal Wound": [
   "missing-trigger: When enchanted creature is dealt damage, destroy it."
  ],
@@ -7401,9 +6746,6 @@
  "Muerra, Trash Tactician": [
   "trigger: exile the top two cards of your library. Until the end of your next turn, you may play those cards."
  ],
- "Mulch": [
-  "spell: Reveal the top four cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard."
- ],
  "Multani's Presence": [
   "missing-trigger: Whenever a spell you've cast is countered, draw a card."
  ],
@@ -7435,20 +6777,11 @@
  "Murmuration": [
   "trigger: for each spell you've cast this turn, create a 1/2 blue Bird creature token with flying named Storm Crow."
  ],
- "Murmurs from Beyond": [
-  "spell: Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand."
- ],
  "Muse Seeker": [
   "trigger: draw a card. Then discard a card unless five or more mana was spent to cast that spell."
  ],
  "Muse Vessel": [
   "ability: Choose a card exiled with ~. You may play that card this turn."
- ],
- "Muse Vortex": [
-  "spell: Exile the top X cards of your library. You may cast an instant or sorcery spell with mana value X or less from among them without paying its mana cost. Then put"
- ],
- "Mutalith Vortex Beast": [
-  "trigger: flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player."
  ],
  "Mutinous Massacre": [
   "spell: Choose odd or even. Destroy each creature with mana value of the chosen quality. Then gain control of all creatures until end of turn. Untap them. They gain has"
@@ -7458,9 +6791,6 @@
  ],
  "Mutual Destruction": [
   "spell: ~ has flash as long as you control a permanent with flash.\nDestroy target creature."
- ],
- "Muxus, Goblin Grandee": [
-  "trigger: reveal the top six cards of your library. Put all Goblin creature cards with mana value 5 or less from among them onto the battlefield and the rest on the botto"
  ],
  "Mwonvuli Beast Tracker": [
   "trigger: search your library for a creature card with deathtouch, hexproof, reach, or trample and reveal it. Shuffle and put that card on top."
@@ -7516,12 +6846,6 @@
  "Nadir Kraken": [
   "trigger: you may pay {1}. If you do, put a +1/+1 counter on ~ and create a 1/1 blue Tentacle creature token."
  ],
- "Nahiri's Lithoforming": [
-  "spell: Sacrifice X lands. For each land sacrificed this way, draw a card. You may play X additional lands this turn. Lands you control enter tapped this turn."
- ],
- "Nahiri's Resolve": [
-  "trigger: exile any number of nontoken artifacts and/or creatures you control. Return those cards to the battlefield under their owner's control at the beginning of your "
- ],
  "Nahiri, Forged in Fury": [
   "trigger: exile the top card of your library. You may play that card this turn. You may cast Equipment spells this way without paying their mana costs."
  ],
@@ -7575,9 +6899,6 @@
  "Nashi, Searcher in the Dark": [
   "trigger: you mill that many cards. You may put any number of legendary and/or enchantment cards from among them into your hand. If you put no cards into your hand this w"
  ],
- "Nathan Drake, Treasure Hunter": [
-  "trigger: exile the top card of each player's library. You may cast a spell from among those cards."
- ],
  "Natural Balance": [
   "spell: Each player who controls six or more lands chooses five lands they control and sacrifices the rest. Each player who controls four or fewer lands may search thei"
  ],
@@ -7599,9 +6920,6 @@
  "Nebuchadnezzar": [
   "ability: Choose a card name. Target opponent reveals X cards at random from their hand. Then that player discards all cards with that name revealed this way. Activate on"
  ],
- "Necromantic Selection": [
-  "spell: Destroy all creatures, then return a creature card put into a graveyard this way to the battlefield under your control. It's a black Zombie in addition to its o"
- ],
  "Necromantic Summons": [
   "spell: Put target creature card from a graveyard onto the battlefield under your control.\nIf there are two or more instant and/or sorcery cards in your graveyard, that"
  ],
@@ -7613,9 +6931,6 @@
  ],
  "Necron Monolith": [
   "trigger: mill three cards. For each creature card milled this way, create a 2/2 black Necron Warrior artifact creature token."
- ],
- "Necropotence": [
-  "ability: Exile the top card of your library face down. Put that card into your hand at the beginning of your next end step."
  ],
  "Necrotic Plague": [
   "trigger: its controller chooses target creature one of their opponents controls. Return ~ from its owner's graveyard to the battlefield attached to that creature."
@@ -7668,12 +6983,6 @@
  ],
  "Nexus of Fate": [
   "spell: Take an extra turn after this one.\nIf ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead."
- ],
- "Neyali, Suns' Vanguard": [
-  "trigger: exile the top card of your library. During any turn you attacked with a token, you may play that card."
- ],
- "Nezahal, Primal Tide": [
-  "ability: Exile ~. Return it to the battlefield tapped under its owner's control at the beginning of the next end step."
  ],
  "Nezumi Graverobber // Nighteyes the Desecrator": [
   "ability: Exile target card from an opponent's graveyard. If no cards are in that graveyard, flip ~."
@@ -7826,9 +7135,6 @@
  "Nylea's Intervention": [
   "spell-mode: ~ deals twice X damage to each creature with flying."
  ],
- "Nylea, Keen-Eyed": [
-  "ability: Reveal the top card of your library. If it's a creature card, put it into your hand. Otherwise, you may put it into your graveyard."
- ],
  "Oath of Druids": [
   "trigger: that player chooses target player who controls more creatures than they do and is their opponent. The first player may reveal cards from the top of their librar"
  ],
@@ -7883,9 +7189,6 @@
  "Odric, Blood-Cursed": [
   "trigger: create X Blood tokens, where X is the number of abilities from among flying, first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink,"
  ],
- "Odric, Lunarch Marshal": [
-  "trigger: creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for flying, deathtouch, double strike, ha"
- ],
  "Offender at Large": [
   "missing-trigger: When this creature enters or is turned face up, up to one target creature gets +2/+0 until end of turn."
  ],
@@ -7927,9 +7230,6 @@
   "trigger: for each opponent, put an odor counter on up to one target creature that player controls without an odor counter on it. Each of those creatures has \"At the begi",
   "trigger: for each opponent, put an odor counter on up to one target creature that player controls without an odor counter on it. Each of those creatures has \"At the begi"
  ],
- "Olórin's Searing Light": [
-  "spell: Each opponent exiles a creature with the greatest power among creatures that player controls.\nIf there are two or more instant and/or sorcery cards in your grav"
- ],
  "Omarthis, Ghostfire Initiate": [
   "trigger: manifest a number of cards from the top of your library equal to the number of counters on it.",
   "missing-trigger: Whenever you put one or more +1/+1 counters on another colorless creature, you may put a +1/+1 counter on Omarthis. | When Omarthis dies, manifest a number of c"
@@ -7954,9 +7254,6 @@
  ],
  "Once and Future": [
   "spell: Return target card from your graveyard to your hand. Put up to one other target card from your graveyard on top of your library. Exile ~.\nIf at least three gree"
- ],
- "Ondu Rising": [
-  "missing-trigger: Whenever a creature attacks this turn, it gains lifelink until end of turn."
  ],
  "One with the Kami": [
   "trigger: create X 1/1 colorless Spirit creature tokens, where X is that creature's power."
@@ -8053,9 +7350,6 @@
  "Orvar, the All-Form": [
   "missing-trigger: Whenever you cast an instant or sorcery spell, if it targets one or more other permanents you control, create a token that's a copy of one of those permanents. "
  ],
- "Orzhov Advokist": [
-  "trigger: each player may put two +1/+1 counters on a creature they control. If a player does, creatures that player controls can't attack you or planeswalkers you contro"
- ],
  "Orzhov Euthanist": [
   "missing-trigger: When this creature enters or the creature it haunts dies, destroy target creature that was dealt damage this turn."
  ],
@@ -8092,9 +7386,6 @@
  "Overburden": [
   "missing-trigger: Whenever a player puts a nontoken creature onto the battlefield, that player returns a land they control to its owner's hand."
  ],
- "Overencumbered": [
-  "trigger: that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat."
- ],
  "Overwhelmed Apprentice": [
   "trigger: each opponent mills two cards. Then you scry 2."
  ],
@@ -8122,12 +7413,6 @@
  "Pack Guardian": [
   "trigger: you may discard a land card. If you do, create a 2/2 green Wolf creature token."
  ],
- "Pact of Negation": [
-  "missing-trigger: At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game."
- ],
- "Pact of the Titan": [
-  "missing-trigger: At the beginning of your next upkeep, pay {4}{R}. If you don't, you lose the game."
- ],
  "Padishah Emperor Shaddam IV": [
   "missing-trigger: When Padishah Emperor Shaddam IV enters, you become the monarch. | Whenever another nontoken creature dies while you're the monarch, you may pay 1 life. If you "
  ],
@@ -8145,10 +7430,6 @@
  ],
  "Painful Truths": [
   "spell: Converge — You draw X cards and lose X life, where X is the number of colors of mana spent to cast ~."
- ],
- "Painter's Studio // Defaced Gallery": [
-  "ability: Unlock Painter's Studio",
-  "ability: Unlock Defaced Gallery"
  ],
  "Pair o' Dice Lost": [
   "spell: Roll two six-sided dice. Return any number of cards with total mana value X or less from your graveyard to your hand, where X is the total of those results. Exi"
@@ -8192,9 +7473,6 @@
  "Paranormal Analyst": [
   "missing-trigger: Whenever you manifest dread, put a card you put into your graveyard this way into your hand."
  ],
- "Parapet Thrasher": [
-  "trigger-mode: Exile the top card of your library. You may play it this turn."
- ],
  "Parasitic Implant": [
   "trigger: enchanted creature's controller sacrifices it and you create a 1/1 colorless Phyrexian Myr artifact creature token."
  ],
@@ -8206,9 +7484,6 @@
  ],
  "Part in Friendship": [
   "trigger: reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it o"
- ],
- "Parting Gust": [
-  "spell: Exile target nontoken creature. If the gift wasn't promised, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beg"
  ],
  "Party Thrasher": [
   "trigger: you may discard a card. If you do, exile the top two cards of your library, then choose one of them. You may play that card this turn."
@@ -8306,14 +7581,8 @@
  "Petty Larceny": [
   "spell: Look at the top two cards of target opponent's library and exile those cards face down. You may play those cards for as long as they remain exiled, and mana of "
  ],
- "Phabine, Boss's Confidant": [
-  "trigger: each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures"
- ],
  "Phantasmagorian": [
   "trigger: any player may discard three cards. If a player does, counter ~."
- ],
- "Phantom Steed": [
-  "trigger: create a tapped and attacking token that's a copy of the exiled card, except it's an Illusion in addition to its other types. Sacrifice that token at end of com"
  ],
  "Phosphorescent Feast": [
   "spell: Chroma — Reveal any number of cards in your hand. You gain 2 life for each green mana symbol in those cards' mana costs."
@@ -8440,9 +7709,6 @@
  "Planewide Celebration": [
   "spell: Choose four. You may choose the same mode more than once.\n• Create a 2/2 Citizen creature token that's all colors.\n• Return target permanent card from your grav"
  ],
- "Plargg and Nassari": [
-  "trigger: each player exiles cards from the top of their library until they exile a nonland card. An opponent chooses a nonland card exiled this way. You may cast up to t"
- ],
  "Plargg, Dean of Chaos // Augusta, Dean of Order": [
   "ability: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its man"
  ],
@@ -8466,10 +7732,6 @@
  ],
  "Pollen Lullaby": [
   "spell: Prevent all combat damage that would be dealt this turn. Clash with an opponent. If you win, creatures that player controls don't untap during the player's next"
- ],
- "Polluted Cistern // Dim Oubliette": [
-  "ability: Unlock Polluted Cistern",
-  "ability: Unlock Dim Oubliette"
  ],
  "Polukranos, World Eater": [
   "trigger: it deals X damage divided as you choose among any number of target creatures your opponents control. Each of those creatures deals damage equal to its power to "
@@ -8568,9 +7830,6 @@
  "Press the Enemy": [
   "spell: Return target spell or nonland permanent an opponent controls to its owner's hand. You may cast an instant or sorcery spell with equal or lesser mana value from"
  ],
- "Preston Garvey, Minuteman": [
-  "trigger: create a green Aura enchantment token named Settlement attached to up to one target land you control. It has enchant land and \"Enchanted land has '{T}: Add one "
- ],
  "Pretender's Claim": [
   "missing-trigger: Whenever enchanted creature becomes blocked, tap all lands defending player controls."
  ],
@@ -8597,9 +7856,6 @@
  ],
  "Primal Surge": [
   "spell: Exile the top card of your library. If it's a permanent card, you may put it onto the battlefield. If you do, repeat this process."
- ],
- "Primeval Spawn": [
-  "trigger: exile the top ten cards of your library. You may cast any number of spells with total mana value 10 or less from among them without paying their mana costs."
  ],
  "Primitive Justice": [
   "spell: Destroy target artifact. For each additional {1}{R} you paid, destroy another target artifact. For each additional {1}{G} you paid, destroy another target artif"
@@ -8640,9 +7896,6 @@
  "Prismwake Merrow": [
   "trigger: target permanent becomes the color or colors of your choice until end of turn."
  ],
- "Prisoner's Dilemma": [
-  "spell: Each opponent secretly chooses silence or snitch, then the choices are revealed. If each opponent chose silence, ~ deals 4 damage to each of them. If each oppon"
- ],
  "Prize Pig": [
   "trigger: put that many ribbon counters on ~. Then if there are three or more ribbon counters on ~, remove those counters and untap it."
  ],
@@ -8658,9 +7911,6 @@
  "Profaner of the Dead": [
   "trigger: return to their owners' hands all creatures your opponents control with toughness less than the exploited creature's toughness."
  ],
- "Professional Face-Breaker": [
-  "ability: Exile the top card of your library. You may play that card this turn."
- ],
  "Proficient Pyrodancer": [
   "trigger: you may put an art sticker on a nonland permanent you own."
  ],
@@ -8668,17 +7918,11 @@
   "trigger: you may pay {2}. If you do, put a +1/+1 counter on ~ and draw a card.",
   "trigger: you may pay {2}. If you do, put a +1/+1 counter on ~ and draw a card."
  ],
- "Promise of Loyalty": [
-  "spell: Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you or planeswalkers you control for as "
- ],
  "Promise of Tomorrow": [
   "trigger: if you control no creatures, sacrifice ~ and return all cards exiled with it to the battlefield under your control."
  ],
  "Prophecy": [
   "spell: Reveal the top card of target opponent's library. If it's a land, you gain 1 life. Then that player shuffles.\nDraw a card at the beginning of the next turn's up"
- ],
- "Prophetic Flamespeaker": [
-  "trigger: exile the top card of your library. You may play it this turn."
  ],
  "Prophetic Titan": [
   "trigger: choose one. If there are four or more card types among cards in your graveyard, choose both instead.\n• ~ deals 4 damage to any target.\n• Look at the top four ca"
@@ -8694,9 +7938,6 @@
  ],
  "Proteus Machine": [
   "trigger: it becomes the creature type of your choice."
- ],
- "Proteus Staff": [
-  "ability: Put target creature on the bottom of its owner's library. That creature's controller reveals cards from the top of their library until they reveal a creature ca"
  ],
  "Providence": [
   "spell: You may reveal ~ from your opening hand. If you do, at the beginning of the first upkeep, your life total becomes 26.\nYour life total becomes 26."
@@ -8721,9 +7962,6 @@
  ],
  "Psychic Intrusion": [
   "spell: Target opponent reveals their hand. You choose a nonland card from that player's graveyard or hand and exile it. You may cast that card for as long as it remain"
- ],
- "Psychic Purge": [
-  "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, that player loses 5 life."
  ],
  "Psychic Rebuttal": [
   "spell: Counter target instant or sorcery spell that targets you.\nIf there are two or more instant and/or sorcery cards in your graveyard, you may copy the spell counte"
@@ -8778,9 +8016,6 @@
  ],
  "Pure Energy": [
   "spell: Distribute two +1/+1 counters among one or two target creatures.\nBeam me up {2}{W} "
- ],
- "Pure Intentions": [
-  "missing-trigger: Whenever a spell or ability an opponent controls causes you to discard cards this turn, return those cards from your graveyard to your hand. | When a spell or a"
  ],
  "Pure Reflection": [
   "trigger: destroy all Reflections. Then that player creates an X/X white Reflection creature token, where X is the mana value of that spell."
@@ -8854,9 +8089,6 @@
  "Queen Kayla bin-Kroog": [
   "ability: Discard all the cards in your hand, then draw that many cards. You may choose an artifact or creature card with mana value 1 you discarded this way, then do the"
  ],
- "Queen's Diamond": [
-  "ability: Choose a color. Add one mana of that color for each charge counter on ~. Spend this mana only to cast your commander."
- ],
  "Quenchable Fire": [
   "spell: ~ deals 3 damage to target player or planeswalker. It deals an additional 3 damage to that player or planeswalker at the beginning of your next upkeep step unle"
  ],
@@ -8867,8 +8099,7 @@
   "ability: If any source you control would deal damage to a permanent or player this turn, it deals double that damage to that permanent or player instead."
  ],
  "Quest for Ula's Temple": [
-  "trigger: you may look at the top card of your library. If it's a creature card, you may reveal it and put a quest counter on ~.",
-  "trigger: if there are three or more quest counters on ~, you may put a Kraken, Leviathan, Octopus, or Serpent creature card from your hand onto the battlefield."
+  "trigger: you may look at the top card of your library. If it's a creature card, you may reveal it and put a quest counter on ~."
  ],
  "Quest for the Gemblades": [
   "missing-trigger: Whenever a creature you control deals combat damage to a creature, you may put a quest counter on this enchantment."
@@ -9021,9 +8252,6 @@
  "Rapid Fire": [
   "spell: Target creature gains first strike until end of turn. If it doesn't have rampage, that creature gains rampage 2 until end of turn. "
  ],
- "Rashmi, Eternities Crafter": [
-  "trigger: reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your"
- ],
  "Rassilon, the War President": [
   "trigger: you lose 2 life and exile the top card of your library. You may play that card for as long as it remains exiled."
  ],
@@ -9035,9 +8263,6 @@
  ],
  "Ravenous Gigantotherium": [
   "trigger: it deals X damage divided as you choose among up to X target creatures, where X is its power. Each of those creatures deals damage equal to its power to ~."
- ],
- "Ravenous Tyrannosaurus": [
-  "trigger: it deals damage equal to its power to up to one other target creature. Excess damage is dealt to that creature's controller instead."
  ],
  "Rayne, Academy Chancellor": [
   "missing-trigger: Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card. You may draw an additional card if R"
@@ -9059,9 +8284,6 @@
  ],
  "Realm Razer": [
   "trigger: return the exiled cards to the battlefield tapped under their owners' control."
- ],
- "Realms Uncharted": [
-  "spell: Search your library for up to four land cards with different names and reveal them. An opponent chooses two of those cards. Put the chosen cards into your grave"
  ],
  "Reap Intellect": [
   "spell: Target opponent reveals their hand. You choose up to X nonland cards from it and exile them. For each card exiled this way, search that player's graveyard, hand"
@@ -9129,9 +8351,6 @@
  "Reflective Golem": [
   "trigger: you may pay {2}. If you do, copy that spell. You may choose new targets for the copy."
  ],
- "Refurbished Familiar": [
-  "trigger: each opponent discards a card. For each opponent who can't, you draw a card."
- ],
  "Regal Sliver": [
   "trigger: Slivers you control get +1/+1 until end of turn if you're the monarch. Otherwise, you become the monarch."
  ],
@@ -9192,10 +8411,6 @@
  "Repeat Offender": [
   "ability: If ~ is suspected, put a +1/+1 counter on it. Otherwise, suspect it."
  ],
- "Repeated Reverberation": [
-  "spell: When you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice. You may choose new targets",
-  "missing-trigger: When you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice. You may choose new targets"
- ],
  "Repeating Barrage": [
   "spell: ~ deals 3 damage to any target.\n{3}{R}{R}: Return ~ from your graveyard to your hand. Activate only if you attacked this turn."
  ],
@@ -9247,15 +8462,8 @@
  "Restore Balance": [
   "spell: Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Play"
  ],
- "Restricted Office // Lecture Hall": [
-  "ability: Unlock Restricted Office",
-  "ability: Unlock Lecture Hall"
- ],
  "Retaliator Griffin": [
   "missing-trigger: Whenever a source an opponent controls deals damage to you, you may put that many +1/+1 counters on this creature."
- ],
- "Retether": [
-  "spell: Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way. "
  ],
  "Retraced Image": [
   "spell: Reveal a card in your hand, then put that card onto the battlefield if it has the same name as a permanent."
@@ -9310,9 +8518,6 @@
  ],
  "Reverse the Sands": [
   "spell: Redistribute any number of players' life totals. "
- ],
- "Revival Experiment": [
-  "spell: For each permanent type, return up to one card of that type from your graveyard to the battlefield. You lose 3 life for each card returned this way. Exile ~."
  ],
  "Revivify": [
   "spell: Roll a d20 and add the number of creature cards in your graveyard that were put there from the battlefield this turn.\n1—14 | Return all creature cards in your g"
@@ -9435,14 +8640,8 @@
  "Rite of Ascension": [
   "trigger: for each opponent you attacked this turn, create a tapped and attacking 2/1 red Klingon Warrior creature token with haste."
  ],
- "Rite of Harmony": [
-  "missing-trigger: Whenever a creature or enchantment you control enters this turn, draw a card."
- ],
  "Rite of Ruin": [
   "spell: Choose an order for artifacts, creatures, and lands. Each player sacrifices one permanent of their choice of the first type, sacrifices two of their choice of t"
- ],
- "Rite of the Raging Storm": [
-  "trigger: that player creates a 5/1 red Elemental creature token named Lightning Rager. It has trample, haste, and \"At the beginning of the end step, sacrifice this token"
  ],
  "Rites of Initiation": [
   "spell: Discard any number of cards at random. Creatures you control get +1/+0 until end of turn for each card discarded this way."
@@ -9462,9 +8661,6 @@
  "Riverfall Mimic": [
   "missing-trigger: Whenever you cast a spell that's both blue and red, this creature has base power and toughness 3/3 until end of turn and can't be blocked this turn."
  ],
- "Riverwheel Sweep": [
-  "spell: Tap target creature. Put three stun counters on it. \nExile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play "
- ],
  "Riveteers Charm": [
   "spell-mode: Exile the top three cards of your library. Until your next end step, you may play those cards."
  ],
@@ -9476,10 +8672,6 @@
  ],
  "Roar of Challenge": [
   "spell: All creatures able to block target creature this turn do so.\nThat creature gains indestructible until end of turn if you control a creature with power 4 or grea"
- ],
- "Roaring Furnace // Steaming Sauna": [
-  "ability: Unlock Roaring Furnace",
-  "ability: Unlock Steaming Sauna"
  ],
  "Rob the Archives": [
   "spell: Exile the top two cards of your library. You may play those cards this turn."
@@ -9511,9 +8703,6 @@
  ],
  "Rogues' Gallery": [
   "spell: For each color, return up to one target creature card of that color from your graveyard to your hand."
- ],
- "Rohirrim Chargers": [
-  "trigger: reveal cards from the top of your library until you reveal an Equipment card. Put that card onto the battlefield attached to that creature, then put the rest on"
  ],
  "Ronom Serpent": [
   "missing-trigger: When you control no snow lands, sacrifice this creature."
@@ -9629,9 +8818,6 @@
  "Rust Tick": [
   "ability: Tap target artifact. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
- "Ryan Sinclair": [
-  "trigger: exile cards from the top of your library until you exile a nonland card. You may cast the exiled card without paying its mana cost if it's a spell with mana val"
- ],
  "Rysorian Badger": [
   "trigger: you may exile up to two target creature cards from defending player's graveyard. If you do, you gain 1 life for each card exiled this way and ~ assigns no comba"
  ],
@@ -9735,9 +8921,6 @@
  "Sanity Grinding": [
   "spell: Chroma — Reveal the top ten cards of your library. For each blue mana symbol in the mana costs of the revealed cards, target opponent mills a card. Then put the"
  ],
- "Sanwell, Avenger Ace": [
-  "trigger: exile the top six cards of your library. You may cast a Vehicle or artifact creature spell from among them. Then put the rest on the bottom of your library in a"
- ],
  "Saproling Infestation": [
   "missing-trigger: Whenever a player kicks a spell, you create a 1/1 green Saproling creature token."
  ],
@@ -9746,8 +8929,7 @@
  ],
  "Sarkhan the Mad": [
   "ability: Reveal the top card of your library and put it into your hand. ~ deals damage to himself equal to that card's mana value.",
-  "ability: Target creature's controller sacrifices it, then that player creates a 5/5 red Dragon creature token with flying.",
-  "ability: Each Dragon creature you control deals damage equal to its power to target player or planeswalker."
+  "ability: Target creature's controller sacrifices it, then that player creates a 5/5 red Dragon creature token with flying."
  ],
  "Sarkhan's Unsealing": [
   "trigger: 5, or 6, ~ deals 4 damage to any target."
@@ -9764,9 +8946,6 @@
  "Sash and Waistcoat, Unmen": [
   "ability: Manifest the top card of your library. Any player may activate this ability but only as a sorcery.",
   "missing-trigger: Whenever a face-down creature attacks one of your opponents, it can't be blocked this combat."
- ],
- "Satoru, the Infiltrator": [
-  "missing-trigger: Whenever Satoru and/or one or more other nontoken creatures you control enter, if none of them were cast or no mana was spent to cast them, draw a card."
  ],
  "Satyr Firedancer": [
   "missing-trigger: Whenever an instant or sorcery spell you control deals damage to an opponent, this creature deals that much damage to target creature that player controls."
@@ -9809,8 +8988,7 @@
   "trigger: exile target permanent card from your graveyard. You may play that card for as long as it remains exiled."
  ],
  "Say Its Name": [
-  "spell: Mill three cards. Then you may return a creature or land card from your graveyard to your hand.\nExile ~ and two other cards named ~ from your graveyard: Search ",
-  "ability: Search your graveyard, hand, and/or library for a card named Altanak, the Thrice-Called and put it onto the battlefield. If you search your library this way, sh"
+  "spell: Mill three cards. Then you may return a creature or land card from your graveyard to your hand.\nExile ~ and two other cards named ~ from your graveyard: Search "
  ],
  "Scald": [
   "missing-trigger: Whenever a player taps an Island for mana, this enchantment deals 1 damage to that player."
@@ -9832,9 +9010,6 @@
  ],
  "Scattering Stroke": [
   "spell: Counter target spell. Clash with an opponent. If you win, at the beginning of your next main phase, you may add an amount of {C} equal to that spell's mana valu"
- ],
- "Scavenging Ooze": [
-  "ability: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on ~ and you gain 1 life."
  ],
  "Scent of Brine": [
   "spell: Reveal any number of blue cards in your hand. Counter target spell unless its controller pays {1} for each card revealed this way."
@@ -9859,9 +9034,6 @@
  ],
  "Scholar of the Lost Trove": [
   "trigger: you may cast target instant, sorcery, or artifact card from your graveyard without paying its mana cost. If an instant or sorcery spell cast this way would be p"
- ],
- "Scion of Opulence": [
-  "ability: Exile the top card of your library. You may play that card this turn."
  ],
  "Scour": [
   "spell: Exile target enchantment. Search its controller's graveyard, hand, and library for all cards with the same name as that enchantment and exile them. Then that pl"
@@ -9944,10 +9116,6 @@
  "Second Sight": [
   "spell-mode: Look at the top five cards of target opponent's library, then put them back in any order."
  ],
- "Secret Arcade // Dusty Parlor": [
-  "ability: Unlock Secret Arcade",
-  "ability: Unlock Dusty Parlor"
- ],
  "See Double": [
   "spell-mode: Copy target spell. You may choose new targets for the copy."
  ],
@@ -9965,12 +9133,6 @@
  ],
  "Seize Opportunity": [
   "spell-mode: Exile the top two cards of your library. Until the end of your next turn, you may play those cards."
- ],
- "Seize the Soul": [
-  "missing-trigger: When the creature this card haunts dies, destroy target nonwhite, nonblack creature. Create a 1/1 white Spirit creature token with flying."
- ],
- "Seize the Spotlight": [
-  "spell: Each opponent chooses fame or fortune. For each player who chose fame, gain control of a creature that player controls until end of turn. Untap those creatures "
  ],
  "Seizures": [
   "missing-trigger: Whenever enchanted creature becomes tapped, this Aura deals 3 damage to that creature's controller unless that player pays {3}."
@@ -9996,14 +9158,8 @@
  "Selvala's Enforcer": [
   "trigger: each player reveals the top card of their library. For each nonland card revealed this way, put a +1/+1 counter on ~. Then each player draws a card."
  ],
- "Selvala's Stampede": [
-  "spell: Council's dilemma — Starting with you, each player votes for wild or free. Reveal cards from the top of your library until you reveal a creature card for each w"
- ],
  "Selvala, Eager Trailblazer": [
   "ability: Choose a color. Add one mana of that color for each different power among creatures you control."
- ],
- "Selvala, Explorer Returned": [
-  "ability: Each player reveals the top card of their library. For each nonland card revealed this way, add {G} and you gain 1 life. Then each player draws a card."
  ],
  "Semester Foreseer // Peer Review": [
   "ability: Cast a copy of Peer Review"
@@ -10047,9 +9203,6 @@
  "Serene Remembrance": [
   "spell: Shuffle ~ and up to three target cards from a single graveyard into their owners' libraries."
  ],
- "Serene Sleuth": [
-  "trigger: investigate for each goaded creature you control. Then each creature you control is no longer goaded."
- ],
  "Serum-Core Chimera": [
   "ability: Draw a card. Then you may discard a nonland card. When you discard a card this way, ~ deals 3 damage to target creature or planeswalker. Activate only as a sorc"
  ],
@@ -10080,9 +9233,6 @@
  ],
  "Shadow of Doubt": [
   "spell: Players can't search libraries this turn.\nDraw a card."
- ],
- "Shadow of the Enemy": [
-  "spell: Exile all creature cards from target player's graveyard. You may cast spells from among those cards for as long as they remain exiled, and mana of any type can "
  ],
  "Shadow of the Grave": [
   "spell: Return to your hand all cards in your graveyard that you cycled or discarded this turn."
@@ -10281,9 +9431,6 @@
  "Shyft": [
   "trigger: you may have ~ become the color or colors of your choice."
  ],
- "Sibylline Soothsayer": [
-  "trigger: reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time counters on it. If it do"
- ],
  "Sidequest: Catch a Fish // Cooking Campsite": [
   "trigger: look at the top card of your library. If it's an artifact or creature card, you may reveal it and put it into your hand. If you put a card into your hand this w"
  ],
@@ -10314,9 +9461,6 @@
  "Signal the Clans": [
   "spell: Search your library for three creature cards and reveal them. If you reveal three cards with different names, choose one of them at random and put that card int"
  ],
- "Silas Renn, Seeker Adept": [
-  "trigger: choose target artifact card in your graveyard. You may cast that card this turn."
- ],
  "Silent Gravestone": [
   "ability: Exile ~ and all cards from all graveyards. Draw a card."
  ],
@@ -10331,9 +9475,6 @@
  ],
  "Silvan Reveler": [
   "trigger: draw a card, then discard a card. If you discard a land card this way, put it from your graveyard onto the battlefield tapped."
- ],
- "Silver Surfer, Cosmic Voyager": [
-  "trigger: exile any number of other target permanents you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step"
  ],
  "Silver Wyvern": [
   "ability: Change the target of target spell or ability that targets only ~. The new target must be a creature."
@@ -10359,12 +9500,6 @@
  ],
  "Singing Tree": [
   "ability: Target attacking creature has base power 0 until end of turn."
- ],
- "Single Combat": [
-  "spell: Each player chooses a creature or planeswalker they control, then sacrifices the rest. Players can't cast creature or planeswalker spells until the end of your "
- ],
- "Sinister Concierge": [
-  "trigger: you may exile it and put three time counters on it. If you do, exile up to one target creature and put three time counters on it. Each card exiled this way that"
  ],
  "Sinister Possession": [
   "missing-trigger: Whenever enchanted creature attacks or blocks, its controller loses 2 life."
@@ -10461,9 +9596,6 @@
  "Slaughter Games": [
   "spell: Choose a nonland card name. Search target opponent's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffl"
  ],
- "Slaughter Pact": [
-  "missing-trigger: At the beginning of your next upkeep, pay {2}{B}. If you don't, you lose the game."
- ],
  "Slaying Fire": [
   "spell: ~ deals 3 damage to any target.\nIf at least three red mana was spent to cast ~, it deals 4 damage instead."
  ],
@@ -10513,10 +9645,6 @@
  "Smoke Teller": [
   "ability: Look at target face-down creature."
  ],
- "Smoky Lounge // Misty Salon": [
-  "ability: Unlock Smoky Lounge",
-  "ability: Unlock Misty Salon"
- ],
  "Smoldering Egg // Ashmouth Dragon": [
   "trigger: put a number of ember counters on ~ equal to the amount of mana spent to cast that spell. Then if ~ has seven or more ember counters on it, remove them and tran"
  ],
@@ -10535,9 +9663,6 @@
  "Snarl Song": [
   "spell: Converge — Create two 0/0 green and blue Fractal creature tokens. Put X +1/+1 counters on each of them and you gain X life, where X is the number of colors of m"
  ],
- "Sneak Attack": [
-  "ability: You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice the creature at the beginning of the next end step."
- ],
  "Snort": [
   "spell: Each player may discard their hand and draw five cards. Then ~ deals 5 damage to each opponent who discarded their hand this way."
  ],
@@ -10546,9 +9671,6 @@
  ],
  "Snowslope Hunter": [
   "ability: Exile the top card of your library. You may play it until the end of your next turn. Activate only during your turn and only once each turn."
- ],
- "Social Snub": [
-  "missing-trigger: When you cast this spell while you control a creature, you may copy this spell."
  ],
  "Sokenzan Renegade": [
   "trigger: if a player has more cards in hand than each other player, the player who has the most cards in hand gains control of ~."
@@ -10600,9 +9722,6 @@
  ],
  "Sorin, Grim Nemesis": [
   "ability: Reveal the top card of your library and put that card into your hand. Each opponent loses life equal to its mana value."
- ],
- "Sorin, Lord of Innistrad": [
-  "ability: Destroy up to three target creatures and/or other planeswalkers. Return each card put into a graveyard this way to the battlefield under your control."
  ],
  "Sorrow's Path": [
   "ability: Choose two target blocking creatures controlled by the same opponent. If each of those creatures could block all creatures that the other is blocking, remove bo"
@@ -10759,17 +9878,11 @@
  "Sphinx of Lost Truths": [
   "trigger: draw three cards. Then if it wasn't kicked, discard three cards."
  ],
- "Sphinx of Uthuun": [
-  "trigger: reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard."
- ],
  "Sphinx's Approach": [
   "spell: Draw two cards. Then you may exile ~ and four cards named ~ from your graveyard. If you do, search your library for a Sphinx creature card, put it onto the batt"
  ],
  "Sphinx's Insight": [
   "spell: Draw two cards.\nAddendum — If you cast ~ during your main phase, you gain 2 life."
- ],
- "Sphinx's Tutelage": [
-  "trigger: target opponent mills two cards. If two nonland cards that share a color were milled this way, repeat this process."
  ],
  "Spider-Man Noir": [
   "trigger: put a +1/+1 counter on it. Then surveil X, where X is the number of counters on it."
@@ -10785,10 +9898,6 @@
  ],
  "Spike Cannibal": [
   "trigger: move all +1/+1 counters from all creatures onto it."
- ],
- "Spiked Corridor // Torture Pit": [
-  "ability: Unlock Spiked Corridor",
-  "ability: Unlock Torture Pit"
  ],
  "Spikeshell Harrier": [
   "trigger: return target creature or Vehicle an opponent controls to its owner's hand. If that opponent's speed is greater than each other player's speed, reduce that oppo"
@@ -10935,9 +10044,6 @@
  "Stangg": [
   "trigger: create ~ Twin, a legendary 3/4 red and green Human Warrior creature token. Exile that token when ~ leaves the battlefield. Sacrifice ~ when that token leaves th"
  ],
- "Stangg, Echo Warrior": [
-  "trigger: create ~ Twin, a legendary 3/4 red and green Human Warrior creature token. It enters tapped and attacking. For each Aura and Equipment attached to ~, create a t"
- ],
  "Star Charter": [
   "trigger: if you gained or lost life this turn, look at the top four cards of your library. You may reveal a creature card with power 3 or less from among them and put it"
  ],
@@ -10958,9 +10064,6 @@
  ],
  "Starving Revenant": [
   "trigger: surveil 2. Then for each card you put on top of your library, you draw a card and you lose 3 life."
- ],
- "Steam Augury": [
-  "spell: Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the other i"
  ],
  "Steam Vines": [
   "missing-trigger: When enchanted land becomes tapped, destroy it and this Aura deals 1 damage to that land's controller. That player attaches this Aura to a land of their choice."
@@ -11021,12 +10124,8 @@
  "Stonesplitter Bolt": [
   "spell: ~ deals X damage to target creature or planeswalker. If ~ was bargained, it deals twice X damage to that permanent instead."
  ],
- "Storm Fleet Negotiator": [
-  "trigger: each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token. Then each player draws a card."
- ],
  "Storm King's Thunder": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell X times. You may choose new targets for the copies.",
-  "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell X times. You may choose new targets for the copies."
+  "spell: When you next cast an instant or sorcery spell this turn, copy that spell X times. You may choose new targets for the copies."
  ],
  "Storm of Forms": [
   "trigger: copy it for each kind of counter among permanents you control. You may choose new targets for the copies."
@@ -11036,9 +10135,6 @@
  ],
  "Storm of Saruman": [
   "trigger: copy it, except the copy isn't legendary. You may choose new targets for the copy."
- ],
- "Storm of Souls": [
-  "spell: Return all creature cards from your graveyard to the battlefield. Each of them is a 1/1 Spirit with flying in addition to its other types. Exile ~."
  ],
  "Storm, Force of Nature": [
   "trigger: the next instant or sorcery spell you cast this turn has storm."
@@ -11121,9 +10217,6 @@
  "Sudden Substitution": [
   "spell: Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it."
  ],
- "Suffer the Past": [
-  "spell: Exile X target cards from target player's graveyard. For each card exiled this way, that player loses 1 life and you gain 1 life."
- ],
  "Suicidal Charge": [
   "ability: Creatures your opponents control get -1/-1 until end of turn. Those creatures attack this turn if able."
  ],
@@ -11188,9 +10281,6 @@
  "Summoner's Egg": [
   "trigger: turn the exiled card face up. If it's a creature card, put it onto the battlefield under your control."
  ],
- "Summoner's Pact": [
-  "missing-trigger: At the beginning of your next upkeep, pay {2}{G}{G}. If you don't, you lose the game."
- ],
  "Sun's Bounty": [
   "spell: You gain 4 life.\nRecover {1}{W} "
  ],
@@ -11246,10 +10336,6 @@
  "Surgical Extraction": [
   "spell: Choose target card in a graveyard other than a basic land card. Search its owner's graveyard, hand, and library for any number of cards with the same name as th"
  ],
- "Surgical Suite // Hospital Room": [
-  "ability: Unlock Surgical Suite",
-  "ability: Unlock Hospital Room"
- ],
  "Surprise Deployment": [
   "spell: You may put a nonwhite creature card from your hand onto the battlefield. At the beginning of the next end step, return that creature to your hand. "
  ],
@@ -11296,9 +10382,6 @@
  "Swiftgear Drake": [
   "trigger: put up to one target card from a graveyard on the bottom of its owner's library."
  ],
- "Swindler's Scheme": [
-  "trigger: you may reveal the top card of your library. If it shares a card type with that spell, counter that spell and that opponent may cast the revealed card without p"
- ],
  "Swooping Pteranodon": [
   "missing-trigger: Whenever this creature or another Dinosaur you control with flying enters, gain control of target creature an opponent controls until end of turn. Untap that cr"
  ],
@@ -11307,9 +10390,6 @@
  ],
  "Sword of Forge and Frontier": [
   "trigger: exile the top two cards of your library. You may play those cards this turn. You may play an additional land this turn."
- ],
- "Sword of Hearth and Home": [
-  "trigger: exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle."
  ],
  "Sword of Kaldra": [
   "missing-trigger: Whenever equipped creature deals damage to a creature, exile that creature. (Exile it only if it's still on the battlefield.)"
@@ -11338,12 +10418,6 @@
  "Sylvan Hierophant": [
   "trigger: exile it, then return another target creature card from your graveyard to your hand."
  ],
- "Sylvan Library": [
-  "trigger: you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your "
- ],
- "Sylvan Messenger": [
-  "trigger: reveal the top four cards of your library. Put all Elf cards revealed this way into your hand and the rest on the bottom of your library in any order."
- ],
  "Sylvan Paradise": [
   "spell: One or more target creatures become green until end of turn."
  ],
@@ -11371,9 +10445,6 @@
  ],
  "Synthesis Pod": [
   "ability: Target opponent reveals cards from the top of their library until they reveal a card with mana value equal to 1 plus the exiled spell's mana value. Exile that c"
- ],
- "Synthetic Destiny": [
-  "spell: Exile all creatures you control. At the beginning of the next end step, reveal cards from the top of your library until you reveal that many creature cards, put"
  ],
  "Syr Carah, the Bold": [
   "missing-trigger: Whenever Syr Carah or an instant or sorcery spell you control deals damage to a player, exile the top card of your library. You may play that card this turn."
@@ -11418,9 +10489,6 @@
  ],
  "Tainted Indulgence": [
   "spell: Draw two cards. Then discard a card unless there are five or more mana values among cards in your graveyard."
- ],
- "Tainted Pact": [
-  "spell: Exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until "
  ],
  "Tajuru Archer": [
   "trigger: you may have ~ deal damage to target creature with flying equal to the number of Allies you control.",
@@ -11505,24 +10573,13 @@
   "ability: Mill five cards. Put all creature cards with activated abilities that aren't mana abilities from among the milled cards into your hand."
  ],
  "Teach by Example": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.",
-  "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
- ],
- "Tectonic Giant": [
-  "trigger-mode: Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.",
-  "trigger-mode: Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card."
+  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
  ],
  "Teferi's Imp": [
   "missing-trigger: Whenever this creature phases out, discard a card. | Whenever this creature phases in, draw a card."
  ],
- "Teferi, Temporal Pilgrim": [
-  "ability: Target opponent chooses a permanent they control and returns it to its owner's hand. Then they shuffle each nonland permanent they control into its owner's libr"
- ],
  "Teferi, Timeless Voyager": [
   "ability: Each creature target opponent controls phases out. Until the end of your next turn, they can't phase in."
- ],
- "Teferi, Who Slows the Sunset": [
-  "ability: Choose up to one target artifact, up to one target creature, and up to one target land. Untap the chosen permanents you control. Tap the chosen permanents you d"
  ],
  "Tel-Jilad Stylus": [
   "ability: Put target permanent you own on the bottom of your library."
@@ -11538,9 +10595,6 @@
  ],
  "Temper": [
   "spell: Prevent the next X damage that would be dealt to target creature this turn. For each 1 damage prevented this way, put a +1/+1 counter on that creature."
- ],
- "Tempered in Solitude": [
-  "trigger: exile the top card of your library. You may play that card this turn."
  ],
  "Temporal Aperture": [
   "ability: Shuffle your library, then reveal the top card. Until end of turn, for as long as that card remains on top of your library, play with the top card of your libra"
@@ -11572,9 +10626,6 @@
  "Tempted by the Oriq": [
   "spell: For each opponent, gain control of up to one target creature or planeswalker that player controls with mana value 3 or less."
  ],
- "Tempting Contract": [
-  "trigger: each opponent may create a Treasure token. For each opponent who does, you create a Treasure token."
- ],
  "Tempting Licid": [
   "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {G} to end this effect."
  ],
@@ -11593,9 +10644,6 @@
  "Tephraderm": [
   "missing-trigger: Whenever a creature deals damage to this creature, this creature deals that much damage to that creature. | Whenever a spell deals damage to this creature, this"
  ],
- "Terastodon": [
-  "trigger: you may destroy up to three target noncreature permanents. For each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creatur"
- ],
  "Terminal Velocity": [
   "spell: You may put an artifact or creature card from your hand onto the battlefield. That permanent gains haste, \"When ~ leaves the battlefield, it deals damage equal "
  ],
@@ -11604,9 +10652,6 @@
  ],
  "Terraformer": [
   "ability: Choose a basic land type. Each land you control becomes that type until end of turn."
- ],
- "Terrific Team-Up": [
-  "spell: One or two target creatures you control each get +1/+0 until end of turn. They each deal damage equal to their power to target creature an opponent controls."
  ],
  "Territorial Bruntar": [
   "trigger: exile cards from the top of your library until you exile a nonland card. You may cast that card this turn."
@@ -11635,9 +10680,6 @@
  "Teval, the Balanced Scale": [
   "trigger: mill three cards. Then you may return a land card from your graveyard to the battlefield tapped."
  ],
- "Tevesh Szat, Doom of Fools": [
-  "ability: Gain control of all commanders. Put all commanders from the command zone onto the battlefield under your control."
- ],
  "Teyo, Geometric Tactician": [
   "ability: Choose left or right. Until your next turn, each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that o"
  ],
@@ -11646,9 +10688,6 @@
  ],
  "Tezzeret, Cruel Machinist": [
   "ability: Put any number of cards from your hand onto the battlefield face down. They're 5/5 artifact creatures."
- ],
- "Tezzeret, Master of the Bridge": [
-  "ability: Exile the top ten cards of your library. Put all artifact cards from among them onto the battlefield."
  ],
  "Thada Adel, Acquisitor": [
   "trigger: search that player's library for an artifact card and exile it. Then that player shuffles. Until end of turn, you may play that card."
@@ -11674,18 +10713,11 @@
  "The Bears of Littjara": [
   "trigger: Choose up to one target creature or planeswalker. Each creature with power 4 or greater you control deals damage equal to its power to that permanent."
  ],
- "The Binding of the Titans": [
-  "trigger: Exile up to two target cards from graveyards. For each creature card exiled this way, you gain 1 life."
- ],
  "The Blackstaff of Waterdeep": [
   "ability: Another target nontoken artifact you control becomes a 4/4 artifact creature for as long as ~ remains tapped. Activate only as a sorcery."
  ],
  "The Blue Spirit": [
   "missing-trigger: Whenever a nontoken creature you control enters during combat, draw a card."
- ],
- "The Borg Queen": [
-  "trigger: target opponent exiles cards from the top of their library until they exile a creature card. Assimilate that card. They put the rest on the bottom in a random o",
-  "trigger: target opponent exiles cards from the top of their library until they exile a creature card. Assimilate that card. They put the rest on the bottom in a random o"
  ],
  "The Boulder, Ready to Rumble": [
   "trigger: earthbend X, where X is the number of creatures you control with power 4 or greater."
@@ -11703,12 +10735,6 @@
  ],
  "The Crystal's Chosen": [
   "spell: Create four 1/1 colorless Hero creature tokens. Then put a +1/+1 counter on each creature you control."
- ],
- "The Cyber-Controller": [
-  "trigger: each opponent mills X cards. Put all creature cards milled this way onto the battlefield face down under your control. They're 2/2 Cyberman artifact creatures."
- ],
- "The Day of the Doctor": [
-  "trigger: Exile cards from the top of your library until you exile a legendary card. You may play that card for as long as ~ remains on the battlefield. Put the rest of t"
  ],
  "The Destined Thief": [
   "trigger: draw a card, then discard a card. If you have a full party, instead draw three cards."
@@ -11739,14 +10765,8 @@
  "The Final Days": [
   "spell: Create two tapped 2/2 black Horror creature tokens. If ~ was cast from a graveyard, instead create X of those tokens, where X is the number of creature cards in"
  ],
- "The First Tyrannic War": [
-  "trigger: You may put a creature card from your hand onto the battlefield. If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the num"
- ],
  "The Flame of Keld": [
   "trigger: If a red source you control would deal damage to a permanent or player this turn, it deals that much damage plus 2 to that permanent or player instead."
- ],
- "The Flux": [
-  "trigger: Exile the top card of your library. You may play that card this turn."
  ],
  "The Fourteenth Doctor": [
   "trigger: reveal the top fourteen cards of your library. Put all Doctor cards revealed this way into your graveyard and the rest on the bottom of your library in a random"
@@ -11811,7 +10831,6 @@
   "ability: Untap another target nonland permanent, then it phases out. It can't phase in for as long as ~ remains tapped. When ~ becomes untapped or leaves the battlefield"
  ],
  "The Parting of the Ways": [
-  "trigger: Exile the top five cards of your library. For each nonland card exiled this way, put a number of time counters on that card equal to its mana value. If it doesn",
   "trigger: Time travel, then time travel."
  ],
  "The Phasing of Zhalfir": [
@@ -11819,10 +10838,6 @@
  ],
  "The Rack": [
   "missing-trigger: At the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is 3 minus the number of cards in their hand."
- ],
- "The Rani": [
-  "trigger: create a red Aura enchantment token named Mark of the Rani attached to another target creature. That token has enchant creature and \"Enchanted creature gets +2/",
-  "trigger: create a red Aura enchantment token named Mark of the Rani attached to another target creature. That token has enchant creature and \"Enchanted creature gets +2/"
  ],
  "The Raven's Warning": [
   "trigger: You may put a card you own from outside the game on top of your library."
@@ -11857,29 +10872,17 @@
  "The Unluckiest Planeswalker": [
   "ability: Discard your hand, then draw cards equal to twice the number of Auras you control. For each Aura attached to you, attach it to an opponent of your choice."
  ],
- "The Ur-Sphinx": [
-  "trigger: each player mills that many cards. For each player, you may cast a card that player milled this way without paying its mana cost."
- ],
  "The Wandering Minstrel": [
   "missing-trigger: The Minstrel's Ballad — At the beginning of combat on your turn, if you control five or more Towns, create a 2/2 Elemental creature token that's all colors."
  ],
- "The War Games": [
-  "trigger: Each player creates three tapped 1/1 white Warrior creature tokens. The tokens are goaded for as long as ~ remains on the battlefield."
- ],
  "The Weaver King": [
   "trigger: they mill that many cards. Then for each opponent, put a creature card from that player's graveyard that was put there from their library this turn onto the bat"
- ],
- "The Wedding of River Song": [
-  "spell: Draw two cards, then you may exile a nonland card from your hand with a number of time counters on it equal to its mana value. Then target opponent does the sam"
  ],
  "Thelon's Chant": [
   "missing-trigger: At the beginning of your upkeep, sacrifice this enchantment unless you pay {G}. | Whenever a player puts a Swamp onto the battlefield, this enchantment deals 3 "
  ],
  "Thelonite Monk": [
   "ability: Target land becomes a Forest."
- ],
- "Theoretical Duplication": [
-  "missing-trigger: Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature."
  ],
  "Theorix Metamage // Omit Variables": [
   "ability: Cast a copy of Omit Variables"
@@ -11937,9 +10940,6 @@
  ],
  "Thoughtpicker Witch": [
   "ability: Look at the top two cards of target opponent's library, then exile one of them."
- ],
- "Thousand-Faced Shadow": [
-  "missing-trigger: When this creature enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature. The token enters tapped and atta"
  ],
  "Thran Tome": [
   "ability: Reveal the top three cards of your library. Target opponent chooses one of those cards. Put that card into your graveyard, then draw two cards."
@@ -12004,13 +11004,6 @@
  ],
  "Tiana, Ship's Caretaker": [
   "missing-trigger: Whenever an Aura or Equipment you control is put into a graveyard from the battlefield, you may return that card to its owner's hand at the beginning of the nex"
- ],
- "Ticket Booth // Tunnel of Hate": [
-  "ability: Unlock Ticket Booth",
-  "ability: Unlock Tunnel of Hate"
- ],
- "Tidal Courier": [
-  "trigger: reveal the top four cards of your library. Put all Merfolk cards revealed this way into your hand and the rest on the bottom of your library in any order."
  ],
  "Tidal Flats": [
   "ability: For each attacking creature without flying, its controller may pay {1}. If that player doesn't, creatures you control blocking that creature gain first strike u"
@@ -12139,9 +11132,6 @@
  "Torrent of Lava": [
   "spell: ~ deals X damage to each creature without flying.\nAs long as ~ is on the stack, each creature has \"{T}: Prevent the next 1 damage that would be dealt to ~ by ~ "
  ],
- "Torsten, Founder of Benalia": [
-  "trigger: reveal the top seven cards of your library. Put any number of creature and/or land cards from among them into your hand and the rest on the bottom of your libra"
- ],
  "Toshiro Umezawa": [
   "trigger: you may cast target instant card from your graveyard. If that spell would be put into a graveyard, exile it instead."
  ],
@@ -12187,14 +11177,8 @@
  "Transmogrifying Licid": [
   "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {1} to end this effect."
  ],
- "Transmute Artifact": [
-  "spell: Sacrifice an artifact. If you do, search your library for an artifact card. If that card's mana value is less than or equal to the sacrificed artifact's mana va"
- ],
  "Transporter Malfunction": [
   "spell: ~ deals 3 damage to any target.\nBeam me up {3}{R}{R}{R} "
- ],
- "Transwarp Hub": [
-  "trigger: mill five cards. You may put up to two artifact cards from among them into your hand."
  ],
  "Trap Runner": [
   "ability: Target unblocked attacking creature becomes blocked. Activate only during combat after blockers are declared."
@@ -12281,9 +11265,6 @@
  "Truth or Consequences": [
   "spell: Secret council — Each player secretly votes for truth or consequences, then those votes are revealed. You draw cards equal to the number of truth votes. Then ch"
  ],
- "Truth or Tale": [
-  "spell: Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put a card from the chosen pile into your ha"
- ],
  "Tsabo's Decree": [
   "spell: Choose a creature type. Target player reveals their hand and discards all creature cards of that type. Then destroy all creatures of that type that player contr"
  ],
@@ -12327,9 +11308,6 @@
   "ability: You get {TK}. You may put a sticker on a nonland permanent you own.",
   "missing-trigger: Whenever you put an ability sticker on a creature, put a +1/+1 counter on that creature."
  ],
- "Tuskeri Firewalker": [
-  "ability: Exile the top card of your library. You may play that card this turn."
- ],
  "Twenty-Toed Toad": [
   "trigger: put a +1/+1 counter on ~ and draw a card."
  ],
@@ -12369,17 +11347,8 @@
  "Tzaangor Shaman": [
   "trigger: copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy."
  ],
- "U.S.S. Enterprise-D, Galaxy-Class": [
-  "trigger: exile the top card of your library. You may play that card this turn."
- ],
- "U.S.S. Farragut, Bold Explorer": [
-  "trigger: you may put a creature card from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step, put it on the bottom of your "
- ],
  "Ugin's Binding": [
   "trigger: you may exile ~ from your graveyard. When you do, return each nonland permanent you don't control to its owner's hand."
- ],
- "Ulalek, Fused Atrocity": [
-  "trigger: you may pay {C}{C}. If you do, copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for th"
  ],
  "Ulamog's Reclaimer": [
   "trigger: you may put a card an opponent owns from exile into that player's graveyard. If you do, return target instant or sorcery card from your graveyard to your hand."
@@ -12423,10 +11392,6 @@
  "Undergrowth": [
   "spell: Prevent all combat damage that would be dealt this turn. If ~'s additional cost was paid, this effect doesn't affect combat damage that would be dealt by red cr"
  ],
- "Underwater Tunnel // Slimy Aquarium": [
-  "ability: Unlock Underwater Tunnel",
-  "ability: Unlock Slimy Aquarium"
- ],
  "Underworld Cerberus": [
   "trigger: exile it and each player returns all creature cards from their graveyard to their hand."
  ],
@@ -12439,10 +11404,6 @@
  "Uneasy Partings": [
   "spell: Target creature's owner puts it on their choice of the top or bottom of their library."
  ],
- "Unesh, Criosphinx Sovereign": [
-  "trigger: reveal the top four cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.",
-  "trigger: reveal the top four cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard."
- ],
  "Unexpected Request": [
   "spell: Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. You may attach an Equipment you control to that creatu"
  ],
@@ -12453,9 +11414,7 @@
   "spell-mode: +{2}{B} — Destroy target creature."
  ],
  "Unholy Annex // Ritual Chamber": [
-  "trigger: draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life.",
-  "ability: Unlock Unholy Annex",
-  "ability: Unlock Ritual Chamber"
+  "trigger: draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life."
  ],
  "Unholy Heat": [
   "spell: ~ deals 2 damage to target creature or planeswalker.\n~ deals 6 damage instead if there are four or more card types among cards in your graveyard."
@@ -12469,14 +11428,8 @@
  "Unite the Coalition": [
   "spell: Choose five. You may choose the same mode more than once.\n• Target permanent phases out.\n• Target player draws a card.\n• Exile target player's graveyard.\n• ~ de"
  ],
- "Unlawful Entry": [
-  "missing-trigger: Whenever you put an art sticker on a creature, you may return this card from your graveyard to your hand."
- ],
  "Unlucky Drop": [
   "spell: Target artifact or creature's owner puts it on their choice of the top or bottom of their library."
- ],
- "Unlucky Witness": [
-  "trigger: exile the top two cards of your library. Until your next end step, you may play one of those cards."
  ],
  "Unmoored Ego": [
   "spell: Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. That player shuffles, then draws a"
@@ -12507,9 +11460,6 @@
  ],
  "Unyielding Gatekeeper": [
   "trigger: exile another target nonland permanent. If you controlled it, return it to the battlefield tapped. Otherwise, its controller creates a 2/2 white and blue Detect"
- ],
- "Urabrask, Heretic Praetor": [
-  "trigger: exile the top card of your library. You may play it this turn."
  ],
  "Urborg": [
   "ability: Target creature loses first strike or swampwalk until end of turn."
@@ -12595,9 +11545,6 @@
  ],
  "Vanish from Sight": [
   "spell: Target nonland permanent's owner puts it on their choice of the top or bottom of their library. Surveil 1. "
- ],
- "Vanish into Memory": [
-  "spell: Exile target creature. You draw cards equal to that creature's power. At the beginning of your next upkeep, return that card to the battlefield under its owner'"
  ],
  "Varchild's Crusader": [
   "ability: ~ can't be blocked this turn except by Walls. Sacrifice ~ at the beginning of the next end step."
@@ -12696,9 +11643,6 @@
  "Vexing Arcanix": [
   "ability: Target player chooses a card name, then reveals the top card of their library. If that card has the chosen name, that player puts it into their hand. Otherwise,"
  ],
- "Vexing Radgull": [
-  "trigger: that player gets two rad counters if they don't have any rad counters. Otherwise, proliferate."
- ],
  "Viashino Heretic": [
   "ability: Destroy target artifact. ~ deals damage to that artifact's controller equal to the artifact's mana value."
  ],
@@ -12719,9 +11663,6 @@
  ],
  "Vigorbloom Vanguard // Seed Suture": [
   "ability: Cast a copy of Seed Suture"
- ],
- "Villainous Wealth": [
-  "spell: Target opponent exiles the top X cards of their library. You may cast any number of spells with mana value X or less from among them without paying their mana c"
  ],
  "Villainous Wrath": [
   "spell: Target opponent loses life equal to the number of creatures they control. Then destroy all creatures."
@@ -12758,20 +11699,11 @@
  "Vision, Synthezoid Avenger": [
   "trigger: if it isn't that player's turn,"
  ],
- "Visions of Phyrexia": [
-  "trigger: exile the top card of your library. You may play that card this turn."
- ],
- "Visions of Ruin": [
-  "spell: Each opponent sacrifices an artifact. For each artifact sacrificed this way, you create a Treasure token."
- ],
  "Vitu-Ghazi Inspector": [
   "trigger: if evidence was collected, put a +1/+1 counter on target creature and you gain 2 life."
  ],
  "Vivi Ornitier": [
   "trigger: put a +1/+1 counter on ~ and it deals 1 damage to each opponent."
- ],
- "Vivien's Stampede": [
-  "missing-trigger: At the beginning of the next main phase this turn, draw a card for each player who was dealt combat damage this turn."
  ],
  "Vivien, Arkbow Ranger": [
   "ability: You may reveal a creature card you own from outside the game and put it into your hand."
@@ -12816,7 +11748,6 @@
   "spell: ~ deals 2 damage to target creature or planeswalker. If ~'s additional cost was paid, ~ deals 4 damage instead."
  ],
  "Voltaic Visionary // Volt-Charged Berserker": [
-  "ability: ~ deals 2 damage to you. Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.",
   "missing-trigger: When you play a card exiled with this creature, transform this creature."
  ],
  "Voltstorm Angel": [
@@ -12858,10 +11789,6 @@
  "Wake to Slaughter": [
   "spell: Choose up to two target creature cards in your graveyard. An opponent chooses one of them. Return that card to your hand. Return the other to the battlefield un"
  ],
- "Walk-In Closet // Forgotten Cellar": [
-  "ability: Unlock Walk-In Closet",
-  "ability: Unlock Forgotten Cellar"
- ],
  "Walking Desecration": [
   "ability: Creatures of the creature type of your choice attack this turn if able."
  ],
@@ -12891,7 +11818,6 @@
   "missing-trigger: When Wan Shi Tong enters, target nonland permanent's owner puts it into their library second from the top or on the bottom. | Whenever one or more cards are put"
  ],
  "Wan Shi Tong, Librarian": [
-  "trigger: put X +1/+1 counters on him. Then draw half X cards, rounded down.",
   "trigger: put a +1/+1 counter on ~ and draw a card."
  ],
  "Wand of Denial": [
@@ -12903,9 +11829,6 @@
  "Wand of Vertebrae": [
   "ability: Shuffle up to five target cards from your graveyard into your library."
  ],
- "Wand of Wonder": [
-  "ability: Roll a d20. Each opponent exiles cards from the top of their library until they exile an instant or sorcery card, then shuffles the rest into their library. You"
- ],
  "Wanda's Vision": [
   "trigger: exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost."
  ],
@@ -12914,9 +11837,6 @@
  ],
  "Wandering Graybeard": [
   "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, you gain 4 life."
- ],
- "Wanderwine Farewell": [
-  "spell: Return one or two target nonland permanents to their owners' hands. Then if you control a Merfolk, create a 1/1 white and blue Merfolk creature token for each p"
  ],
  "War Cadence": [
   "ability: This turn, creatures can't block unless their controller pays {X} for each blocking creature they control."
@@ -13105,9 +12025,6 @@
  "Wild Evocation": [
   "trigger: that player reveals a card at random from their hand. If it's a land card, the player puts it onto the battlefield. Otherwise, the player casts it without payin"
  ],
- "Wild Magic Surge": [
-  "spell: Destroy target permanent an opponent controls. Its controller reveals cards from the top of their library until they reveal a permanent card that shares a card "
- ],
  "Wild Mammoth": [
   "trigger: if a player controls more creatures than each other player, the player who controls the most creatures gains control of ~."
  ],
@@ -13171,9 +12088,6 @@
  ],
  "Winding Canyons": [
   "ability: You may cast creature spells this turn as though they had flash."
- ],
- "Winds of Abandon": [
-  "spell: Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players put those"
  ],
  "Winds of Qal Sisma": [
   "spell: Prevent all combat damage that would be dealt this turn.\nIf you control a creature with power 4 or greater, instead prevent all combat damage that would be deal"
@@ -13295,9 +12209,6 @@
  "Worms of the Earth": [
   "trigger: any player may sacrifice two lands of their choice or have ~ deal 5 damage to that player. If a player does either, destroy ~."
  ],
- "Wrenn and Seven": [
-  "ability: Reveal the top four cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard."
- ],
  "Wrenn's Resolve": [
   "spell: Exile the top two cards of your library. Until the end of your next turn, you may play those cards."
  ],
@@ -13307,21 +12218,14 @@
  "Wyll's Reversal": [
   "spell: Choose target spell or ability with one or more targets. Roll a d20 and add the greatest power among creatures you control.\n1—14 | You may choose new targets fo"
  ],
- "Xander's Pact": [
-  "spell: Each opponent exiles the top card of their library. You may cast spells from among those cards this turn. If you cast a spell this way, pay life equal to that s"
- ],
  "Xathrid Gorgon": [
   "ability: Put a petrification counter on target creature. It gains defender and becomes a colorless artifact in addition to its other types. Its activated abilities can't"
  ],
  "Xenagos, the Reveler": [
-  "ability: Add X mana in any combination of {R} and/or {G}, where X is the number of creatures you control.",
-  "ability: Exile the top seven cards of your library. You may put any number of creature and/or land cards from among them onto the battlefield."
+  "ability: Add X mana in any combination of {R} and/or {G}, where X is the number of creatures you control."
  ],
  "Xenic Poltergeist": [
   "ability: Until your next upkeep, target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value."
- ],
- "Xira, the Golden Sting": [
-  "trigger: put an egg counter on another target creature without an egg counter on it. When that creature dies, if it has an egg counter on it, draw a card and create a 1/"
  ],
  "Yare": [
   "spell: Target creature defending player controls gets +3/+0 until end of turn. That creature can block up to two additional creatures this turn."
@@ -13340,9 +12244,6 @@
  ],
  "Ydwen Efreet": [
   "trigger: flip a coin. If you lose the flip, remove ~ from combat and it can't block this turn. Creatures it was blocking that had become blocked by only ~ this combat be"
- ],
- "Yennett, Cryptic Sovereign": [
-  "trigger: reveal the top card of your library. You may cast it without paying its mana cost if its mana value is odd. If you don't cast it, draw a card."
  ],
  "Yidaro, Wandering Monster": [
   "trigger: shuffle it into your library from your graveyard. If you've cycled a card named ~ four or more times this game, put it onto the battlefield from your graveyard "
@@ -13440,9 +12341,6 @@
  ],
  "Zuko, Conflicted": [
   "trigger: choose one that hasn't been chosen and you lose 2 life —\n• Draw a card.\n• Put a +1/+1 counter on ~.\n• Add {R}.\n• Exile ~, then return him to the battlefield und"
- ],
- "Zuko, Exiled Prince": [
-  "ability: Exile the top card of your library. You may play that card this turn."
  ],
  "Zurgo Stormrender": [
   "trigger: draw a card if it was attacking. Otherwise, each opponent loses 1 life."

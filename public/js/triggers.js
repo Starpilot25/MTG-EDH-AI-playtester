@@ -275,6 +275,8 @@ function parseTriggerText(text, speed) {
       if ((q = line.match(/^When the Ring tempts you, (return ~ from your graveyard to your hand\.)$/i))) { add('p:ringTempts', q[1], { pred: (c, ev) => ev.pid === c.controller }); continue; }
       if ((q = line.match(/^When you proliferate, (return ~ from your graveyard to your hand\.)$/i))) { add('p:proliferated', q[1], { pred: (c, ev) => ev.pid === c.controller }); continue; }
       // Anje, Maid of Dishonor; Saradoc
+      // Satoru, the Infiltrator: "Whenever ~ and/or one or more other nontoken creatures you control enter, if none of them were cast or no mana was spent to cast them, …" (checked per creature)
+      if ((q = line.match(/^Whenever ~ and\/or one or more other nontoken creatures you control enter, if none of them were cast or no mana was spent to cast them, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && !t.token && isCreature(t) && (t.enteredFrom !== 'stack' || t.manaSpent === 0) && onceKey(c, 'satoru'); } }); continue; }
       if ((q = line.match(/^Whenever ~ and\/or one or more other ([A-Z]\w+?)s you control enter, (.+)$/i))) { const k = q[1]; add('p:enters', q[2], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && (t.iid === c.iid || hasSubtype(t, k)) && onceKey(c, 'anje'); } }); continue; }
       if ((q = line.match(/^Whenever ~ or another nontoken creature you control with power (\d+) or less enters, (.+)$/i))) { const v = +q[1]; add('p:enters', q[2], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && isCreature(t) && (t.iid === c.iid || (!t.token && power(t) <= v)); } }); continue; }
       // The Ghoul, Gunslinger
@@ -1280,6 +1282,8 @@ function parseTriggerText(text, speed) {
       }
       // Kang, Suspicious Captain: "Whenever one or more goaded creatures attack" (anyone's)
       if ((q = line.match(/^Whenever one or more goaded creatures attack, (.+)$/i))) { add('youAttack', q[1], { goadedAtk: true }); continue; }
+      // Thousand-Faced Shadow: "When ~ enters from your hand, if it's attacking, …" (ninjutsu)
+      if ((q = line.match(/^When ~ enters from your hand, if it's attacking, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => ev.iid === c.iid && card(c.iid) && card(c.iid).enteredFrom === 'hand' && !!card(c.iid).attacking }); continue; }
       if ((q = line.match(/^When ~ enters from a graveyard, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => ev.iid === c.iid && card(c.iid) && card(c.iid).enteredFrom === 'graveyard' }); continue; }
       if ((q = line.match(/^Whenever ~ or another creature enters from your graveyard, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => { const nc = card(ev.iid); return nc && isCreature(nc) && nc.controller === c.controller && nc.owner === c.controller && nc.enteredFrom === 'graveyard' && { it: { iid: nc.iid } }; } }); continue; }
       if ((q = line.match(/^Whenever ~ or another permanent enters from a graveyard, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => { const nc = card(ev.iid); return nc && nc.enteredFrom === 'graveyard' && { it: { iid: nc.iid } }; } }); continue; }

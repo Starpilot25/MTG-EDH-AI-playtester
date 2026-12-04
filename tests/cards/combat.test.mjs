@@ -71,3 +71,16 @@ test('Jaws of Defeat: life loss equals power/toughness difference', async () => 
   await T.castFree('p', T.put('Tree of Redemption', 'p', 'hand'));
   assert.equal(T.life('ai'), 40 - 13);
 });
+
+test('Bite variants: filtered and multiple sources', async () => {
+  T.fresh({ active: 'ai' });
+  const d = T.put('Colossal Dreadmaw', 'ai');
+  const a = T.put('Serra Angel', 'p');
+  await T.resolve('Target Dinosaur you control deals damage equal to its power to another target creature.', d);
+  assert.ok(!T.names('p').includes('Serra Angel'), 'dinosaur bites');
+  T.fresh({ active: 'ai' });
+  const b1 = T.put('Grizzly Bears', 'ai'); T.put('Grizzly Bears', 'ai');
+  T.put('Serra Angel', 'p');
+  await T.resolve('Up to two target creatures you control each deal damage equal to their power to target creature an opponent controls.', b1);
+  assert.ok(!T.names('p').includes('Serra Angel'), 'two bears deal 4');
+});

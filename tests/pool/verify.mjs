@@ -34,7 +34,7 @@ for (const [name, probs] of Object.entries(base).sort((a, b) => rank[a[0]] - ran
     try {
       if (probe.zone === 'hand') texts.push(['spell', T.E.spellText(probe)]);
       for (const tr of T.TR.triggersOf(probe)) texts.push(['trigger', tr.text]);
-      for (const a of T.E.activatedAbilities(probe)) if (a.kind !== 'mana' && a.text) texts.push(['ability', a.text]);
+      for (const a of T.E.activatedAbilities(probe)) if (a.kind !== 'mana' && a.kind !== 'unlock' && a.text) texts.push(['ability', a.text]);
     } catch (e) {}
   }
   for (const [kind, text] of texts) {

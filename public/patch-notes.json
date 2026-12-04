@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.3.358",
+    "title": "More cards work",
+    "notes": [
+      "Pile spells work: Steam Augury, Epiphany at the Drownyard, Intrude on the Mind, Truth or Tale, Curator of Destinies. You split the cards and an opponent picks.",
+      "Murmurs from Beyond and Karn, Scion of Urza (+1 and -1 with silver counters) work.",
+      "Aether Vial, Kinscaer Sentry, Mindwrack Liege, Meek Attack, Swift Warkite and similar \"put a creature card from your hand onto the battlefield\" effects work.",
+      "Bite effects with a specific or multiple sources work (Itzquinth, Bartz and Boko, Allies at Last, Moonlight Hunt).",
+      "Satoru, the Infiltrator draws when creatures enter without being cast.",
+      "Thousand-Faced Shadow copies another attacker when ninjutsu puts it in.",
+      "Storm King's Thunder copies the next instant or sorcery X times."
+    ]
+  },
+  {
     "version": "1.3.357",
     "title": "Activation timing and upkeep costs",
     "notes": [

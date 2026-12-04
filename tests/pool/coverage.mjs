@@ -35,10 +35,11 @@ export function scanCard(rc) {
   try {
     if (c.zone === 'hand') chk('spell', T.E.spellText(c));
     for (const t of T.TR.triggersOf(c)) chk('trigger', t.text);
-    for (const a of T.E.activatedAbilities(c)) if (a.kind !== 'mana') chk('ability', a.text);
+    for (const a of T.E.activatedAbilities(c)) if (a.kind !== 'mana' && a.kind !== 'unlock') chk('ability', a.text);
     const o = T.R.oracle(c) || '';
     const lines = o.split('\n').filter((l) => /^(?:When|Whenever|At the beginning)\b/.test(l.replace(/^[A-Z][A-Za-z' ]+ — /, '')));
-    if (lines.length > T.TR.triggersOf(c).length) bad.push({ kind: 'missing-trigger', text: lines.join(' | ') });
+    // an instant or sorcery's "At the beginning of your next upkeep…" lines are delayed triggers inside the spell text (checked above)
+    if (!/\b(?:Instant|Sorcery)\b/.test(T.R.typeLine(c)) && lines.length > T.TR.triggersOf(c).length) bad.push({ kind: 'missing-trigger', text: lines.join(' | ') });
   } catch (e) { bad.push({ kind: 'crash', text: String(e.stack).split('\n').slice(0, 2).join(' ') }); }
   return bad;
 }

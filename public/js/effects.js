@@ -627,6 +627,13 @@ export function understood(text, src) {
     // a handler that reads the following sentences too ("Look at the top two… Put one into your hand…")
     const h = H.find((x) => !x.never && x.re.test(low) && (x.consumesRest || x.multi));
     if (h) return true;
+    // as in runText: a handler written for this sentence and the next ones runs first
+    let k = 0;
+    for (let j = Math.min(6, sens.length - 1 - i); j >= 1 && !k; j--) {
+      const jl = sens.slice(i, i + j + 1).map((x) => x.trim().replace(/\.$/, '')).join('. ').toLowerCase().replace(/^you may /, '');
+      if (H.some((x) => x.multi && x.re.test(jl))) k = j;
+    }
+    if (k) { i += k; continue; }
     if (handled(low)) continue;
     // handlers written for two or three sentences at once
     const joined = sens.slice(i, i + 5).join(' ').toLowerCase().replace(/\.$/, '');
@@ -7174,8 +7181,8 @@ on(/^(you|target player|target opponent) gets? an emblem with ['"](.+)['"]$/, as
   env.did.push(`${who(pid)} ${s_(pid, 'get')} an emblem: “${esc(txt)}”`);
 }, { first: true });
 // Way of the Cryomancer: "When you next cast an instant or sorcery spell this turn, copy that spell."
-on(/^when you next cast an? (instant or sorcery|instant|sorcery|creature|noncreature) spell this turn, copy (?:that spell|it)(?: and you may choose new targets for the copy)?(, except the copy isn't legendary)?$/, async (m, env) => {
-  G.s.copyNext = [...(G.s.copyNext || []), { pid: env.me, turn: G.s.turn, types: m[1] === 'instant or sorcery' ? ['Instant', 'Sorcery'] : [m[1][0].toUpperCase() + m[1].slice(1)], notLegendary: !!m[2] }];
+on(/^when you next cast an? (instant or sorcery|instant|sorcery|creature|noncreature) spell this turn, copy (?:that spell|it)(?: (x|two|three) times)?(?: and you may choose new targets for the copy)?(, except the copy isn't legendary)?$/, async (m, env) => {
+  G.s.copyNext = [...(G.s.copyNext || []), { pid: env.me, turn: G.s.turn, types: m[1] === 'instant or sorcery' ? ['Instant', 'Sorcery'] : [m[1][0].toUpperCase() + m[1].slice(1)], notLegendary: !!m[3], n: m[2] ? n(m[2], env.x) : 1 }];
   env.did.push(`will copy ${who(env.me) === 'you' ? 'your' : 'its'} next ${m[1]} spell this turn`);
 }, { first: true });
 // Way of the Warlord: "~ deals 2 damage to up to one target creature or planeswalker and 2 damage to target player"
@@ -23422,3 +23429,131 @@ on(/^the next time an? (?:(white|blue|black|red|green|artifact) )?source of your
 // Activation restrictions left in an ability's text ("Activate only during your turn, before attackers are declared.",
 // "Activate only during your upkeep and only once each turn."): they are checked when the ability is activated
 on(/^activate only (?:during|as|once|if|before|while|from|any time)\b[^.]*$/, async (m, env) => { env.did.handled = true; });
+// Fact or Fiction-style piles: "Reveal the top five cards of your library and separate them into two piles.
+// An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard."
+async function splitTwoPiles(env, ids, label) {
+  if (isAI(env.me)) {
+    // the opponent will hand over the weaker pile, so balance the two by value
+    const a = [], b = [];
+    const val = (p) => p.reduce((s, i) => s + cardValue(card(i)) + 1, 0);
+    for (const i of ids.slice().sort((x, y) => cardValue(card(y)) - cardValue(card(x)))) (val(a) <= val(b) ? a : b).push(i);
+    return [a, b];
+  }
+  const a = await env.choosers[env.me].pickCards({ prompt: `${label}: choose pile 1 (the rest is pile 2)`, cards: ids, min: 0, max: ids.length, purpose: 'pile', src: env.src, forced: true });
+  return [a, ids.filter((i) => !a.includes(i))];
+}
+async function oppPicksPile(env, piles, worseForMe) {
+  const o = await chooseOpponent(env);
+  const val = (p) => p.reduce((s, i) => s + cardValue(card(i)) + 1, 0);
+  if (isAI(o)) return { o, k: (val(piles[0]) <= val(piles[1])) === worseForMe ? 0 : 1 };
+  const k = await env.choosers[o].choose({ prompt: `${who(env.me)} split cards into two piles: choose one`, options: piles.map((p, j) => ({ label: `Pile ${j + 1}: ${p.map((i) => cardName(card(i))).join(', ') || '(empty)'}` })) });
+  return { o, k: k === 1 ? 1 : 0 };
+}
+on(/^(?:reveal|look at) the top (\w+|x plus one) cards of your library and separate them into (?:two piles|a face-down pile and a face-up pile)\. an opponent chooses one of those piles\. (put that pile into your hand and the other into your graveyard|put a card from the chosen pile into your hand, then put all other cards revealed this way on the bottom of your library in any order)(?:\. create a 0\/0 colorless thopter artifact creature token with flying, then put a \+1\/\+1 counter on it for each card put into your graveyard this way)?$/, async (m, env) => {
+  const k = /^x plus one$/.test(m[1]) ? (env.x || 0) + 1 : n(m[1]);
+  const ids = libTop(env.me, k);
+  if (!ids.length) return env.did.push('reveals nothing');
+  const piles = await splitTwoPiles(env, ids, cardName(env.src));
+  const { o, k: pick } = await oppPicksPile(env, piles, true);
+  const chosen = piles[pick], other = piles[1 - pick];
+  if (/^put that pile/.test(m[2])) {
+    chosen.forEach((i) => move(i, 'hand'));
+    other.forEach((i) => move(i, 'graveyard'));
+    env.did.push(`reveals ${ids.map((i) => nameTag(card(i))).join(', ')}; ${who(o)} ${o === 'p' ? 'give' : 'gives'} them ${chosen.map((i) => nameTag(card(i))).join(', ') || 'nothing'}`);
+    if (/thopter/.test(m[0])) {
+      const [t] = createToken(genericTokenDef(0, 0, 'Thopter', [], { keywords: ['flying'], types: 'Artifact' }), env.me, 1) || [];
+      const tc = typeof t === 'string' ? card(t) : t;
+      if (tc && other.length) addCounters(tc, '+1/+1', other.length);
+      env.did.push(`creates a Thopter with ${other.length} +1/+1 counter${other.length === 1 ? '' : 's'}`);
+    }
+  } else {
+    const [h] = chosen.length ? await env.choosers[env.me].pickCards({ prompt: 'Put a card from the chosen pile into your hand', cards: chosen, min: 1, max: 1, forced: true, purpose: 'hand', src: env.src }) : [];
+    if (h) move(h, 'hand');
+    ids.filter((i) => i !== h).forEach((i) => move(i, 'library', { to: 'bottom' }));
+    env.did.push(`reveals ${ids.map((i) => nameTag(card(i))).join(', ')}; takes ${h ? nameTag(card(h)) : 'nothing'}`);
+  }
+}, { first: true, multi: true });
+// Murmurs from Beyond / Karn, Scion of Urza +1: "Reveal the top N cards of your library. An opponent chooses one of them. ..."
+on(/^reveal the top (\w+) cards of your library\. an opponent chooses one of them\. put that card into your (hand|graveyard) and (the rest into your hand|exile the other with a silver counter on it)$/, async (m, env) => {
+  const ids = libTop(env.me, n(m[1]));
+  if (!ids.length) return env.did.push('reveals nothing');
+  const o = await chooseOpponent(env);
+  const toHand = m[2] === 'hand';
+  // to hand: the opponent hands over the worst; to graveyard: it bins the best
+  const [p] = await env.choosers[o].pickCards({ prompt: `${who(env.me)} revealed these: choose one (it goes to their ${m[2]})`, cards: ids, min: 1, max: 1, forced: true, purpose: 'opponentChoice', src: env.src, aiScore: (c) => (toHand ? -cardValue(c) : cardValue(c)) });
+  const pick = p || ids[0];
+  move(pick, m[2]);
+  for (const i of ids.filter((x) => x !== pick)) {
+    if (/silver/.test(m[3])) { move(i, 'exile'); addCounters(card(i), 'silver', 1); } else move(i, 'hand');
+  }
+  env.did.push(`reveals ${ids.map((i) => nameTag(card(i))).join(', ')}; ${who(o)} ${o === 'p' ? 'pick' : 'picks'} ${nameTag(card(pick))} for the ${m[2]}`);
+}, { first: true, multi: true });
+// Karn, Scion of Urza −1
+on(/^put a card you own with a silver counter on it from exile into your hand$/, async (m, env) => {
+  const pool = Object.values(G.s.cards).filter((c) => c.zone === 'exile' && c.owner === env.me && (c.counters || {}).silver > 0);
+  if (!pool.length) return env.did.push('has no card with a silver counter in exile');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Put a card with a silver counter into your hand', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'hand', src: env.src, aiScore: (c) => cardValue(c) });
+  if (p) { move(p, 'hand'); env.did.push(`puts ${nameTag(card(p))} into ${possOf(env.me)} hand`); }
+}, { first: true });
+// Aether Vial, Kinscaer Sentry, Mindwrack Liege, Meek Attack, Swift Warkite, Belbe's Portal: put a [kind] card [with mana value …]
+// from your hand [or graveyard] onto the battlefield [tapped [and attacking]]
+on(/^(?:you may )?put an? ((?!card)[a-z ,-]+?) card(?: with (mana value|total power and toughness) (equal to .+?|less than or equal to .+?|x or less|\d+ or less))? from your hand( or graveyard)? onto the battlefield( tapped)?( and attacking)?(?:, where x is (.+))?$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  let kind = m[1].replace(/\bof the chosen type\b/, '').trim();
+  const chosen = /of the chosen type/.test(m[1]) && src && src.chosenType;
+  if (/of the chosen type/.test(m[1]) && !chosen) return env.did.push('has no chosen type');
+  const f0 = e2Filter(kind);
+  const f = f0 && { ...f0, zone: null };
+  const ok = (c) => (f ? e2Matches(f, c, e2Ctx(env.me, src)) : matchesAny(c, kind)) && (!chosen || hasSubtype(c, chosen));
+  let lim = null, exact = false;
+  if (m[3]) {
+    const x = m[7] ? amountOf('equal to ' + m[7], env) : env.x || 0;
+    if (/^equal to /.test(m[3])) { lim = amountOf(m[3], env); exact = true; }
+    else if (/^less than or equal to /.test(m[3])) lim = amountOf(m[3].replace(/^less than or /, ''), env);
+    else lim = /^x/.test(m[3]) ? x : +m[3].match(/\d+/)[0];
+  }
+  const val = (c) => (m[2] === 'mana value' ? DB[c.def].cmc || 0 : (DB[c.def].faces[0].power | 0) + (DB[c.def].faces[0].toughness | 0));
+  const zones = m[4] ? ['hand', 'graveyard'] : ['hand'];
+  const pool = zones.flatMap((z) => cardsIn(env.me, z)).filter((c) => ok(c) && (lim === null || (exact ? val(c) === lim : val(c) <= lim)));
+  if (!pool.length) return env.did.push(`has no ${kind} card to put onto the battlefield${lim !== null ? ` (${m[2]} ${exact ? '' : '≤ '}${lim})` : ''}`);
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Put a ${kind} card onto the battlefield?`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'cheat', src: env.src, aiScore: (c) => cardValue(c) });
+  if (!p) return env.did.push('puts nothing onto the battlefield');
+  toBattlefield(p, env.me, { tapped: !!m[5] });
+  const c = card(p);
+  if (m[6] && G.s.combat && c && c.zone === 'battlefield') { c.tapped = true; c.attacking = true; G.s.combat.attackers.push(p); G.s.combat.targets = G.s.combat.targets || {}; G.s.combat.targets[p] = env.thatPlayer || (env.src && G.s.combat.targets[env.src.iid]) || opp(env.me); }
+  env.it = c;
+  env.did.push(`puts ${nameTag(c)} onto the battlefield${m[6] ? ' attacking' : ''}`);
+}, { first: true });
+// Thousand-Faced Shadow: "create a token that's a copy of another target attacking creature. The token enters tapped and attacking."
+on(/^create a token that's a copy of another target attacking creature\. the token enters tapped and attacking$/, async (m, env) => {
+  const cb = G.s.combat || {};
+  const pool = (cb.attackers || []).map(card).filter((c) => c && c.zone === 'battlefield' && c.iid !== (env.src && env.src.iid));
+  if (!pool.length) return env.did.push('has no other attacking creature to copy');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Copy which attacking creature?', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'copy', src: env.src, aiScore: (c) => cardValue(c) });
+  const [t] = createToken(card(p).def, env.me, 1);
+  const tk = card(t);
+  if (!tk) return;
+  tk.tapped = true;
+  tk.attacking = true;
+  cb.attackers.push(t);
+  cb.targets = cb.targets || {};
+  cb.targets[t] = (env.src && cb.targets[env.src.iid]) || cb.targets[p] || opp(env.me);
+  env.did.push(`creates a copy of ${nameTag(card(p))} tapped and attacking`);
+}, { first: true, multi: true });
+// "Bite" with a filtered or multiple source: Itzquinth ("target Dinosaur you control … to another target creature"),
+// Bartz and Boko ("each other Bird you control …"), Allies at Last ("up to two target creatures you control each deal … their power"),
+// Moonlight Hunt ("each creature you control that's a Wolf or a Werewolf … to that creature")
+on(/^((?:up to (?:one|two|three) )?target (?!creature you control deals)[a-z ,-]+? you control|each (?:other )?[a-z ,'-]+? you control(?: that's an? [a-z]+ or an? [a-z]+)?) (?:each )?deals? damage equal to (?:its|their) power to ((?:another |up to one )?target [a-z ,'-]+|that creature)$/, async (m, env) => {
+  const srcPhrase = m[1].replace(/ that's an? ([a-z]+) or an? ([a-z]+)$/, '').replace(/^each (other )?creature you control$/, 'each $1creature you control');
+  let sources = await objects(env, srcPhrase, { harm: false });
+  const alt = m[1].match(/ that's an? ([a-z]+) or an? ([a-z]+)$/);
+  if (alt) sources = sources.filter((c) => matchesAny(c, alt[1]) || matchesAny(c, alt[2]));
+  sources = sources.filter((c) => c && c.zone === 'battlefield' && isCreature(c));
+  if (!sources.length) return env.did.push('has no creature to deal the damage');
+  let tgts;
+  if (m[2] === 'that creature') tgts = [env.it && card(env.it.iid)].filter(Boolean);
+  else tgts = await objects(env, m[2].replace(/^another /, ''), { harm: true, exclude: sources.map((c) => c.iid) });
+  const t = (tgts || []).find((c) => c && c.zone === 'battlefield' && !sources.some((s) => s.iid === c.iid));
+  if (!t) return env.did.push('has no target for the damage');
+  for (const s of sources) if (t.zone === 'battlefield') damagePermanent(env, s, t, Math.max(0, power(s)));
+}, { first: true });

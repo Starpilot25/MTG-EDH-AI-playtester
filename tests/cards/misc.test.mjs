@@ -47,3 +47,12 @@ test('Interrupted cast does not leave the stack slot filled', async () => {
   await T.settle();
   assert.equal(T.G.s.stack, null);
 });
+
+test('Satoru, the Infiltrator: draws when a creature enters without being cast', async () => {
+  T.fresh({ active: 'ai', library: 5 });
+  T.put('Satoru, the Infiltrator', 'ai');
+  const h0 = T.count('ai', 'hand');
+  T.S.toBattlefield(T.put('Grizzly Bears', 'ai', 'graveyard').iid, 'ai');
+  await T.settle();
+  assert.equal(T.count('ai', 'hand'), h0 + 1);
+});

@@ -1,48 +1,8 @@
 {
- "Pact of Negation": {
-  "rank": 369,
-  "gaps": [
-   "missing-trigger: At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game."
-  ]
- },
- "Full Throttle": {
-  "rank": 1264,
-  "gaps": [
-   "missing-trigger: At the beginning of each combat this turn, untap all creatures that attacked this turn."
-  ]
- },
- "Walk-In Closet // Forgotten Cellar": {
-  "rank": 1927,
-  "gaps": [
-   "ability: Unlock Walk-In Closet → by hand: Unlock ~",
-   "ability: Unlock Forgotten Cellar → by hand: Unlock Forgotten Cellar"
-  ]
- },
- "Dazzling Theater // Prop Room": {
-  "rank": 2012,
-  "gaps": [
-   "ability: Unlock Dazzling Theater → by hand: Unlock ~",
-   "ability: Unlock Prop Room → by hand: Unlock Prop Room"
-  ]
- },
  "Party Thrasher": {
   "rank": 2033,
   "gaps": [
    "trigger: you may discard a card. If you do, exile the top two cards of your library, then choose one of them. You may play that card this turn. → by hand: choose one of them"
-  ]
- },
- "Funeral Room // Awakening Hall": {
-  "rank": 2208,
-  "gaps": [
-   "ability: Unlock Funeral Room → by hand: Unlock ~",
-   "ability: Unlock Awakening Hall → by hand: Unlock Awakening Hall"
-  ]
- },
- "Dollmaker's Shop // Porcelain Gallery": {
-  "rank": 2578,
-  "gaps": [
-   "ability: Unlock Dollmaker's Shop → by hand: Unlock ~",
-   "ability: Unlock Porcelain Gallery → by hand: Unlock Porcelain Gallery"
   ]
  },
  "Ultima, Origin of Oblivion": {
@@ -63,19 +23,6 @@
    "trigger: counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses all → by hand: counter up to one target activated or triggered ability. | If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses a"
   ]
  },
- "Charred Foyer // Warped Space": {
-  "rank": 2892,
-  "gaps": [
-   "ability: Unlock Charred Foyer → by hand: Unlock ~",
-   "ability: Unlock Warped Space → by hand: Unlock Warped Space"
-  ]
- },
- "Summoner's Pact": {
-  "rank": 2917,
-  "gaps": [
-   "missing-trigger: At the beginning of your next upkeep, pay {2}{G}{G}. If you don't, you lose the game."
-  ]
- },
  "Wyll's Reversal": {
   "rank": 2957,
   "gaps": [
@@ -86,26 +33,6 @@
   "rank": 3010,
   "gaps": [
    "ability: The next time target creature adapts this turn, it adapts as though it had no +1/+1 counters on it. → by hand: The next time target creature adapts this turn, it adapts as though it had no +1/+1 counters on it."
-  ]
- },
- "Galvanic Iteration": {
-  "rank": 3036,
-  "gaps": [
-   "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
-  ]
- },
- "Unholy Annex // Ritual Chamber": {
-  "rank": 3048,
-  "gaps": [
-   "ability: Unlock Unholy Annex → by hand: Unlock ~",
-   "ability: Unlock Ritual Chamber → by hand: Unlock Ritual Chamber"
-  ]
- },
- "Mirror Room // Fractured Realm": {
-  "rank": 3065,
-  "gaps": [
-   "ability: Unlock Mirror Room → by hand: Unlock ~",
-   "ability: Unlock Fractured Realm → by hand: Unlock Fractured Realm"
   ]
  },
  "Autumn's Veil": {
@@ -162,13 +89,6 @@
    "missing-trigger: When a legendary creature you control attacks and isn't blocked, if this card is exiled, put it onto the battlefield attacking."
   ]
  },
- "Spiked Corridor // Torture Pit": {
-  "rank": 4550,
-  "gaps": [
-   "ability: Unlock Spiked Corridor → by hand: Unlock ~",
-   "ability: Unlock Torture Pit → by hand: Unlock Torture Pit"
-  ]
- },
  "Aang, Airbending Master": {
   "rank": 4614,
   "gaps": [
@@ -179,19 +99,6 @@
   "rank": 4626,
   "gaps": [
    "ability: Create Mechtitan, a legendary 10/10 Construct artifact creature token with flying, vigilance, trample, lifelink, and haste that's all colors. When that token le → by hand: When that token leaves the battlefield, return all cards exiled with ~ except ~ to the battlefield tapped under their owners' control."
-  ]
- },
- "Secret Arcade // Dusty Parlor": {
-  "rank": 4787,
-  "gaps": [
-   "ability: Unlock Secret Arcade → by hand: Unlock ~",
-   "ability: Unlock Dusty Parlor → by hand: Unlock Dusty Parlor"
-  ]
- },
- "Rite of Harmony": {
-  "rank": 4801,
-  "gaps": [
-   "missing-trigger: Whenever a creature or enchantment you control enters this turn, draw a card."
   ]
  },
  "Possibility Storm": {
@@ -309,13 +216,6 @@
    "ability: Choose up to one target creature. Put a +1/+1 counter and a counter from among flying, first strike, lifelink, or vigilance on it. → by hand: Choose up to one target creature. | Put a +1/+1 counter and a counter from among flying, first strike, lifelink, or vigilance on it."
   ]
  },
- "Karn, Scion of Urza": {
-  "rank": 5452,
-  "gaps": [
-   "ability: Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it. → by hand: An opponent chooses one of them.",
-   "ability: Put a card you own with a silver counter on it from exile into your hand. → by hand: Put a card you own with a silver counter on it from exile into your hand."
-  ]
- },
  "Press the Enemy": {
   "rank": 5457,
   "gaps": [
@@ -344,12 +244,6 @@
   "rank": 5517,
   "gaps": [
    "spell: Gain control of target spell that targets only a single permanent or player. Copy it, then reselect the targets at random for the spell and the copy. The new ta → by hand: reselect the targets at random for the spell and the copy | The new targets can't be you or a permanent you control."
-  ]
- },
- "Gaea's Blessing": {
-  "rank": 5521,
-  "gaps": [
-   "missing-trigger: When this card is put into your graveyard from your library, shuffle your graveyard into your library."
   ]
  },
  "Narset, Enlightened Exile": {
@@ -454,12 +348,6 @@
    "trigger: add that much mana in any combination of {R} and/or {G}. Until end of turn, you don't lose this mana as steps and phases end. → by hand: add that much mana in any combination of {R} and/or {G}."
   ]
  },
- "Aether Vial": {
-  "rank": 5760,
-  "gaps": [
-   "ability: You may put a creature card with mana value equal to the number of charge counters on ~ from your hand onto the battlefield. → by hand: put a creature card with mana value equal to the number of charge counters on ~ from your hand onto the battlefield"
-  ]
- },
  "Staff of Eden, Vault's Key": {
   "rank": 5762,
   "gaps": [
@@ -538,35 +426,16 @@
    "ability: You may cast target instant or sorcery card with mana value 3 or less from your graveyard. If that spell would be put into your graveyard, exile it instead. → by hand: cast target instant or sorcery card with mana value 3 or less from your graveyard"
   ]
  },
- "Storm King's Thunder": {
-  "rank": 5867,
-  "gaps": [
-   "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell X times. You may choose new targets for the copies."
-  ]
- },
  "Majestic Genesis": {
   "rank": 5899,
   "gaps": [
    "spell: Reveal the top X cards of your library, where X is the greatest mana value of a commander you own on the battlefield or in the command zone. You may put any num → by hand: put any number of permanent cards from among them onto the battlefield"
   ]
  },
- "Restricted Office // Lecture Hall": {
-  "rank": 5907,
-  "gaps": [
-   "ability: Unlock Restricted Office → by hand: Unlock ~",
-   "ability: Unlock Lecture Hall → by hand: Unlock Lecture Hall"
-  ]
- },
  "Acererak the Archlich": {
   "rank": 5911,
   "gaps": [
    "trigger: for each opponent, you create a 2/2 black Zombie creature token unless that player sacrifices a creature of their choice. → by hand: for each opponent, you create a 2/2 black Zombie creature token unless that player sacrifices a creature of their choice."
-  ]
- },
- "Slaughter Pact": {
-  "rank": 5915,
-  "gaps": [
-   "missing-trigger: At the beginning of your next upkeep, pay {2}{B}. If you don't, you lose the game."
   ]
  },
  "Will, Scion of Peace": {
@@ -743,13 +612,6 @@
    "missing-trigger: Whenever another permanent you control leaves the battlefield during your turn, create a 1/1 white Ally creature token. This ability triggers only once each tur"
   ]
  },
- "Defiled Crypt // Cadaver Lab": {
-  "rank": 6332,
-  "gaps": [
-   "ability: Unlock Defiled Crypt → by hand: Unlock ~",
-   "ability: Unlock Cadaver Lab → by hand: Unlock Cadaver Lab"
-  ]
- },
  "Temporal Extortion": {
   "rank": 6333,
   "gaps": [
@@ -870,12 +732,6 @@
    "trigger: exile up to two target cards from that player's graveyard. → by hand: exile up to two target cards from that player's graveyard."
   ]
  },
- "Theoretical Duplication": {
-  "rank": 6645,
-  "gaps": [
-   "missing-trigger: Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature."
-  ]
- },
  "Knowledge Pool": {
   "rank": 6656,
   "gaps": [
@@ -922,13 +778,6 @@
   "rank": 6736,
   "gaps": [
    "spell: The Ring tempts you. Then reveal cards from the top of your library until you reveal X land cards, where X is the number of legendary creatures you control. Put → by hand: Then reveal cards from the top of your library until you reveal X land cards, where X is the number of legendary creatures you control."
-  ]
- },
- "Bottomless Pool // Locker Room": {
-  "rank": 6745,
-  "gaps": [
-   "ability: Unlock Bottomless Pool → by hand: Unlock ~",
-   "ability: Unlock Locker Room → by hand: Unlock Locker Room"
   ]
  },
  "Ochre Jelly": {
@@ -1082,12 +931,6 @@
    "trigger: draw a card if your life total is greater than or equal to the last noted life total for ~. Then note your life total. → by hand: Then note your life total."
   ]
  },
- "Kinscaer Sentry": {
-  "rank": 6969,
-  "gaps": [
-   "trigger: you may put a creature card with mana value X or less from your hand onto the battlefield tapped and attacking, where X is the number of attacking creatures you → by hand: put a creature card with mana value X or less from your hand onto the battlefield tapped and attacking"
-  ]
- },
  "Sorceress's Schemes": {
   "rank": 6982,
   "gaps": [
@@ -1104,13 +947,6 @@
   "rank": 7030,
   "gaps": [
    "missing-trigger: Whenever one or more +1/+1 counters are put on another permanent you control, if it's the first time +1/+1 counters have been put on that permanent this turn, p"
-  ]
- },
- "Polluted Cistern // Dim Oubliette": {
-  "rank": 7039,
-  "gaps": [
-   "ability: Unlock Polluted Cistern → by hand: Unlock ~",
-   "ability: Unlock Dim Oubliette → by hand: Unlock Dim Oubliette"
   ]
  },
  "Adéwalé, Breaker of Chains": {
@@ -1257,13 +1093,6 @@
    "trigger: roll two six-sided dice. For each result of 1, ~ gets +1/+1 until end of turn. For each other result, it gains the indicated ability until end of turn. If you r → by hand: roll two six-sided dice. | If you rolled doubles, it also gains double strike until end of turn. | • 2 — menace | • 3 — vigilance | • 4 — lifelink | • 5 — flyin"
   ]
  },
- "Greenhouse // Rickety Gazebo": {
-  "rank": 7421,
-  "gaps": [
-   "ability: Unlock Greenhouse → by hand: Unlock ~",
-   "ability: Unlock Rickety Gazebo → by hand: Unlock Rickety Gazebo"
-  ]
- },
  "Winding Canyons": {
   "rank": 7425,
   "gaps": [
@@ -1310,13 +1139,6 @@
   "rank": 7509,
   "gaps": [
    "missing-trigger: When Archangel Avacyn enters, creatures you control gain indestructible until end of turn. | When a non-Angel creature you control dies, transform Archangel Ava"
-  ]
- },
- "Roaring Furnace // Steaming Sauna": {
-  "rank": 7525,
-  "gaps": [
-   "ability: Unlock Roaring Furnace → by hand: Unlock ~",
-   "ability: Unlock Steaming Sauna → by hand: Unlock Steaming Sauna"
   ]
  },
  "Host of the Hereafter": {
@@ -1456,18 +1278,6 @@
   "rank": 7797,
   "gaps": [
    "trigger: Chain — Exile the top card of your library. During any turn you put a lore counter on ~, you may play that card. → by hand: During any turn you put a lore counter on ~, you may play that card."
-  ]
- },
- "Teach by Example": {
-  "rank": 7808,
-  "gaps": [
-   "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
-  ]
- },
- "Repeated Reverberation": {
-  "rank": 7812,
-  "gaps": [
-   "missing-trigger: When you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice. You may choose new targets"
   ]
  },
  "Narset Transcendent": {
@@ -1651,13 +1461,6 @@
   "rank": 8133,
   "gaps": [
    "ability: ~ becomes a Bear creature in addition to its other types and gains \"~'s power and toughness are each equal to the number of lands you control.\" → by hand: ~ becomes a Bear creature in addition to its other types and gains \"~'s power and toughness are each equal to the number of lands you control.\""
-  ]
- },
- "Cramped Vents // Access Maze": {
-  "rank": 8140,
-  "gaps": [
-   "ability: Unlock Cramped Vents → by hand: Unlock ~",
-   "ability: Unlock Access Maze → by hand: Unlock Access Maze"
   ]
  },
  "Cling to Dust": {
@@ -1926,13 +1729,6 @@
    "ability: For each legendary enchantment you control, create a 1/1 colorless Spirit creature token with \"This token can't block or be blocked by non-Spirit creatures.\" → by hand: For each legendary enchantment you control, create a 1/1 colorless Spirit creature token with \"This token can't block or be blocked by non-Spirit creatures.\""
   ]
  },
- "Central Elevator // Promising Stairs": {
-  "rank": 8744,
-  "gaps": [
-   "ability: Unlock Central Elevator → by hand: Unlock ~",
-   "ability: Unlock Promising Stairs → by hand: Unlock Promising Stairs"
-  ]
- },
  "Frontline Heroism": {
   "rank": 8747,
   "gaps": [
@@ -2069,13 +1865,6 @@
    "ability: Spells you cast this turn that are black and/or red cost {X} less to cast, where X is the amount of life you lost this turn. Activate only as a sorcery. → by hand: Spells you cast this turn that are black and/or red cost {X} less to cast, where X is the amount of life you lost this turn."
   ]
  },
- "Moldering Gym // Weight Room": {
-  "rank": 9077,
-  "gaps": [
-   "ability: Unlock Moldering Gym → by hand: Unlock ~",
-   "ability: Unlock Weight Room → by hand: Unlock Weight Room"
-  ]
- },
  "Market Gnome": {
   "rank": 9085,
   "gaps": [
@@ -2098,13 +1887,6 @@
   "rank": 9113,
   "gaps": [
    "spell: Choose a number. Flip a coin that many times or until you lose a flip, whichever comes first. If you win all the flips, draw two cards for each flip. → by hand: Choose a number. | If you win all the flips, draw two cards for each flip."
-  ]
- },
- "Derelict Attic // Widow's Walk": {
-  "rank": 9120,
-  "gaps": [
-   "ability: Unlock Derelict Attic → by hand: Unlock ~",
-   "ability: Unlock Widow's Walk → by hand: Unlock Widow's Walk"
   ]
  },
  "Six-Sided Die": {
@@ -2182,7 +1964,6 @@
  "Complete the Circuit": {
   "rank": 9219,
   "gaps": [
-   "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell twice. You may choose new targets for the copies.",
    "spell: You may cast sorcery spells this turn as though they had flash.\nWhen you next cast an instant or sorcery spell this turn, copy that spell twice. You may choose  → by hand: cast sorcery spells this turn as though they had flash"
   ]
  },
@@ -2247,13 +2028,6 @@
    "trigger: return it to the battlefield tapped under its owner's control at the beginning of their next upkeep. → by hand: return it to the battlefield tapped under its owner's control at the beginning of their next upkeep."
   ]
  },
- "Meat Locker // Drowned Diner": {
-  "rank": 9377,
-  "gaps": [
-   "ability: Unlock Meat Locker → by hand: Unlock ~",
-   "ability: Unlock Drowned Diner → by hand: Unlock Drowned Diner"
-  ]
- },
  "Tombstone Stairwell": {
   "rank": 9397,
   "gaps": [
@@ -2315,13 +2089,6 @@
   "rank": 9448,
   "gaps": [
    "ability: For each color among monocolored permanents you control, add one mana of that color. → by hand: For each color among monocolored permanents you control, add one mana of that color."
-  ]
- },
- "Surgical Suite // Hospital Room": {
-  "rank": 9454,
-  "gaps": [
-   "ability: Unlock Surgical Suite → by hand: Unlock ~",
-   "ability: Unlock Hospital Room → by hand: Unlock Hospital Room"
   ]
  },
  "Tom, Bert, and William": {
@@ -2396,12 +2163,6 @@
    "missing-trigger: Whenever a creature or planeswalker an opponent controls with a bounty counter on it is dealt damage, destroy it."
   ]
  },
- "Critical Hit": {
-  "rank": 9726,
-  "gaps": [
-   "missing-trigger: When you roll a natural 20, return this card from your graveyard to your hand. (A natural 20 is a roll that displays 20 on the die.)"
-  ]
- },
  "Swooping Pteranodon": {
   "rank": 9737,
   "gaps": [
@@ -2430,12 +2191,6 @@
   "rank": 9765,
   "gaps": [
    "spell: Exile all nontoken permanents. Starting with you, each player chooses one of the exiled cards and puts it onto the battlefield tapped under their control. Repea → by hand: Starting with you, each player chooses one of the exiled cards and puts it onto the battlefield tapped under their control. | Repeat this process until all card"
-  ]
- },
- "First Day of Class": {
-  "rank": 9774,
-  "gaps": [
-   "missing-trigger: Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn."
   ]
  },
  "Sphinx Ambassador": {
@@ -2496,13 +2251,6 @@
   "rank": 9921,
   "gaps": [
    "missing-trigger: When equipped creature deals combat damage to a player, unattach Elbrus, then transform it."
-  ]
- },
- "Glassworks // Shattered Yard": {
-  "rank": 9928,
-  "gaps": [
-   "ability: Unlock Glassworks → by hand: Unlock ~",
-   "ability: Unlock Shattered Yard → by hand: Unlock Shattered Yard"
   ]
  },
  "Reprocess": {
@@ -2583,13 +2331,6 @@
    "spell: Exile all graveyards. Players can't cast noncreature spells this turn. Exile ~. → by hand: Players can't cast noncreature spells this turn."
   ]
  },
- "Experimental Lab // Staff Room": {
-  "rank": 10141,
-  "gaps": [
-   "ability: Unlock Experimental Lab → by hand: Unlock ~",
-   "ability: Unlock Staff Room → by hand: Unlock Staff Room"
-  ]
- },
  "Rex, Cyber-Hound": {
   "rank": 10172,
   "gaps": [
@@ -2655,12 +2396,6 @@
   "rank": 10247,
   "gaps": [
    "trigger: exile an instant or sorcery card at random from your graveyard. You may cast it this turn. If a spell cast this way would be put into your graveyard, exile it i → by hand: exile an instant or sorcery card at random from your graveyard."
-  ]
- },
- "Dual Strike": {
-  "rank": 10256,
-  "gaps": [
-   "missing-trigger: When you next cast an instant or sorcery spell with mana value 4 or less this turn, copy that spell. You may choose new targets for the copy."
   ]
  },
  "Enigma Sphinx": {
@@ -2978,7 +2713,6 @@
  "Glorious End": {
   "rank": 10785,
   "gaps": [
-   "missing-trigger: At the beginning of your next end step, you lose the game.",
    "spell: End the turn. \nAt the beginning of your next end step, you lose the game. → by hand: At the beginning of your next end step, you lose the game."
   ]
  },
@@ -3161,13 +2895,6 @@
   "rank": 11080,
   "gaps": [
    "ability: Exchange your life total with ~'s power. → by hand: Exchange your life total with ~'s power."
-  ]
- },
- "Painter's Studio // Defaced Gallery": {
-  "rank": 11086,
-  "gaps": [
-   "ability: Unlock Painter's Studio → by hand: Unlock ~",
-   "ability: Unlock Defaced Gallery → by hand: Unlock Defaced Gallery"
   ]
  },
  "Ashiok, Nightmare Weaver": {
@@ -3358,13 +3085,6 @@
    "ability: Exile the top card of your library. You may play that card this turn. When you exile a nonland card this way, ~ deals damage equal to the exiled card's mana val → by hand: When you exile a nonland card this way, ~ deals damage equal to the exiled card's mana value to any target."
   ]
  },
- "Grand Entryway // Elegant Rotunda": {
-  "rank": 11427,
-  "gaps": [
-   "ability: Unlock Grand Entryway → by hand: Unlock ~",
-   "ability: Unlock Elegant Rotunda → by hand: Unlock Elegant Rotunda"
-  ]
- },
  "Priority Boarding": {
   "rank": 11486,
   "gaps": [
@@ -3457,13 +3177,6 @@
    "ability: Create a white Aura enchantment token named Mask attached to another target permanent. The token has enchant permanent and umbra armor. → by hand: The token has enchant permanent and umbra armor."
   ]
  },
- "Ticket Booth // Tunnel of Hate": {
-  "rank": 11652,
-  "gaps": [
-   "ability: Unlock Ticket Booth → by hand: Unlock ~",
-   "ability: Unlock Tunnel of Hate → by hand: Unlock Tunnel of Hate"
-  ]
- },
  "Read the Runes": {
   "rank": 11659,
   "gaps": [
@@ -3494,12 +3207,6 @@
    "missing-trigger: Whenever a creature is dealt damage, its controller may exile that many cards from the top of their library. They may play those cards until the end of their ne"
   ]
  },
- "Doublecast": {
-  "rank": 11683,
-  "gaps": [
-   "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
-  ]
- },
  "Dark Sphere": {
   "rank": 11692,
   "gaps": [
@@ -3516,13 +3223,6 @@
   "rank": 11696,
   "gaps": [
    "trigger: Pay any amount of {E}. If you paid one or more {E} this way, shuffle your library, then exile that many cards from the top. You may play one of those cards with → by hand: If you paid one or more {E} this way, shuffle your library, then exile that many cards from the top. | play one of those cards without paying its mana cost"
-  ]
- },
- "Smoky Lounge // Misty Salon": {
-  "rank": 11706,
-  "gaps": [
-   "ability: Unlock Smoky Lounge → by hand: Unlock ~",
-   "ability: Unlock Misty Salon → by hand: Unlock Misty Salon"
   ]
  },
  "Wishing Well": {
@@ -3831,12 +3531,6 @@
    "spell: Redistribute any number of players' life totals.  → by hand: Redistribute any number of players' life totals."
   ]
  },
- "Edgar's Awakening": {
-  "rank": 12232,
-  "gaps": [
-   "missing-trigger: When you discard this card, you may pay {B}. When you do, return target creature card from your graveyard to your hand."
-  ]
- },
  "Whirlpool Rider": {
   "rank": 12236,
   "gaps": [
@@ -4015,13 +3709,6 @@
    "trigger: each player may search their library for a card and put that card into their hand. Then each player who searched their library this way shuffles. → by hand: Then each player who searched their library this way shuffles."
   ]
  },
- "Underwater Tunnel // Slimy Aquarium": {
-  "rank": 12514,
-  "gaps": [
-   "ability: Unlock Underwater Tunnel → by hand: Unlock ~",
-   "ability: Unlock Slimy Aquarium → by hand: Unlock Slimy Aquarium"
-  ]
- },
  "Curse of Stalked Prey": {
   "rank": 12521,
   "gaps": [
@@ -4045,12 +3732,6 @@
   "rank": 12528,
   "gaps": [
    "ability: Search your graveyard and library for any number of red instant and/or sorcery cards, exile them, then shuffle. You may cast them this turn. Add six {R}. → by hand: Search your graveyard and library for any number of red instant and/or sorcery cards, exile them, then shuffle."
-  ]
- },
- "Epiphany at the Drownyard": {
-  "rank": 12543,
-  "gaps": [
-   "spell: Reveal the top X plus one cards of your library and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the o → by hand: Reveal the top X plus one cards of your library and separate them into two piles. | An opponent chooses one of those piles. | Put that pile into your hand and t"
   ]
  },
  "Verdant Mastery": {
@@ -5129,12 +4810,6 @@
    "ability: Each player mills three cards. Exile up to two creature cards put into graveyards this way. Create an X/X blue Zombie creature token, where X is the total power → by hand: Exile up to two creature cards put into graveyards this way."
   ]
  },
- "Intrude on the Mind": {
-  "rank": 13987,
-  "gaps": [
-   "spell: Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the other i → by hand: Reveal the top five cards of your library and separate them into two piles. | An opponent chooses one of those piles. | Put that pile into your hand and the oth"
-  ]
- },
  "Vampire Scrivener": {
   "rank": 13989,
   "gaps": [
@@ -5249,12 +4924,6 @@
    "trigger: each player's life total becomes the highest life total among all players. → by hand: each player's life total becomes the highest life total among all players."
   ]
  },
- "Ancestral Communion": {
-  "rank": 14130,
-  "gaps": [
-   "missing-trigger: When you cast this spell while you control your commander, copy this spell. You may choose a new target for the copy."
-  ]
- },
  "Wax-Wane Witness": {
   "rank": 14133,
   "gaps": [
@@ -5300,7 +4969,6 @@
  "Howl of the Horde": {
   "rank": 14178,
   "gaps": [
-   "missing-trigger: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.",
    "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\nRaid — If you attacked this turn, when you n → by hand: Raid — If you attacked this turn, when you next cast an instant or sorcery spell this turn, copy that spell an additional time."
   ]
  },
@@ -5320,12 +4988,6 @@
   "rank": 14208,
   "gaps": [
    "spell: For each opponent, choose up to one target creature that player controls, then return that creature to its owner's hand unless its controller has you draw a car → by hand: choose up to one target creature an opponent controls"
-  ]
- },
- "Steam Augury": {
-  "rank": 14212,
-  "gaps": [
-   "spell: Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the other i → by hand: Reveal the top five cards of your library and separate them into two piles. | An opponent chooses one of those piles. | Put that pile into your hand and the oth"
   ]
  },
  "Whims of the Fates": {
@@ -5740,12 +5402,6 @@
   "rank": 14936,
   "gaps": [
    "trigger: reveal the top four cards of your library. Put all creature cards of the chosen type revealed this way into your hand and the rest on the bottom of your library → by hand: Put all creature cards of the chosen type revealed this way into your hand and the rest on the bottom of your library in any order."
-  ]
- },
- "Dark Intimations": {
-  "rank": 14957,
-  "gaps": [
-   "missing-trigger: When you cast a Bolas planeswalker spell, exile this card from your graveyard. That planeswalker enters with an additional loyalty counter on it."
   ]
  },
  "Kruphix's Insight": {
@@ -6520,16 +6176,9 @@
    "trigger: look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way cost → by hand: A spell cast this way costs {2} more to cast."
   ]
  },
- "Intervention Pact": {
-  "rank": 16010,
-  "gaps": [
-   "missing-trigger: At the beginning of your next upkeep, pay {1}{W}{W}. If you don't, you lose the game."
-  ]
- },
  "Ertai's Meddling": {
   "rank": 16012,
   "gaps": [
-   "missing-trigger: At the beginning of each of that player's upkeeps, if that card is exiled, remove a delay counter from it. If the card has no delay counters on it, the player p",
    "spell: X can't be 0.\nTarget spell's controller exiles it with X delay counters on it.\nAt the beginning of each of that player's upkeeps, if that card is exiled, remove → by hand: Target spell's controller exiles it with X delay counters on it. | At the beginning of each of that player's upkeeps, if that card is exiled, remove a delay cou"
   ]
  },
@@ -6580,12 +6229,6 @@
   "rank": 16105,
   "gaps": [
    "missing-trigger: Whenever a player chooses one or more targets, each player reveals the top card of their library. The player who reveals the card with the greatest mana value m"
-  ]
- },
- "Vivien's Stampede": {
-  "rank": 16110,
-  "gaps": [
-   "missing-trigger: At the beginning of the next main phase this turn, draw a card for each player who was dealt combat damage this turn."
   ]
  },
  "Shackle Slinger": {
@@ -6749,12 +6392,6 @@
   "rank": 16453,
   "gaps": [
    "trigger: you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color to cast that spell. → by hand: cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color to cast that spell"
-  ]
- },
- "Truth or Tale": {
-  "rank": 16456,
-  "gaps": [
-   "spell: Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put a card from the chosen pile into your ha → by hand: Reveal the top five cards of your library and separate them into two piles. | An opponent chooses one of those piles. | Put a card from the chosen pile into you"
   ]
  },
  "Drain Power": {
@@ -7304,12 +6941,6 @@
    "trigger: for each player, ~ deals 1 damage to that player unless they pay {B} or {3}. → by hand: for each player, ~ deals 1 damage to that player unless they pay {B} or {3}."
   ]
  },
- "Pact of the Titan": {
-  "rank": 17422,
-  "gaps": [
-   "missing-trigger: At the beginning of your next upkeep, pay {4}{R}. If you don't, you lose the game."
-  ]
- },
  "Pieces of the Puzzle": {
   "rank": 17425,
   "gaps": [
@@ -7428,12 +7059,6 @@
   "rank": 17633,
   "gaps": [
    "trigger: double strike, vigilance, and/or haste, transform ~. → by hand: double strike, vigilance, and/or haste, transform ~."
-  ]
- },
- "Beck // Call": {
-  "rank": 17635,
-  "gaps": [
-   "missing-trigger: Whenever a creature enters this turn, you may draw a card."
   ]
  },
  "Case of the Gateway Express": {
@@ -7877,12 +7502,6 @@
    "missing-trigger: At the beginning of your upkeep, remove an intervention counter from this enchantment. | When you remove the last intervention counter from this enchantment, th"
   ]
  },
- "Graceful Reprieve": {
-  "rank": 18353,
-  "gaps": [
-   "missing-trigger: When target creature dies this turn, return that card to the battlefield under its owner's control."
-  ]
- },
  "Expert-Level Safe": {
   "rank": 18361,
   "gaps": [
@@ -8302,12 +7921,6 @@
    "ability: Draw a card. Any player may activate this ability but only during their draw step. → by hand: Any player may activate this ability but only during their draw step."
   ]
  },
- "Meek Attack": {
-  "rank": 19089,
-  "gaps": [
-   "ability: You may put a creature card with total power and toughness 5 or less from your hand onto the battlefield. That creature gains haste. At the beginning of the nex → by hand: put a creature card with total power and toughness 5 or less from your hand onto the battlefield"
-  ]
- },
  "The Raven's Warning": {
   "rank": 19096,
   "gaps": [
@@ -8573,12 +8186,6 @@
   "rank": 19585,
   "gaps": [
    "spell: Up to two target creatures you control each get +1/+0 until end of turn. They each deal damage equal to their power to another target creature, planeswalker, or → by hand: They each deal damage equal to their power to another target creature, planeswalker, or battle."
-  ]
- },
- "Social Snub": {
-  "rank": 19587,
-  "gaps": [
-   "missing-trigger: When you cast this spell while you control a creature, you may copy this spell."
   ]
  },
  "The Madcap Jester": {
@@ -9019,12 +8626,6 @@
   "rank": 20191,
   "gaps": [
    "missing-trigger: Whenever enchanted creature attacks or blocks, its controller loses 3 life."
-  ]
- },
- "Mindwrack Liege": {
-  "rank": 20222,
-  "gaps": [
-   "ability: You may put a blue or red creature card from your hand onto the battlefield. → by hand: put a blue or red creature card from your hand onto the battlefield"
   ]
  },
  "Call to the Void": {
@@ -9630,12 +9231,6 @@
    "ability: Put two charge counters on ~. You may choose a new target for it. Any player may activate this ability but only if ~ is on the stack. → by hand: choose a new target for it | Any player may activate this ability but only if ~ is on the stack."
   ]
  },
- "Creeping Chill": {
-  "rank": 21092,
-  "gaps": [
-   "missing-trigger: When Creeping Chill is put into your graveyard from your library, you may exile it. If you do, Creeping Chill deals 3 damage to each opponent and you gain 3 lif"
-  ]
- },
  "Shrine of Burning Rage": {
   "rank": 21098,
   "gaps": [
@@ -9935,6 +9530,12 @@
   "rank": 21541,
   "gaps": [
    "spell: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have ~ → by hand: If damage is prevented this way, you may have ~ deal that much damage to target creature."
+  ]
+ },
+ "Mijae Djinn": {
+  "rank": 21575,
+  "gaps": [
+   "trigger: flip a coin. If you lose the flip, remove ~ from combat and tap it. → by hand: remove ~ from combat and tap it"
   ]
  },
  "Alluring Suitor // Deadly Dancer": {
@@ -10397,12 +9998,6 @@
    "missing-trigger: Whenever a source you control other than this artifact deals damage to an opponent, put a charge counter on this artifact."
   ]
  },
- "Murmurs from Beyond": {
-  "rank": 22252,
-  "gaps": [
-   "spell: Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand. → by hand: An opponent chooses one of them. | Put that card into your graveyard and the rest into your hand."
-  ]
- },
  "Lumaret's Favor": {
   "rank": 22256,
   "gaps": [
@@ -10717,12 +10312,6 @@
    "ability: ~ gets +1/+0 until end of turn. Activate no more than three times each turn. → by hand: Activate no more than three times each turn."
   ]
  },
- "Banish into Fable": {
-  "rank": 22715,
-  "gaps": [
-   "missing-trigger: When you cast this spell from your hand, copy it if you control an artifact, then copy it if you control an enchantment. You may choose new targets for the copi"
-  ]
- },
  "Shell of the Last Kappa": {
   "rank": 22716,
   "gaps": [
@@ -10792,7 +10381,7 @@
  "Swift Warkite": {
   "rank": 22824,
   "gaps": [
-   "trigger: you may put a creature card with mana value 3 or less from your hand or graveyard onto the battlefield. That creature gains haste. Return it to your hand at the → by hand: put a creature card with mana value 3 or less from your hand or graveyard onto the battlefield | Return it to your hand at the beginning of the next end step."
+   "trigger: you may put a creature card with mana value 3 or less from your hand or graveyard onto the battlefield. That creature gains haste. Return it to your hand at the → by hand: Return it to your hand at the beginning of the next end step."
   ]
  },
  "Mob Mentality": {
@@ -11624,12 +11213,6 @@
    "ability: Choose target permanent you control. Creatures you control gain protection from each of that permanent's colors until end of turn. → by hand: Creatures you control gain protection from each of that permanent's colors until end of turn."
   ]
  },
- "Mage Hunters' Onslaught": {
-  "rank": 24281,
-  "gaps": [
-   "missing-trigger: Whenever a creature blocks this turn, its controller loses 1 life."
-  ]
- },
  "Krotiq Nestguard": {
   "rank": 24283,
   "gaps": [
@@ -11779,12 +11362,6 @@
   "rank": 24445,
   "gaps": [
    "trigger: choose a player. That player adds two mana of any one color they choose. → by hand: choose a player."
-  ]
- },
- "Cry of Contrition": {
-  "rank": 24447,
-  "gaps": [
-   "missing-trigger: When the creature this card haunts dies, target player discards a card."
   ]
  },
  "Vampire Bats": {
@@ -12033,12 +11610,6 @@
    "missing-trigger: When this creature enters, you become the monarch. | Whenever this creature and another creature attack different players, this creature can't be blocked this c"
   ]
  },
- "Ondu Rising": {
-  "rank": 24792,
-  "gaps": [
-   "missing-trigger: Whenever a creature attacks this turn, it gains lifelink until end of turn."
-  ]
- },
  "Ice Cage": {
   "rank": 24794,
   "gaps": [
@@ -12163,12 +11734,6 @@
   "rank": 24966,
   "gaps": [
    "missing-trigger: When this enchantment enters, target opponent may have you draw a card. If they don't, they lose 4 life and you surveil 1. | Whenever you face a dilemma, you ma"
-  ]
- },
- "Benediction of Moons": {
-  "rank": 24969,
-  "gaps": [
-   "missing-trigger: When the creature this card haunts dies, you gain 1 life for each player."
   ]
  },
  "Oath of Mages": {
@@ -13131,12 +12696,6 @@
    "missing-trigger: When you cycle this card and when this creature dies, you may tap or untap target permanent."
   ]
  },
- "Seize the Soul": {
-  "rank": 26396,
-  "gaps": [
-   "missing-trigger: When the creature this card haunts dies, destroy target nonwhite, nonblack creature. Create a 1/1 white Spirit creature token with flying."
-  ]
- },
  "Controvert": {
   "rank": 26397,
   "gaps": [
@@ -13810,12 +13369,6 @@
    "spell: Counter target spell. Search its controller's graveyard, hand, and library for all cards with the same name as that spell and exile them. Then that player shuff → by hand: Search its controller's graveyard, hand, and library for all cards with the same name as that spell and exile them."
   ]
  },
- "Unlawful Entry": {
-  "rank": 27426,
-  "gaps": [
-   "missing-trigger: Whenever you put an art sticker on a creature, you may return this card from your graveyard to your hand."
-  ]
- },
  "Karn's Touch": {
   "rank": 27431,
   "gaps": [
@@ -13832,12 +13385,6 @@
   "rank": 27446,
   "gaps": [
    "spell: Exile the top card of your library. Exile the top card of your library. Exile the top card of your library. If the last card exiled isn't a land card, repeat th → by hand: If the last card exiled isn't a land card, repeat this process."
-  ]
- },
- "A Good Day to Pie": {
-  "rank": 27448,
-  "gaps": [
-   "missing-trigger: Whenever you put a name sticker on a creature, you may return this card from your graveyard to your hand."
   ]
  },
  "Infinite Obliteration": {
@@ -14812,12 +14359,6 @@
    "spell: Target player reveals their hand. You choose an instant or sorcery card from it and exile that card. You may cast that card for as long as it remains exiled. At → by hand: At the beginning of the next end step, if you haven't cast the card, return it to its owner's hand."
   ]
  },
- "Guerrilla Tactics": {
-  "rank": 28721,
-  "gaps": [
-   "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, it deals 4 damage to any target."
-  ]
- },
  "Clockwork Beast": {
   "rank": 28736,
   "gaps": [
@@ -14946,12 +14487,6 @@
    "ability: Target permanent becomes blue in addition to its other colors until end of turn. → by hand: Target permanent becomes blue in addition to its other colors until end of turn."
   ]
  },
- "Battle Cry": {
-  "rank": 28937,
-  "gaps": [
-   "missing-trigger: Whenever a creature blocks this turn, it gets +0/+1 until end of turn."
-  ]
- },
  "Bazaar of Wonders": {
   "rank": 28947,
   "gaps": [
@@ -15016,12 +14551,6 @@
   "rank": 29022,
   "gaps": [
    "ability: ~ can't be blocked by creatures with power 2 or less this turn. → by hand: ~ can't be blocked by creatures with power 2 or less this turn."
-  ]
- },
- "Pure Intentions": {
-  "rank": 29031,
-  "gaps": [
-   "missing-trigger: Whenever a spell or ability an opponent controls causes you to discard cards this turn, return those cards from your graveyard to your hand. | When a spell or a"
   ]
  },
  "Runaway Carriage": {
@@ -15127,12 +14656,6 @@
   "rank": 29138,
   "gaps": [
    "spell: Choose a nonland card name. Search target player's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffles → by hand: Search target player's graveyard, hand, and library for any number of cards with that name and exile them."
-  ]
- },
- "Psychic Purge": {
-  "rank": 29154,
-  "gaps": [
-   "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, that player loses 5 life."
   ]
  },
  "Culling Mark": {
@@ -15688,12 +15211,6 @@
   "rank": 29915,
   "gaps": [
    "missing-trigger: When you're dealt combat damage, sacrifice this creature."
-  ]
- },
- "Melee": {
-  "rank": 29921,
-  "gaps": [
-   "missing-trigger: Whenever a creature attacks and isn't blocked this combat, untap it and remove it from combat."
   ]
  },
  "Impromptu Raid": {
@@ -16727,12 +16244,6 @@
   "rank": 31305,
   "gaps": [
    "spell: ~ deals X damage to each creature without flying.\nAs long as ~ is on the stack, each creature has \"{T}: Prevent the next 1 damage that would be dealt to ~ by ~  → by hand: As long as ~ is on the stack, each creature has \"{T}: Prevent the next 1 damage that would be dealt to ~ by ~ this turn.\""
-  ]
- },
- "Mangara's Blessing": {
-  "rank": 31308,
-  "gaps": [
-   "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, you gain 2 life, and you return this card from your graveyard to your hand at the "
   ]
  },
  "Quash": {
