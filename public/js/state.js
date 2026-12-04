@@ -996,6 +996,9 @@ function drawReplacement(pid) {
     exempt = true;
     ts.drawStepDrew = true;
   }
+  // Urabrask, Heretic Praetor: "the next time they would draw a card this turn, instead they exile the top card…"
+  const ux = (s.nextDrawExile || {})[pid];
+  if (ux && ux.turn === s.turn) { delete s.nextDrawExile[pid]; return { exileInstead: ux }; }
   const oracleOf = (x) => oracle(x); // the active text ("Max speed — " lines only at max speed)
   const field = (who) => s.players[who].zones.battlefield.map((i) => s.cards[i]).filter((x) => x && !x.phasedOut && !abilitiesGone(x));
   const others = opponents(pid).flatMap(field); // every opponent's permanents
@@ -1055,6 +1058,16 @@ export function draw(pid, n = 1, silent = false, opts = {}) {
       if (r.deferred) {
         // the draw is replaced; the choice (what to discard / which card to keep) is made right after this effect
         queueEvent({ type: 'replacedDraw', kind: r.deferred, pid, by: r.by.iid });
+        continue;
+      }
+      if (r.exileInstead) {
+        const top = lib[lib.length - 1];
+        if (top) {
+          move(top, 'exile');
+          const c = card(top);
+          if (c) Object.assign(c, { mayPlay: pid, mayPlayUntil: G.s.turn });
+          log(pid, `${pid === 'p' ? 'Your draw is' : 'That draw is'} replaced: ${nameTag(c)} is exiled; ${pid === 'p' ? 'you' : 'they'} may play it this turn.`);
+        }
         continue;
       }
       if (r.blocked) {
@@ -1369,7 +1382,7 @@ export function untapAll(pid) {
     untappedNow.push(c.iid);
   }
   // Mesmeric Orb: "Whenever a permanent becomes untapped, …"
-  if (untappedNow.length) queueEvent({ type: 'untapped', ids: untappedNow });
+  if (untappedNow.length) queueEvent({ type: 'untapped', ids: untappedNow, pid, untapStep: G.s.step === 'untap' && G.s.active === pid });
 }
 
 // "becomes a copy of it until end of turn": put the original card back
@@ -1439,7 +1452,10 @@ export function destroy(iid, opts = {}) {
     move(umbra.iid, 'graveyard');
     return false;
   }
+  const was = { controller: c.controller, creature: isCreature(c), def: c.def };
   move(iid, 'graveyard');
+  // Karmic Justice: "Whenever a spell or ability an opponent controls destroys a noncreature permanent you control"
+  if (G.s.effectCtl) queueEvent({ type: 'destroyed', iid, controller: was.controller, by: G.s.effectCtl, noncreature: !was.creature, def: was.def });
   return true;
 }
 

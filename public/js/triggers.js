@@ -903,6 +903,16 @@ function parseTriggerText(text, speed) {
     else if ((m = line.match(/^Whenever (a|another) ((?:[\w-]+ ){0,2}?)creature you control (with [^,]+?) attacks, (.+)$/i)))
       // Duskana: "Whenever a creature you control with base power and toughness 2/2 attacks"
       add('attacks', m[4], { anyOfMine: true, kind: `${m[2].trim()} creature ${m[3]}`.trim(), other: m[1] === 'another' });
+    // Karmic Justice
+    else if ((m = line.match(/^Whenever a spell or ability an opponent controls destroys a (noncreature )?permanent you control, (.+)$/i))) {
+      const nonc = !!m[1];
+      add('p:destroyed', m[2], { pred: (c, ev) => ev.controller === c.controller && ev.by && ev.by !== c.controller && (!nonc || ev.noncreature) && { thatPlayer: ev.by } });
+    }
+    // The Millennium Calendar: "Whenever you untap one or more permanents during your untap step, put that many time counters on ~."
+    else if ((m = line.match(/^Whenever you untap one or more permanents during your untap step, put that many (\w+) counters on (?:~|this \w+)\.?$/i))) {
+      const kind = m[1].toLowerCase();
+      add('p:untapped', `put X ${kind} counters on ~`, { pred: (c, ev) => ev.untapStep && ev.pid === c.controller && { x: ev.ids.length } });
+    }
     else if ((m = line.match(/^Whenever (a|another) ((?:[\w-]+ ){0,2}?)creature you control attacks or blocks, (.+)$/i))) {
       // Doran, Besieged by Time
       add('attacks', m[3], { anyOfMine: true, kind: m[2].trim(), other: m[1] === 'another' });

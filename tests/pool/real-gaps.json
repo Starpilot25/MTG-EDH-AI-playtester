@@ -31,12 +31,6 @@
    "trigger: you may discard a card. If you do, exile the top two cards of your library, then choose one of them. You may play that card this turn. → by hand: choose one of them"
   ]
  },
- "Karn, the Great Creator": {
-  "rank": 2188,
-  "gaps": [
-   "ability: You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand. → by hand: reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile"
-  ]
- },
  "Funeral Room // Awakening Hall": {
   "rank": 2208,
   "gaps": [
@@ -49,12 +43,6 @@
   "gaps": [
    "ability: Unlock Dollmaker's Shop → by hand: Unlock ~",
    "ability: Unlock Porcelain Gallery → by hand: Unlock Porcelain Gallery"
-  ]
- },
- "Anzrag, the Quake-Mole": {
-  "rank": 2707,
-  "gaps": [
-   "ability: ~ must be blocked each combat this turn if able. → by hand: ~ must be blocked each combat this turn if able."
   ]
  },
  "Ultima, Origin of Oblivion": {
@@ -150,28 +138,10 @@
    "spell: Choose target nonlegendary creature. The next time one or more creatures or planeswalkers enter this turn, they enter as copies of the chosen creature. → by hand: The next time one or more creatures or planeswalkers enter this turn, they enter as copies of the chosen creature."
   ]
  },
- "The Legend of Yangchen // Avatar Yangchen": {
-  "rank": 4069,
-  "gaps": [
-   "trigger: Starting with you, each player chooses up to one permanent with mana value 3 or greater from among permanents your opponents control. Exile those permanents. → by hand: Starting with you, each player chooses up to one permanent with mana value 3 or greater from among permanents your opponents control."
-  ]
- },
- "Karmic Justice": {
-  "rank": 4073,
-  "gaps": [
-   "missing-trigger: Whenever a spell or ability an opponent controls destroys a noncreature permanent you control, you may destroy target permanent that opponent controls."
-  ]
- },
  "Alania, Divergent Storm": {
   "rank": 4100,
   "gaps": [
    "trigger: if it's the first instant spell, the first sorcery spell, or the first Otter spell other than ~ you've cast this turn, you may have target opponent draw a card. → by hand: if it's the first instant spell, the first sorcery spell, or the first Otter spell other than ~ you've cast this turn, you may have target opponent draw a card."
-  ]
- },
- "Aminatou, the Fateshifter": {
-  "rank": 4160,
-  "gaps": [
-   "ability: Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction. → by hand: Choose left or right."
   ]
  },
  "Elesh Norn // The Argent Etchings": {
@@ -184,30 +154,6 @@
   "rank": 4279,
   "gaps": [
    "missing-trigger: Whenever you untap one or more permanents during your untap step, put that many time counters on The Millennium Calendar. | When there are 1,000 or more time co"
-  ]
- },
- "Chandra, Hope's Beacon": {
-  "rank": 4309,
-  "gaps": [
-   "ability: Exile the top five cards of your library. Until the end of your next turn, you may cast an instant or sorcery spell from among those exiled cards. → by hand: cast an instant or sorcery spell from among those exiled cards until the end of your next turn"
-  ]
- },
- "Neyith of the Dire Hunt": {
-  "rank": 4398,
-  "gaps": [
-   "trigger: you may pay {2}{R/G}. If you do, double target creature's power until end of turn. That creature must be blocked this combat if able. → by hand: That creature must be blocked this combat if able."
-  ]
- },
- "Luck Bobblehead": {
-  "rank": 4507,
-  "gaps": [
-   "ability: Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6 exactly seven time → by hand: Roll X six-sided dice, where X is the number of Bobbleheads you control. | If you rolled 6 exactly seven times, you win the game."
-  ]
- },
- "Urabrask, Heretic Praetor": {
-  "rank": 4513,
-  "gaps": [
-   "trigger: the next time they would draw a card this turn, instead they exile the top card of their library. They may play it this turn. → by hand: the next time they would draw a card this turn, instead they exile the top card of their library. | They may play it this turn."
   ]
  },
  "Senu, Keen-Eyed Protector": {
@@ -223,22 +169,10 @@
    "ability: Unlock Torture Pit → by hand: Unlock Torture Pit"
   ]
  },
- "Collective Voyage": {
-  "rank": 4596,
-  "gaps": [
-   "spell: Join forces — Starting with you, each player may pay any amount of mana. Each player searches their library for up to X basic land cards, where X is the total a → by hand: Join forces — Starting with you, each player may pay any amount of mana."
-  ]
- },
  "Aang, Airbending Master": {
   "rank": 4614,
   "gaps": [
    "missing-trigger: When Aang enters, airbend another target creature. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.) | Whenever one or mor"
-  ]
- },
- "Avatar Roku, Firebender": {
-  "rank": 4624,
-  "gaps": [
-   "trigger: add six {R}. Until end of combat, you don't lose this mana as steps end. → by hand: Until end of combat, you don't lose this mana as steps end."
   ]
  },
  "Mechtitan Core": {
@@ -2378,7 +2312,7 @@
  "Wizard's Spellbook": {
   "rank": 9399,
   "gaps": [
-   "ability: Exile target instant or sorcery card from a graveyard. Roll a d20. Activate only as a sorcery. → by hand: cast the copy by paying {1} rather than paying its mana cost"
+   "ability: Exile target instant or sorcery card from a graveyard. Roll a d20. Activate only as a sorcery. → by hand: cast the copy"
   ]
  },
  "Nahiri, the Lithomancer": {
@@ -2592,7 +2526,7 @@
  "Fire Lord Ozai": {
   "rank": 9826,
   "gaps": [
-   "trigger: you may sacrifice another creature. If you do, add an amount of {R} equal to the sacrificed creature's power. Until end of combat, you don't lose this mana as s → by hand: add an amount of {R} equal to the sacrificed creature's power | Until end of combat, you don't lose this mana as steps end."
+   "trigger: you may sacrifice another creature. If you do, add an amount of {R} equal to the sacrificed creature's power. Until end of combat, you don't lose this mana as s → by hand: add an amount of {R} equal to the sacrificed creature's power"
   ]
  },
  "Runo Stromkirk // Krothuss, Lord of the Deep": {
@@ -6155,12 +6089,6 @@
    "ability: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead. → by hand: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead."
   ]
  },
- "Power of Persuasion": {
-  "rank": 15115,
-  "gaps": [
-   "spell: Choose target creature an opponent controls, then roll a d20.\n1—9 | Return it to its owner's hand.\n10—19 | Its owner puts it on their choice of the top or botto → by hand: Its owner puts it on their choice of the top or bottom of their library."
-  ]
- },
  "Curse of Inertia": {
   "rank": 15129,
   "gaps": [
@@ -6746,12 +6674,6 @@
   "rank": 15955,
   "gaps": [
    "trigger: target non-Equipment artifact you control becomes an artifact creature with base power and toughness 3/3 until end of turn. Untap it. → by hand: target non-Equipment artifact you control becomes an artifact creature with base power and toughness 3/3 until end of turn."
-  ]
- },
- "Enlarge": {
-  "rank": 15974,
-  "gaps": [
-   "spell: Target creature gets +7/+7 and gains trample until end of turn. It must be blocked this turn if able.  → by hand: It must be blocked this turn if able."
   ]
  },
  "Mercurial Chemister": {
@@ -8229,6 +8151,12 @@
    "ability: Remove a doom counter from ~. Any player may activate this ability but only during any upkeep step. → by hand: Any player may activate this ability but only during any upkeep step."
   ]
  },
+ "Goblin Festival": {
+  "rank": 18403,
+  "gaps": [
+   "ability: ~ deals 1 damage to any target. Flip a coin. If you lose the flip, choose one of your opponents. That player gains control of ~. → by hand: choose one of your opponents"
+  ]
+ },
  "Combine Guildmage": {
   "rank": 18421,
   "gaps": [
@@ -8264,12 +8192,6 @@
   "rank": 18480,
   "gaps": [
    "trigger: its controller chooses target creature one of their opponents controls. Return ~ from its owner's graveyard to the battlefield attached to that creature. → by hand: Return ~ from its owner's graveyard to the battlefield attached to that creature."
-  ]
- },
- "King Harald's Revenge": {
-  "rank": 18484,
-  "gaps": [
-   "spell: Until end of turn, target creature gets +1/+1 for each creature you control and gains trample. It must be blocked this turn if able. → by hand: It must be blocked this turn if able."
   ]
  },
  "Treacherous Urge": {
@@ -12785,12 +12707,6 @@
   "rank": 25003,
   "gaps": [
    "ability: ~ deals 3 damage to target attacking or blocking creature. ~ doesn't untap during your next untap step. → by hand: ~ doesn't untap during your next untap step."
-  ]
- },
- "Vengeant Earth": {
-  "rank": 25015,
-  "gaps": [
-   "spell: Target creature or land you control becomes a 4/4 Elemental creature with haste in addition to its other types until end of turn. It must be blocked this turn i → by hand: It must be blocked this turn if able."
   ]
  },
  "Apprentice Sorcerer": {
@@ -18713,12 +18629,6 @@
   "rank": 32373,
   "gaps": [
    "spell: For each Spirit, return it to its owner's hand unless that player pays {3}. → by hand: For each Spirit, return it to its owner's hand unless that player pays {3}."
-  ]
- },
- "Loathsome Catoblepas": {
-  "rank": 32380,
-  "gaps": [
-   "ability: ~ must be blocked this turn if able. → by hand: ~ must be blocked this turn if able."
   ]
  },
  "Heart Wolf": {

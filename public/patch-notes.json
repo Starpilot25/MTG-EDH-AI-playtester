@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.355",
+    "title": "More card fixes",
+    "notes": [
+      "Urabrask, Heretic Praetor: an opponent's next draw that turn is exiled instead, and they may play it that turn.",
+      "Avatar Roku, Firebender: its six red mana stays in your pool until the end of combat.",
+      "Karmic Justice: when an opponent's spell or ability destroys one of your noncreature permanents, you may destroy one of theirs.",
+      "The Millennium Calendar: gets a time counter for each permanent you untap in your untap step."
+    ]
+  },
+  {
     "version": "1.3.354",
     "title": "More card fixes",
     "notes": [

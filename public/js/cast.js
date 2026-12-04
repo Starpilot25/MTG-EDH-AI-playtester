@@ -267,7 +267,7 @@ export function emptyPools(endOfTurn = false) {
       // Photon: "Until end of turn, you don't lose this mana as steps and phases end"
       const k = G.s.keepMana && G.s.keepMana[pid];
       const kept = [];
-      if (k && k.turn === G.s.turn && !endOfTurn) {
+      if (k && k.turn === G.s.turn && !endOfTurn && !(k.untilCombatEnd && ['main2', 'end', 'cleanup'].includes(G.s.step))) {
         const want = [...k.list];
         for (const sym of left) {
           const j = want.indexOf(sym);

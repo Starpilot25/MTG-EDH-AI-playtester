@@ -23320,3 +23320,19 @@ on(/^(?:join forces — )?starting with you, each player may pay any amount of m
   }
   env.did.push(`X = ${total}: each player searches for up to ${total} basic lands`);
 }, { first: true, multi: true });
+// Urabrask, Heretic Praetor: "the next time they would draw a card this turn, instead they exile the top card of their library. They may
+// play it this turn." (at the beginning of each opponent's upkeep)
+on(/^the next time they would draw a card this turn, instead they exile the top card of their library\. they may play it this turn$/, async (m, env) => {
+  const who = env.thatPlayer || G.s.active;
+  if (!who || who === env.me) return;
+  G.s.nextDrawExile = { ...(G.s.nextDrawExile || {}), [who]: { turn: G.s.turn, by: env.src && env.src.iid } };
+  env.did.push(`${who === 'p' ? 'your' : seatName(who) + "'s"} next draw this turn is exiled instead (playable this turn)`);
+}, { first: true, multi: true });
+// Avatar Roku, Firebender: "add six {R}. Until end of combat, you don't lose this mana as steps end."
+on(/^until end of combat, you don't lose this mana as steps end$/, async (m, env) => {
+  const a = env.lastManaAdded;
+  if (!a) return;
+  const keep = (G.s.keepMana = G.s.keepMana || {});
+  keep[env.me] = { turn: G.s.turn, list: a.list || Array.from({ length: a.n }, () => a.sym), untilCombatEnd: true };
+  env.did.push('that mana stays until end of combat');
+}, { first: true });

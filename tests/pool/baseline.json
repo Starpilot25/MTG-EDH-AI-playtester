@@ -336,9 +336,6 @@
  "Ambling Stormshell": [
   "trigger: put three stun counters on it and draw three cards."
  ],
- "Aminatou, the Fateshifter": [
-  "ability: Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction."
- ],
  "Amped Raptor": [
   "trigger: you get {E}{E} . Then if you cast it from your hand, exile cards from the top of your library until you exile a nonland card. You may cast that card by paying a"
  ],
@@ -420,9 +417,6 @@
  ],
  "Anzrag's Rampage": [
   "spell: Destroy all artifacts you don't control, then exile the top X cards of your library, where X is the number of artifacts that were put into graveyards from the b"
- ],
- "Anzrag, the Quake-Mole": [
-  "ability: ~ must be blocked each combat this turn if able."
  ],
  "Aphetto Runecaster": [
   "missing-trigger: Whenever a permanent is turned face up, you may draw a card."
@@ -717,9 +711,6 @@
  ],
  "Avatar Kyoshi, Earthbender": [
   "trigger: earthbend 8, then untap that land."
- ],
- "Avatar Roku, Firebender": [
-  "trigger: add six {R}. Until end of combat, you don't lose this mana as steps end."
  ],
  "Avatar of Discord": [
   "trigger: sacrifice it unless you discard two cards."
@@ -2293,9 +2284,6 @@
  ],
  "Collected Conjuring": [
   "spell: Exile the top six cards of your library. You may cast up to two sorcery spells with mana value 3 or less from among them without paying their mana costs. Put th"
- ],
- "Collective Voyage": [
-  "spell: Join forces — Starting with you, each player may pay any amount of mana. Each player searches their library for up to X basic land cards, where X is the total a"
  ],
  "Collector's Cage": [
   "ability: Put a +1/+1 counter on target creature you control. Then if you control three or more creatures with different powers, you may play the exiled card without payi"
@@ -3885,9 +3873,6 @@
  ],
  "Enkira, Hostile Scavenger": [
   "missing-trigger: When Enkira, Hostile Scavenger enters, create two Walker tokens. (They're 2/2 black Zombie creatures.) | Whenever Enkira and at least two Zombies attack, Enkira"
- ],
- "Enlarge": [
-  "spell: Target creature gets +7/+7 and gains trample until end of turn. It must be blocked this turn if able. "
  ],
  "Enlistment Officer": [
   "trigger: reveal the top four cards of your library. Put all Soldier cards revealed this way into your hand and the rest on the bottom of your library in any order."
@@ -6800,9 +6785,6 @@
  "Kari Zev, Skyship Raider": [
   "trigger: create Ragavan, a legendary 2/1 red Monkey creature token. Ragavan enters tapped and attacking. Exile that token at end of combat."
  ],
- "Karmic Justice": [
-  "missing-trigger: Whenever a spell or ability an opponent controls destroys a noncreature permanent you control, you may destroy target permanent that opponent controls."
- ],
  "Karn Liberated": [
   "ability: Restart the game, leaving in exile all non-Aura permanent cards exiled with ~. Then put those cards onto the battlefield under your control."
  ],
@@ -6821,9 +6803,6 @@
  ],
  "Karn, Silver Golem": [
   "ability: Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn."
- ],
- "Karn, the Great Creator": [
-  "ability: You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand."
  ],
  "Karona's Zealot": [
   "trigger: all damage that would be dealt to it this turn is dealt to target creature instead."
@@ -6972,9 +6951,6 @@
  ],
  "King Darien XLVIII": [
   "ability: Put a +1/+1 counter on ~ and create a 1/1 white Soldier creature token."
- ],
- "King Harald's Revenge": [
-  "spell: Until end of turn, target creature gets +1/+1 for each creature you control and gains trample. It must be blocked this turn if able."
  ],
  "King Solomon's Frogs": [
   "trigger: if you cast it, for each opponent, exile up to one target permanent that player controls with mana value 3 or greater. For each permanent exiled this way, its c"
@@ -7558,9 +7534,6 @@
   "trigger: mill a card. If a land card was milled this way, prevent all combat damage ~ would deal this turn.",
   "trigger: mill a card. If a land card was milled this way, prevent all combat damage ~ would deal this turn."
  ],
- "Loathsome Catoblepas": [
-  "ability: ~ must be blocked this turn if able."
- ],
  "Lobotomy": [
   "spell: Target player reveals their hand, then you choose a card other than a basic land card from it. Search that player's graveyard, hand, and library for all cards w"
  ],
@@ -7647,9 +7620,6 @@
  ],
  "Lu Su, Wu Advisor": [
   "ability: Draw a card. Activate only during your turn, before attackers are declared."
- ],
- "Luck Bobblehead": [
-  "ability: Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6 exactly seven time"
  ],
  "Lucky Clover": [
   "trigger: copy it. You may choose new targets for the copy."
@@ -8864,9 +8834,6 @@
  ],
  "Neyali, Suns' Vanguard": [
   "trigger: exile the top card of your library. During any turn you attacked with a token, you may play that card."
- ],
- "Neyith of the Dire Hunt": [
-  "trigger: you may pay {2}{R/G}. If you do, double target creature's power until end of turn. That creature must be blocked this combat if able."
  ],
  "Nezahal, Primal Tide": [
   "ability: Exile ~. Return it to the battlefield tapped under its owner's control at the beginning of the next end step."
@@ -13536,9 +13503,6 @@
  "The Legend of Roku // Avatar Roku": [
   "trigger: Exile the top three cards of your library. Until the end of your next turn, you may play those cards."
  ],
- "The Legend of Yangchen // Avatar Yangchen": [
-  "trigger: Starting with you, each player chooses up to one permanent with mana value 3 or greater from among permanents your opponents control. Exile those permanents."
- ],
  "The Lonely Mountain": [
   "ability: Create a 2/2 red Dwarf creature token. Activate only as a sorcery."
  ],
@@ -14354,8 +14318,7 @@
   "trigger: exile another target nonland permanent. If you controlled it, return it to the battlefield tapped. Otherwise, its controller creates a 2/2 white and blue Detect"
  ],
  "Urabrask, Heretic Praetor": [
-  "trigger: exile the top card of your library. You may play it this turn.",
-  "trigger: the next time they would draw a card this turn, instead they exile the top card of their library. They may play it this turn."
+  "trigger: exile the top card of your library. You may play it this turn."
  ],
  "Urban Retreat": [
   "ability: Put ~ from your hand onto the battlefield. Activate only as a sorcery."
@@ -14512,9 +14475,6 @@
  ],
  "Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal": [
   "ability: Exile target nonland permanent. Transform ~. Activate only as a sorcery."
- ],
- "Vengeant Earth": [
-  "spell: Target creature or land you control becomes a 4/4 Elemental creature with haste in addition to its other types until end of turn. It must be blocked this turn i"
  ],
  "Vengeful Archon": [
   "ability: Prevent the next X damage that would be dealt to you this turn. If damage is prevented this way, ~ deals that much damage to target player or planeswalker."
