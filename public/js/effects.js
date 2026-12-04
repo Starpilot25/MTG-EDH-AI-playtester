@@ -18756,6 +18756,9 @@ export function attachTo(src, t) {
       addLayerFx(t, { until, loseAll: true, base: { p: +mm[2], t: +mm[3] }, types: { set: 'Artifact Creature', sub: mm[1] }, grants: [mm[4].trim()] });
     } else if ((mm = o.match(/Enchanted creature has base power and toughness (\d+)\/(\d+), has ([a-z ]+?), loses all other abilities, and is an? (white|blue|black|red|green) ([A-Z][\w-]+) in addition to its other colors and types/))) {
       addLayerFx(t, { until, loseAll: true, base: { p: +mm[1], t: +mm[2] }, grants: [mm[3].trim()], types: { subAdd: mm[5] }, colors: { add: [COLOR_WORD[mm[4]]] } });
+    } else if ((mm = o.match(/Enchanted land is an? (\d+)\/(\d+) (?:(white|blue|black|red|green) )?([A-Z][\w-]+) creature(?: with ([a-z, ]+?))?(?:\. It's still a land| that's still a land)\./))) {
+      // Zendikons, Crackling Emergence, Living Terrain
+      addLayerFx(t, { until, base: { p: +mm[1], t: +mm[2] }, types: { add: 'Creature', subAdd: mm[4] }, ...(mm[3] ? { colors: { set: [COLOR_WORD[mm[3]]] } } : {}), ...(mm[5] ? { grants: kwList(mm[5].replace(/ and /g, ', ')) } : {}) });
     } else if ((mm = o.match(/Enchanted permanent is a colorless ([A-Z][\w-]+) land\./))) {
       addLayerFx(t, { until, types: { set: 'Land', sub: mm[1], dropSuper: false }, colors: { set: [] } });
     } else if (/Enchanted permanent is a colorless land with "\{T\}: Add \{C\}" and loses all other card types and abilities/.test(o)) {
@@ -23556,4 +23559,91 @@ on(/^((?:up to (?:one|two|three) )?target (?!creature you control deals)[a-z ,-]
   const t = (tgts || []).find((c) => c && c.zone === 'battlefield' && !sources.some((s) => s.iid === c.iid));
   if (!t) return env.did.push('has no target for the damage');
   for (const s of sources) if (t.zone === 'battlefield') damagePermanent(env, s, t, Math.max(0, power(s)));
+}, { first: true });
+// Jarad's Orders: "Search your library for up to two creature cards and reveal them. Put one into your hand and the other into your graveyard. Then shuffle."
+on(/^search your library for up to two ([a-z ]+?) cards and reveal them\. put one into your hand and the other into your graveyard\. then shuffle$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'library').filter((c) => matchesAny(c, m[1]));
+  const picks = pool.length ? await env.choosers[env.me].pickCards({ prompt: `Search for up to two ${m[1]} cards`, cards: pool.map((c) => c.iid), min: 0, max: 2, purpose: 'tutor', src: env.src, aiScore: (c) => cardValue(c) }) : [];
+  let hand = picks[0];
+  if (picks.length === 2) {
+    if (isAI(env.me)) hand = cardValue(card(picks[0])) >= cardValue(card(picks[1])) ? picks[0] : picks[1];
+    else [hand] = await env.choosers[env.me].pickCards({ prompt: 'Which one goes to your hand? (the other goes to your graveyard)', cards: picks, min: 1, max: 1, forced: true, purpose: 'hand', src: env.src });
+  }
+  if (hand) move(hand, 'hand');
+  const gy = picks.find((i) => i !== hand);
+  if (gy) move(gy, 'graveyard');
+  shuffle(env.me);
+  env.did.push(picks.length ? `puts ${nameTag(card(hand))} into ${possOf(env.me)} hand${gy ? ` and ${nameTag(card(gy))} into ${possOf(env.me)} graveyard` : ''}` : 'finds nothing');
+}, { first: true, multi: true });
+// Viewpoint Synchronization: "Search your library for up to three basic land cards and reveal them. Put two of them onto the battlefield tapped and the other into your hand, then shuffle."
+on(/^search your library for up to three basic land cards and reveal them\. put two of them onto the battlefield tapped and the other into your hand, then shuffle$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'library').filter((c) => isLand(c) && /\bBasic\b/.test(typeLine(c)));
+  const picks = pool.length ? await env.choosers[env.me].pickCards({ prompt: 'Search for up to three basic land cards', cards: pool.map((c) => c.iid), min: 0, max: 3, purpose: 'tutor', src: env.src, aiScore: () => 1 }) : [];
+  let hand = picks.length === 3 ? picks[2] : null;
+  if (picks.length === 3 && !isAI(env.me)) [hand] = await env.choosers[env.me].pickCards({ prompt: 'Which one goes to your hand?', cards: picks, min: 1, max: 1, forced: true, purpose: 'hand', src: env.src });
+  for (const i of picks) if (i !== hand) toBattlefield(i, env.me, { tapped: true });
+  if (hand) move(hand, 'hand');
+  shuffle(env.me);
+  env.did.push(`puts ${picks.filter((i) => i !== hand).length} basic lands onto the battlefield tapped${hand ? ' and one into ' + possOf(env.me) + ' hand' : ''}`);
+}, { first: true, multi: true });
+// Wheel and Deal: "Any number of target opponents each discard their hands, then draw seven cards."
+on(/^any number of target opponents each discard their hands, then draw (\w+) cards$/, async (m, env) => {
+  const os = opponents(env.me).filter(inGame);
+  const chosen = [];
+  for (const o of os) if (isAI(env.me) || (await env.choosers[env.me].confirm(cardName(env.src), `Target ${seatName(o)}?`))) chosen.push(o);
+  for (const o of chosen) {
+    for (const c of cardsIn(o, 'hand')) discardCard(c.iid);
+    draw(o, n(m[1]));
+  }
+  env.did.push(`${chosen.map(seatName).join(', ') || 'no one'} discard${chosen.length === 1 ? 's' : ''} and draw${chosen.length === 1 ? 's' : ''} ${m[1]}`);
+}, { first: true });
+// Leveler
+on(/^exile all cards from your library$/, async (m, env) => {
+  const ids = zoneOf(env.me, 'library').slice();
+  ids.forEach((i) => move(i, 'exile'));
+  env.did.push(`exiles ${ids.length} cards from ${possOf(env.me)} library`);
+}, { first: true });
+// Faith's Reward
+on(/^return to the battlefield all permanent cards in your graveyard that were put there from the battlefield this turn$/, async (m, env) => {
+  const cs = cardsIn(env.me, 'graveyard').filter((c) => c.fromBfTurn === G.s.turn && isPermanentCard(DB[c.def]));
+  cs.forEach((c) => toBattlefield(c.iid, env.me));
+  env.did.push(`returns ${cs.length ? cs.map(nameTag).join(', ') : 'nothing'} to the battlefield`);
+}, { first: true });
+// Campfire
+on(/^put all commanders you own from the command zone and from your graveyard into your hand\. then shuffle your graveyard into your library$/, async (m, env) => {
+  const cs = Object.values(G.s.cards).filter((c) => c.owner === env.me && c.isCommander && (c.zone === 'command' || c.zone === 'graveyard'));
+  cs.forEach((c) => move(c.iid, 'hand'));
+  zoneOf(env.me, 'graveyard').slice().forEach((i) => move(i, 'library'));
+  shuffle(env.me);
+  env.did.push(`puts ${cs.length ? cs.map(nameTag).join(', ') : 'no commander'} into ${possOf(env.me)} hand and shuffles ${possOf(env.me)} graveyard into ${possOf(env.me)} library`);
+}, { first: true, multi: true });
+// Killing Wave: "For each creature, its controller sacrifices it unless they pay X life."
+on(/^for each creature, its controller sacrifices it unless they pay x life$/, async (m, env) => {
+  const x = env.x || 0;
+  let sacked = 0;
+  for (const pid of seats().filter(inGame)) {
+    for (const c of cardsIn(pid, 'battlefield').filter(isCreature)) {
+      const life = G.s.players[pid].life;
+      const pay = x === 0 || (life > x && (isAI(pid) ? life - x >= 8 && cardValue(c) >= Math.max(3, x) : await env.choosers[pid].confirm(cardName(env.src), `Pay ${x} life to keep ${cardName(c)}?`)));
+      if (pay) { if (x) changeLife(pid, -x); } else { sacrifice(c.iid); sacked++; }
+    }
+  }
+  env.did.push(`${sacked} creature${sacked === 1 ? ' is' : 's are'} sacrificed`);
+}, { first: true });
+// Crypt Rats & co.: "Spend only black mana on X." (the engine doesn't restrict the mana spent on X)
+on(/^spend only (white|blue|black|red|green) mana on x$/, async () => {}, { first: true });
+// Loyal Inventor: "…reveal it, then shuffle. Put that card into your hand if you control an Assassin. Otherwise, put that card on top of your library."
+on(/^put that card into your hand if you control an? ([a-z]+)\. otherwise, put that card on top of your library$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'library') return;
+  const ok = cardsIn(env.me, 'battlefield').some((x) => hasSubtype(x, m[1][0].toUpperCase() + m[1].slice(1)));
+  if (ok) move(c.iid, 'hand'); else move(c.iid, 'library');
+  env.did.push(`puts ${nameTag(c)} ${ok ? 'into ' + possOf(env.me) + ' hand' : 'on top of ' + possOf(env.me) + ' library'}`);
+}, { first: true, multi: true });
+// Case of the Stashed Skeleton: "create a 2/1 black Skeleton creature token and suspect it"
+on(/^(create .+? token) and suspect it$/, async (m, env) => {
+  env.them_ = null;
+  await runSentence(m[1], env);
+  for (const i of env.them_ || []) { const c = card(i); if (c) { c.suspected = true; c.grants = [...(c.grants || []), 'menace']; } }
+  env.did.push('suspects it');
 }, { first: true });

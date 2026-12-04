@@ -11,12 +11,6 @@
    "missing-trigger: Whenever Ultima attacks, put a blight counter on target land. For as long as that land has a blight counter on it, it loses all land types and abilities and has"
   ]
  },
- "Thousand-Faced Shadow": {
-  "rank": 2757,
-  "gaps": [
-   "missing-trigger: When this creature enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature. The token enters tapped and atta"
-  ]
- },
  "Tishana's Tidebinder": {
   "rank": 2863,
   "gaps": [
@@ -39,12 +33,6 @@
   "rank": 3205,
   "gaps": [
    "spell: Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this turn. → by hand: Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this turn."
-  ]
- },
- "Satoru, the Infiltrator": {
-  "rank": 3396,
-  "gaps": [
-   "missing-trigger: Whenever Satoru and/or one or more other nontoken creatures you control enter, if none of them were cast or no mana was spent to cast them, draw a card."
   ]
  },
  "Bumi, Unleashed": {
@@ -312,22 +300,10 @@
    "missing-trigger: Whenever you pay life, put that many blood counters on this enchantment."
   ]
  },
- "Loyal Inventor": {
-  "rank": 5692,
-  "gaps": [
-   "trigger: you may search your library for an artifact card, reveal it, then shuffle. Put that card into your hand if you control an Assassin. Otherwise, put that card on  → by hand: put that card on top of your library"
-  ]
- },
  "Gornog, the Red Reaper": {
   "rank": 5697,
   "gaps": [
    "trigger: target creature that player controls becomes a Coward. → by hand: target creature that player controls becomes a Coward."
-  ]
- },
- "Crypt Rats": {
-  "rank": 5702,
-  "gaps": [
-   "ability: ~ deals X damage to each creature and each player. Spend only black mana on X. → by hand: Spend only black mana on X."
   ]
  },
  "Welcome to . . . // Jurassic Park": {
@@ -402,18 +378,6 @@
    "spell: ~ can't be copied.\nCopy any number of target instant and/or sorcery spells. You may choose new targets for the copies. → by hand: Copy any number of target instant and/or sorcery spells."
   ]
  },
- "Jarad's Orders": {
-  "rank": 5849,
-  "gaps": [
-   "spell: Search your library for up to two creature cards and reveal them. Put one into your hand and the other into your graveyard. Then shuffle. → by hand: Put one into your hand and the other into your graveyard."
-  ]
- },
- "Viewpoint Synchronization": {
-  "rank": 5855,
-  "gaps": [
-   "spell: Search your library for up to three basic land cards and reveal them. Put two of them onto the battlefield tapped and the other into your hand, then shuffle. → by hand: Put two of them onto the battlefield tapped and the other into your hand"
-  ]
- },
  "Curator's Ward": {
   "rank": 5861,
   "gaps": [
@@ -462,24 +426,6 @@
    "ability: Put target creature card with mana value X exiled with ~ onto the battlefield tapped under your control. → by hand: Put target creature card with mana value X exiled with ~ onto the battlefield tapped under your control."
   ]
  },
- "Wheel and Deal": {
-  "rank": 5963,
-  "gaps": [
-   "spell: Any number of target opponents each discard their hands, then draw seven cards.\nDraw a card. → by hand: Any number of target opponents each discard their hands"
-  ]
- },
- "Campfire": {
-  "rank": 5976,
-  "gaps": [
-   "ability: Put all commanders you own from the command zone and from your graveyard into your hand. Then shuffle your graveyard into your library. → by hand: Put all commanders you own from the command zone and from your graveyard into your hand."
-  ]
- },
- "Killing Wave": {
-  "rank": 5978,
-  "gaps": [
-   "spell: For each creature, its controller sacrifices it unless they pay X life. → by hand: For each creature, its controller sacrifices it unless they pay X life."
-  ]
- },
  "Breath of Fury": {
   "rank": 5985,
   "gaps": [
@@ -496,12 +442,6 @@
   "rank": 6061,
   "gaps": [
    "spell: Reveal the top X plus one cards of your library. Choose a creature card and/or a land card from among them. Put those cards into your hand and the rest on the b → by hand: Reveal the top X plus one cards of your library."
-  ]
- },
- "Itzquinth, Firstborn of Gishath": {
-  "rank": 6072,
-  "gaps": [
-   "trigger: you may pay {2}. When you do, target Dinosaur you control deals damage equal to its power to another target creature. → by hand: target Dinosaur you control deals damage equal to its power to another target creature"
   ]
  },
  "Hauntwoods Shrieker": {
@@ -564,12 +504,6 @@
    "trigger: you may copy that spell. The copy targets ~. → by hand: The copy targets ~."
   ]
  },
- "Leveler": {
-  "rank": 6163,
-  "gaps": [
-   "trigger: exile all cards from your library. → by hand: exile all cards from your library."
-  ]
- },
  "Winnowing": {
   "rank": 6172,
   "gaps": [
@@ -622,12 +556,6 @@
   "rank": 6359,
   "gaps": [
    "ability: Choose a creature card exiled with ~ with mana value X. ~ becomes a copy of that card. → by hand: Choose a creature card exiled with ~ with mana value X."
-  ]
- },
- "Faith's Reward": {
-  "rank": 6370,
-  "gaps": [
-   "spell: Return to the battlefield all permanent cards in your graveyard that were put there from the battlefield this turn. → by hand: Return to the battlefield all permanent cards in your graveyard that were put there from the battlefield this turn."
   ]
  },
  "The Rise of Sozin // Fire Lord Sozin": {
@@ -859,12 +787,6 @@
    "spell: All creatures able to block target creature this turn do so.\nFerocious — That creature gains indestructible until end of turn if you control a creature with pow → by hand: All creatures able to block target creature this turn do so."
   ]
  },
- "Case of the Stashed Skeleton": {
-  "rank": 6840,
-  "gaps": [
-   "trigger: create a 2/1 black Skeleton creature token and suspect it. → by hand: create a 2/1 black Skeleton creature token and suspect it."
-  ]
- },
  "Solstice Revelations": {
   "rank": 6843,
   "gaps": [
@@ -965,12 +887,6 @@
   "rank": 7081,
   "gaps": [
    "spell: Search your library for up to three monocolored cards with different names and exile them. An opponent chooses one of those cards. Shuffle that card into your l → by hand: An opponent chooses one of those cards. | Shuffle that card into your library. | cast the other cards without paying their mana costs"
-  ]
- },
- "Bartz and Boko": {
-  "rank": 7113,
-  "gaps": [
-   "trigger: each other Bird you control deals damage equal to its power to target creature an opponent controls. → by hand: each other Bird you control deals damage equal to its power to target creature an opponent controls."
   ]
  },
  "Plague of Vermin": {
@@ -1425,6 +1341,12 @@
    "trigger: put target creature card with mana value 4 or less from a graveyard onto the battlefield under your control with a finality counter on it. That creature gains m → by hand: put target creature card with mana value 4 or less from a graveyard onto the battlefield under your control with a finality counter on it."
   ]
  },
+ "Thunderwave": {
+  "rank": 8071,
+  "gaps": [
+   "spell: Roll a d20.\n1—9 | ~ deals 3 damage to each creature.\n10—19 | You may choose a creature. ~ deals 3 damage to each creature not chosen this way.\n20 | ~ deals 6 da → by hand: choose a creature"
+  ]
+ },
  "Mana Clash": {
   "rank": 8098,
   "gaps": [
@@ -1845,12 +1767,6 @@
   "rank": 9029,
   "gaps": [
    "spell: Search your library for a Plains card. If target opponent controls more lands than you, you may search your library for an additional Plains card. Reveal those  → by hand: If target opponent controls more lands than you, you may search your library for an additional Plains card."
-  ]
- },
- "Moonlight Hunt": {
-  "rank": 9051,
-  "gaps": [
-   "spell: Choose target creature you don't control. Each creature you control that's a Wolf or a Werewolf deals damage equal to its power to that creature. → by hand: Each creature you control that's a Wolf or a Werewolf deals damage equal to its power to that creature."
   ]
  },
  "Sword of Kaldra": {
@@ -2584,12 +2500,6 @@
    "trigger: you may pay {X}. If you do, reveal the top X cards of your library, put all Dwarf and Vehicle cards from among them into your hand, then put the rest on the bot → by hand: reveal the top X cards of your library, put all Dwarf and Vehicle cards from among them into your hand"
   ]
  },
- "Allies at Last": {
-  "rank": 10533,
-  "gaps": [
-   "spell: Up to two target creatures you control each deal damage equal to their power to target creature an opponent controls. → by hand: Up to two target creatures you control each deal damage equal to their power to target creature an opponent controls."
-  ]
- },
  "Phyrexian Negator": {
   "rank": 10541,
   "gaps": [
@@ -2822,12 +2732,6 @@
   "rank": 10955,
   "gaps": [
    "trigger: put a number of ember counters on ~ equal to the amount of mana spent to cast that spell. Then if ~ has seven or more ember counters on it, remove them and tran → by hand: put a number of ember counters on ~ equal to the amount of mana spent to cast that spell."
-  ]
- },
- "Friendly Rivalry": {
-  "rank": 10959,
-  "gaps": [
-   "spell: Target creature you control and up to one other target legendary creature you control each deal damage equal to their power to target creature you don't control → by hand: Target creature you control and up to one other target legendary creature you control each deal damage equal to their power to target creature you don't control"
   ]
  },
  "Oathkeeper, Takeno's Daisho": {
@@ -3077,12 +2981,6 @@
   "rank": 11415,
   "gaps": [
    "spell: Change the text of target permanent by replacing all instances of one color word with another or one basic land type with another until end of turn.  → by hand: Change the text of target permanent by replacing all instances of one color word with another or one basic land type with another until end of turn."
-  ]
- },
- "Hidetsugu, Devouring Chaos": {
-  "rank": 11420,
-  "gaps": [
-   "ability: Exile the top card of your library. You may play that card this turn. When you exile a nonland card this way, ~ deals damage equal to the exiled card's mana val → by hand: When you exile a nonland card this way, ~ deals damage equal to the exiled card's mana value to any target."
   ]
  },
  "Priority Boarding": {
@@ -4303,12 +4201,6 @@
    "trigger: put a quest counter on ~. If it has six or more quest counters on it, sacrifice it. If you do, search your hand and/or library for a Dragon card and put it onto → by hand: search your hand and/or library for a Dragon card and put it onto the battlefield"
   ]
  },
- "Band Together": {
-  "rank": 13223,
-  "gaps": [
-   "spell: Up to two target creatures you control each deal damage equal to their power to another target creature. → by hand: Up to two target creatures you control each deal damage equal to their power to another target creature."
-  ]
- },
  "Fighting Chance": {
   "rank": 13230,
   "gaps": [
@@ -4862,12 +4754,6 @@
   "rank": 14067,
   "gaps": [
    "trigger: you may reveal X black cards in your hand. If you do, target creature gets -X/-X until end of turn. → by hand: reveal X black cards in your hand"
-  ]
- },
- "Fires of Mount Doom": {
-  "rank": 14077,
-  "gaps": [
-   "ability: Exile the top card of your library. You may play that card this turn. When you play a card this way, ~ deals 2 damage to each player. → by hand: When you play a card this way, ~ deals 2 damage to each player."
   ]
  },
  "Psychic Surgery": {
@@ -5794,12 +5680,6 @@
   "rank": 15443,
   "gaps": [
    "ability: If ~ is a Warrior, it becomes a Kithkin Spirit Warrior Avatar with base power and toughness 8/8, flying, and first strike. → by hand: If ~ is a Warrior, it becomes a Kithkin Spirit Warrior Avatar with base power and toughness 8/8, flying, and first strike."
-  ]
- },
- "Paradigm Shift": {
-  "rank": 15472,
-  "gaps": [
-   "spell: Exile all cards from your library. Then shuffle your graveyard into your library. → by hand: Exile all cards from your library."
   ]
  },
  "Spire Mechcycle": {
@@ -6796,12 +6676,6 @@
    "missing-trigger: Whenever another creature leaves the battlefield, you may have target player mill two cards."
   ]
  },
- "Huatli, Dinosaur Knight": {
-  "rank": 17141,
-  "gaps": [
-   "ability: Target Dinosaur you control deals damage equal to its power to target creature you don't control. → by hand: Target Dinosaur you control deals damage equal to its power to target creature you don't control."
-  ]
- },
  "Whirlpool Drake": {
   "rank": 17149,
   "gaps": [
@@ -6873,12 +6747,6 @@
   "rank": 17286,
   "gaps": [
    "missing-trigger: Whenever a Warrior you control deals combat damage to a creature, destroy that creature at end of combat."
-  ]
- },
- "Fork in the Road": {
-  "rank": 17302,
-  "gaps": [
-   "spell: Search your library for up to two basic land cards and reveal them. Put one into your hand and the other into your graveyard. Then shuffle. → by hand: Put one into your hand and the other into your graveyard."
   ]
  },
  "Curse of the Forsaken": {
@@ -7545,6 +7413,12 @@
    "ability: Remove a doom counter from ~. Any player may activate this ability but only during any upkeep step. → by hand: Any player may activate this ability but only during any upkeep step."
   ]
  },
+ "Goblin Festival": {
+  "rank": 18403,
+  "gaps": [
+   "ability: ~ deals 1 damage to any target. Flip a coin. If you lose the flip, choose one of your opponents. That player gains control of ~. → by hand: choose one of your opponents"
+  ]
+ },
  "Combine Guildmage": {
   "rank": 18421,
   "gaps": [
@@ -7985,8 +7859,7 @@
   "rank": 19188,
   "gaps": [
    "ability: Reveal the top card of your library and put it into your hand. ~ deals damage to himself equal to that card's mana value. → by hand: ~ deals damage to himself equal to that card's mana value.",
-   "ability: Target creature's controller sacrifices it, then that player creates a 5/5 red Dragon creature token with flying. → by hand: Target creature's controller sacrifices it",
-   "ability: Each Dragon creature you control deals damage equal to its power to target player or planeswalker. → by hand: Each Dragon creature you control deals damage equal to its power to target player or planeswalker."
+   "ability: Target creature's controller sacrifices it, then that player creates a 5/5 red Dragon creature token with flying. → by hand: Target creature's controller sacrifices it"
   ]
  },
  "Tendril of the Mycotyrant": {
@@ -9530,12 +9403,6 @@
   "rank": 21541,
   "gaps": [
    "spell: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have ~ → by hand: If damage is prevented this way, you may have ~ deal that much damage to target creature."
-  ]
- },
- "Mijae Djinn": {
-  "rank": 21575,
-  "gaps": [
-   "trigger: flip a coin. If you lose the flip, remove ~ from combat and tap it. → by hand: remove ~ from combat and tap it"
   ]
  },
  "Alluring Suitor // Deadly Dancer": {
@@ -12826,12 +12693,6 @@
   "rank": 26577,
   "gaps": [
    "missing-trigger: Whenever a creature you control deals combat damage to a creature, you may put a quest counter on this enchantment."
-  ]
- },
- "Crimson Hellkite": {
-  "rank": 26578,
-  "gaps": [
-   "ability: ~ deals X damage to target creature. Spend only red mana on X. → by hand: Spend only red mana on X."
   ]
  },
  "Gadget Technician": {

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.359",
+    "title": "Zendikons and more",
+    "notes": [
+      "Zendikons, Crackling Emergence and Living Terrain now turn the enchanted land into a creature (they did nothing before), and Zendikons return the land when it dies.",
+      "Auras that trigger when the enchanted land or creature becomes tapped work (Contaminated Ground, Betrayal, Spreading Algae, Psychic Venom and others).",
+      "Auras that trigger when the enchanted creature attacks or blocks, blocks, or is dealt damage work.",
+      "Dandân, Covetous Dragon, Phylactery Lich and similar creatures are sacrificed when you control none of what they need.",
+      "Jarad's Orders, Viewpoint Synchronization, Wheel and Deal, Leveler, Faith's Reward, Campfire, Killing Wave, Loyal Inventor and Case of the Stashed Skeleton work."
+    ]
+  },
+  {
     "version": "1.3.358",
     "title": "More cards work",
     "notes": [

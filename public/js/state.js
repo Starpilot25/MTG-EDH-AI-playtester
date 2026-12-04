@@ -1495,6 +1495,24 @@ export function stateBased() {
     if (!cs['+1/+1']) delete cs['+1/+1'];
     if (!cs['-1/-1']) delete cs['-1/-1'];
   }
+  // Dandân, Covetous Dragon, Phylactery Lich: "When you control no Islands, sacrifice this creature." (checked as the state arises)
+  for (const c of Object.values(s.cards)) {
+    if (c.zone !== 'battlefield' || c.phasedOut) continue;
+    const d = DB[c.def];
+    if (!d || !/When you control no /.test((d.faces || []).map((f) => f.oracle || '').join('\n'))) continue;
+    if (abilitiesGone(c)) continue;
+    const m = oracle(c).match(/(?:^|\n)When you control no ([^,]+), sacrifice (?:~|this [a-z]+|[A-Z][^.]*)\./);
+    if (!m) continue;
+    const what = m[1].toLowerCase();
+    const mine = s.players[c.controller].zones.battlefield.map((i) => s.cards[i]).filter((x) => x && !x.phasedOut);
+    const has = /^other creatures$/.test(what) ? mine.some((x) => x.iid !== c.iid && isCreature(x))
+      : /^permanents with (\w+) counters on them$/.test(what) ? mine.some((x) => ((x.counters || {})[what.split(' ')[2]] || 0) > 0)
+      : /^snow lands$/.test(what) ? mine.some((x) => isLand(x) && /\bSnow\b/.test(typeLine(x)))
+      : /^(lands|artifacts|enchantments|creatures)$/.test(what) ? mine.some((x) => isType(x, what[0].toUpperCase() + what.slice(1, -1)))
+      : /^[a-z]+s$/.test(what) ? mine.some((x) => hasSubtype(x, what[0].toUpperCase() + what.slice(1, -1)))
+      : true;
+    if (!has) { log(c.controller, `${nameTag(c)} is sacrificed (${c.controller === 'p' ? 'you control' : 'its controller controls'} no ${what}).`); sacrifice(c.iid); }
+  }
   for (let pass = 0; pass < 4; pass++) {
     let changed = false;
     // Thancred Waters: indestructible for as long as you control Thancred

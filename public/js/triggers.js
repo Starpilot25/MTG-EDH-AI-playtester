@@ -327,6 +327,8 @@ function parseTriggerText(text, speed) {
       if ((q = line.match(/^Whenever one or more ([A-Z]\w+) you control attack a player, (.+)$/i))) { const k = q[1].replace(/s$/, ''); add('p:attacks', q[2], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && (/^token$/i.test(k) ? !!t.token : /^creature$/i.test(k) ? isCreature(t) : hasSubtype(t, k)) && isPlayer(ev.target || ev.defender) && onceKey(c, 'atk'); } }); continue; } // Attuma
       if ((q = line.match(/^Whenever one or more noncreature, nonland permanents you control enter, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && !isCreature(t) && !isLand(t) && onceKey(c, 'ent'); } }); continue; } // Builder's Talent
       if ((q = line.match(/^Whenever equipped creature becomes tapped, (.+)$/i))) { add('p:tapped', q[1], { pred: (c, ev) => c.attachedTo === ev.iid }); continue; } // Hawkeye's Bow
+      // Betrayal, Contaminated Ground, Spreading Algae, Psychic Venom: "Whenever enchanted land/creature becomes tapped, …"
+      if ((q = line.match(/^When(?:ever)? enchanted (creature|land) becomes tapped, (.+)$/i))) { add('p:tapped', q[2], { pred: (c, ev) => { if (c.attachedTo !== ev.iid) return false; const t = card(ev.iid); return { it: { iid: ev.iid }, thatPlayer: t ? t.controller : undefined }; } }); continue; }
       if ((q = line.match(/^Whenever ~ or another artifact creature dies, (.+)$/i))) { add('p:dies', q[1], { pred: (c, ev) => DB[ev.def] && /Artifact/.test(DB[ev.def].faces[ev.face || 0].typeLine || '') && (ev.type === 'dies' || /Creature/.test(DB[ev.def].faces[ev.face || 0].typeLine || '')), selfGone: true }); continue; } // Dross Scorpion
       if ((q = line.match(/^Whenever a creature becomes the target of a spell or ability, destroy that creature\.$/i))) { add('p:becomesTarget', 'destroy it', { pred: (c, ev) => { const t = card(ev.iid); return !!t && isCreature(t) && { it: { iid: t.iid } }; } }); continue; } // Horobi
       if ((q = line.match(/^Whenever a land is tapped for mana, return it to its owner's hand\.$/i))) { add('p:manaTapped', "return it to its owner's hand", { pred: (c, ev) => !!ev.land && { it: { iid: ev.iid } } }); continue; } // Storm Cauldron
@@ -445,6 +447,7 @@ function parseTriggerText(text, speed) {
       }
       // Baral, Chief of Compliance
       if ((q = line.match(/^Whenever a spell or ability you control counters a spell, (.+)$/i))) { add('p:counteredSpell', q[1], { pred: (c, ev) => ev.pid === c.controller }); continue; }
+      if (/^When you control no [^,]+, sacrifice (?:~|this [a-z]+)\.$/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; } // Dandân & co. (state.js stateBased)
       if (/^Whenever an ability of equipped creature is activated, if it isn't a mana ability, copy that ability\./i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; } // Illusionist's Bracers (cast.js abilityCopiers)
       if (/^Whenever you cast a noncreature spell that targets only ~, you may choose any number of other creatures that spell could target and pay \{2\} for each of those creatures\./i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; }
       // Mirrorwing Dragon / Zada: copied as the spell picks its target (effects.js pickTargets), not as a trigger
@@ -561,7 +564,7 @@ function parseTriggerText(text, speed) {
       add('dies', m[1], { self: true, anyPermanent: true });
     } else if ((m = line.match(/^When(?:ever)? enchanted (?:creature|permanent) dies or is put into exile, (.+)$/i))) {
       add('dies', m[1], { attachedTo: true, orExile: true }); // Kaya's Ghostform
-    } else if ((m = line.match(/^When(?:ever)? (?:enchanted|equipped) creature dies, (.+)$/i))) {
+    } else if ((m = line.match(/^When(?:ever)? (?:enchanted|equipped) (?:creature|land) dies, (.+)$/i))) {
       add('dies', m[1], { attachedTo: true });
     } else if ((m = line.match(/^When(?:ever)? ~ is turned face up, (.+)$/i))) {
       add('turnedFaceUp', m[1], { self: true });
@@ -569,7 +572,7 @@ function parseTriggerText(text, speed) {
       add('dealtDamage', m[1], { self: true }); // Phyrexian Obliterator
     } else if ((m = line.match(/^When(?:ever)? ~ is dealt damage, (.+)$/i))) {
       add('dealtDamage', m[1], { self: true });
-    } else if ((m = line.match(/^Whenever (?:enchanted|equipped) creature is dealt damage, (.+)$/i))) {
+    } else if ((m = line.match(/^When(?:ever)? (?:enchanted|equipped) creature is dealt damage, (.+)$/i))) {
       add('dealtDamage', m[1], { attachedTo: true });
     } else if ((m = line.match(/^Whenever ~ deals (\w+) or more damage, (.+)$/i))) {
       // Spinneret and Spiderling: "Whenever ~ deals 4 or more damage"
@@ -900,7 +903,8 @@ function parseTriggerText(text, speed) {
       if (/becomes blocked/i.test(line)) add('blocked', m[1], { self: true });
     } else if ((m = line.match(/^Whenever ~ becomes blocked(?: by a creature)?[^,]*, (.+)$/i)))
       add('blocked', m[1], { self: true });
-    else if ((m = line.match(/^Whenever equipped creature attacks, (.+)$/i)) || (m = line.match(/^Whenever enchanted creature attacks, (.+)$/i)))
+    else if ((m = line.match(/^When(?:ever)? enchanted creature blocks, (.+)$/i))) add('p:blocks', m[1], { pred: (c, ev) => ev.iid === c.attachedTo && { it: { iid: ev.iid } } });
+    else if ((m = line.match(/^When(?:ever)? equipped creature attacks, (.+)$/i)) || (m = line.match(/^When(?:ever)? enchanted creature attacks, (.+)$/i)))
       add('attacks', m[1], { attachedTo: true });
     else if ((m = line.match(/^Whenever (a|another) ((?:[\w-]+ ){0,2}?)creature you control (with [^,]+?) attacks, (.+)$/i)))
       // Duskana: "Whenever a creature you control with base power and toughness 2/2 attacks"
@@ -1319,7 +1323,7 @@ function parseTriggerText(text, speed) {
       }
       if ((q = line.match(/^Whenever equipped creature attacks the monarch, (.+)$/i))) { add('p:attacks', q[1], { pred: (c, ev) => ev.iid === c.attachedTo && P.defP(ev) === G.s.monarch && { thatPlayer: G.s.monarch, it: { iid: ev.iid } } }); continue; }
       if ((q = line.match(/^Whenever ~ or equipped creature attacks, (.+)$/i))) { add('attacks', q[1], { self: true }); add('attacks', q[1], { attachedTo: true }); continue; }
-      if ((q = line.match(/^Whenever equipped creature attacks or blocks, (.+)$/i))) { add('attacks', q[1], { attachedTo: true }); add('p:blocks', q[1], { pred: (c, ev) => ev.iid === c.attachedTo && { it: { iid: ev.iid } } }); continue; }
+      if ((q = line.match(/^When(?:ever)? (?:equipped|enchanted) creature attacks or blocks, (.+)$/i))) { add('attacks', q[1], { attachedTo: true }); add('p:blocks', q[1], { pred: (c, ev) => ev.iid === c.attachedTo && { it: { iid: ev.iid } } }); continue; }
       if ((q = line.match(/^Whenever a player attacks you(?: or a planeswalker you control)?, (.+)$/i))) { add('youAttack', q[1], { defend: true }); continue; }
       if ((q = line.match(/^Whenever a player attacks, (.+)$/i))) { add('youAttack', q[1], { anyAttacker: true }); continue; }
       // Breena, the Demagogue
