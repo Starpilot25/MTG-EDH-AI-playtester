@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.3.360",
+    "title": "More cards work",
+    "notes": [
+      "Magnus the Red's Blade of Magnus trigger works (ability words that contain the card's own name were ignored).",
+      "Archangel Avacyn transforms when a non-Angel creature you control dies. The Blue Spirit draws when a nontoken creature enters during combat.",
+      "Reyhan, Last of the Abzan moves +1/+1 counters from your dying creatures.",
+      "Soulcatchers' Aerie and Pia's Revolution trigger.",
+      "Thing in the Ice transforms and Archfiend of the Dross makes you lose when the last counter comes off.",
+      "Cling to Dust, Elixir, Worldfire, Whirlpool Warrior, Energy Tap, Narset Transcendent +1 and Sorin the Mirthless +1 work."
+    ]
+  },
+  {
     "version": "1.3.359",
     "title": "Zendikons and more",
     "notes": [

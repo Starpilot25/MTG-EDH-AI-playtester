@@ -370,17 +370,11 @@
  "Archaic's Agony": [
   "spell: Converge — ~ deals X damage to target creature, where X is the number of colors of mana spent to cast ~. Exile cards from the top of your library equal to the e"
  ],
- "Archangel Avacyn // Avacyn, the Purifier": [
-  "missing-trigger: When Archangel Avacyn enters, creatures you control gain indestructible until end of turn. | When a non-Angel creature you control dies, transform Archangel Ava"
- ],
  "Archdruid's Charm": [
   "spell-mode: Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then sh"
  ],
  "Archfiend of Spite": [
   "missing-trigger: Whenever a source an opponent controls deals damage to this creature, that source's controller loses that much life unless they sacrifice that many permanents o"
- ],
- "Archfiend of the Dross": [
-  "trigger: remove an oil counter from ~. Then if it has no oil counters on it, you lose the game."
  ],
  "Archmage's Newt": [
   "trigger: target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. That card gains flashback {0} "
@@ -1706,9 +1700,6 @@
  "Clergy of the Holy Nimbus": [
   "ability: ~ can't be regenerated this turn. Only your opponents may activate this ability."
  ],
- "Cling to Dust": [
-  "spell: Exile target card from a graveyard. If it was a creature card, you gain 3 life. Otherwise, you draw a card."
- ],
  "Clive's Hideaway": [
   "ability: You may play the exiled card without paying its mana cost if you control four or more legendary creatures."
  ],
@@ -2888,9 +2879,6 @@
  "Elite Spellbinder": [
   "trigger: look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way cost"
  ],
- "Elixir": [
-  "ability: Shuffle all nonland cards from your graveyard into your library. You gain life equal to the number of cards shuffled into your library this way."
- ],
  "Elkin Bottle": [
   "ability: Exile the top card of your library. Until the beginning of your next upkeep, you may play that card."
  ],
@@ -2992,9 +2980,6 @@
  ],
  "Energy Field": [
   "missing-trigger: When a card is put into your graveyard from anywhere, sacrifice this enchantment."
- ],
- "Energy Tap": [
-  "spell: Tap target untapped creature you control. If you do, add an amount of {C} equal to that creature's mana value."
  ],
  "Energy Vortex": [
   "missing-trigger: At the beginning of your upkeep, remove all vortex counters from this enchantment. | At the beginning of the chosen player's upkeep, this enchantment deals 3 da"
@@ -5163,9 +5148,6 @@
  "Jinx": [
   "spell: Target land becomes the basic land type of your choice until end of turn.\nDraw a card at the beginning of the next turn's upkeep."
  ],
- "Jinxed Ring": [
-  "missing-trigger: Whenever a nontoken permanent is put into your graveyard from the battlefield, this artifact deals 1 damage to you."
- ],
  "Jocasta, Automaton Avenger": [
   "missing-trigger: Whenever your commander deals combat damage to a player, put a +1/+1 counter on Jocasta. | Whenever you attack with your commander, if this card is in your grav"
  ],
@@ -6016,9 +5998,6 @@
  "Magnetic Web": [
   "missing-trigger: Whenever a creature with a magnet counter on it attacks, all creatures with magnet counters on them block that creature this turn if able."
  ],
- "Magnus the Red": [
-  "missing-trigger: Blade of Magnus — Whenever Magnus the Red deals combat damage to a player, create a 3/3 red Spawn creature token."
- ],
  "Magosi, the Waterveil": [
   "ability: Put an eon counter on ~. Skip your next turn."
  ],
@@ -6756,9 +6735,6 @@
  "Narcomoeba": [
   "missing-trigger: When this card is put into your graveyard from your library, you may put it onto the battlefield."
  ],
- "Narset Transcendent": [
-  "ability: Look at the top card of your library. If it's a noncreature, nonland card, you may reveal it and put it into your hand."
- ],
  "Narset's Reversal": [
   "spell: Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy."
  ],
@@ -7491,9 +7467,6 @@
  ],
  "Phytotitan": [
   "trigger: return it to the battlefield tapped under its owner's control at the beginning of their next upkeep."
- ],
- "Pia's Revolution": [
-  "missing-trigger: Whenever a nontoken artifact is put into your graveyard from the battlefield, return that card to your hand unless target opponent has this enchantment deal 3 d"
  ],
  "Pieces of the Puzzle": [
   "spell: Reveal the top five cards of your library. Put up to two instant and/or sorcery cards from among them into your hand and the rest into your graveyard."
@@ -8393,9 +8366,6 @@
  ],
  "Rex, Cyber-Hound": [
   "trigger: they mill two cards and you get {E}{E} ."
- ],
- "Reyhan, Last of the Abzan": [
-  "missing-trigger: Whenever a creature you control dies or is put into the command zone, if it had one or more +1/+1 counters on it, you may put that many +1/+1 counters on target"
  ],
  "Rhovanion Rampager": [
   "trigger: you may sacrifice another creature. If you do, put a number of +1/+1 counters on ~ equal to the sacrificed creature's power."
@@ -9550,9 +9520,6 @@
  "Sorceress's Schemes": [
   "spell: Return target instant or sorcery card from your graveyard or exiled card with flashback you own to your hand. Add {R}."
  ],
- "Sorin the Mirthless": [
-  "ability: Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you lose life equal to its mana value."
- ],
  "Sorin, Grim Nemesis": [
   "ability: Reveal the top card of your library and put that card into your hand. Each opponent loses life equal to its mana value."
  ],
@@ -9594,12 +9561,6 @@
  ],
  "Soulblast": [
   "spell: ~ deals damage to any target equal to the total power of the sacrificed creatures."
- ],
- "Soulcatchers' Aerie": [
-  "missing-trigger: Whenever a Bird is put into your graveyard from the battlefield, put a feather counter on this enchantment."
- ],
- "Soulcipher Board // Cipherbound Spirit": [
-  "trigger: remove an omen counter from ~. Then if it has no omen counters on it, transform it."
  ],
  "Soulfire Eruption": [
   "spell: Choose any number of target creatures, planeswalkers, and/or players. For each of them, exile the top card of your library, then ~ deals damage equal to that ca"
@@ -10531,9 +10492,6 @@
  "The Blackstaff of Waterdeep": [
   "ability: Another target nontoken artifact you control becomes a 4/4 artifact creature for as long as ~ remains tapped. Activate only as a sorcery."
  ],
- "The Blue Spirit": [
-  "missing-trigger: Whenever a nontoken creature you control enters during combat, draw a card."
- ],
  "The Boulder, Ready to Rumble": [
   "trigger: earthbend X, where X is the number of creatures you control with power 4 or greater."
  ],
@@ -10713,9 +10671,6 @@
  ],
  "Thieves' Auction": [
   "spell: Exile all nontoken permanents. Starting with you, each player chooses one of the exiled cards and puts it onto the battlefield tapped under their control. Repea"
- ],
- "Thing in the Ice // Awoken Horror": [
-  "trigger: remove an ice counter from ~. Then if it has no ice counters on it, transform it."
  ],
  "Thirst for Discovery": [
   "spell: Draw three cards. Then discard two cards unless you discard a basic land card."
@@ -11765,16 +11720,6 @@
  "Whippoorwill": [
   "ability: Target creature can't be regenerated this turn. Damage that would be dealt to that creature this turn can't be prevented or dealt instead to another permanent o"
  ],
- "Whirlpool Drake": [
-  "trigger: shuffle the cards from your hand into your library, then draw that many cards.",
-  "trigger: shuffle the cards from your hand into your library, then draw that many cards."
- ],
- "Whirlpool Rider": [
-  "trigger: shuffle the cards from your hand into your library, then draw that many cards."
- ],
- "Whirlpool Warrior": [
-  "trigger: shuffle the cards from your hand into your library, then draw that many cards."
- ],
  "Whirlwind Denial": [
   "spell: For each spell and ability your opponents control, counter it unless its controller pays {4}."
  ],
@@ -11996,9 +11941,6 @@
  ],
  "Worf, Still Not Merry": [
   "trigger: for each attacking non-Faerie creature, create a tapped and attacking 1/1 blue Faerie creature token with flying."
- ],
- "Worldfire": [
-  "spell: Exile all permanents. Exile all cards from all hands and graveyards. Each player's life total becomes 1."
  ],
  "Worlds Within Worlds": [
   "spell: Exile all creatures. Each player may put any number of creature cards from their hand onto the battlefield. Then put all cards exiled this way into their owners"

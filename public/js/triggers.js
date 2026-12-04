@@ -127,7 +127,7 @@ function parseTriggerText(text, speed) {
       if (speed < 4) continue;
       line = line.replace(/^Max speed — /i, '');
     }
-    line = line.replace(/^[A-Z][A-Za-z0-9',.!?&\-:/ ]{1,40} — (?=When|At|Whenever|As )/, ''); // ability words: "Landfall — …", "Allons-y! — …"
+    line = line.replace(/^[A-Z][A-Za-z0-9',.!?&\-:/ ~]{1,40} — (?=When|At|Whenever|As )/, ''); // ability words: "Landfall — …", "Allons-y! — …"
     // "is put into a graveyard from the battlefield" said of a creature is "dies" (Boggart Shenanigans, Nether Traitor)
     line = line.replace(/^Whenever (another (?:[A-Z][\w-]+|creature|nontoken creature)) you control is put into (?:a|your) graveyard from the battlefield, /, 'Whenever $1 you control dies, ')
       .replace(/^Whenever another creature is put into your graveyard from the battlefield, /, 'Whenever another creature you own dies, ');
@@ -191,6 +191,12 @@ function parseTriggerText(text, speed) {
         continue;
       }
       // Aetherworks Marvel
+      // Soulcatchers' Aerie, Pia's Revolution: "Whenever a Bird / nontoken artifact is put into your graveyard from the battlefield, …"
+      if ((q = line.match(/^Whenever an? (nontoken )?([A-Z][\w-]+|artifact|creature|enchantment|land|permanent) is put into your graveyard from the battlefield, (.+)$/))) {
+        const nt = !!q[1], k = q[2];
+        add('p:leaves', q[3], { pred: (c, ev) => ev.to === 'graveyard' && ev.owner === c.controller && !(nt && ev.token) && ev.iid !== c.iid && (k === 'permanent' || new RegExp('\\b' + k + '\\b', 'i').test(tlOf(ev.def, ev.face))) && { it: { iid: ev.iid }, thatPlayer: ev.controller } });
+        continue;
+      }
       if ((q = line.match(/^Whenever a permanent you control is put into a graveyard, (.+)$/i))) { add('p:leaves', q[1], { pred: (c, ev) => ev.to === 'graveyard' && ev.controller === c.controller }); continue; }
       // Super Shredder
       if ((q = line.match(/^Whenever another permanent leaves the battlefield, (.+)$/i))) { add('p:leaves', q[1], { pred: (c, ev) => ev.iid !== c.iid }); continue; }
@@ -235,6 +241,12 @@ function parseTriggerText(text, speed) {
         continue;
       }
       // Zahur, Glory's Past
+      // Reyhan, Last of the Abzan: "Whenever a creature you control dies or is put into the command zone, if it had one or more +1/+1 counters on it, you may put that many +1/+1 counters on target creature."
+      if ((q = line.match(/^Whenever a creature you control dies or is put into the command zone, if it had one or more \+1\/\+1 counters on it, (?:you may )?put that many \+1\/\+1 counters on target creature\.$/i))) { add('p:dies', 'put X +1/+1 counters on target creature.', { pred: (c, ev) => ev.controller === c.controller && ((ev.counters || {})['+1/+1'] || 0) > 0 && { x: ev.counters['+1/+1'] } }); continue; }
+      // Archangel Avacyn: "When a non-Angel creature you control dies, …"
+      if ((q = line.match(/^When(?:ever)? a non-([A-Z][\w-]+) creature you control dies, (.+)$/))) { const k = q[1]; add('p:dies', q[2], { pred: (c, ev) => ev.controller === c.controller && /\bCreature\b/.test(tlOf(ev.def, ev.face)) && !new RegExp('\\b' + k + '\\b').test(tlOf(ev.def, ev.face)) }); continue; }
+      // The Blue Spirit: "Whenever a nontoken creature you control enters during combat, …"
+      if ((q = line.match(/^Whenever a nontoken creature you control enters during combat, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => ev.controller === c.controller && !ev.token && ev.creature && !!G.s.combat }); continue; }
       if ((q = line.match(/^Whenever a nontoken creature you control dies, (.+)$/i))) { add('p:dies', q[1], { pred: (c, ev) => ev.controller === c.controller && !ev.token }); continue; }
       // Eladamri's Vineyard, Magus of the Vineyard
       if ((q = line.match(/^At the beginning of each player's (?:first|precombat) main phase, that player adds ((?:\{[WUBRGC]\})+)\.$/i))) { const sy = q[1]; add('p:mainPhase', `that player adds ${sy}`, { pred: (c, ev) => ({ thatPlayer: ev.active }) }); continue; }

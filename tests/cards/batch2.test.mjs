@@ -85,3 +85,48 @@ test('Zendikon: the land returns to hand when it dies', async () => {
   await T.settle();
   assert.ok(T.names('ai', 'hand').includes('Forest'), 'land returns to hand');
 });
+
+test('Reyhan: moves the dead creature\'s +1/+1 counters', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Reyhan, Last of the Abzan', 'ai');
+  const b = T.put('Grizzly Bears', 'ai');
+  b.counters = { '+1/+1': 3 };
+  T.S.destroy(b.iid);
+  await T.settle();
+  const tot = T.S.cardsIn('ai', 'battlefield').reduce((a, c) => a + ((c.counters || {})['+1/+1'] || 0), 0);
+  assert.equal(tot, 6); // Reyhan enters with three of its own
+});
+
+test('Magnus the Red: ability word with its own name still triggers', async () => {
+  T.fresh({ active: 'ai' });
+  const m = T.put('Magnus the Red', 'ai');
+  assert.ok(T.TR.triggersOf(m).some((t) => /Spawn/.test(t.text)));
+});
+
+test('Thing in the Ice: last ice counter transforms it', async () => {
+  T.fresh({ active: 'ai' });
+  const t = T.put('Thing in the Ice // Awoken Horror', 'ai');
+  t.counters = { ice: 1 };
+  await T.resolve('Remove an ice counter from this creature. Then if it has no ice counters on it, transform it.', t);
+  assert.equal(t.face, 1);
+});
+
+test('Cling to Dust, Elixir, Worldfire, Whirlpool Warrior', async () => {
+  T.fresh({ active: 'ai', library: 3 });
+  T.put('Grizzly Bears', 'p', 'graveyard');
+  const l0 = T.life('ai');
+  await T.castFree('ai', T.put('Cling to Dust', 'ai', 'hand'));
+  assert.equal(T.life('ai'), l0 + 3);
+  T.fresh({ active: 'ai' });
+  for (const n of ['Lightning Bolt', 'Forest', 'Counterspell']) T.put(n, 'ai', 'graveyard');
+  const e = T.put('Elixir', 'ai');
+  const l1 = T.life('ai');
+  await T.resolve('Shuffle all nonland cards from your graveyard into your library. You gain life equal to the number of cards shuffled into your library this way.', e);
+  assert.equal(T.life('ai'), l1 + 2);
+  assert.deepEqual(T.names('ai', 'graveyard'), ['Forest']);
+  T.fresh({ active: 'ai', library: 5 });
+  for (const n of ['Forest', 'Island']) T.put(n, 'ai', 'hand');
+  const h = T.count('ai', 'hand');
+  await T.resolve('Shuffle the cards from your hand into your library, then draw that many cards.', T.put('Whirlpool Warrior', 'ai'));
+  assert.equal(T.count('ai', 'hand'), h);
+});

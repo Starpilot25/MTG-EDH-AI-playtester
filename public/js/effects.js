@@ -23647,3 +23647,82 @@ on(/^(create .+? token) and suspect it$/, async (m, env) => {
   for (const i of env.them_ || []) { const c = card(i); if (c) { c.suspected = true; c.grants = [...(c.grants || []), 'menace']; } }
   env.did.push('suspects it');
 }, { first: true });
+// Pia's Revolution: "return that card to your hand unless target opponent has ~ deal 3 damage to them"
+on(/^return that card to your hand unless target opponent has ~ deal (\d+) damage to them$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'graveyard') return;
+  const [o] = await playerTarget(env, 'target opponent', true);
+  const k = +m[1];
+  const take = o && (isAI(o) ? G.s.players[o].life > k + 8 && cardValue(c) >= 3 : await env.choosers[o].confirm(cardName(env.src), `Take ${k} damage to stop ${cardName(c)} returning to ${seatPoss(env.me)} hand?`));
+  if (take) { damagePlayer(env, env.src, o, k); env.did.push(`${seatName(o)} takes ${k} damage instead`); }
+  else { move(c.iid, 'hand'); env.did.push(`returns ${nameTag(c)} to ${possOf(env.me)} hand`); }
+}, { first: true });
+// Thing in the Ice, Archfiend of the Dross: "remove an ice counter from this creature. Then if it has no ice counters on it, transform it / you lose the game."
+on(/^remove an? ([a-z]+) counter from (?:~|this creature)\. then if it has no \1 counters on it, (transform it|you lose the game)$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || c.zone !== 'battlefield') return;
+  addCounters(c, m[1], -1);
+  const left = (c.counters || {})[m[1]] || 0;
+  env.did.push(`removes a ${m[1]} counter (${left} left)`);
+  if (left > 0) return;
+  if (/transform/.test(m[2])) await runSentence('transform ~', env);
+  else loseGame(env.me, cardName(c));
+}, { first: true, multi: true });
+// Cling to Dust
+on(/^exile target card from a graveyard\. if it was a creature card, you gain (\d+) life\. otherwise, you draw a card$/, async (m, env) => {
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard'));
+  if (!pool.length) return env.did.push('finds no card in a graveyard');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Exile target card from a graveyard', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'exile', src: env.src, aiScore: (c) => (c.owner === env.me ? -5 : 0) + cardValue(c) });
+  const c = card(p);
+  if (!c) return;
+  const cre = isCreatureCard(c);
+  move(p, 'exile');
+  if (cre) changeLife(env.me, +m[1]); else draw(env.me, 1);
+  env.did.push(`exiles ${nameTag(c)} and ${cre ? `gains ${m[1]} life` : 'draws a card'}`);
+}, { first: true, multi: true });
+// Whirlpool Warrior / Whirlpool Rider-style: "shuffle the cards from your hand into your library, then draw that many cards"
+on(/^(each player shuffles|shuffle) the cards from (?:their|your) hand into (?:their|your) library, then draws? that many cards$/, async (m, env) => {
+  for (const pid of /^each player/.test(m[1]) ? seats().filter(inGame) : [env.me]) {
+    const ids = zoneOf(pid, 'hand').slice();
+    ids.forEach((i) => move(i, 'library'));
+    shuffle(pid);
+    draw(pid, ids.length);
+  }
+  env.did.push(/^each/.test(m[1]) ? 'each player shuffles their hand away and draws that many' : `shuffles ${possOf(env.me)} hand away and draws that many`);
+}, { first: true });
+// Elixir
+on(/^shuffle all nonland cards from your graveyard into your library\. you gain life equal to the number of cards shuffled into your library this way$/, async (m, env) => {
+  const cs = cardsIn(env.me, 'graveyard').filter((c) => !isLand(c));
+  cs.forEach((c) => move(c.iid, 'library'));
+  shuffle(env.me);
+  if (cs.length) changeLife(env.me, cs.length);
+  env.did.push(`shuffles ${cs.length} cards into ${possOf(env.me)} library and gains ${cs.length} life`);
+}, { first: true, multi: true });
+// Worldfire
+on(/^exile all cards from all hands and graveyards$/, async (m, env) => {
+  for (const pid of seats()) for (const z of ['hand', 'graveyard']) zoneOf(pid, z).slice().forEach((i) => move(i, 'exile'));
+  env.did.push('exiles every hand and graveyard');
+}, { first: true });
+// Narset Transcendent +1, Sorin the Mirthless +1
+on(/^look at the top card of your library\. (if it's an? ([a-z, ]+) card, you may reveal it and put it into your hand|you may reveal that card and put it into your hand\. if you do, you lose life equal to its mana value)$/, async (m, env) => {
+  const [top] = libTop(env.me, 1);
+  if (!top) return env.did.push('has no library');
+  const c = card(top);
+  const ok = m[2] ? m[2].split(/,\s*/).every((w) => (w === 'noncreature' ? !isCreatureCard(c) : w === 'nonland' ? !isLand(c) : matchesAny(c, w))) : true;
+  if (!ok) return env.did.push('looks at the top card and leaves it');
+  const cost = m[2] ? 0 : DB[c.def].cmc || 0;
+  const yes = isAI(env.me) ? G.s.players[env.me].life > cost + 6 : await env.choosers[env.me].confirm(cardName(env.src), `Put ${cardName(c)} into your hand${cost ? ` and lose ${cost} life` : ''}?`);
+  if (!yes) return env.did.push('looks at the top card and leaves it');
+  move(top, 'hand');
+  if (cost) changeLife(env.me, -cost);
+  env.did.push(`reveals ${nameTag(c)} and puts it into ${possOf(env.me)} hand${cost ? `, losing ${cost} life` : ''}`);
+}, { first: true, multi: true });
+// Energy Tap
+on(/^tap target untapped creature you control\. if you do, add an amount of \{c\} equal to that creature's mana value$/, async (m, env) => {
+  const [c] = await objects(env, 'target untapped creature you control', { harm: false });
+  if (!c || c.tapped) return env.did.push('taps nothing');
+  tapPerm(c);
+  const k = DB[c.def].cmc || 0;
+  if (k) addMana(env.me, Array(k).fill('C'));
+  env.did.push(`taps ${nameTag(c)} and adds ${k} colorless mana`);
+}, { first: true, multi: true });
