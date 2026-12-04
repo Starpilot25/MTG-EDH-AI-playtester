@@ -1593,7 +1593,7 @@ async function objects(env, phrase, opts = {}) {
   }
   if ((m = p.match(/^(?:each|all|every) (other |another )?(.+)$/)) || (m = p.match(/^(other )?((?:[\w-]+ )*?(?:creatures|permanents|artifacts|enchantments|lands|planeswalkers|tokens|[A-Z]?[\w-]+s) (?:you control|your opponents control|an opponent controls))$/)) || (m = p.match(/^(other )?((?:attacking|blocking)(?: [\w-]+)*? (?:creatures|permanents))$/))) {
     // the new interpreter, when it can read the whole phrase ("each nonland permanent that's not historic")
-    const f2 = /^(?:each|all|every) /.test(p) ? e2Read(p, true) : null;
+    const f2 = e2Read(p, true);
     if (f2) {
       const ctx = e2Ctx(me, env.src);
       const out2 = seats().filter((pid) => !G.s.players[pid].lost).flatMap((pid) => cardsIn(pid, 'battlefield')).filter((c) => e2Matches(f2, c, ctx));

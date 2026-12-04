@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.351",
+    "title": "More accurate \"each\" and \"you control\" effects",
+    "notes": [
+      "The new interpreter now also reads phrases like \"Elves you control\" and \"other Rats you control\". Before, some of these hit every permanent you controlled, not just that type: Elvish Warmaster, Lathril, Shaman of the Pack and others.",
+      "Oblivion Stone: \"each nonland permanent without a fate counter\" no longer destroys permanents that have one.",
+      "Swarmyard Massacre and Summon: Leviathan: their \"isn't a ___, ___, or ___\" lists now spare every type named.",
+      "Sapling Nursery and Timber Protector: \"Treefolk and Forests you control\" now works.",
+      "Witch's Clinic, Forge of Heroes and Sanctum of Eternity: \"target commander\" now only offers commanders."
+    ]
+  },
+  {
     "version": "1.3.350",
     "title": "New target and \"each\" matching",
     "notes": [

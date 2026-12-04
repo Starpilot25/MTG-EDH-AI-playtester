@@ -53,6 +53,10 @@ const QUALS = [
   [/ (with|without) (flying|reach|trample|defender|deathtouch|lifelink|haste|vigilance|first strike|double strike|menace|hexproof|indestructible|infect|shroud)$/, (f, m) => f.quals.push({ q: m[1] === 'with' ? 'kw' : 'nokw', kw: m[2] })],
   [/ with (?:a|one or more) ([+\-]\d\/[+\-]\d|\w+) counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'counter', kind: m[1] })],
   [/ with (?:power|toughness|mana value) (?:less than|greater than|equal to) .+$/, (f) => f.quals.push({ q: 'unsupported' })],
+  [/ with (?:a|one or more) counters? on (?:it|them)$/, (f) => f.quals.push({ q: 'anycounter' })],
+  [/ without (?:a|an|any) ([+\-]\d\/[+\-]\d |\w+ )?counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'nocounter', kind: m[1] ? m[1].trim() : null })],
+  [/ with no counters on (?:it|them)$/, (f) => f.quals.push({ q: 'nocounter', kind: null })],
+  [/ (?:that|which) (?:isn't|aren't|is not|are not) (?:a |an )?((?:[\w-]+, )+(?:or |and )?[\w-]+)$/, (f, m) => { const g = parseFilter(m[1]); f.quals.push(g ? { q: 'notF', f: g } : { q: 'unsupported' }); }],
   [/ other than (?:~|this creature|this permanent|this artifact|this enchantment)$/, (f) => { f.other = true; }],
   [/ (?:that )?(?:dealt damage to you this turn)$/, (f) => f.quals.push({ q: 'unsupported', w: 'dealt damage to you this turn' })],
 ];
@@ -134,6 +138,7 @@ function parseConj(g) {
       else return null;
     } else if (SUPERS.includes(w)) c.supers.push(w);
     else if (STATUS.includes(w)) c.status.push(w);
+    else if (s === 'commander') { c.commander = true; if (!c.types.length && i === ws.length - 1) c.types.push('permanent'); }
     else if (s === 'token') { c.token = true; if (!c.types.length && i === ws.length - 1) c.types.push('permanent'); }
     else if (TYPES.includes(s)) c.types.push(s);
     else if (s in BATCH || s === 'historic') c.subtypes.push(s);
@@ -163,10 +168,20 @@ export function parseObjects(text) {
     return { quant: 'all', filter: f };
   }
   if (/^(?:~|this (?:creature|permanent|artifact|enchantment|land|saga|aura|equipment|card|vehicle))$/.test(p)) return { quant: 'self' };
+  // a bare plural means all of them: "creatures you control", "other Rats you control", "attacking creatures"
+  if ((m = p.match(/^(other |another )?(.+)$/)) && hasPluralNoun(m[2])) {
+    const f = parseFilter(m[2]);
+    if (f) { if (m[1]) f.other = true; return { quant: 'all', filter: f }; }
+  }
   if (/^(?:it|that creature|that permanent|that card|that token|them|those creatures|those tokens|those cards)$/.test(p)) return { quant: 'ref', word: p };
   return null;
 }
 const pluralToSingular = (s) => s.split(' ').map((w) => (/^(?:you|your|opponents?|players?|graveyards?|its|their|has|is|this|less)$/.test(w) ? w : singular(w))).join(' ').replace(/\bopponent control\b/, 'opponents control');
+
+function hasPluralNoun(p) {
+  const head = p.split(/ (?:you|your|an?|that|with|without|on|in|from|other)\b/)[0];
+  return head.split(/[ ,]+/).some((w) => w !== singular(w) && (TYPES.includes(singular(w)) || SUBTYPES.has(singular(w)) || singular(w) === 'token'));
+}
 
 // ------------------------------------------------------------------------------------------------- matching
 // ctx = { me, src, R (rules module), S (state module), DB, thatPlayer, defending }
@@ -213,6 +228,7 @@ function conjMatch(g, c, ctx) {
   if (g.monocolored && cols.length !== 1) return false;
   for (const s of g.supers) if (!new RegExp('\\b' + s + '\\b').test(tl)) return false;
   for (const s of g.notSupers) if (new RegExp('\\b' + s + '\\b').test(tl)) return false;
+  if (g.commander && !c.isCommander) return false;
   if (g.token === true && !c.token) return false;
   if (g.token === false && c.token) return false;
   for (const s of g.status) {
@@ -238,6 +254,9 @@ function qualMatch(q, c, ctx) {
     case 'kw': return R.hasKw(c, q.kw);
     case 'nokw': return !R.hasKw(c, q.kw);
     case 'counter': return ((c.counters || {})[q.kind] || 0) > 0;
+    case 'anycounter': return Object.values(c.counters || {}).some((n) => n > 0);
+    case 'nocounter': return q.kind ? !((c.counters || {})[q.kind] > 0) : !Object.values(c.counters || {}).some((n) => n > 0);
+    case 'notF': return !q.f.any.some((g) => conjMatch(g, c, ctx));
     case 'notsuper': return !new RegExp('\\b' + q.w + '\\b').test((R.typeLine(c) || '').toLowerCase());
     case 'is': return conjMatch(parseConjWord(q.w), c, ctx);
     case 'isnt': return !conjMatch(parseConjWord(q.w), c, ctx);

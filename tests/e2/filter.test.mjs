@@ -62,11 +62,40 @@ test('controller: an opponent controls / you control', () => {
 });
 test('unknown words are refused, not guessed', () => {
   assert.equal(parseFilter('creature that entered this turn'), null);
-  assert.equal(parseFilter('creatures with no counters on them'), null);
+  assert.equal(parseFilter('creature that attacked this turn'), null);
   assert.equal(parseObjects('all creatures that aren\'t of the chosen type'), null);
 });
 test('the engine uses it: Ugin-style target excludes colorless permanents', async () => {
   board();
   const offered = T.E.legalTargets("permanent that's one or more colors", 'ai', null).map((c) => T.S.cardName(c));
   assert.ok(!offered.includes('Sol Ring') && offered.includes('Grizzly Bears'));
+});
+
+test('bare plurals mean all of them: "elves you control"', () => {
+  board();
+  T.put('Llanowar Elves', 'ai');
+  const o = parseObjects('elves you control');
+  assert.equal(o.quant, 'all');
+  const ctx = { me: 'ai', src: null, R, S: T.S, DB: T.D.DB };
+  assert.deepEqual(T.S.seats().flatMap((p) => T.S.cardsIn(p, 'battlefield')).filter((c) => matches(o.filter, c, ctx)).map((c) => T.S.cardName(c)), ['Llanowar Elves']);
+});
+test('"that isn\'t a X, Y, or Z" excludes every type listed', () => {
+  board();
+  T.S.createToken(T.S.genericTokenDef(1, 1, 'Squirrel', 'G'), 'ai', 1);
+  const o = parseObjects("each creature that isn't an insect, rat, spider, or squirrel");
+  const ctx = { me: 'ai', src: null, R, S: T.S, DB: T.D.DB };
+  const hit = T.S.seats().flatMap((p) => T.S.cardsIn(p, 'battlefield')).filter((c) => matches(o.filter, c, ctx)).map((c) => T.S.cardName(c));
+  assert.ok(!hit.includes('Squirrel') && hit.includes('Grizzly Bears'));
+});
+test('counters: with a counter / without a +1/+1 counter', () => {
+  board();
+  const b = T.S.cardsIn('p', 'battlefield').find((c) => T.S.cardName(c) === 'Grizzly Bears');
+  b.counters = { '+1/+1': 1 };
+  assert.deepEqual(pick('creature with a counter on it'), ['Grizzly Bears']);
+  assert.equal(pick('creature without a +1/+1 counter on it').filter((n) => n === 'Grizzly Bears').length, 1, 'only the Bears without a counter');
+});
+test('commander: only commanders', () => {
+  board();
+  T.S.cardsIn('p', 'battlefield').find((c) => T.S.cardName(c) === 'Krenko, Mob Boss').isCommander = true;
+  assert.deepEqual(pick('commander'), ['Krenko, Mob Boss']);
 });
