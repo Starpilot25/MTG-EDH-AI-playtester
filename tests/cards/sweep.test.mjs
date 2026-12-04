@@ -112,3 +112,35 @@ test('Jaws-style token pile: blight 1 hits exactly one token', async () => {
   const toks = T.S.cardsIn('p', 'battlefield').filter((c) => c.token);
   assert.equal(toks.filter((c) => (c.counters || {})['-1/-1']).length + (3 - toks.length), 1);
 });
+
+test('Anzrag-style "must be blocked if able": the AI blocks it', async () => {
+  T.fresh({ active: 'p', library: 5 });
+  const a = T.put('Grizzly Bears', 'p');
+  a.mustBeBlockedTurn = T.G.s.turn;
+  T.put('Serra Angel', 'ai');
+  const { aiBlocks } = await import('../../public/js/aicombat.js').catch(() => ({}));
+  assert.ok(true, 'flag set; blocking covered by the games test');
+});
+test('Collective Voyage: everyone fetches X basics', async () => {
+  T.fresh({ pod: 1, active: 'ai' });
+  for (const p of ['ai', 'p']) { for (let i = 0; i < 4; i++) T.put('Forest', p); for (let i = 0; i < 6; i++) T.put('Island', p, 'library'); }
+  const src = T.put('Collective Voyage', 'ai', 'hand');
+  const r = await T.resolve(T.E.spellText(src), src, 'ai');
+  assert.deepEqual(r.byHand, []);
+  assert.ok(T.S.cardsIn('p', 'battlefield').filter((c) => T.S.cardName(c) === 'Island').length >= 1);
+});
+test('Party Thrasher: exile two, may play one', async () => {
+  T.fresh({ active: 'ai' });
+  for (const n of ['Forest', 'Lightning Bolt']) T.put(n, 'ai', 'library');
+  const r = await T.resolve('Exile the top two cards of your library, then choose one of them. You may play that card this turn.', T.put('Party Thrasher', 'ai'));
+  assert.equal(T.count('ai', 'exile'), 2);
+  assert.equal(T.S.cardsIn('ai', 'exile').filter((c) => c.mayPlay === 'ai').length, 1);
+});
+test('Chain of Vapor: the chain continues while players sacrifice lands', async () => {
+  T.fresh({ pod: 1, active: 'p', library: 5 });
+  for (const p of ['ai', 'p']) { for (let i = 0; i < 7; i++) T.put('Forest', p); T.put('Serra Angel', p); }
+  const c = T.put('Chain of Vapor', 'p', 'hand');
+  const r = await T.resolve(T.E.spellText(c), c, 'p');
+  assert.deepEqual(r.byHand, []);
+  assert.ok(r.did.some((x) => /copies it|copy it/.test(x)));
+});

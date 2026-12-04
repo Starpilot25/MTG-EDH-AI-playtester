@@ -1627,6 +1627,15 @@ async function aiCombat(pid = 'ai') {
     cb.blocks[a] = [...(cb.blocks[a] || []), b.iid];
     log('p', `${nameTag(b)} has to block ${nameTag(card(a))}.`);
   }
+  // attackers that must be blocked if able (Anzrag, Neyith): if you left one unblocked, a creature that can block it does
+  for (const a of atMe) {
+    const ac = card(a);
+    if (!ac || ac.mustBeBlockedTurn !== s.turn || (cb.blocks[a] || []).length) continue;
+    const free = cardsIn('p', 'battlefield').filter((b) => isCreature(b) && !b.tapped && canBlock(b, ac) && !Object.values(cb.blocks).some((v) => v.includes(b.iid)));
+    if (!free.length) continue;
+    cb.blocks[a] = [free[0].iid];
+    log('p', `${nameTag(ac)} must be blocked if able: ${nameTag(free[0])} blocks it.`);
+  }
   const bl = Object.entries(cb.blocks).filter(([, v]) => v.length);
   if (bl.length) log('p', bl.map(([a, bs]) => `${odric ? `${aiName(pid)} has ${bs.map((b) => nameTag(card(b))).join(' + ')} block ${nameTag(card(a))} (Odric)` : `You block ${nameTag(card(a))} with ${bs.map((b) => nameTag(card(b))).join(' + ')}`}`).join('. ') + '.');
   // the other defending AIs block what's coming at them

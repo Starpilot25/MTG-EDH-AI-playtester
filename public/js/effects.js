@@ -6273,12 +6273,14 @@ on(/^target vehicle becomes an artifact creature until end of turn$/, async (m, 
   env.did.push(`${nameTag(t)} becomes an artifact creature`);
 }, { first: true });
 // Luck Bobblehead
-on(/^roll x six-sided dice, where x is the number of bobbleheads you control\. if you rolled 6 exactly seven times, you win the game$/, async (m, env) => {
+on(/^roll x six-sided dice, where x is the number of bobbleheads you control\.(?: (create a tapped treasure token for each even result)\.)? if you rolled 6 exactly seven times, you win the game$/, async (m, env) => {
   const x = cardsIn(env.me, 'battlefield').filter((c) => hasSubtype(c, 'Bobblehead')).length;
   const rolls = Array.from({ length: x }, () => 1 + Math.floor(Math.random() * 6));
   for (const r of rolls) queueEvent({ type: 'dieRolled', pid: env.me, sides: 6, result: r });
   const sixes = rolls.filter((r) => r === 6).length;
-  env.did.push(`rolls ${x} dice: ${sixes} six${sixes === 1 ? '' : 'es'}`);
+  env.did.push(`rolls ${x} dice (${rolls.join(', ')}): ${sixes} six${sixes === 1 ? '' : 'es'}`);
+  const evens = rolls.filter((r) => r % 2 === 0).length;
+  if (m[1] && evens) await runSentence(`create ${evens} tapped treasure tokens`, env);
   if (sixes === 7) winGame(env.me, cardName(env.src));
 }, { first: true, multi: true });
 // Mantle of the Ancients
@@ -23229,4 +23231,92 @@ const treasuredBy = (c) => !!c.larcenistBy && card(c.larcenistBy) && card(c.larc
 // Aetheric Amplifier-style modal abilities: "Choose one. Activate only as a sorcery. • … • …" (the restriction sits between)
 on(/^choose (one|two|one or both|one or more)\.(?: activate only[^.]*\.)?\s*((?:•[^•]+)+)$/, async (m, env) => {
   await runText(`Choose ${m[1]} — ${m[2].trim()}`, env);
+}, { first: true, multi: true });
+// Party Thrasher: "exile the top two cards of your library, then choose one of them. You may play that card this turn."
+on(/^exile the top (\w+) cards of your library, then choose one of them\. you may play that card this turn$/, async (m, env) => {
+  const ids = libTop(env.me, n(m[1]));
+  for (const i of ids) move(i, 'exile');
+  if (!ids.length) return env.did.push('has no cards to exile');
+  const [pick] = await env.choosers[env.me].pickCards({ forced: true, prompt: 'Choose the card you may play this turn', cards: ids, min: 1, max: 1, purpose: 'play', src: env.src, aiScore: (c) => (isLand(c) ? (cardsIn(env.me, 'battlefield').filter(isLand).length < 6 ? 4 : 1) : cardValue(c) - (DB[c.def].cmc || 0) / 2) });
+  if (pick) grantPlay([pick], env.me, { until: G.s.turn });
+  env.did.push(`exiles ${ids.map((i) => nameTag(card(i))).join(' and ')}; may play ${pick ? nameTag(card(pick)) : 'neither'} this turn`);
+}, { first: true, multi: true });
+// Karn, the Great Creator: "You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own
+// in exile. Put that card into your hand." (no sideboards here: the exile half)
+on(/^you may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile\. put that card into your hand$/, async (m, env) => {
+  const pool = Object.values(G.s.cards).filter((c) => c.zone === 'exile' && c.owner === env.me && !c.faceDown && /\bArtifact\b/.test(DB[c.def].faces[0].typeLine || DB[c.def].typeLine || ''));
+  if (!pool.length) return env.did.push('has no face-up artifact card in exile (cards from outside the game are not supported)');
+  const [pick] = await env.choosers[env.me].pickCards({ prompt: 'Put a face-up artifact card you own from exile into your hand', cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'hand', src: env.src, aiScore: (c) => cardValue(c) });
+  if (!pick) return env.did.push('takes nothing');
+  move(pick, 'hand');
+  env.did.push(`puts ${nameTag(card(pick))} into ${env.me === 'p' ? 'your' : 'their'} hand`);
+}, { first: true, multi: true });
+// Anzrag, the Quake-Mole / Neyith of the Dire Hunt: "must be blocked … if able"
+on(/^(~|that creature|it) must be blocked (?:each combat this turn|this combat|this turn) if able$/, async (m, env) => {
+  const c = m[1] === '~' ? env.src && card(env.src.iid) : env.it && env.it.iid && card(env.it.iid);
+  if (!c) return;
+  c.mustBeBlockedTurn = G.s.turn;
+  env.did.push(`${nameTag(c)} must be blocked if able`);
+}, { first: true });
+// The Legend of Yangchen: "Starting with you, each player chooses up to one permanent with mana value 3 or greater from among
+// permanents your opponents control. Exile those permanents."
+on(/^starting with you, each player chooses up to one permanent with mana value (\w+) or greater from among permanents your opponents control\. exile those permanents$/, async (m, env) => {
+  const k = n(m[1]);
+  const order = [env.me, ...seats().filter((p) => p !== env.me && inGame(p))];
+  const chosen = [];
+  for (const p of order) {
+    const pool = opponents(env.me).flatMap((o) => cardsIn(o, 'battlefield')).filter((c) => (DB[c.def].cmc || 0) >= k && !chosen.includes(c.iid));
+    if (!pool.length) break;
+    // each chooser removes a permanent it doesn't control (an opponent of Yangchen's controller picks someone else's)
+    const [pick] = await env.choosers[p].pickCards({ prompt: `Choose up to one permanent with mana value ${k} or greater (it will be exiled)`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'exile', src: env.src, aiScore: (c) => (c.controller === p ? -20 : cardValue(c)) });
+    if (pick && !(isAI(p) && card(pick).controller === p)) chosen.push(pick);
+  }
+  for (const i of chosen) move(i, 'exile');
+  env.did.push(chosen.length ? `exiles ${chosen.map((i) => nameTag(card(i))).join(', ')}` : 'nobody chose anything');
+}, { first: true, multi: true });
+// Aminatou, the Fateshifter (−6): "Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by
+// the next player in the chosen direction."
+on(/^choose left or right\. each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction$/, async (m, env) => {
+  const order = seats().filter(inGame);
+  if (order.length < 2) return;
+  const val = (dir) => { const i = order.indexOf(env.me); const from = order[(i + (dir ? 1 : order.length - 1)) % order.length]; return cardsIn(from, 'battlefield').filter((c) => !isLand(c)).reduce((a, c) => a + cardValue(c), 0); };
+  const k = await env.choosers[env.me].choose({ prompt: 'Choose a direction', options: [{ label: 'Left' }, { label: 'Right' }], aiPick: () => (val(true) >= val(false) ? 0 : 1) });
+  const step = k === 0 ? 1 : order.length - 1;
+  const moves = [];
+  for (const [i, p] of order.entries()) {
+    const from = order[(i + step) % order.length];
+    for (const c of cardsIn(from, 'battlefield')) if (!isLand(c) && c.iid !== (env.src || {}).iid) moves.push([c.iid, p]);
+  }
+  for (const [iid, p] of moves) { const c = card(iid); if (c) { c.controller = p; c.sick = true; } }
+  env.did.push(`chooses ${k === 0 ? 'left' : 'right'}: nonland permanents pass one seat`);
+}, { first: true, multi: true });
+// Chandra, Hope's Beacon (−X? the exile ability): "Exile the top five cards of your library. Until the end of your next turn, you may
+// cast an instant or sorcery spell from among those exiled cards."
+on(/^exile the top (\w+) cards of your library\. until the end of your next turn, you may cast an instant or sorcery spell from among those exiled cards$/, async (m, env) => {
+  const ids = libTop(env.me, n(m[1]));
+  for (const i of ids) move(i, 'exile');
+  const spells = ids.filter((i) => /\b(?:Instant|Sorcery)\b/.test(DB[card(i).def].faces[0].typeLine || ''));
+  grantPlay(spells, env.me, { until: G.s.turn + seats().length, castOnly: true });
+  env.did.push(`exiles ${ids.length} cards; may cast ${spells.length ? spells.map((i) => nameTag(card(i))).join(' or ') : 'nothing'} until the end of ${env.me === 'p' ? 'your' : 'their'} next turn`);
+}, { first: true, multi: true });
+// Collective Voyage: "Join forces — Starting with you, each player may pay any amount of mana. Each player searches their library for
+// up to X basic land cards, where X is the total amount of mana paid this way, puts them onto the battlefield tapped, then shuffles."
+on(/^(?:join forces — )?starting with you, each player may pay any amount of mana\. each player searches their library for up to x basic land cards(?:, where x is the total amount of mana paid this way)?(?:, puts? them onto the battlefield tapped, then shuffles?)?\.?$/, async (m, env) => {
+  let total = 0;
+  const { manaSources } = await import('./cast.js');
+  for (const p of turnOrderFrom(env.me).filter(inGame)) {
+    const avail = manaSources(p).filter((u) => !u.kind).reduce((a, u) => a + (u.amount || 1), 0);
+    if (!avail) continue;
+    // the AI chips in its spare mana when it's behind on lands, or when it's the caster
+    const lands = cardsIn(p, 'battlefield').filter(isLand).length;
+    const want = isAI(p) ? (p === env.me ? avail : lands < 7 ? Math.min(2, avail) : 0) : await env.choosers[p].chooseNumber({ prompt: `${cardName(env.src)}: pay how much mana? (everyone searches for that many more basic lands)`, min: 0, max: avail, ai: 0 });
+    if (!want) continue;
+    if (T.payMana && await T.payMana(p, `{${want}}`, cardName(env.src))) { total += want; env.did.push(`${who(p)} ${s_(p, 'pay')} ${want}`); }
+  }
+  for (const p of seats().filter(inGame)) {
+    const basics = cardsIn(p, 'library').filter((c) => /\bBasic\b/.test(DB[c.def].faces[0].typeLine || '') && isLand(c)).slice(0, total);
+    for (const c of basics) { toBattlefield(c.iid, p, { tapped: true }); }
+    shuffle(p);
+  }
+  env.did.push(`X = ${total}: each player searches for up to ${total} basic lands`);
 }, { first: true, multi: true });

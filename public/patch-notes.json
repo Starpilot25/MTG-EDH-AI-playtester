@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.3.354",
+    "title": "More card fixes",
+    "notes": [
+      "Anzrag, the Quake-Mole and Neyith of the Dire Hunt: \"must be blocked if able\" now works. The defending player has to block it with a creature that can, and the AI does too.",
+      "Party Thrasher: exiles the top two and lets you pick one to play this turn.",
+      "Karn, the Great Creator (−2): takes a face-up artifact card you own from exile. Your sideboard isn't supported.",
+      "The Legend of Yangchen: each player, starting with you, picks a permanent with mana value 3 or more to exile.",
+      "Aminatou, the Fateshifter (−6): pick left or right, and nonland permanents pass one seat that way.",
+      "Chandra, Hope's Beacon: exile the top five and cast an instant or sorcery from them until the end of your next turn.",
+      "Luck Bobblehead: now also makes a tapped Treasure for each even roll.",
+      "Collective Voyage: everyone chooses how much mana to pay, then each player fetches that many basic lands."
+    ]
+  },
+  {
     "version": "1.3.353",
     "title": "Popular-card fixes",
     "notes": [
