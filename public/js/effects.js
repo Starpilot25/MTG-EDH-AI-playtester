@@ -11,6 +11,7 @@ import {
   stateBased, shuffle, cardName, opp, addCounters, loseAllAbilities, nextStamp, destroy, sacrifice, discard as discardCard, mill as millCards,
   libTop, inkshieldFlush, queueEvent, winGame, loseGame, esc, makeCard, ringLevel, RING_TEXT, aiSlaved,
 } from './state.js';
+import { parseFilter as e2Filter, parseObjects as e2Objects, matches as e2Matches } from './e2/filter.js';
 import { tapPerm } from './state.js';
 // A spell being cast stays in its zone until it resolves; effects must not see it in the hand
 // (Brainsurge can't put itself back, Windfall doesn't shuffle itself away, "cards in hand" counts exclude it).
@@ -521,10 +522,41 @@ function sidesFor(phrase, me) {
   return [me, ...opponents(me)];
 }
 
+// ---- new interpreter (public/js/e2): object phrases it can read are matched by it; anything else uses matchesFilter below
+const E2_RULES = { typeLine, isCreature, isType, hasSubtype, colorsOf, power, toughness, hasKw };
+const e2Cache = new Map();
+// a battlefield filter the new interpreter fully understands, or null (then the old matcher decides)
+function e2Read(phrase, quantified) {
+  if (globalThis.__e2off) return null;
+  const k = (quantified ? 'q:' : 't:') + phrase;
+  if (e2Cache.has(k)) return e2Cache.get(k);
+  let f = null;
+  try {
+    // not yet: X (depends on the spell), "that player"/"defending player"/"target player controls" (depend on context)
+    if (!/\bx\b|that (?:player|opponent)|defending player|target (?:player|opponent)|chosen|\bcards?\b|\bspells?\b/.test(phrase)) {
+      if (quantified) { const o = e2Objects(phrase); f = o && o.quant === 'all' ? o.filter : null; }
+      else f = e2Filter(phrase.replace(/^(?:(?:up to (?:one|two|three|four|five|\d+)|any number of|one|two|three|four|five|\d+) )?(?:other |another )?(?:target )?/, ''));
+      if (f && (f.zone !== 'battlefield' || (f.controller && !['you', 'notyou', 'opponent'].includes(f.controller)))) f = null;
+      if (f && /\b(?:other|another)\b/.test(phrase)) f.other = true;
+    }
+  } catch (e) { f = null; }
+  e2Cache.set(k, f);
+  return f;
+}
+const e2Ctx = (me, src) => ({ me, src, R: E2_RULES, S: { G }, DB });
 export function legalTargets(phrase, me, src) {
-  return sidesFor(phrase, me)
+  const f = e2Read(String(phrase).toLowerCase().trim(), false);
+  if (f) {
+    const ctx = e2Ctx(me, src);
+    const out = seats().flatMap((pid) => cardsIn(pid, 'battlefield')).filter((c) => canTarget(c, me, src) && e2Matches(f, c, ctx));
+    if (globalThis.__objectsHook) globalThis.__objectsHook('target', phrase, out, me, src);
+    return out;
+  }
+  const out = sidesFor(phrase, me)
     .flatMap((pid) => cardsIn(pid, 'battlefield'))
     .filter((c) => canTarget(c, me, src) && matchesFilter(c, phrase) && (!/\bother\b|\banother\b/.test(phrase) || !src || c.iid !== src.iid));
+  if (globalThis.__objectsHook) globalThis.__objectsHook('target', phrase, out, me, src); // tests: compare with the new interpreter
+  return out;
 }
 
 // ------------------------------------------------------------ analysis (for the AI's scoring)
@@ -1560,6 +1592,14 @@ async function objects(env, phrase, opts = {}) {
     return k === 1 ? b : a;
   }
   if ((m = p.match(/^(?:each|all|every) (other |another )?(.+)$/)) || (m = p.match(/^(other )?((?:[\w-]+ )*?(?:creatures|permanents|artifacts|enchantments|lands|planeswalkers|tokens|[A-Z]?[\w-]+s) (?:you control|your opponents control|an opponent controls))$/)) || (m = p.match(/^(other )?((?:attacking|blocking)(?: [\w-]+)*? (?:creatures|permanents))$/))) {
+    // the new interpreter, when it can read the whole phrase ("each nonland permanent that's not historic")
+    const f2 = /^(?:each|all|every) /.test(p) ? e2Read(p, true) : null;
+    if (f2) {
+      const ctx = e2Ctx(me, env.src);
+      const out2 = seats().filter((pid) => !G.s.players[pid].lost).flatMap((pid) => cardsIn(pid, 'battlefield')).filter((c) => e2Matches(f2, c, ctx));
+      if (globalThis.__objectsHook) globalThis.__objectsHook('all', p, out2, me, env.src);
+      return out2;
+    }
     const other = !!m[1];
     const rest = m[2].replace(/\bx\b/g, String(env.x || 0)); // "mana value X or less" (Forced March, Zero Point Ballad)
     // singular for matchesFilter: drop plural s, but not from "or less", "toughness", "this", "has", "its" (Pest Control: "mana value 1 or less")
@@ -1591,6 +1631,7 @@ async function objects(env, phrase, opts = {}) {
       const filter = sing(pp);
       for (const c of pool) if ((!other || c.iid !== (env.src || {}).iid) && !(exceptCmd && c.isCommander) && matchesFilter(c, filter) && !out.includes(c)) out.push(c);
     }
+    if (globalThis.__objectsHook) globalThis.__objectsHook('all', p, out, me, env.src); // tests: compare with the new interpreter
     return out;
   }
   if (/^~ and each other creature/.test(p)) return [env.src, ...(await objects(env, p.replace(/^~ and /, '')))].filter(Boolean);

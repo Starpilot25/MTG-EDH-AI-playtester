@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.3.350",
+    "title": "New target and \"each\" matching",
+    "notes": [
+      "The first piece of a new card-text interpreter is live. It now decides which permanents a spell or ability can target, and which ones \"each\" or \"all\" effects hit, whenever it can read the wording. It agrees with the old engine on about 1,700 checks across 8,000 cards, and fixes these:",
+      "Ugin (both versions): \"permanent that's one or more colors\" no longer lets you pick colorless permanents or lands.",
+      "Earthcraft: \"target basic land\" no longer includes nonbasic lands.",
+      "Shoot the Sheriff: it can now target creatures that aren't outlaws. Before, it had no legal targets.",
+      "Desynchronization: \"each nonland permanent that's not historic\" now hits the right permanents. It had them backwards.",
+      "Volcanic Torrent: \"each creature and planeswalker your opponents control\" now hits them. Before, it hit nothing.",
+      "Summon: Yojimbo can now target artifacts and enchantments, not just tapped creatures. Tetsuko Umezawa, Warping Wail and others now count \"power or toughness 1 or less\" correctly.",
+      "Cards that care about a -1/-1 counter on a creature now only see creatures that have one."
+    ]
+  },
+  {
     "version": "1.3.349",
     "title": "Targeted villainous choices",
     "notes": [
