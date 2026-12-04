@@ -379,8 +379,7 @@
  "Najeela, the Blade-Blossom": {
   "rank": 5600,
   "gaps": [
-   "missing-trigger: Whenever a Warrior attacks, you may have its controller create a 1/1 white Warrior creature token that's tapped and attacking.",
-   "ability: Untap all attacking creatures. They gain trample, lifelink, and haste until end of turn. After this phase, there is an additional combat phase. Activate only du → by hand: Activate only during combat."
+   "missing-trigger: Whenever a Warrior attacks, you may have its controller create a 1/1 white Warrior creature token that's tapped and attacking."
   ]
  },
  "Hylda's Crown of Winter": {
@@ -980,12 +979,6 @@
    "trigger: that player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn. → by hand: that player chooses draw step, main phase, or combat phase. | The player skips each instance of the chosen step or phase this turn."
   ]
  },
- "Requiem Monolith": {
-  "rank": 6818,
-  "gaps": [
-   "ability: Until end of turn, target creature gains \"Whenever ~ is dealt damage, you draw that many cards and lose that much life.\" That creature's controller may have ~ d → by hand: Until end of turn, target creature gains \"Whenever ~ is dealt damage, you draw that many cards and lose that much life.\" That creature's controller may have ~ d"
-  ]
- },
  "Memory Jar": {
   "rank": 6819,
   "gaps": [
@@ -1381,12 +1374,6 @@
    "trigger: target opponent gains control of up to one target creature you control. Put two +1/+1 counters on it and tap it. It's goaded for the rest of the game and it gai → by hand: It's goaded for the rest of the game and it gains \"~ can't be sacrificed.\""
   ]
  },
- "Evereth, Viceroy of Plunder": {
-  "rank": 7648,
-  "gaps": [
-   "ability: Put a +1/+1 counter on ~. If the sacrificed permanent was a Treasure, ~ gains lifelink until end of turn. Activate only as a sorcery. → by hand: If the sacrificed permanent was a Treasure, ~ gains lifelink until end of turn."
-  ]
- },
  "Hive Mind": {
   "rank": 7663,
   "gaps": [
@@ -1511,12 +1498,6 @@
   "rank": 7849,
   "gaps": [
    "spell: Destroy target creature. It can't be regenerated. Its controller reveals cards from the top of their library until they reveal a creature card. The player puts  → by hand: The player puts that card onto the battlefield | shuffles all other cards revealed this way into their library"
-  ]
- },
- "Howlpack Piper // Wildsong Howler": {
-  "rank": 7850,
-  "gaps": [
-   "ability: You may put a creature card from your hand onto the battlefield. If it's a Wolf or Werewolf, untap ~. Activate only as a sorcery. → by hand: If it's a Wolf or Werewolf, untap ~."
   ]
  },
  "Spectral Searchlight": {
@@ -2088,12 +2069,6 @@
    "ability: Spells you cast this turn that are black and/or red cost {X} less to cast, where X is the amount of life you lost this turn. Activate only as a sorcery. → by hand: Spells you cast this turn that are black and/or red cost {X} less to cast, where X is the amount of life you lost this turn."
   ]
  },
- "Public Thoroughfare": {
-  "rank": 9070,
-  "gaps": [
-   "trigger: sacrifice it unless you tap an untapped artifact or land you control. → by hand: sacrifice it unless you tap an untapped artifact or land you control."
-  ]
- },
  "Moldering Gym // Weight Room": {
   "rank": 9077,
   "gaps": [
@@ -2266,12 +2241,6 @@
    "spell: Choose a number between 0 and 13. Each player sacrifices that many creatures of their choice. → by hand: Choose a number between 0 and 13. | Each player sacrifices that many creatures of their choice."
   ]
  },
- "Lost Isle Calling": {
-  "rank": 9352,
-  "gaps": [
-   "ability: Draw a card for each verse counter on ~. If it had seven or more verse counters on it, take an extra turn after this one. Activate only as a sorcery. → by hand: If it had seven or more verse counters on it, take an extra turn after this one."
-  ]
- },
  "Phytotitan": {
   "rank": 9375,
   "gaps": [
@@ -2289,12 +2258,6 @@
   "rank": 9397,
   "gaps": [
    "missing-trigger: At the beginning of each upkeep, if this enchantment is on the battlefield, each player creates a 2/2 black Zombie creature token with haste named Tombspawn for"
-  ]
- },
- "Wizard's Spellbook": {
-  "rank": 9399,
-  "gaps": [
-   "ability: Exile target instant or sorcery card from a graveyard. Roll a d20. Activate only as a sorcery. → by hand: cast the copy by paying {1} rather than paying its mana cost"
   ]
  },
  "Nahiri, the Lithomancer": {
@@ -2535,12 +2498,6 @@
    "missing-trigger: When equipped creature deals combat damage to a player, unattach Elbrus, then transform it."
   ]
  },
- "Loyal Retainers": {
-  "rank": 9927,
-  "gaps": [
-   "ability: Return target legendary creature card from your graveyard to the battlefield. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Glassworks // Shattered Yard": {
   "rank": 9928,
   "gaps": [
@@ -2655,12 +2612,6 @@
   "rank": 10185,
   "gaps": [
    "trigger: sacrifice it. If you do, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield, then shuffle the rest i → by hand: If that creature is a Demon, it deals damage equal to its power to each opponent."
-  ]
- },
- "In the Trenches": {
-  "rank": 10195,
-  "gaps": [
-   "ability: Exile target nonland permanent you don't control until ~ leaves the battlefield. Activate only as a sorcery and only once. → by hand: Activate only as a sorcery and only once."
   ]
  },
  "Kolodin, Triumph Caster": {
@@ -3872,12 +3823,6 @@
   "rank": 12209,
   "gaps": [
    "ability: This turn, creatures can't block unless their controller pays {X} for each blocking creature they control. → by hand: This turn, creatures can't block unless their controller pays {X} for each blocking creature they control."
-  ]
- },
- "Stardew Valley": {
-  "rank": 12215,
-  "gaps": [
-   "ability: Choose target permanent you control. Draw a card, then another player of your choice may gain control of that permanent. Activate only as a sorcery. → by hand: another player of your choice may gain control of that permanent"
   ]
  },
  "Reverse the Sands": {
@@ -5713,12 +5658,6 @@
    "missing-trigger: Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn."
   ]
  },
- "Hua Tuo, Honored Physician": {
-  "rank": 14795,
-  "gaps": [
-   "ability: Put target creature card from your graveyard on top of your library. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Gideon's Avenger": {
   "rank": 14797,
   "gaps": [
@@ -5884,7 +5823,7 @@
  "Haunted Screen": {
   "rank": 15036,
   "gaps": [
-   "ability: Put seven +1/+1 counters on ~. It becomes a 0/0 Spirit creature in addition to its other types. Activate only once. → by hand: Put seven +1/+1 counters on ~. | It becomes a 0/0 Spirit creature in addition to its other types. | Activate only once."
+   "ability: Put seven +1/+1 counters on ~. It becomes a 0/0 Spirit creature in addition to its other types. Activate only once. → by hand: Put seven +1/+1 counters on ~. | It becomes a 0/0 Spirit creature in addition to its other types."
   ]
  },
  "Gastal Thrillroller": {
@@ -5988,12 +5927,6 @@
   "rank": 15110,
   "gaps": [
    "ability: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead. → by hand: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead."
-  ]
- },
- "Power of Persuasion": {
-  "rank": 15115,
-  "gaps": [
-   "spell: Choose target creature an opponent controls, then roll a d20.\n1—9 | Return it to its owner's hand.\n10—19 | Its owner puts it on their choice of the top or botto → by hand: Its owner puts it on their choice of the top or bottom of their library."
   ]
  },
  "Curse of Inertia": {
@@ -6321,12 +6254,6 @@
    "spell: The next time target creature would deal damage this turn, prevent that damage. You gain life equal to the damage prevented this way. → by hand: The next time target creature would deal damage this turn, prevent that damage."
   ]
  },
- "Memory Vessel": {
-  "rank": 15648,
-  "gaps": [
-   "ability: Each player exiles the top seven cards of their library. Until your next turn, players may play cards they exiled this way, and they can't play cards from their → by hand: Until your next turn, players may play cards they exiled this way, and they can't play cards from their hand."
-  ]
- },
  "Soul Swindler": {
   "rank": 15659,
   "gaps": [
@@ -6518,8 +6445,7 @@
  "Urza's Sylex": {
   "rank": 15890,
   "gaps": [
-   "missing-trigger: When Urza's Sylex is put into exile from the battlefield, you may pay {2}. If you do, search your library for a planeswalker card, reveal it, put it into your h",
-   "ability: Each player chooses six lands they control. Destroy all other permanents. Activate only as a sorcery. → by hand: Each player chooses six lands they control."
+   "missing-trigger: When Urza's Sylex is put into exile from the battlefield, you may pay {2}. If you do, search your library for a planeswalker card, reveal it, put it into your h"
   ]
  },
  "Shagrat, Loot Bearer": {
@@ -6680,12 +6606,6 @@
    "spell: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle. Then if there are three or more basic land types among lands → by hand: Then if there are three or more basic land types among lands you control, scry 1."
   ]
  },
- "Gate to Phyrexia": {
-  "rank": 16152,
-  "gaps": [
-   "ability: Destroy target artifact. Activate only during your upkeep and only once each turn. → by hand: Activate only during your upkeep and only once each turn."
-  ]
- },
  "Invasion Submersible": {
   "rank": 16155,
   "gaps": [
@@ -6835,12 +6755,6 @@
   "rank": 16456,
   "gaps": [
    "spell: Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put a card from the chosen pile into your ha → by hand: Reveal the top five cards of your library and separate them into two piles. | An opponent chooses one of those piles. | Put a card from the chosen pile into you"
-  ]
- },
- "Sensei Golden-Tail": {
-  "rank": 16477,
-  "gaps": [
-   "ability: Put a training counter on target creature. That creature gains bushido 1 and becomes a Samurai in addition to its other creature types. Activate only as a sorce → by hand: That creature gains bushido 1 and becomes a Samurai in addition to its other creature types."
   ]
  },
  "Drain Power": {
@@ -7830,12 +7744,6 @@
    "trigger: return it to the battlefield transformed under your control attached to target creature or planeswalker an opponent controls. → by hand: return it to the battlefield transformed under your control attached to target creature or planeswalker an opponent controls."
   ]
  },
- "Nemesis Phoenix": {
-  "rank": 18110,
-  "gaps": [
-   "ability: Return ~ from your graveyard to the battlefield tapped and attacking. Activate only during the declare attackers step and only if you're attacking two or more o → by hand: Activate only during the declare attackers step and only if you're attacking two or more opponents."
-  ]
- },
  "Sleight of Mind": {
   "rank": 18119,
   "gaps": [
@@ -7876,12 +7784,6 @@
   "rank": 18173,
   "gaps": [
    "missing-trigger: Whenever one or more creatures you control with flying attack, draw a card, then discard a card. When you discard a nonland card this way, put a +1/+1 counter o"
-  ]
- },
- "Xiahou Dun, the One-Eyed": {
-  "rank": 18195,
-  "gaps": [
-   "ability: Return target black card from your graveyard to your hand. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Streambed Aquitects": {
@@ -8085,16 +7987,10 @@
    "missing-trigger: Whenever you roll a 1 or 2, put that many +1/+1 counters on this creature."
   ]
  },
- "Norwood Priestess": {
-  "rank": 18520,
-  "gaps": [
-   "ability: You may put a green creature card from your hand onto the battlefield. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Tolaria": {
   "rank": 18541,
   "gaps": [
-   "ability: Target creature loses banding and all \"bands with other\" abilities until end of turn. Activate only during any upkeep step. → by hand: Target creature loses banding and all \"bands with other\" abilities until end of turn. | Activate only during any upkeep step."
+   "ability: Target creature loses banding and all \"bands with other\" abilities until end of turn. Activate only during any upkeep step. → by hand: Target creature loses banding and all \"bands with other\" abilities until end of turn."
   ]
  },
  "Tatsumasa, the Dragon's Fang": {
@@ -8392,12 +8288,6 @@
   "rank": 19040,
   "gaps": [
    "spell: Return target creature to its owner's hand.\nAddendum — If you cast ~ during your main phase, draw a card. → by hand: Addendum — If you cast ~ during your main phase, draw a card."
-  ]
- },
- "Angus Mackenzie": {
-  "rank": 19062,
-  "gaps": [
-   "ability: Prevent all combat damage that would be dealt this turn. Activate only before the combat damage step. → by hand: Activate only before the combat damage step."
   ]
  },
  "Spoils of Evil": {
@@ -8725,12 +8615,6 @@
   "rank": 19630,
   "gaps": [
    "missing-trigger: Whenever a creature attacks, you may gain 1 life."
-  ]
- },
- "Diaochan, Artful Beauty": {
-  "rank": 19632,
-  "gaps": [
-   "ability: Destroy target creature of your choice, then destroy target creature of an opponent's choice. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Soulblast": {
@@ -9207,12 +9091,6 @@
   "rank": 20346,
   "gaps": [
    "spell: Target player discards two cards. Put up to one land card discarded this way onto the battlefield tapped under your control. → by hand: Put up to one land card discarded this way onto the battlefield tapped under your control."
-  ]
- },
- "Kuldotha Phoenix": {
-  "rank": 20353,
-  "gaps": [
-   "ability: Return ~ from your graveyard to the battlefield. Activate only during your upkeep and only if you control three or more artifacts. → by hand: Activate only during your upkeep and only if you control three or more artifacts."
   ]
  },
  "Fortunate Few": {
@@ -9745,12 +9623,6 @@
    "missing-trigger: When this creature dies and when you discard this card, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")"
   ]
  },
- "Chronatog Totem": {
-  "rank": 21064,
-  "gaps": [
-   "ability: ~ gets +3/+3 until end of turn. You skip your next turn. Activate only once each turn and only if ~ is a creature. → by hand: You skip your next turn. | Activate only once each turn and only if ~ is a creature."
-  ]
- },
  "Lightning Storm": {
   "rank": 21077,
   "gaps": [
@@ -9840,12 +9712,6 @@
   "rank": 21273,
   "gaps": [
    "trigger: up to one target artifact you control becomes an artifact creature with base power and toughness 4/4 for as long as ~ remains on the battlefield. → by hand: up to one target artifact you control becomes an artifact creature with base power and toughness 4/4 for as long as ~ remains on the battlefield."
-  ]
- },
- "Chronatog": {
-  "rank": 21275,
-  "gaps": [
-   "ability: ~ gets +3/+3 until end of turn. You skip your next turn. Activate only once each turn. → by hand: You skip your next turn."
   ]
  },
  "Dramatist's Puppet": {
@@ -10325,12 +10191,6 @@
    "trigger: move all +1/+1 counters from all creatures onto it. → by hand: move all +1/+1 counters from all creatures onto it."
   ]
  },
- "King's Assassin": {
-  "rank": 21904,
-  "gaps": [
-   "ability: Destroy target tapped creature. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Blessed Reincarnation": {
   "rank": 21905,
   "gaps": [
@@ -10492,7 +10352,7 @@
  "Mild-Mannered Librarian": {
   "rank": 22198,
   "gaps": [
-   "ability: ~ becomes a Werewolf. Put two +1/+1 counters on it and you draw a card. Activate only once. → by hand: ~ becomes a Werewolf. | Put two +1/+1 counters on it and you draw a card. | Activate only once."
+   "ability: ~ becomes a Werewolf. Put two +1/+1 counters on it and you draw a card. Activate only once. → by hand: ~ becomes a Werewolf. | Put two +1/+1 counters on it and you draw a card."
   ]
  },
  "Memory Vampire": {
@@ -10833,12 +10693,6 @@
    "ability: ~ can attack this turn as though it didn't have defender. → by hand: ~ can attack this turn as though it didn't have defender."
   ]
  },
- "Possessed Goat": {
-  "rank": 22689,
-  "gaps": [
-   "ability: Put three +1/+1 counters on ~ and it becomes a black Demon in addition to its other colors and types. Activate only once. → by hand: Put three +1/+1 counters on ~ and it becomes a black Demon in addition to its other colors and types. | Activate only once."
-  ]
- },
  "Beastmaster's Magemark": {
   "rank": 22693,
   "gaps": [
@@ -11059,12 +10913,6 @@
   "rank": 23001,
   "gaps": [
    "spell: Exile all permanents. For as long as any of those cards remain exiled, at the beginning of each player's upkeep, that player returns one of the exiled cards the → by hand: For as long as any of those cards remain exiled, at the beginning of each player's upkeep, that player returns one of the exiled cards they own to the battlefie"
-  ]
- },
- "Cao Cao, Lord of Wei": {
-  "rank": 23023,
-  "gaps": [
-   "ability: Target opponent discards two cards. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Island of Wak-Wak": {
@@ -11506,22 +11354,10 @@
    "ability: Target land gains \"{T}: Add {B}, {R}, or {G}\" until ~ is cast from exile. You may cast ~ for as long as it remains exiled. → by hand: Target land gains \"{T}: Add {B}, {R}, or {G}\" until ~ is cast from exile. | cast ~ for as long as it remains exiled"
   ]
  },
- "Budding Insurgent": {
-  "rank": 23760,
-  "gaps": [
-   "ability: Destroy target artifact or enchantment. If that permanent was a legendary enchantment, draw a card. Activate only as a sorcery. → by hand: If that permanent was a legendary enchantment, draw a card."
-  ]
- },
  "Nightshade Schemers": {
   "rank": 23762,
   "gaps": [
    "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, each opponent loses 2 life. → by hand: If it shares a creature type with ~, you may reveal it."
-  ]
- },
- "Norritt": {
-  "rank": 23763,
-  "gaps": [
-   "ability: Choose target non-Wall creature the active player has controlled continuously since the beginning of the turn. That creature attacks this turn if able. Destroy  → by hand: Activate only before attackers are declared."
   ]
  },
  "Wishmonger": {
@@ -11642,12 +11478,6 @@
   "rank": 24050,
   "gaps": [
    "ability: Shuffle your library, then reveal the top card. Until end of turn, for as long as that card remains on top of your library, play with the top card of your libra → by hand: reveal the top card | Until end of turn, for as long as that card remains on top of your library, play with the top card of your library revealed and you may pl"
-  ]
- },
- "Cabal Interrogator": {
-  "rank": 24059,
-  "gaps": [
-   "ability: Target player reveals X cards from their hand and you choose one of them. That player discards that card. Activate only as a sorcery. → by hand: Target player reveals X cards from their hand and you choose one of them."
   ]
  },
  "Clash of Elements": {
@@ -11774,12 +11604,6 @@
   "rank": 24253,
   "gaps": [
    "spell: X target attacking creatures become blocked. ~ deals 1 damage to each of those creatures.  → by hand: X target attacking creatures become blocked."
-  ]
- },
- "Wormfang Drake": {
-  "rank": 24255,
-  "gaps": [
-   "trigger: sacrifice it unless you exile a creature you control other than ~. → by hand: sacrifice it unless you exile a creature you control other than ~."
   ]
  },
  "Rootwise Survivor": {
@@ -12323,12 +12147,6 @@
    "spell: Each player chooses a card in their hand. Then each player reveals their chosen card. The owner of each creature card revealed this way with the lowest mana val → by hand: Each player chooses a card in their hand. | Then each player reveals their chosen card. | The owner of each creature card revealed this way with the lowest mana"
   ]
  },
- "Nettling Imp": {
-  "rank": 24952,
-  "gaps": [
-   "ability: Choose target non-Wall creature the active player has controlled continuously since the beginning of the turn. That creature attacks this turn if able. Destroy  → by hand: Activate only during an opponent's turn, before attackers are declared."
-  ]
- },
  "Aura Barbs": {
   "rank": 24954,
   "gaps": [
@@ -12381,12 +12199,6 @@
   "rank": 25003,
   "gaps": [
    "ability: ~ deals 3 damage to target attacking or blocking creature. ~ doesn't untap during your next untap step. → by hand: ~ doesn't untap during your next untap step."
-  ]
- },
- "Apprentice Sorcerer": {
-  "rank": 25024,
-  "gaps": [
-   "ability: ~ deals 1 damage to any target. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Liliana's Defeat": {
@@ -12821,12 +12633,6 @@
    "trigger: it gains \"~ can't be blocked\" until end of turn unless defending player sacrifices a creature of their choice. → by hand: it gains \"~ can't be blocked\" until end of turn unless defending player sacrifices a creature of their choice."
   ]
  },
- "Avatar of Discord": {
-  "rank": 25699,
-  "gaps": [
-   "trigger: sacrifice it unless you discard two cards. → by hand: sacrifice it unless you discard two cards."
-  ]
- },
  "Absolver Thrull": {
   "rank": 25704,
   "gaps": [
@@ -12936,12 +12742,6 @@
   "rank": 25830,
   "gaps": [
    "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {1} to end this effect. → by hand: ~ loses this ability and becomes an Aura enchantment with enchant creature. | pay {1} to end this effect"
-  ]
- },
- "Ashen Ghoul": {
-  "rank": 25838,
-  "gaps": [
-   "ability: Return ~ from your graveyard to the battlefield. Activate only during your upkeep and only if three or more creature cards are above ~. → by hand: Activate only during your upkeep and only if three or more creature cards are above ~."
   ]
  },
  "Daru Spiritualist": {
@@ -13595,12 +13395,6 @@
    "trigger: that player reveals their hand. You choose a nonland card from it. Search that player's graveyard, hand, and library for all cards with the same name as that ca → by hand: Search that player's graveyard, hand, and library for all cards with the same name as that card and exile them."
   ]
  },
- "Circling Vultures": {
-  "rank": 26833,
-  "gaps": [
-   "trigger: sacrifice ~ unless you exile the top creature card of your graveyard. → by hand: sacrifice ~ unless you exile the top creature card of your graveyard."
-  ]
- },
  "Genju of the Fens": {
   "rank": 26837,
   "gaps": [
@@ -13800,12 +13594,6 @@
    "trigger: return it to the battlefield under its owner's control at the beginning of the next end step and you skip your next draw step. → by hand: return it to the battlefield under its owner's control at the beginning of the next end step and you skip your next draw step."
   ]
  },
- "Capricious Sorcerer": {
-  "rank": 27053,
-  "gaps": [
-   "ability: ~ deals 1 damage to any target. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Game Preserve": {
   "rank": 27055,
   "gaps": [
@@ -14002,12 +13790,6 @@
   "rank": 27393,
   "gaps": [
    "missing-trigger: When you play a card exiled with this creature, transform this creature."
-  ]
- },
- "Hakim, Loreweaver": {
-  "rank": 27399,
-  "gaps": [
-   "ability: Return target Aura card from your graveyard to the battlefield attached to ~. Activate only during your upkeep and only if ~ isn't enchanted. → by hand: Activate only during your upkeep and only if ~ isn't enchanted."
   ]
  },
  "Prismari Pledgemage": {
@@ -14214,12 +13996,6 @@
    "missing-trigger: Whenever this creature is dealt combat damage, you gain that much life."
   ]
  },
- "Lady Sun": {
-  "rank": 27619,
-  "gaps": [
-   "ability: Return ~ and another target creature to their owners' hands. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Time Elemental": {
   "rank": 27624,
   "gaps": [
@@ -14285,12 +14061,6 @@
   "rank": 27664,
   "gaps": [
    "missing-trigger: Whenever enchanted artifact becomes tapped or a player activates an ability of enchanted artifact without {T} in its activation cost, this Aura deals 2 damage t"
-  ]
- },
- "Wu Longbowman": {
-  "rank": 27669,
-  "gaps": [
-   "ability: ~ deals 1 damage to any target. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Singing Tree": {
@@ -14408,12 +14178,6 @@
    "ability: ~ can't be regenerated this turn. Only your opponents may activate this ability. → by hand: ~ can't be regenerated this turn."
   ]
  },
- "Cunning Advisor": {
-  "rank": 27863,
-  "gaps": [
-   "ability: Target opponent discards a card. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Crypt Champion": {
   "rank": 27876,
   "gaps": [
@@ -14432,12 +14196,6 @@
    "ability: Look at target player's hand and choose a card from it. That player discards that card. Activate only as a sorcery. → by hand: Look at target player's hand and choose a card from it."
   ]
  },
- "Planeswalker's Fury": {
-  "rank": 27891,
-  "gaps": [
-   "ability: Target opponent reveals a card at random from their hand. ~ deals damage equal to that card's mana value to that player. Activate only as a sorcery. → by hand: Target opponent reveals a card at random from their hand."
-  ]
- },
  "Flying Drone": {
   "rank": 27894,
   "gaps": [
@@ -14448,12 +14206,6 @@
   "rank": 27907,
   "gaps": [
    "ability: Choose a card name, then reveal the top card of your library. If that card has the chosen name, sacrifice ~ and draw three cards. Activate only as a sorcery. → by hand: If that card has the chosen name, sacrifice ~ and draw three cards."
-  ]
- },
- "Zhuge Jin, Wu Strategist": {
-  "rank": 27928,
-  "gaps": [
-   "ability: Target creature can't be blocked this turn. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Test of Faith": {
@@ -14477,13 +14229,13 @@
  "Trap Runner": {
   "rank": 27957,
   "gaps": [
-   "ability: Target unblocked attacking creature becomes blocked. Activate only during combat after blockers are declared. → by hand: Target unblocked attacking creature becomes blocked. | Activate only during combat after blockers are declared."
+   "ability: Target unblocked attacking creature becomes blocked. Activate only during combat after blockers are declared. → by hand: Target unblocked attacking creature becomes blocked."
   ]
  },
  "Arcum's Whistle": {
   "rank": 27963,
   "gaps": [
-   "ability: Choose target non-Wall creature the active player has controlled continuously since the beginning of the turn. That player may pay {X}, where X is that creature → by hand: If they don't pay, the creature attacks this turn if able, and at the beginning of the next end step, destroy it if it didn't attack this turn. | Activate only "
+   "ability: Choose target non-Wall creature the active player has controlled continuously since the beginning of the turn. That player may pay {X}, where X is that creature → by hand: If they don't pay, the creature attacks this turn if able, and at the beginning of the next end step, destroy it if it didn't attack this turn."
   ]
  },
  "Rakdos Augermage": {
@@ -14722,12 +14474,6 @@
    "trigger: you may put a creature card with a morph ability from your hand onto the battlefield face up. If you do, return ~ to its owner's hand. → by hand: put a creature card with a morph ability from your hand onto the battlefield face up"
   ]
  },
- "Dwarven Armory": {
-  "rank": 28290,
-  "gaps": [
-   "ability: Put a +2/+2 counter on target creature. Activate only during any upkeep step. → by hand: Activate only during any upkeep step."
-  ]
- },
  "Suppress": {
   "rank": 28294,
   "gaps": [
@@ -14824,12 +14570,6 @@
    "spell: Reorder your graveyard at random. An opponent chooses a card at random in your graveyard. If it's a creature card, put it onto the battlefield. Otherwise, exile → by hand: Reorder your graveyard at random. | An opponent chooses a card at random in your graveyard."
   ]
  },
- "Trade Caravan": {
-  "rank": 28448,
-  "gaps": [
-   "ability: Untap target basic land. Activate only during an opponent's upkeep. → by hand: Activate only during an opponent's upkeep."
-  ]
- },
  "Berserk Murlodont": {
   "rank": 28451,
   "gaps": [
@@ -14889,12 +14629,6 @@
   "rank": 28494,
   "gaps": [
    "spell: Choose two target creatures controlled by the same player. Their controller chooses and sacrifices one of them. Return the other to its owner's hand. → by hand: Choose two target creatures controlled by the same player. | Their controller chooses and sacrifices one of them."
-  ]
- },
- "Lu Su, Wu Advisor": {
-  "rank": 28496,
-  "gaps": [
-   "ability: Draw a card. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Cloak of Confusion": {
@@ -15266,12 +15000,6 @@
    "ability: If the top card of target player's graveyard is a creature card, put that card on top of that player's library. → by hand: If the top card of target player's graveyard is a creature card, put that card on top of that player's library."
   ]
  },
- "Vessel of Malignity": {
-  "rank": 29004,
-  "gaps": [
-   "ability: Target opponent exiles two cards from their hand. Activate only as a sorcery. → by hand: Target opponent exiles two cards from their hand."
-  ]
- },
  "Living Wish": {
   "rank": 29016,
   "gaps": [
@@ -15288,12 +15016,6 @@
   "rank": 29022,
   "gaps": [
    "ability: ~ can't be blocked by creatures with power 2 or less this turn. → by hand: ~ can't be blocked by creatures with power 2 or less this turn."
-  ]
- },
- "Barrow Ghoul": {
-  "rank": 29030,
-  "gaps": [
-   "trigger: sacrifice ~ unless you exile the top creature card of your graveyard. → by hand: sacrifice ~ unless you exile the top creature card of your graveyard."
   ]
  },
  "Pure Intentions": {
@@ -15350,12 +15072,6 @@
   "rank": 29095,
   "gaps": [
    "ability: For each attacking creature without flying, its controller may pay {1}. If that player doesn't, creatures you control blocking that creature gain first strike u → by hand: For each attacking creature without flying, its controller may pay {1}."
-  ]
- },
- "Arcum's Sleigh": {
-  "rank": 29101,
-  "gaps": [
-   "ability: Target creature gains vigilance until end of turn. Activate only during combat and only if defending player controls a snow land. → by hand: Activate only during combat and only if defending player controls a snow land."
   ]
  },
  "Exhumer Thrull": {
@@ -15449,12 +15165,6 @@
    "ability: Put up to X +1/+0 counters on ~. This ability can't cause the total number of +1/+0 counters on ~ to be greater than four. Activate only during your upkeep. → by hand: Put up to X +1/+0 counters on ~. | This ability can't cause the total number of +1/+0 counters on ~ to be greater than four."
   ]
  },
- "Ebon Praetor": {
-  "rank": 29222,
-  "gaps": [
-   "ability: Remove a -2/-2 counter from ~. If the sacrificed creature was a Thrull, put a +1/+0 counter on ~. Activate only during your upkeep and only once each turn. → by hand: If the sacrificed creature was a Thrull, put a +1/+0 counter on ~. | Activate only during your upkeep and only once each turn."
-  ]
- },
  "Karona's Zealot": {
   "rank": 29224,
   "gaps": [
@@ -15528,12 +15238,6 @@
    "spell: Tap target creature. Prevent all combat damage that would be dealt by that creature this turn. It doesn't untap during its controller's next two untap steps. → by hand: It doesn't untap during its controller's next two untap steps."
   ]
  },
- "Balduvian Horde": {
-  "rank": 29322,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a card at random. → by hand: sacrifice it unless you discard a card at random."
-  ]
- },
  "Zhalfirin Crusader": {
   "rank": 29329,
   "gaps": [
@@ -15580,12 +15284,6 @@
   "rank": 29396,
   "gaps": [
    "trigger: you may choose a number between 0 and 7. → by hand: choose a number between 0 and 7"
-  ]
- },
- "Battlefield Scrounger": {
-  "rank": 29402,
-  "gaps": [
-   "ability: ~ gets +3/+3 until end of turn. Activate only once each turn and only if there are seven or more cards in your graveyard. → by hand: Activate only once each turn and only if there are seven or more cards in your graveyard."
   ]
  },
  "Calming Licid": {
@@ -15709,12 +15407,6 @@
    "ability: ~ gets +1/+0 until end of turn. If this ability has been activated four or more times this turn, sacrifice ~ at the beginning of the next end step. → by hand: If this ability has been activated four or more times this turn, sacrifice ~ at the beginning of the next end step."
   ]
  },
- "Goblin Firestarter": {
-  "rank": 29560,
-  "gaps": [
-   "ability: It deals 1 damage to any target. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Warp Artifact": {
   "rank": 29564,
   "gaps": [
@@ -15776,12 +15468,6 @@
    "missing-trigger: At the beginning of the upkeep of enchanted artifact's controller, this Aura deals 2 damage to that player unless they sacrifice that artifact."
   ]
  },
- "Acidic Dagger": {
-  "rank": 29629,
-  "gaps": [
-   "ability: Whenever target creature deals combat damage to a non-Wall creature this turn, destroy that non-Wall creature. When the targeted creature leaves the battlefield → by hand: When the targeted creature leaves the battlefield this turn, sacrifice ~. | Activate only before blockers are declared."
-  ]
- },
  "Kill-Suit Cultist": {
   "rank": 29634,
   "gaps": [
@@ -15834,18 +15520,6 @@
   "rank": 29697,
   "gaps": [
    "missing-trigger: At the beginning of your end step, this Aura deals 2 damage to enchanted artifact's controller. | When enchanted artifact is put into a graveyard, create a 2/2 "
-  ]
- },
- "Alaborn Veteran": {
-  "rank": 29719,
-  "gaps": [
-   "ability: Target creature gets +2/+2 until end of turn. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
- "Hidden Horror": {
-  "rank": 29720,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a creature card. → by hand: sacrifice it unless you discard a creature card."
   ]
  },
  "Gravegouger": {
@@ -16138,12 +15812,6 @@
    "missing-trigger: When you control no Islands, sacrifice this creature."
   ]
  },
- "Steam Catapult": {
-  "rank": 30101,
-  "gaps": [
-   "ability: Destroy target tapped creature. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Bant Sojourners": {
   "rank": 30106,
   "gaps": [
@@ -16173,12 +15841,6 @@
   "rank": 30146,
   "gaps": [
    "ability: Target Goblin creature gets +2/+2 and has haste for as long as ~ remains tapped. → by hand: Target Goblin creature gets +2/+2 and has haste for as long as ~ remains tapped."
-  ]
- },
- "Talas Researcher": {
-  "rank": 30157,
-  "gaps": [
-   "ability: Draw a card. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Wee Champion": {
@@ -16295,12 +15957,6 @@
    "spell: One or more target creatures become red until end of turn. → by hand: One or more target creatures become red until end of turn."
   ]
  },
- "Shu Farmer": {
-  "rank": 30314,
-  "gaps": [
-   "ability: You gain 1 life. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Scent of Cinder": {
   "rank": 30318,
   "gaps": [
@@ -16329,12 +15985,6 @@
   "rank": 30345,
   "gaps": [
    "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {B} to end this effect. → by hand: ~ loses this ability and becomes an Aura enchantment with enchant creature. | pay {B} to end this effect"
-  ]
- },
- "Dwarven Sea Clan": {
-  "rank": 30352,
-  "gaps": [
-   "ability: Choose target attacking or blocking creature whose controller controls an Island. ~ deals 2 damage to that creature at end of combat. Activate only before the e → by hand: Activate only before the end of combat step."
   ]
  },
  "Winter's Night": {
@@ -16439,28 +16089,10 @@
    "trigger: if ~ is an enchantment, it becomes a 4/4 Giant creature with protection from each of that spell's colors. → by hand: if ~ is an enchantment, it becomes a 4/4 Giant creature with protection from each of that spell's colors."
   ]
  },
- "Pang Tong, \"Young Phoenix\"": {
-  "rank": 30520,
-  "gaps": [
-   "ability: Target creature gets +0/+2 until end of turn. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Stromgald Spy": {
   "rank": 30529,
   "gaps": [
    "trigger: you may have defending player play with their hand revealed for as long as ~ remains on the battlefield. If you do, ~ assigns no combat damage this turn. → by hand: have defending player play with their hand revealed for as long as ~ remains on the battlefield | ~ assigns no combat damage this turn"
-  ]
- },
- "Planeswalker's Scorn": {
-  "rank": 30530,
-  "gaps": [
-   "ability: Target opponent reveals a card at random from their hand. Target creature gets -X/-X until end of turn, where X is the revealed card's mana value. Activate only → by hand: Target opponent reveals a card at random from their hand."
-  ]
- },
- "Avizoa": {
-  "rank": 30562,
-  "gaps": [
-   "ability: ~ gets +2/+2 until end of turn. You skip your next untap step. Activate only once each turn. → by hand: You skip your next untap step."
   ]
  },
  "Everglove Courier": {
@@ -16651,12 +16283,6 @@
    "ability: Target attacking creature gets +2/+0 until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. If the creature deals damage to a crea → by hand: When that creature leaves the battlefield this turn, sacrifice ~. | If the creature deals damage to a creature this turn, the creature dealt damage can't be reg"
   ]
  },
- "Xun Yu, Wei Advisor": {
-  "rank": 30785,
-  "gaps": [
-   "ability: Target creature you control gets +2/+0 until end of turn. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Kavu Recluse": {
   "rank": 30787,
   "gaps": [
@@ -16678,7 +16304,7 @@
  "Goblin Ski Patrol": {
   "rank": 30800,
   "gaps": [
-   "ability: ~ gets +2/+0 and gains flying. Its controller sacrifices it at the beginning of the next end step. Activate only once and only if you control a snow Mountain. → by hand: ~ gets +2/+0 and gains flying. | Activate only once and only if you control a snow Mountain."
+   "ability: ~ gets +2/+0 and gains flying. Its controller sacrifices it at the beginning of the next end step. Activate only once and only if you control a snow Mountain. → by hand: ~ gets +2/+0 and gains flying."
   ]
  },
  "Hazduhr the Abbot": {
@@ -16719,12 +16345,6 @@
    "ability: Choose a creature type. Each creature you control becomes that type until end of turn. → by hand: Each creature you control becomes that type until end of turn."
   ]
  },
- "Minotaur Explorer": {
-  "rank": 30838,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a card at random. → by hand: sacrifice it unless you discard a card at random."
-  ]
- },
  "Personal Incarnation": {
   "rank": 30842,
   "gaps": [
@@ -16749,12 +16369,6 @@
    "trigger: if ~ attacked or blocked this combat, put a -0/-1 counter on ~ and create a 0/1 white Deserter creature token. → by hand: if ~ attacked or blocked this combat, put a -0/-1 counter on ~ and create a 0/1 white Deserter creature token."
   ]
  },
- "Stone Catapult": {
-  "rank": 30864,
-  "gaps": [
-   "ability: Destroy target tapped nonblack creature. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Cephalid Shrine": {
   "rank": 30878,
   "gaps": [
@@ -16771,12 +16385,6 @@
   "rank": 30900,
   "gaps": [
    "spell: Choose two target creatures. Tap those creatures, then unattach all Equipment from them. → by hand: Choose two target creatures. | unattach all Equipment from them"
-  ]
- },
- "Tainted Specter": {
-  "rank": 30902,
-  "gaps": [
-   "ability: Target player discards a card unless they put a card from their hand on top of their library. If that player discards a card this way, ~ deals 1 damage to each  → by hand: If that player discards a card this way, ~ deals 1 damage to each creature and each player."
   ]
  },
  "Sabertooth Alley Cat": {
@@ -16887,12 +16495,6 @@
    "missing-trigger: When you cycle this card and when this creature dies, you may put a +1/+1 counter on target creature."
   ]
  },
- "Mercenary Knight": {
-  "rank": 31015,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a creature card. → by hand: sacrifice it unless you discard a creature card."
-  ]
- },
  "Prowling Pangolin": {
   "rank": 31029,
   "gaps": [
@@ -16932,7 +16534,7 @@
  "Jade Statue": {
   "rank": 31042,
   "gaps": [
-   "ability: ~ becomes a 3/6 Golem artifact creature until end of combat. Activate only during combat. → by hand: ~ becomes a 3/6 Golem artifact creature until end of combat. | Activate only during combat."
+   "ability: ~ becomes a 3/6 Golem artifact creature until end of combat. Activate only during combat. → by hand: ~ becomes a 3/6 Golem artifact creature until end of combat."
   ]
  },
  "Wind Shear": {
@@ -17025,12 +16627,6 @@
    "trigger: unless you sacrifice an Island, sacrifice ~ and it deals 6 damage to you. → by hand: unless you sacrifice an Island, sacrifice ~ and it deals 6 damage to you."
   ]
  },
- "Fallow Wurm": {
-  "rank": 31154,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a land card. → by hand: sacrifice it unless you discard a land card."
-  ]
- },
  "Cunning": {
   "rank": 31158,
   "gaps": [
@@ -17109,12 +16705,6 @@
    "trigger: counter that spell or ability. → by hand: counter that spell or ability."
   ]
  },
- "Coffin Puppets": {
-  "rank": 31279,
-  "gaps": [
-   "ability: Return ~ from your graveyard to the battlefield. Activate only during your upkeep and only if you control a Swamp. → by hand: Activate only during your upkeep and only if you control a Swamp."
-  ]
- },
  "Grim Reminder": {
   "rank": 31294,
   "gaps": [
@@ -17187,12 +16777,6 @@
    "ability: Target creature gains protection from the color of its controller's choice until end of turn. → by hand: Target creature gains protection from the color of its controller's choice until end of turn."
   ]
  },
- "Kongming's Contraptions": {
-  "rank": 31355,
-  "gaps": [
-   "ability: ~ deals 2 damage to target attacking creature. Activate only during the declare attackers step and only if you've been attacked this step. → by hand: Activate only during the declare attackers step and only if you've been attacked this step."
-  ]
- },
  "Reap Intellect": {
   "rank": 31381,
   "gaps": [
@@ -17209,12 +16793,6 @@
   "rank": 31393,
   "gaps": [
    "spell: Choose a card type, then reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your gra → by hand: Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard."
-  ]
- },
- "Fire Bowman": {
-  "rank": 31400,
-  "gaps": [
-   "ability: It deals 1 damage to any target. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Thundercloud Elemental": {
@@ -17276,12 +16854,6 @@
   "rank": 31485,
   "gaps": [
    "trigger: reveal the top card of your library. If it's an artifact card, put it into your hand. Otherwise, put it into your graveyard. → by hand: put it into your graveyard"
-  ]
- },
- "Pillaging Horde": {
-  "rank": 31495,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a card at random. → by hand: sacrifice it unless you discard a card at random."
   ]
  },
  "Guidance Failure": {
@@ -17368,18 +16940,6 @@
    "missing-trigger: When this creature enters or is turned face up, another target creature you control gets +3/+0 until end of turn."
   ]
  },
- "Thundering Wurm": {
-  "rank": 31612,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a land card. → by hand: sacrifice it unless you discard a land card."
-  ]
- },
- "Coastal Wizard": {
-  "rank": 31624,
-  "gaps": [
-   "ability: Return ~ and another target creature to their owners' hands. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Duct Crawler": {
   "rank": 31638,
   "gaps": [
@@ -17441,13 +17001,6 @@
    "missing-trigger: When you control no Swamps, sacrifice this creature."
   ]
  },
- "Rotting Giant": {
-  "rank": 31767,
-  "gaps": [
-   "trigger: sacrifice it unless you exile a card from your graveyard. → by hand: sacrifice it unless you exile a card from your graveyard.",
-   "trigger: sacrifice it unless you exile a card from your graveyard. → by hand: sacrifice it unless you exile a card from your graveyard."
-  ]
- },
  "Illusory Demon": {
   "rank": 31770,
   "gaps": [
@@ -17490,12 +17043,6 @@
    "trigger: the base power and toughness of each creature that dealt damage to it this turn become 0/2. → by hand: the base power and toughness of each creature that dealt damage to it this turn become 0/2."
   ]
  },
- "Kjeldoran Guard": {
-  "rank": 31802,
-  "gaps": [
-   "ability: Target creature gets +1/+1 until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. Activate only during combat and only if defendin → by hand: When that creature leaves the battlefield this turn, sacrifice ~. | Activate only during combat and only if defending player controls no snow lands."
-  ]
- },
  "Ribbon Snake": {
   "rank": 31810,
   "gaps": [
@@ -17518,18 +17065,6 @@
   "rank": 31822,
   "gaps": [
    "trigger: you may have it deal damage equal to its power to target creature. If you do, ~ assigns no combat damage this turn. → by hand: have it deal damage equal to its power to target creature | ~ assigns no combat damage this turn"
-  ]
- },
- "Kjeldoran Elite Guard": {
-  "rank": 31831,
-  "gaps": [
-   "ability: Target creature gets +2/+2 until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. Activate only during combat. → by hand: When that creature leaves the battlefield this turn, sacrifice ~. | Activate only during combat."
-  ]
- },
- "Drekavac": {
-  "rank": 31841,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a noncreature card. → by hand: sacrifice it unless you discard a noncreature card."
   ]
  },
  "Mistform Skyreaver": {
@@ -17584,12 +17119,6 @@
   "rank": 31911,
   "gaps": [
    "ability: Target creature gets +0/+2 for as long as ~ remains tapped. → by hand: Target creature gets +0/+2 for as long as ~ remains tapped."
-  ]
- },
- "Groundling Pouncer": {
-  "rank": 31912,
-  "gaps": [
-   "ability: ~ gets +1/+3 and gains flying until end of turn. Activate only once each turn and only if an opponent controls a creature with flying. → by hand: Activate only once each turn and only if an opponent controls a creature with flying."
   ]
  },
  "Zerapa Minotaur": {
@@ -17719,12 +17248,6 @@
    "trigger: you may have target creature lose flying until end of turn. → by hand: have target creature lose flying until end of turn"
   ]
  },
- "Temple Elder": {
-  "rank": 32053,
-  "gaps": [
-   "ability: You gain 1 life. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
-  ]
- },
  "Ivy Seer": {
   "rank": 32054,
   "gaps": [
@@ -17822,12 +17345,6 @@
    "missing-trigger: At the beginning of your upkeep, this creature phases out unless you pay {2}{G}{U}. | Whenever this creature phases in, put a +1/+1 counter on it."
   ]
  },
- "Grizzled Wolverine": {
-  "rank": 32199,
-  "gaps": [
-   "ability: ~ gets +2/+0 until end of turn. Activate only during the declare blockers step, only if at least one creature is blocking ~, and only once each turn. → by hand: Activate only during the declare blockers step, only if at least one creature is blocking ~, and only once each turn."
-  ]
- },
  "Fettergeist": {
   "rank": 32201,
   "gaps": [
@@ -17844,12 +17361,6 @@
   "rank": 32269,
   "gaps": [
    "spell: ~ deals 4 damage to target creature. The damage can't be prevented. → by hand: The damage can't be prevented."
-  ]
- },
- "Stern Marshal": {
-  "rank": 32284,
-  "gaps": [
-   "ability: Target creature gets +2/+2 until end of turn. Activate only during your turn, before attackers are declared. → by hand: Activate only during your turn, before attackers are declared."
   ]
  },
  "Leering Gargoyle": {
@@ -17876,12 +17387,6 @@
    "missing-trigger: When enchanted creature is turned face up, destroy it. It can't be regenerated."
   ]
  },
- "Lesser Werewolf": {
-  "rank": 32330,
-  "gaps": [
-   "ability: If ~'s power is 1 or more, it gets -1/-0 until end of turn and put a -0/-1 counter on target creature blocking or blocked by ~. Activate only during the declare → by hand: If ~'s power is 1 or more, it gets -1/-0 until end of turn and put a -0/-1 counter on target creature blocking or blocked by ~. | Activate only during the decla"
-  ]
- },
  "Mammoth Harness": {
   "rank": 32349,
   "gaps": [
@@ -17892,13 +17397,6 @@
   "rank": 32359,
   "gaps": [
    "ability: ~ can block an additional creature this turn. → by hand: ~ can block an additional creature this turn."
-  ]
- },
- "Treacherous Vampire": {
-  "rank": 32362,
-  "gaps": [
-   "trigger: sacrifice it unless you exile a card from your graveyard. → by hand: sacrifice it unless you exile a card from your graveyard.",
-   "trigger: sacrifice it unless you exile a card from your graveyard. → by hand: sacrifice it unless you exile a card from your graveyard."
   ]
  },
  "Selfless Exorcist": {
@@ -17917,12 +17415,6 @@
   "rank": 32373,
   "gaps": [
    "spell: For each Spirit, return it to its owner's hand unless that player pays {3}. → by hand: For each Spirit, return it to its owner's hand unless that player pays {3}."
-  ]
- },
- "Heart Wolf": {
-  "rank": 32400,
-  "gaps": [
-   "ability: Target Dwarf creature gets +2/+0 and gains first strike until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. Activate only durin → by hand: When that creature leaves the battlefield this turn, sacrifice ~. | Activate only during combat."
   ]
  },
  "Lurking Jackals": {
@@ -17959,12 +17451,6 @@
   "rank": 32482,
   "gaps": [
    "ability: Target creature can't block ~ this turn. → by hand: Target creature can't block ~ this turn."
-  ]
- },
- "Cursed Monstrosity": {
-  "rank": 32483,
-  "gaps": [
-   "trigger: sacrifice it unless you discard a land card. → by hand: sacrifice it unless you discard a land card."
   ]
  },
  "Orcish Healer": {

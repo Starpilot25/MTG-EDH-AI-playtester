@@ -1735,6 +1735,23 @@ export async function payOtherCost(pid, text, src, env) {
       picks.forEach((i) => sacrifice(i));
       continue;
     }
+    // Balduvian Horde: "discard a card at random"
+    if ((m = p.match(/^discard (a|an|one|two|three|\d+) cards? at random$/))) {
+      const hand = cardsIn(pid, 'hand').filter((x) => x.iid !== src.iid);
+      const k = { a: 1, an: 1, one: 1, two: 2, three: 3 }[m[1]] || +m[1];
+      if (hand.length < k) return false;
+      hand.sort(() => Math.random() - 0.5).slice(0, k).forEach((x) => discardCard(x.iid));
+      continue;
+    }
+    // Wormfang Drake: "exile a creature you control other than ~"
+    if ((m = p.match(/^exile (a|an|one|another) (.+?) you control( other than ~)?$/))) {
+      const pool = cardsIn(pid, 'battlefield').filter((x) => (!m[3] && m[1] !== 'another' ? true : x.iid !== src.iid) && matchesFilter(x, m[2]));
+      if (!pool.length) return false;
+      const [pick] = await ch.pickCards({ prompt: `Exile ${m[1]} ${m[2]} you control`, cards: pool.map((x) => x.iid), min: 1, max: 1, purpose: 'exile', src, aiScore: (x) => -cardValue(x) });
+      if (!pick) return false;
+      move(pick, 'exile');
+      continue;
+    }
     if ((m = p.match(/^discard (a|an|one|two|three|\d+|your hand) ?(land |creature |nonland |instant or sorcery )?(?:cards?)?$/))) {
       const hand = cardsIn(pid, 'hand').filter((x) => x.iid !== src.iid && (!m[2] || matchesFilter(x, m[2].trim())));
       const k = m[1] === 'your hand' ? hand.length : { a: 1, an: 1, one: 1, two: 2, three: 3 }[m[1]] || +m[1];
@@ -2364,6 +2381,8 @@ export async function activateAbility(pid, c, ab, env) {
   { const oi = (ab.raw || ab.text || '').match(/Activate only (?:as a sorcery and only |during your turn and only )?if ([^.]+)\./i);
     if (oi && evalCond(oi[1], { me: pid, src: c, choosers: env.choosers }) === false) return env.say(`Activate only if ${oi[1].replace(/~/g, name)}.`); }
   if (/Activate only during your turn/i.test(ab.raw || ab.text || '') && s.active !== pid) return env.say('Activate only during your turn.');
+  // Loyal Retainers, Hua Tuo: "Activate only during your turn, before attackers are declared."
+  if (/before attackers are declared/i.test(ab.raw || ab.text || '') && s.step === 'combat' && s.combat && (s.combat.attackers || []).length) return env.say('Activate only before attackers are declared.');
   c.usedAbilities = c.usedAbilities || {};
   if (ab.once && c.usedAbilities[ab.raw] === (ab.exhaust ? 'ever' : s.turn)) return env.say('Already used.');
   if (/Activate only during your upkeep/i.test(ab.text || '') && !(s.step === 'upkeep' && s.active === pid)) return env.say('Only during your upkeep.'); // Eternal Dragon

@@ -9327,7 +9327,7 @@ on(/^pay (?!\{e\})((?:\{[^}]+\})+)$/, async (m, env) => {
   if (paid) env.did.push(`${who(env.me)} ${s_(env.me, 'pay')} ${m[1]}`);
 });
 // "Sacrifice ~ unless you pay {2}"
-on(/^(sacrifice ~|sacrifice it|exile ~|return ~ to its owner's hand|tap ~|~ deals (\d+) damage to you|you lose (\d+) life|counter (?:it|that spell)) unless you (pay ((?:\{[^}]+\})+)|discard (?:a|one) cards?|sacrifice [^.]+|pay (\d+) life|return [^.]+)$/, async (m, env) => {
+on(/^(sacrifice ~|sacrifice it|exile ~|return ~ to its owner's hand|tap ~|~ deals (\d+) damage to you|you lose (\d+) life|counter (?:it|that spell)) unless you (pay ((?:\{[^}]+\})+)|discard [^.]+|sacrifice [^.]+|pay (\d+) life|return [^.]+|tap an untapped [^.]+|exile [^.]+)$/, async (m, env) => {
   const ch = env.choosers[env.me];
   let paid = false;
   const cost = m[4];
@@ -23419,3 +23419,6 @@ on(/^the next time an? (?:(white|blue|black|red|green|artifact) )?source of your
   for (const to of tos || []) G.s.shields.push({ turn: G.s.turn, to, from: { iid: pick }, n: Infinity, once: true });
   env.did.push(`the next damage ${nameTag(card(pick))} would deal${m[2] === 'you' ? ' to you' : ''} this turn is prevented`);
 }, { first: true });
+// Activation restrictions left in an ability's text ("Activate only during your turn, before attackers are declared.",
+// "Activate only during your upkeep and only once each turn."): they are checked when the ability is activated
+on(/^activate only (?:during|as|once|if|before|while|from|any time)\b[^.]*$/, async (m, env) => { env.did.handled = true; });

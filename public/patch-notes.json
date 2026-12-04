@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.357",
+    "title": "Activation timing and upkeep costs",
+    "notes": [
+      "Abilities with extra timing text (\"Activate only during your turn, before attackers are declared\", \"Activate only during your upkeep and only once each turn\") no longer ask you to apply it by hand. \"Before attackers are declared\" is now enforced. Fixes about 45 cards, like Loyal Retainers and Gate to Phyrexia.",
+      "\"Sacrifice it unless you …\" upkeep costs now work with discards (including at random), tapping an untapped artifact or land, and exiling one of your creatures: Avatar of Discord, Balduvian Horde, Public Thoroughfare, Wormfang Drake and others."
+    ]
+  },
+  {
     "version": "1.3.356",
     "title": "Damage prevention",
     "notes": [
