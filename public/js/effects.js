@@ -528,6 +528,8 @@ const e2Cache = new Map();
 // a battlefield filter the new interpreter fully understands, or null (then the old matcher decides)
 function e2Read(phrase, quantified) {
   if (globalThis.__e2off) return null;
+  // the old splitter sometimes hands over a following clause: "creature and put a stun counter on it", "creatures you control each"
+  phrase = phrase.replace(/ and (?:put|untap|tap|it|they|gain|create|draw|you)\b.*$/, '').replace(/ each$/, '').replace(/^up to any number of /, 'any number of ');
   const k = (quantified ? 'q:' : 't:') + phrase;
   if (e2Cache.has(k)) return e2Cache.get(k);
   let f = null;

@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.3.352",
+    "title": "Interpreter: more phrases",
+    "notes": [
+      "The new interpreter now reads \"entered this turn\", \"attacked this turn\", \"attacking you\", \"suspected\", \"modified\", \"with an even mana value\", \"with trample or haste\" and lists like \"that's a Zombie or Mutant\". These fixes come with it:",
+      "Full Throttle, Relentless Assault, World at War and Fury of the Horde: \"creatures that attacked this turn\" now means only those creatures, not every creature.",
+      "Hancock, Vault 12, Kibo, Paladin Danse and Finneas: their \"that's a ___ or ___\" effects now only hit those types.",
+      "Nelly Borca and Hot Pursuit: \"suspected creatures\" now means only suspected ones.",
+      "Desecrate Reality and Gyruda: \"even mana value\" no longer includes odd mana values.",
+      "Forge of Heroes: only a commander that entered this turn can be targeted."
+    ]
+  },
+  {
     "version": "1.3.351",
     "title": "More accurate \"each\" and \"you control\" effects",
     "notes": [

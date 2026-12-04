@@ -61,8 +61,8 @@ test('controller: an opponent controls / you control', () => {
   assert.ok(T.S.seats().flatMap((p) => T.S.cardsIn(p, 'battlefield')).filter((c) => matches(f, c, ctx)).every((c) => c.controller === 'p'));
 });
 test('unknown words are refused, not guessed', () => {
-  assert.equal(parseFilter('creature that entered this turn'), null);
-  assert.equal(parseFilter('creature that attacked this turn'), null);
+  assert.equal(parseFilter('creature that was dealt damage by a Goblin'), null);
+  assert.equal(parseFilter('creature that dealt damage to a player this turn'), null);
   assert.equal(parseObjects('all creatures that aren\'t of the chosen type'), null);
 });
 test('the engine uses it: Ugin-style target excludes colorless permanents', async () => {
@@ -98,4 +98,25 @@ test('commander: only commanders', () => {
   board();
   T.S.cardsIn('p', 'battlefield').find((c) => T.S.cardName(c) === 'Krenko, Mob Boss').isCommander = true;
   assert.deepEqual(pick('commander'), ['Krenko, Mob Boss']);
+});
+
+test('"that\'s a token or a Rabbit": two separate groups, not colours', () => {
+  const f = parseFilter('token or rabbit');
+  assert.equal(f.any.length, 2);
+});
+test('entered / attacked this turn, even mana value, trample or haste', () => {
+  board();
+  for (const c of T.S.seats().flatMap((p) => T.S.cardsIn(p, 'battlefield'))) c.enteredTurn = T.G.s.turn - 1;
+  const k = T.S.cardsIn('p', 'battlefield').find((c) => T.S.cardName(c) === 'Krenko, Mob Boss');
+  k.enteredTurn = T.G.s.turn;
+  assert.deepEqual(pick('creature that entered this turn'), ['Krenko, Mob Boss']);
+  k.attackedTurn = T.G.s.turn;
+  assert.deepEqual(pick('creature that attacked this turn'), ['Krenko, Mob Boss']);
+  assert.ok(pick('permanent with an even mana value').includes('Grizzly Bears') && !pick('permanent with an even mana value').includes('Sol Ring'));
+  assert.ok(parseFilter('creature with trample or haste'));
+});
+test('zombies → Zombie, modified, suspected parse', () => {
+  assert.ok(parseObjects('all zombies'));
+  assert.ok(parseObjects('all modified creatures you control'));
+  assert.ok(parseObjects('all suspected creatures'));
 });

@@ -10,14 +10,14 @@ const TYPES = ['creature', 'artifact', 'enchantment', 'planeswalker', 'land', 'b
 const BATCH = { outlaw: ['assassin', 'mercenary', 'pirate', 'rogue', 'warlock'], party: ['cleric', 'rogue', 'warrior', 'wizard'] };
 const COLORS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 const SUPERS = ['legendary', 'basic', 'snow'];
-const STATUS = ['tapped', 'untapped', 'attacking', 'blocking', 'enchanted', 'equipped', 'face-down'];
+const STATUS = ['tapped', 'untapped', 'attacking', 'blocking', 'enchanted', 'equipped', 'face-down', 'modified', 'suspected'];
 // subtypes we accept as nouns/adjectives without a list of every subtype in Magic: anything capitalised in the
 // printed text is a subtype; the caller passes the original casing via `orig` when it has it
 const PLURAL_EXCEPT = /^(?:this|has|its|plus|was|is|his|as|us|less|toughness|colorless|status|class|aurochs|fungus|octopus|platypus|walrus|cyclops|pegasus|homunculus|mongoose|sphinx|lens)$/;
 
 export function singular(w) {
   if (PLURAL_EXCEPT.test(w)) return w;
-  if (/ies$/.test(w)) return w.slice(0, -3) + 'y';
+  if (/ies$/.test(w)) return SUBTYPES.has(w.slice(0, -1)) ? w.slice(0, -1) : w.slice(0, -3) + 'y'; // zombies → zombie, faeries → faerie
   if (/(?:ch|sh|x)es$/.test(w)) return w.slice(0, -2);
   if (/ves$/.test(w) && /(?:elves|dwarves|wolves)$/.test(w)) return w.replace(/ves$/, 'f');
   if (/s$/.test(w) && !/ss$/.test(w)) return w.slice(0, -1);
@@ -47,6 +47,7 @@ const QUALS = [
   [/ with (power|toughness) (\w+)$/, (f, m) => f.quals.push({ q: m[1], n: num(m[2]), cmp: '==' })],
   [/ with power or toughness (\w+) or (less|greater)$/, (f, m) => f.quals.push({ q: 'pot', n: num(m[1]), cmp: m[2] === 'less' ? '<=' : '>=' })],
   [/ (?:that's|that is) one or more colors$/, (f) => f.quals.push({ q: 'colored' })],
+  [/ (?:that's|that is|that are) (?:a |an )?([\w-]+(?:(?:,| or| and|, or|, and) (?:a |an )?[\w-]+)+)$/, (f, m) => { const g = parseFilter(m[1].replace(/\b(?:a|an) /g, '')); f.quals.push(g ? { q: 'isF', f: g } : { q: 'unsupported' }); }],
   [/ (?:that's|that is) (?:a |an )?(\w+)$/, (f, m) => f.quals.push({ q: 'is', w: m[1] })],
   [/ (?:that isn't|that's not|that is not) (?:a |an )?(\w+)$/, (f, m) => f.quals.push({ q: 'isnt', w: m[1] })],
   [/ with flying$/, (f) => f.quals.push({ q: 'kw', kw: 'flying' })],
@@ -54,6 +55,12 @@ const QUALS = [
   [/ with (?:a|one or more) ([+\-]\d\/[+\-]\d|\w+) counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'counter', kind: m[1] })],
   [/ with (?:power|toughness|mana value) (?:less than|greater than|equal to) .+$/, (f) => f.quals.push({ q: 'unsupported' })],
   [/ with (?:a|one or more) counters? on (?:it|them)$/, (f) => f.quals.push({ q: 'anycounter' })],
+  [/ (?:that )?entered(?: the battlefield)? this turn$/, (f) => f.quals.push({ q: 'entered' })],
+  [/ (?:that )?attacked this turn$/, (f) => f.quals.push({ q: 'attacked' })],
+  [/ (?:that's |that are )?attacking (you|one of your opponents|an opponent)$/, (f, m) => f.quals.push({ q: 'attackingWho', who: m[1] === 'you' ? 'me' : 'opp' })],
+  [/ (?:that )?(?:aren't|isn't) (enchanted|equipped|tapped|untapped|attacking|blocking)$/, (f, m) => f.quals.push({ q: 'notStatus', s: m[1] })],
+  [/ with an? (even|odd) mana value$/, (f, m) => f.quals.push({ q: 'mvParity', odd: m[1] === 'odd' })],
+  [/ with (flying|reach|trample|haste|vigilance|deathtouch|lifelink|menace|defender|first strike|double strike) or (flying|reach|trample|haste|vigilance|deathtouch|lifelink|menace|defender|first strike|double strike)$/, (f, m) => f.quals.push({ q: 'kwAny', kws: [m[1], m[2]] })],
   [/ without (?:a|an|any) ([+\-]\d\/[+\-]\d |\w+ )?counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'nocounter', kind: m[1] ? m[1].trim() : null })],
   [/ with no counters on (?:it|them)$/, (f) => f.quals.push({ q: 'nocounter', kind: null })],
   [/ (?:that|which) (?:isn't|aren't|is not|are not) (?:a |an )?((?:[\w-]+, )+(?:or |and )?[\w-]+)$/, (f, m) => { const g = parseFilter(m[1]); f.quals.push(g ? { q: 'notF', f: g } : { q: 'unsupported' }); }],
@@ -99,7 +106,9 @@ function splitList(p) {
   if (parts.slice(0, -1).every((x) => !isNounish(x) && words(x).length === 1)) {
     // "nonartifact, nonblack creature": commas alone between adjectives mean all of them; "white or black creature": either
     if (!/ (?:or|and\/or) /.test(p)) return [parts.join(' ')];
-    return [p.replace(/,? (?:and\/or|or|and) |, /g, '|OR|')];
+    // "white or black creature": only colours combine this way; "token or Rabbit" is two separate groups
+    if (parts.slice(0, -1).every((x) => x in COLORS) && words(parts.at(-1))[0] in COLORS) return [p.replace(/,? (?:and\/or|or|and) |, /g, '|OR|')];
+    return parts;
   }
   // "attacking Cleric, Rogue, Warrior, or Wizard": adjectives in front of the first item apply to every bare item
   const first = words(parts[0]);
@@ -151,8 +160,15 @@ function parseConj(g) {
 
 // quantifier + phrase: "up to two target creatures", "all nonland permanents", "each creature", "target card from a graveyard"
 export function parseObjects(text) {
-  let p = text.trim().replace(/\.$/, '');
+  let p = text.trim().replace(/\.$/, '').replace(/^up to any number of /, 'any number of ').replace(/ each$/, '');
   let m;
+  // "all creatures you don't control and all planeswalkers you don't control": the union of both
+  if ((m = p.match(/^(all|each) (.+?) and (?:all|each) (.+)$/))) {
+    const a = parseObjects(`${m[1]} ${m[2]}`), b = parseObjects(`all ${m[3]}`);
+    if (a && b && a.quant === 'all' && b.quant === 'all' && a.filter.zone === b.filter.zone && !a.filter.quals.length && !b.filter.quals.length && a.filter.controller === b.filter.controller) {
+      return { quant: 'all', filter: { ...a.filter, any: [...a.filter.any, ...b.filter.any] } };
+    }
+  }
   if ((m = p.match(/^(?:up to (\w+)|any number of|(?!another |other )(\w+)) (other |another )?targets? (.+)$/)) || (m = p.match(/^()()(another |other )?targets? (.+)$/))) {
     const max = m[1] !== undefined && m[1] !== '' ? num(m[1]) : /^any number/.test(p) ? 99 : m[2] && num(m[2]) !== null ? num(m[2]) : 1;
     const min = /^up to|^any number/.test(p) ? 0 : max;
@@ -237,6 +253,10 @@ function conjMatch(g, c, ctx) {
     if (s === 'attacking' && !(ctx.S.G.s.combat && (ctx.S.G.s.combat.attackers || []).includes(c.iid))) return false;
     if (s === 'blocking' && !(ctx.S.G.s.combat && Object.values(ctx.S.G.s.combat.blocks || {}).flat().includes(c.iid))) return false;
     if (s === 'face-down' && !c.faceDown) return false;
+    if (s === 'suspected' && !c.suspected) return false;
+    // modified: equipped, enchanted by an Aura its controller controls, or has a counter
+    if (s === 'modified' && !(Object.values(c.counters || {}).some((n) => n > 0) || Object.values(ctx.S.G.s.cards).some((a) => a.zone === 'battlefield' && a.attachedTo === c.iid && (ctx.R.hasSubtype(a, 'Equipment') || (ctx.R.hasSubtype(a, 'Aura') && a.controller === c.controller))))) return false;
+    if ((s === 'enchanted' || s === 'equipped') && !Object.values(ctx.S.G.s.cards).some((a) => a.zone === 'battlefield' && a.attachedTo === c.iid && ctx.R.isType(a, s === 'enchanted' ? 'Enchantment' : 'Artifact'))) return false;
   }
   return true;
 }
@@ -254,9 +274,16 @@ function qualMatch(q, c, ctx) {
     case 'kw': return R.hasKw(c, q.kw);
     case 'nokw': return !R.hasKw(c, q.kw);
     case 'counter': return ((c.counters || {})[q.kind] || 0) > 0;
+    case 'entered': return c.enteredTurn === ctx.S.G.s.turn;
+    case 'attacked': return c.attackedTurn === ctx.S.G.s.turn;
+    case 'attackingWho': { const cb = ctx.S.G.s.combat; if (!cb || !(cb.attackers || []).includes(c.iid)) return false; const d = (cb.targets || {})[c.iid]; const dp = d && ctx.S.card && ctx.S.card(d) ? ctx.S.card(d).controller : d; return q.who === 'me' ? dp === ctx.me : dp !== ctx.me; }
+    case 'notStatus': return !conjMatch({ types: [], subtypes: [], not: [], colors: [], anyColor: [], notColors: [], supers: [], notSupers: [], status: [q.s], token: null }, c, ctx);
+    case 'mvParity': return ((DB[c.def] || {}).cmc || 0) % 2 === (q.odd ? 1 : 0);
+    case 'kwAny': return q.kws.some((k) => R.hasKw(c, k));
     case 'anycounter': return Object.values(c.counters || {}).some((n) => n > 0);
     case 'nocounter': return q.kind ? !((c.counters || {})[q.kind] > 0) : !Object.values(c.counters || {}).some((n) => n > 0);
     case 'notF': return !q.f.any.some((g) => conjMatch(g, c, ctx));
+    case 'isF': return q.f.any.some((g) => conjMatch(g, c, ctx));
     case 'notsuper': return !new RegExp('\\b' + q.w + '\\b').test((R.typeLine(c) || '').toLowerCase());
     case 'is': return conjMatch(parseConjWord(q.w), c, ctx);
     case 'isnt': return !conjMatch(parseConjWord(q.w), c, ctx);

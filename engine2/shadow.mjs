@@ -23,6 +23,7 @@ function record(kind, phrase, oldOut, me, src) {
   stats.set(key, st);
   st.n++;
   let f = null;
+  phrase = phrase.replace(/ and (?:put|untap|tap|it|they|gain|create|draw|you)\b.*$/, '').replace(/ each$/, '').replace(/^up to any number of /, 'any number of ');
   if (kind === 'target') f = parseFilter(phrase.replace(/^(?:(?:up to (?:one|two|three|four|five|x|\d+)|any number of|one|two|three|four|five|x|\d+) )?(?:other |another )?(?:target )?/, ''));
   else { const o = parseObjects(phrase); f = o && o.quant === 'all' ? o.filter : null; }
   // not comparable here: X (depends on the spell), "that player/opponent" (depends on context), off-battlefield objects
