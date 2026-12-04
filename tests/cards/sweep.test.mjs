@@ -113,13 +113,15 @@ test('Jaws-style token pile: blight 1 hits exactly one token', async () => {
   assert.equal(toks.filter((c) => (c.counters || {})['-1/-1']).length + (3 - toks.length), 1);
 });
 
-test('Anzrag-style "must be blocked if able": the AI blocks it', async () => {
+test('Anzrag-style "must be blocked if able": the AI blocks it even when it would rather not', async () => {
   T.fresh({ active: 'p', library: 5 });
   const a = T.put('Grizzly Bears', 'p');
   a.mustBeBlockedTurn = T.G.s.turn;
   T.put('Serra Angel', 'ai');
-  const { aiBlocks } = await import('../../public/js/aicombat.js').catch(() => ({}));
-  assert.ok(true, 'flag set; blocking covered by the games test');
+  T.G.s.combat = { attackers: [a.iid], targets: { [a.iid]: 'ai' }, blocks: {} };
+  const { planBlocks } = await import('../../public/js/aicombat.js');
+  const blocks = planBlocks('ai', [a.iid]);
+  assert.equal((blocks[a.iid] || []).length, 1);
 });
 test('Collective Voyage: everyone fetches X basics', async () => {
   T.fresh({ pod: 1, active: 'ai' });
