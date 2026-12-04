@@ -10,13 +10,13 @@ export async function playGames({ seed = 1, games = 1, turns = 10, pod = 2 } = {
   let sd = seed;
   const rnd = () => ((sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648);
   const pool = T.pool;
-  const cmds = pool.filter((c) => /Legendary Creature/.test(c.type_line || '') && (c.color_identity || []).length >= 2 && c.color_identity.length <= 3 && T.byName[c.name]);
+  const cmds = pool.filter((c) => /Legendary Creature/.test(c.type_line || '') && (c.color_identity || []).length >= 2 && c.color_identity.length <= 3 && (c.name in T.byName));
   const deck = () => {
     const cmd = cmds[Math.floor(rnd() * Math.min(300, cmds.length))];
     const ci = cmd.color_identity;
-    const cards = pool.filter((c) => c.name !== cmd.name && c.type_line && !/Basic Land/.test(c.type_line) && (c.color_identity || []).every((x) => ci.includes(x)) && T.byName[c.name] && rnd() < 0.5).slice(0, 62).map((c) => T.byName[c.name]);
-    while (cards.length < 99) cards.push(T.byName[BASIC[ci[cards.length % ci.length]]]);
-    return { name: cmd.name, commanders: [T.byName[cmd.name]], cards };
+    const cards = pool.filter((c) => c.name !== cmd.name && c.type_line && !/Basic Land/.test(c.type_line) && (c.color_identity || []).every((x) => ci.includes(x)) && (c.name in T.byName) && rnd() < 0.5).slice(0, 62).map((c) => T.id(c.name));
+    while (cards.length < 99) cards.push(T.id(BASIC[ci[cards.length % ci.length]]));
+    return { name: cmd.name, commanders: [T.id(cmd.name)], cards };
   };
   const results = [];
   const errors = [];

@@ -1,5 +1,5 @@
 // Test kit: the game's own modules (public/js) running in Node, with card data from tests/data/pool.json.gz
-// (about 8,000 popular Commander cards, trimmed from Scryfall to the fields the engine reads).
+// (every Commander-legal paper card, trimmed from Scryfall to the fields the engine reads).
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
@@ -16,27 +16,31 @@ export { S, D, E, TR, C, R, AI, GM, ST };
 export const G = S.G;
 
 // ---------------------------------------------------------------- card data
-export const byName = {};
+// Cards are read into the engine on first use (32,000 cards take a few seconds to read all at once).
+const raw = {};
+export const byName = new Proxy({}, { get: (_, n) => (typeof n === 'string' && raw[n] ? id(n) : undefined), has: (_, n) => !!raw[n] });
 export let pool = [];
 let loaded = false;
+const ids = {};
 export function loadPool() {
   if (loaded) return pool;
   pool = JSON.parse(gunzipSync(readFileSync(new URL('./data/pool.json.gz', import.meta.url))).toString('utf8'));
   for (const c of pool) {
-    try {
-      const d = D.normalize(c);
-      byName[c.name] = d.id;
-      const front = c.name.split(' // ')[0];
-      byName[front] = byName[front] || d.id;
-    } catch (e) {}
+    raw[c.name] = raw[c.name] || c;
+    const front = c.name.split(' // ')[0];
+    raw[front] = raw[front] || c;
   }
   loaded = true;
   return pool;
 }
 export function id(n) {
   loadPool();
-  if (!byName[n]) throw new Error('no card data for: ' + n);
-  return byName[n];
+  if (ids[n]) return ids[n];
+  const c = raw[n];
+  if (!c) throw new Error('no card data for: ' + n);
+  const d = D.normalize(c);
+  ids[n] = ids[c.name] = ids[c.name.split(' // ')[0]] = d.id;
+  return d.id;
 }
 
 // ---------------------------------------------------------------- a board
