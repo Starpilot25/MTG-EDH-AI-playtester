@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.356",
+    "title": "Damage prevention",
+    "notes": [
+      "A general damage-prevention system: \"prevent all / the next N (combat) damage that would be dealt to ___ by ___ this turn\" and \"prevent all damage ___ would deal this turn\" now work for any wording the engine can read. About 120 cards that used to ask you to do this by hand now do it themselves.",
+      "Circles of Protection, Martyr's Cause, New Way Forward and similar: \"the next time a source of your choice would deal damage to you this turn, prevent that damage\" now works."
+    ]
+  },
+  {
     "version": "1.3.355",
     "title": "More card fixes",
     "notes": [

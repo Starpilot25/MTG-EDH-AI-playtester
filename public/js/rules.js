@@ -2039,6 +2039,26 @@ export function redirectTarget(victimPid, victimIid) {
   const c = G.s.cards[r.iid];
   return c && c.zone === 'battlefield' && !c.phasedOut ? c : null;
 }
+function shieldVictim(to, victimPid, victim) {
+  if (!to) return true;
+  if (to.iid) return !!victim && victim.iid === to.iid;
+  if (to.pid) return !victim && victimPid === to.pid;
+  if (to.youAndCreatures) return victim ? isCreature(victim) && victim.controller === to.youAndCreatures : victimPid === to.youAndCreatures;
+  if (to.creaturesOf) return !!victim && isCreature(victim) && victim.controller === to.creaturesOf;
+  if (to.allCreatures) return !!victim && isCreature(victim);
+  if (to.player) return !victim;
+  return false;
+}
+function shieldSource(from, src, srcCtl) {
+  if (!from) return true;
+  if (!src) return false;
+  if (from.iid) return src.iid === from.iid;
+  if (from.colors) return (colorsOf(src) || []).some((c) => from.colors.includes(c));
+  if (from.notCtl) return !!srcCtl && srcCtl !== from.notCtl;
+  if (from.creatures) return isCreature(src) && (!from.ctl || srcCtl === from.ctl) && (!from.notCtlC || srcCtl !== from.notCtlC) && (!from.attacking || !!(G.s.combat && (G.s.combat.attackers || []).includes(src.iid))) && (!from.notIid || src.iid !== from.notIid);
+  if (from.artifact) return isType(src, 'Artifact');
+  return false;
+}
 // Selfless Squire: remember damage to a player that got prevented (flushed by state.inkshieldFlush)
 export function damageMods(amount, src, victimPid, opts = {}) {
   const r = damageModsRaw(amount, src, victimPid, opts);
@@ -2048,6 +2068,21 @@ export function damageMods(amount, src, victimPid, opts = {}) {
 function damageModsRaw(amount, src, victimPid, opts = {}) {
   if (!G.s || amount <= 0) return amount;
   const srcCtl = src ? src.controller || src.owner : null;
+  // general prevention shields ("prevent the next 3 damage that would be dealt to target creature this turn",
+  // "prevent all damage target creature would deal this turn", "prevent all combat damage that would be dealt to you…")
+  if (G.s.shields && G.s.shields.length) {
+    let a = amount;
+    for (const sh of G.s.shields) {
+      if (sh.turn !== G.s.turn || !(sh.n > 0) || (sh.combat && !opts.combat)) continue;
+      if (!shieldVictim(sh.to, victimPid, opts.victim) || !shieldSource(sh.from, src, srcCtl)) continue;
+      const used = Math.min(a, sh.n);
+      if (opts.real && sh.n !== Infinity) sh.n -= used;
+      if (opts.real && sh.once) sh.n = 0; // "the next time … would deal damage, prevent that damage": one event
+      a -= used;
+      if (a <= 0) return 0;
+    }
+    if (a < amount) amount = a;
+  }
   // Judgment of Alexander: "Prevent all damage that would be dealt to you this turn by sources your opponents control."
   const po = victimPid && !opts.victim && G.s.preventOppDmg && G.s.preventOppDmg[victimPid];
   if (po && po.turn === G.s.turn && srcCtl && srcCtl !== victimPid) {

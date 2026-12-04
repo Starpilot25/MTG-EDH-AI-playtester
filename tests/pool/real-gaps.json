@@ -1634,12 +1634,6 @@
    "trigger: put target creature card with mana value 4 or less from a graveyard onto the battlefield under your control with a finality counter on it. That creature gains m → by hand: put target creature card with mana value 4 or less from a graveyard onto the battlefield under your control with a finality counter on it."
   ]
  },
- "Thunderwave": {
-  "rank": 8071,
-  "gaps": [
-   "spell: Roll a d20.\n1—9 | ~ deals 3 damage to each creature.\n10—19 | You may choose a creature. ~ deals 3 damage to each creature not chosen this way.\n20 | ~ deals 6 da → by hand: choose a creature"
-  ]
- },
  "Mana Clash": {
   "rank": 8098,
   "gaps": [
@@ -1651,12 +1645,6 @@
   "gaps": [
    "ability: If ~ is a Citizen, it becomes a Halfling Scout with base power and toughness 2/3 and lifelink. → by hand: If ~ is a Citizen, it becomes a Halfling Scout with base power and toughness 2/3 and lifelink.",
    "ability: If ~ is a Scout, it becomes a Halfling Rogue with \"Whenever ~ deals combat damage to a player, that player loses the game if the Ring has tempted you four or mo → by hand: If ~ is a Scout, it becomes a Halfling Rogue with \"Whenever ~ deals combat damage to a player, that player loses the game if the Ring has tempted you four or mo"
-  ]
- },
- "Martyr's Cause": {
-  "rank": 8113,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to any target this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to any target this turn, prevent that damage."
   ]
  },
  "Elixir": {
@@ -1949,12 +1937,6 @@
   "rank": 8698,
   "gaps": [
    "ability: Choose a nonland card name, then reveal the top four cards of your library. Put all cards with the chosen name from among them into your hand and the rest into  → by hand: Put all cards with the chosen name from among them into your hand and the rest into your graveyard."
-  ]
- },
- "Fleeting Flight": {
-  "rank": 8707,
-  "gaps": [
-   "spell: Put a +1/+1 counter on target creature. It gains flying until end of turn. Prevent all combat damage that would be dealt to it this turn. → by hand: Prevent all combat damage that would be dealt to it this turn."
   ]
  },
  "Hei Bai, Forest Guardian": {
@@ -2312,7 +2294,7 @@
  "Wizard's Spellbook": {
   "rank": 9399,
   "gaps": [
-   "ability: Exile target instant or sorcery card from a graveyard. Roll a d20. Activate only as a sorcery. → by hand: cast the copy"
+   "ability: Exile target instant or sorcery card from a graveyard. Roll a d20. Activate only as a sorcery. → by hand: cast the copy by paying {1} rather than paying its mana cost"
   ]
  },
  "Nahiri, the Lithomancer": {
@@ -2401,12 +2383,6 @@
   "rank": 9518,
   "gaps": [
    "trigger: return it to the battlefield converted under its owner's control. → by hand: return it to the battlefield converted under its owner's control."
-  ]
- },
- "Suppressor Skyguard": {
-  "rank": 9564,
-  "gaps": [
-   "trigger: if that player has another opponent who isn't being attacked, prevent all combat damage that would be dealt to you this combat. → by hand: if that player has another opponent who isn't being attacked, prevent all combat damage that would be dealt to you this combat."
   ]
  },
  "Scrambleverse": {
@@ -2679,12 +2655,6 @@
   "rank": 10185,
   "gaps": [
    "trigger: sacrifice it. If you do, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield, then shuffle the rest i → by hand: If that creature is a Demon, it deals damage equal to its power to each opponent."
-  ]
- },
- "Haze Frog": {
-  "rank": 10189,
-  "gaps": [
-   "trigger: prevent all combat damage that other creatures would deal this turn. → by hand: prevent all combat damage that other creatures would deal this turn."
   ]
  },
  "In the Trenches": {
@@ -3316,23 +3286,11 @@
    "ability: Create a 1/1 white Kor Warrior creature token. You may attach an Equipment you control to it. → by hand: attach an Equipment you control to it"
   ]
  },
- "New Way Forward": {
-  "rank": 11205,
-  "gaps": [
-   "spell: The next time a source of your choice would deal damage to you this turn, prevent that damage. When damage is prevented this way, ~ deals that much damage to th → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage. | When damage is prevented this way, ~ deals that much damage to "
-  ]
- },
  "Bruna, Light of Alabaster": {
   "rank": 11209,
   "gaps": [
    "trigger: you may attach to it any number of Auras on the battlefield and you may put onto the battlefield attached to it any number of Aura cards that could enchant it f → by hand: attach to it any number of Auras on the battlefield and you may put onto the battlefield attached to it any number of Aura cards that could enchant it from your",
    "trigger: you may attach to it any number of Auras on the battlefield and you may put onto the battlefield attached to it any number of Aura cards that could enchant it f → by hand: attach to it any number of Auras on the battlefield and you may put onto the battlefield attached to it any number of Aura cards that could enchant it from your"
-  ]
- },
- "Kurbis, Harvest Celebrant": {
-  "rank": 11236,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt this turn to another target creature with a +1/+1 counter on it. → by hand: Prevent all damage that would be dealt this turn to another target creature with a +1/+1 counter on it."
   ]
  },
  "Baron Helmut Zemo": {
@@ -3386,8 +3344,7 @@
  "Gideon Jura": {
   "rank": 11345,
   "gaps": [
-   "ability: During target opponent's next turn, creatures that player controls attack ~ if able. → by hand: During target opponent's next turn, creatures that player controls attack ~ if able.",
-   "ability: Until end of turn, ~ becomes a 6/6 Human Soldier creature that's still a planeswalker. Prevent all damage that would be dealt to him this turn. → by hand: Prevent all damage that would be dealt to him this turn."
+   "ability: During target opponent's next turn, creatures that player controls attack ~ if able. → by hand: During target opponent's next turn, creatures that player controls attack ~ if able."
   ]
  },
  "Gate to the Aether": {
@@ -3809,12 +3766,6 @@
    "ability: Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn. → by hand: Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn."
   ]
  },
- "Prismatic Strands": {
-  "rank": 12069,
-  "gaps": [
-   "spell: Prevent all damage that sources of the color of your choice would deal this turn. → by hand: Prevent all damage that sources of the color of your choice would deal this turn."
-  ]
- },
  "Jaya, Fiery Negotiator": {
   "rank": 12071,
   "gaps": [
@@ -4232,8 +4183,7 @@
  "Thought Lash": {
   "rank": 12631,
   "gaps": [
-   "missing-trigger: When a player doesn't pay this enchantment's cumulative upkeep, that player exiles all cards from their library.",
-   "ability: Prevent the next 1 damage that would be dealt to you this turn. → by hand: Prevent the next 1 damage that would be dealt to you this turn."
+   "missing-trigger: When a player doesn't pay this enchantment's cumulative upkeep, that player exiles all cards from their library."
   ]
  },
  "Beacon Bolt": {
@@ -5052,12 +5002,6 @@
    "trigger: choose target opponent. If they lost life this turn, they reveal their hand, you choose a nonland card from it, and they discard that card. Otherwise, they disc → by hand: If they lost life this turn, they reveal their hand, you choose a nonland card from it, and they discard that card. | they discard a card"
   ]
  },
- "Repel the Abominable": {
-  "rank": 13719,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt this turn by non-Human sources. → by hand: Prevent all damage that would be dealt this turn by non-Human sources."
-  ]
- },
  "Vogar, Necropolis Tyrant": {
   "rank": 13726,
   "gaps": [
@@ -5119,12 +5063,6 @@
    "missing-trigger: Whenever another creature you control or a land you control is put into a graveyard from the battlefield, put a +1/+1 counter on target creature you control."
   ]
  },
- "Consulate Surveillance": {
-  "rank": 13803,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to you this turn by a source of your choice. → by hand: Prevent all damage that would be dealt to you this turn by a source of your choice."
-  ]
- },
  "Ashling, the Extinguisher": {
   "rank": 13805,
   "gaps": [
@@ -5180,12 +5118,6 @@
    "trigger: that player puts a flood counter on target non-Island land they control of their choice. That land is an Island for as long as it has a flood counter on it. → by hand: That land is an Island for as long as it has a flood counter on it."
   ]
  },
- "Djeru's Resolve": {
-  "rank": 13869,
-  "gaps": [
-   "spell: Untap target creature. Prevent all damage that would be dealt to it this turn. → by hand: Prevent all damage that would be dealt to it this turn."
-  ]
- },
  "Gravity Well": {
   "rank": 13874,
   "gaps": [
@@ -5238,12 +5170,6 @@
   "rank": 13968,
   "gaps": [
    "trigger: transform up to one target Incubator token you control. → by hand: transform up to one target Incubator token you control."
-  ]
- },
- "Barbed Wire": {
-  "rank": 13970,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt by ~ this turn. → by hand: Prevent the next 1 damage that would be dealt by ~ this turn."
   ]
  },
  "Morality Shift": {
@@ -5303,7 +5229,7 @@
  "Gideon, Champion of Justice": {
   "rank": 14055,
   "gaps": [
-   "ability: Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible. He' → by hand: He's still a planeswalker. | Prevent all damage that would be dealt to him this turn."
+   "ability: Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible. He' → by hand: He's still a planeswalker."
   ]
  },
  "Curse of the Cabal": {
@@ -5539,12 +5465,6 @@
   "rank": 14361,
   "gaps": [
    "spell: Target opponent puts the cards from their hand on top of their library. Search that player's library for that many cards. The player puts those cards into their → by hand: Search that player's library for that many cards. | The player puts those cards into their hand"
-  ]
- },
- "Righteous Aura": {
-  "rank": 14364,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Shadow Urchin": {
@@ -5823,13 +5743,6 @@
    "trigger: that Archer deals that much damage to that creature's controller. → by hand: that Archer deals that much damage to that creature's controller."
   ]
  },
- "Avacyn, Guardian Angel": {
-  "rank": 14834,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to another target creature this turn by sources of the color of your choice. → by hand: Prevent all damage that would be dealt to another target creature this turn by sources of the color of your choice.",
-   "ability: Prevent all damage that would be dealt to target player or planeswalker this turn by sources of the color of your choice. → by hand: Prevent all damage that would be dealt to target player or planeswalker this turn by sources of the color of your choice."
-  ]
- },
  "Land Grant": {
   "rank": 14857,
   "gaps": [
@@ -5854,22 +5767,10 @@
    "trigger: reveal the top card of your library. If it's a creature card with mana value 3 or less, put it into your hand. Otherwise, you may put it into your graveyard. → by hand: put it into your graveyard"
   ]
  },
- "Defend the Hearth": {
-  "rank": 14887,
-  "gaps": [
-   "spell: Prevent all combat damage that would be dealt to players this turn. → by hand: Prevent all combat damage that would be dealt to players this turn."
-  ]
- },
  "Syr Carah, the Bold": {
   "rank": 14889,
   "gaps": [
    "missing-trigger: Whenever Syr Carah or an instant or sorcery spell you control deals damage to a player, exile the top card of your library. You may play that card this turn."
-  ]
- },
- "Commencement of Festivities": {
-  "rank": 14890,
-  "gaps": [
-   "spell: Prevent all combat damage that would be dealt to players this turn. → by hand: Prevent all combat damage that would be dealt to players this turn."
   ]
  },
  "Sculpted Sunburst": {
@@ -6087,6 +5988,12 @@
   "rank": 15110,
   "gaps": [
    "ability: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead. → by hand: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead."
+  ]
+ },
+ "Power of Persuasion": {
+  "rank": 15115,
+  "gaps": [
+   "spell: Choose target creature an opponent controls, then roll a d20.\n1—9 | Return it to its owner's hand.\n10—19 | Its owner puts it on their choice of the top or botto → by hand: Its owner puts it on their choice of the top or bottom of their library."
   ]
  },
  "Curse of Inertia": {
@@ -6551,8 +6458,7 @@
  "Old Fat Spider Can't See Me": {
   "rank": 15808,
   "gaps": [
-   "trigger: Target creature you control gains hexproof for as long as ~ remains on the battlefield. → by hand: Target creature you control gains hexproof for as long as ~ remains on the battlefield.",
-   "trigger: Prevent all damage that would be dealt by up to one target creature for as long as ~ remains on the battlefield. → by hand: Prevent all damage that would be dealt by up to one target creature for as long as ~ remains on the battlefield."
+   "trigger: Target creature you control gains hexproof for as long as ~ remains on the battlefield. → by hand: Target creature you control gains hexproof for as long as ~ remains on the battlefield."
   ]
  },
  "Gearshift Ace": {
@@ -6691,8 +6597,7 @@
  "Intervention Pact": {
   "rank": 16010,
   "gaps": [
-   "missing-trigger: At the beginning of your next upkeep, pay {1}{W}{W}. If you don't, you lose the game.",
-   "spell: The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way.\nAt the begi → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage."
+   "missing-trigger: At the beginning of your next upkeep, pay {1}{W}{W}. If you don't, you lose the game."
   ]
  },
  "Ertai's Meddling": {
@@ -7425,12 +7330,6 @@
    "spell: Search your library for up to two basic land cards and reveal them. Put one into your hand and the other into your graveyard. Then shuffle. → by hand: Put one into your hand and the other into your graveyard."
   ]
  },
- "Hallow": {
-  "rank": 17308,
-  "gaps": [
-   "spell: Prevent all damage target spell would deal this turn. You gain life equal to the damage prevented this way. → by hand: Prevent all damage target spell would deal this turn."
-  ]
- },
  "Curse of the Forsaken": {
   "rank": 17323,
   "gaps": [
@@ -7773,12 +7672,6 @@
    "missing-trigger: Whenever you play a card, draw a card."
   ]
  },
- "Oko, the Trickster": {
-  "rank": 17877,
-  "gaps": [
-   "ability: Until end of turn, ~ becomes a copy of target creature you control. Prevent all damage that would be dealt to him this turn. → by hand: Prevent all damage that would be dealt to him this turn."
-  ]
- },
  "Fallaji Archaeologist": {
   "rank": 17878,
   "gaps": [
@@ -7846,12 +7739,6 @@
    "missing-trigger: Whenever one or more cards are put into a library from anywhere, put a +1/+1 counter on this creature."
   ]
  },
- "Gideon, the Oathsworn": {
-  "rank": 17981,
-  "gaps": [
-   "ability: Until end of turn, ~ becomes a 5/5 white Soldier creature that's still a planeswalker. Prevent all damage that would be dealt to him this turn. → by hand: Prevent all damage that would be dealt to him this turn."
-  ]
- },
  "Tormentor's Helm": {
   "rank": 18001,
   "gaps": [
@@ -7879,8 +7766,7 @@
  "Opal-Eye, Konda's Yojimbo": {
   "rank": 18023,
   "gaps": [
-   "ability: The next time a source of your choice would deal damage this turn, that damage is dealt to ~ instead. → by hand: The next time a source of your choice would deal damage this turn, that damage is dealt to ~ instead.",
-   "ability: Prevent the next 1 damage that would be dealt to ~ this turn. → by hand: Prevent the next 1 damage that would be dealt to ~ this turn."
+   "ability: The next time a source of your choice would deal damage this turn, that damage is dealt to ~ instead. → by hand: The next time a source of your choice would deal damage this turn, that damage is dealt to ~ instead."
   ]
  },
  "Reveille Squad": {
@@ -7912,13 +7798,6 @@
   "rank": 18047,
   "gaps": [
    "missing-trigger: When this creature dies during combat, it deals 6 damage to each creature it blocked this combat."
-  ]
- },
- "Harvestguard Alseids": {
-  "rank": 18064,
-  "gaps": [
-   "trigger: prevent all damage that would be dealt to target creature this turn. → by hand: prevent all damage that would be dealt to target creature this turn.",
-   "trigger: prevent all damage that would be dealt to target creature this turn. → by hand: prevent all damage that would be dealt to target creature this turn."
   ]
  },
  "Culmination of Studies": {
@@ -8015,12 +7894,6 @@
   "rank": 18206,
   "gaps": [
    "trigger: open an Attraction. → by hand: open an Attraction."
-  ]
- },
- "Prahv, Spires of Order": {
-  "rank": 18209,
-  "gaps": [
-   "ability: Prevent all damage a source of your choice would deal this turn. → by hand: Prevent all damage a source of your choice would deal this turn."
   ]
  },
  "Auxiliary Boosters": {
@@ -8149,12 +8022,6 @@
   "rank": 18393,
   "gaps": [
    "ability: Remove a doom counter from ~. Any player may activate this ability but only during any upkeep step. → by hand: Any player may activate this ability but only during any upkeep step."
-  ]
- },
- "Goblin Festival": {
-  "rank": 18403,
-  "gaps": [
-   "ability: ~ deals 1 damage to any target. Flip a coin. If you lose the flip, choose one of your opponents. That player gains control of ~. → by hand: choose one of your opponents"
   ]
  },
  "Combine Guildmage": {
@@ -8466,12 +8333,6 @@
    "spell: Return target creature card from your graveyard to the battlefield. If {G} was spent to cast ~, that creature enters with an additional +1/+1 counter on it. → by hand: If {G} was spent to cast ~, that creature enters with an additional +1/+1 counter on it."
   ]
  },
- "Acolyte's Reward": {
-  "rank": 18973,
-  "gaps": [
-   "spell: Prevent the next X damage that would be dealt to target creature this turn, where X is your devotion to white. If damage is prevented this way, ~ deals that muc → by hand: Prevent the next X damage that would be dealt to target creature this turn, where X is your devotion to white. | If damage is prevented this way, ~ deals that m"
-  ]
- },
  "Quest for Ancient Secrets": {
   "rank": 18975,
   "gaps": [
@@ -8573,12 +8434,6 @@
   "rank": 19102,
   "gaps": [
    "missing-trigger: Whenever enchanted land becomes tapped, its controller loses 2 life."
-  ]
- },
- "Reverse Damage": {
-  "rank": 19105,
-  "gaps": [
-   "spell: The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way. → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Rofellos's Gift": {
@@ -8767,12 +8622,6 @@
   "rank": 19429,
   "gaps": [
    "trigger: reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield and the rest on the bottom of your library  → by hand: Sacrifice those lands at the beginning of your next end step."
-  ]
- },
- "Circle of Protection: White": {
-  "rank": 19435,
-  "gaps": [
-   "ability: The next time a white source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a white source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Olinda the Oblivious": {
@@ -9138,12 +8987,6 @@
    "ability: Put target Rebel card from your graveyard on the bottom of your library. → by hand: Put target Rebel card from your graveyard on the bottom of your library."
   ]
  },
- "Divine Deflection": {
-  "rank": 19978,
-  "gaps": [
-   "spell: Prevent the next X damage that would be dealt to you and/or permanents you control this turn. If damage is prevented this way, ~ deals that much damage to any t → by hand: Prevent the next X damage that would be dealt to you and/or permanents you control this turn. | If damage is prevented this way, ~ deals that much damage to any"
-  ]
- },
  "Rootwater Thief": {
   "rank": 19997,
   "gaps": [
@@ -9219,8 +9062,7 @@
  "Palliation Accord": {
   "rank": 20098,
   "gaps": [
-   "missing-trigger: Whenever a creature an opponent controls becomes tapped, put a palliation counter on this enchantment.",
-   "ability: Prevent the next 1 damage that would be dealt to you this turn. → by hand: Prevent the next 1 damage that would be dealt to you this turn."
+   "missing-trigger: Whenever a creature an opponent controls becomes tapped, put a palliation counter on this enchantment."
   ]
  },
  "Spectral Bears": {
@@ -9735,12 +9577,6 @@
    "missing-trigger: When a creature dealt damage by this creature this turn dies, flip this creature."
   ]
  },
- "Circle of Protection: Red": {
-  "rank": 20747,
-  "gaps": [
-   "ability: The next time a red source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a red source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Rousing of Souls": {
   "rank": 20749,
   "gaps": [
@@ -9879,12 +9715,6 @@
    "missing-trigger: Whenever a source you control deals damage to another player, put that many theft counters on this enchantment."
   ]
  },
- "Circle of Protection: Black": {
-  "rank": 20971,
-  "gaps": [
-   "ability: The next time a black source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a black source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Glyph Keeper": {
   "rank": 20976,
   "gaps": [
@@ -9913,12 +9743,6 @@
   "rank": 21040,
   "gaps": [
    "missing-trigger: When this creature dies and when you discard this card, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")"
-  ]
- },
- "Kithkin Armor": {
-  "rank": 21062,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to enchanted creature this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to enchanted creature this turn, prevent that damage."
   ]
  },
  "Chronatog Totem": {
@@ -10006,12 +9830,6 @@
    "missing-trigger: Whenever this creature enters or becomes the target of an Aura spell, create a 1/1 white Spirit creature token with flying."
   ]
  },
- "Circle of Protection: Green": {
-  "rank": 21254,
-  "gaps": [
-   "ability: The next time a green source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a green source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Riptide Shapeshifter": {
   "rank": 21265,
   "gaps": [
@@ -10083,12 +9901,6 @@
   "rank": 21345,
   "gaps": [
    "spell: Target opponent reveals their hand. You may copy an instant or sorcery card in it. If you do, you may cast the copy without paying its mana cost. → by hand: copy an instant or sorcery card in it"
-  ]
- },
- "Pay No Heed": {
-  "rank": 21349,
-  "gaps": [
-   "spell: Prevent all damage a source of your choice would deal this turn. → by hand: Prevent all damage a source of your choice would deal this turn."
   ]
  },
  "Crystallization": {
@@ -10208,7 +10020,7 @@
  "Shieldmage Advocate": {
   "rank": 21474,
   "gaps": [
-   "ability: Return target card from an opponent's graveyard to their hand. Prevent all damage that would be dealt to any target this turn by a source of your choice. → by hand: Return target card from an opponent's graveyard to their hand. | Prevent all damage that would be dealt to any target this turn by a source of your choice."
+   "ability: Return target card from an opponent's graveyard to their hand. Prevent all damage that would be dealt to any target this turn by a source of your choice. → by hand: Return target card from an opponent's graveyard to their hand."
   ]
  },
  "Double Negative": {
@@ -10256,13 +10068,7 @@
  "Channel Harm": {
   "rank": 21541,
   "gaps": [
-   "spell: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have ~ → by hand: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. | If damage is prevented this way, you may have"
-  ]
- },
- "Mijae Djinn": {
-  "rank": 21575,
-  "gaps": [
-   "trigger: flip a coin. If you lose the flip, remove ~ from combat and tap it. → by hand: remove ~ from combat and tap it"
+   "spell: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have ~ → by hand: If damage is prevented this way, you may have ~ deal that much damage to target creature."
   ]
  },
  "Alluring Suitor // Deadly Dancer": {
@@ -10307,12 +10113,6 @@
    "spell: Draw two cards.\nAddendum — If you cast ~ during your main phase, you gain 2 life. → by hand: Addendum — If you cast ~ during your main phase, you gain 2 life."
   ]
  },
- "Shielded Passage": {
-  "rank": 21634,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt to target creature this turn. → by hand: Prevent all damage that would be dealt to target creature this turn."
-  ]
- },
  "Battle Strain": {
   "rank": 21644,
   "gaps": [
@@ -10332,12 +10132,6 @@
    "trigger: choose one. If you have no cards in hand, choose one or more instead.\n• Discard a card, then draw a card.\n• Create a 1/1 red Officer creature token.\n• Creatures → by hand: choose one. | • Discard a card | • Create a 1/1 red Officer creature token."
   ]
  },
- "Serene Sunset": {
-  "rank": 21659,
-  "gaps": [
-   "spell: Prevent all combat damage X target creatures would deal this turn. → by hand: Prevent all combat damage X target creatures would deal this turn."
-  ]
- },
  "Mikey & Mona, Mutant Sitters": {
   "rank": 21662,
   "gaps": [
@@ -10354,12 +10148,6 @@
   "rank": 21683,
   "gaps": [
    "trigger: you may have ~ become a 2/1 Construct artifact creature with flying and ward {1}. If you do, it isn't an Equipment. → by hand: it isn't an Equipment"
-  ]
- },
- "Rune of Protection: White": {
-  "rank": 21685,
-  "gaps": [
-   "ability: The next time a white source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a white source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Gruesome Menagerie": {
@@ -10761,12 +10549,6 @@
    "spell: Infusion — When you cast ~, copy it if you gained life this turn. You may choose new targets for the copy.\nTarget creature gets +2/+4 until end of turn. → by hand: Infusion — When you cast ~, copy it if you gained life this turn."
   ]
  },
- "Circle of Protection: Blue": {
-  "rank": 22264,
-  "gaps": [
-   "ability: The next time a blue source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a blue source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Resolute Strike": {
   "rank": 22265,
   "gaps": [
@@ -10895,12 +10677,6 @@
    "missing-trigger: Whenever a creature an opponent controls is dealt damage, put a +1/+1 counter on Kazarov."
   ]
  },
- "Rasputin Dreamweaver": {
-  "rank": 22500,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to ~ this turn. → by hand: Prevent the next 1 damage that would be dealt to ~ this turn."
-  ]
- },
  "Live Long and Prosper": {
   "rank": 22513,
   "gaps": [
@@ -10979,12 +10755,6 @@
    "spell: Target permanent becomes the color or colors of your choice.  → by hand: Target permanent becomes the color or colors of your choice."
   ]
  },
- "Frontline Strategist": {
-  "rank": 22592,
-  "gaps": [
-   "trigger: prevent all combat damage non-Soldier creatures would deal this turn. → by hand: prevent all combat damage non-Soldier creatures would deal this turn."
-  ]
- },
  "Revenge of the Drowned": {
   "rank": 22594,
   "gaps": [
@@ -11031,12 +10801,6 @@
   "rank": 22622,
   "gaps": [
    "spell: Destroy target artifact. If that artifact had counters on it, put that many +1/+1 counters or charge counters on an artifact you control. → by hand: If that artifact had counters on it, put that many +1/+1 counters or charge counters on an artifact you control."
-  ]
- },
- "Kitsune Healer": {
-  "rank": 22623,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to target legendary creature this turn. → by hand: Prevent all damage that would be dealt to target legendary creature this turn."
   ]
  },
  "Darigaaz, the Igniter": {
@@ -11429,12 +11193,6 @@
    "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect. → by hand: ~ loses this ability and becomes an Aura enchantment with enchant creature. | pay {U} to end this effect"
   ]
  },
- "Healing Grace": {
-  "rank": 23167,
-  "gaps": [
-   "spell: Prevent the next 3 damage that would be dealt to any target this turn by a source of your choice. You gain 3 life. → by hand: Prevent the next 3 damage that would be dealt to any target this turn by a source of your choice."
-  ]
- },
  "Clay Champion": {
   "rank": 23177,
   "gaps": [
@@ -11547,12 +11305,6 @@
   "rank": 23354,
   "gaps": [
    "missing-trigger: Whenever a creature blocks, this enchantment deals 1 damage to that creature's controller."
-  ]
- },
- "Ethersworn Shieldmage": {
-  "rank": 23355,
-  "gaps": [
-   "trigger: prevent all damage that would be dealt to artifact creatures this turn. → by hand: prevent all damage that would be dealt to artifact creatures this turn."
   ]
  },
  "Morgue Burst": {
@@ -11736,12 +11488,6 @@
    "trigger: create a 1/1 white Human creature token, a 1/1 blue Merfolk creature token, and a 1/1 red Goblin creature token. Then secretly choose Human, Merfolk, or Goblin. → by hand: Then secretly choose Human, Merfolk, or Goblin."
   ]
  },
- "Divine Light": {
-  "rank": 23717,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt this turn to creatures you control. → by hand: Prevent all damage that would be dealt this turn to creatures you control."
-  ]
- },
  "Uneasy Partings": {
   "rank": 23741,
   "gaps": [
@@ -11844,12 +11590,6 @@
    "missing-trigger: When a source an opponent controls deals damage to you, sacrifice this enchantment. If you do, create a 5/5 red Dragon creature token with flying."
   ]
  },
- "Circle of Despair": {
-  "rank": 23972,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to any target this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to any target this turn, prevent that damage."
-  ]
- },
  "Riding the Dilu Horse": {
   "rank": 24007,
   "gaps": [
@@ -11946,18 +11686,6 @@
    "missing-trigger: When this creature's echo cost is paid, each opponent may draw up to three cards."
   ]
  },
- "Battlefield Medic": {
-  "rank": 24102,
-  "gaps": [
-   "ability: Prevent the next X damage that would be dealt to target creature this turn, where X is the number of Clerics on the battlefield. → by hand: Prevent the next X damage that would be dealt to target creature this turn, where X is the number of Clerics on the battlefield."
-  ]
- },
- "Burrenton Forge-Tender": {
-  "rank": 24106,
-  "gaps": [
-   "ability: Prevent all damage a red source of your choice would deal this turn. → by hand: Prevent all damage a red source of your choice would deal this turn."
-  ]
- },
  "Serum-Core Chimera": {
   "rank": 24107,
   "gaps": [
@@ -12028,12 +11756,6 @@
   "rank": 24215,
   "gaps": [
    "spell: Choose a number. Destroy all artifacts and creatures with mana value equal to that number. Then target player reveals their hand and discards all nonland cards  → by hand: Choose a number. | Then target player reveals their hand and discards all nonland cards with mana value equal to the number."
-  ]
- },
- "Indestructible Aura": {
-  "rank": 24221,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt to target creature this turn. → by hand: Prevent all damage that would be dealt to target creature this turn."
   ]
  },
  "Kor Chant": {
@@ -12217,12 +11939,6 @@
    "trigger: sacrifice ~ unless you put a card from your graveyard on the bottom of your library. → by hand: sacrifice ~ unless you put a card from your graveyard on the bottom of your library."
   ]
  },
- "Rune of Protection: Red": {
-  "rank": 24435,
-  "gaps": [
-   "ability: The next time a red source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a red source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Booby Trap": {
   "rank": 24437,
   "gaps": [
@@ -12275,12 +11991,6 @@
   "rank": 24493,
   "gaps": [
    "trigger: put its counters on up to one target creature you control. → by hand: put its counters on up to one target creature you control."
-  ]
- },
- "Rune of Protection: Black": {
-  "rank": 24498,
-  "gaps": [
-   "ability: The next time a black source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a black source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Combust": {
@@ -12415,12 +12125,6 @@
    "missing-trigger: Whenever enchanted creature blocks or becomes blocked, you may put a +1/+1 counter on it."
   ]
  },
- "Zealot il-Vec": {
-  "rank": 24692,
-  "gaps": [
-   "trigger: you may have it deal 1 damage to target creature. If you do, prevent all combat damage ~ would deal this turn. → by hand: prevent all combat damage ~ would deal this turn"
-  ]
- },
  "Seizures": {
   "rank": 24705,
   "gaps": [
@@ -12437,12 +12141,6 @@
   "rank": 24709,
   "gaps": [
    "spell: You and target player exchange control of the creature you each control with the greatest mana value. Then exchange control of artifacts the same way. If two or → by hand: You and target player exchange control of the creature you each control with the greatest mana value. | If two or more permanents a player controls are tied for"
-  ]
- },
- "Heavy Fog": {
-  "rank": 24715,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt to you this turn by attacking creatures. → by hand: Prevent all damage that would be dealt to you this turn by attacking creatures."
   ]
  },
  "Desert's Due": {
@@ -12499,12 +12197,6 @@
    "missing-trigger: Whenever a permanent is returned to a player's hand, that player discards a card."
   ]
  },
- "Soul Parry": {
-  "rank": 24761,
-  "gaps": [
-   "spell: Prevent all damage one or two target creatures would deal this turn. → by hand: Prevent all damage one or two target creatures would deal this turn."
-  ]
- },
  "Neverending Torment": {
   "rank": 24763,
   "gaps": [
@@ -12545,12 +12237,6 @@
   "rank": 24818,
   "gaps": [
    "spell: Shuffle your library, then exile the top four cards. You may cast any number of spells with mana value 5 or less from among them without paying their mana costs → by hand: cast any number of spells with mana value 5 or less from among them without paying their mana costs"
-  ]
- },
- "Ajani's Aid": {
-  "rank": 24849,
-  "gaps": [
-   "ability: Prevent all combat damage a creature of your choice would deal this turn. → by hand: Prevent all combat damage a creature of your choice would deal this turn."
   ]
  },
  "Desynchronize": {
@@ -12599,12 +12285,6 @@
   "rank": 24906,
   "gaps": [
    "spell: Exile target artifact. Search its controller's graveyard, hand, and library for all cards with the same name as that artifact and exile them. Then that player s → by hand: Search its controller's graveyard, hand, and library for all cards with the same name as that artifact and exile them."
-  ]
- },
- "Enshrouding Mist": {
-  "rank": 24910,
-  "gaps": [
-   "spell: Target creature gets +1/+1 until end of turn. Prevent all damage that would be dealt to it this turn. If it's renowned, untap it. → by hand: Prevent all damage that would be dealt to it this turn. | If it's renowned, untap it."
   ]
  },
  "Primal Cocoon": {
@@ -12691,12 +12371,6 @@
    "spell: Discard a card at random. If you do, ~ deals damage equal to that card's mana value to each creature. You may repeat this process any number of times. → by hand: repeat this process any number of times"
   ]
  },
- "Rune of Protection: Green": {
-  "rank": 24981,
-  "gaps": [
-   "ability: The next time a green source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a green source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Graceful Takedown": {
   "rank": 24990,
   "gaps": [
@@ -12731,12 +12405,6 @@
   "rank": 25078,
   "gaps": [
    "trigger: you may put a card an opponent owns from exile into that player's graveyard. If you do, return target instant or sorcery card from your graveyard to your hand. → by hand: put a card an opponent owns from exile into that player's graveyard"
-  ]
- },
- "Scarecrow": {
-  "rank": 25083,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to you this turn by creatures with flying. → by hand: Prevent all damage that would be dealt to you this turn by creatures with flying."
   ]
  },
  "Shield Dancer": {
@@ -12883,12 +12551,6 @@
    "spell: ~ deals damage to each creature with flying equal to your devotion to green.  → by hand: ~ deals damage to each creature with flying equal to your devotion to green."
   ]
  },
- "Deep Wood": {
-  "rank": 25336,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt to you this turn by attacking creatures. → by hand: Prevent all damage that would be dealt to you this turn by attacking creatures."
-  ]
- },
  "Brown Ouphe": {
   "rank": 25339,
   "gaps": [
@@ -13033,12 +12695,6 @@
    "missing-trigger: When you control no Islands, sacrifice this creature."
   ]
  },
- "Honorable Passage": {
-  "rank": 25503,
-  "gaps": [
-   "spell: The next time a source of your choice would deal damage to any target this turn, prevent that damage. If damage from a red source is prevented this way, ~ deals → by hand: The next time a source of your choice would deal damage to any target this turn, prevent that damage. | If damage from a red source is prevented this way, ~ dea"
-  ]
- },
  "Orzhov Pontiff": {
   "rank": 25505,
   "gaps": [
@@ -13075,12 +12731,6 @@
    "missing-trigger: Whenever enchanted creature deals damage to a creature, destroy the other creature."
   ]
  },
- "Festival of the Guildpact": {
-  "rank": 25528,
-  "gaps": [
-   "spell: Prevent the next X damage that would be dealt to you this turn.\nDraw a card. → by hand: Prevent the next X damage that would be dealt to you this turn."
-  ]
- },
  "Horn of Plenty": {
   "rank": 25542,
   "gaps": [
@@ -13091,12 +12741,6 @@
   "rank": 25563,
   "gaps": [
    "spell: ~ deals X plus 1 damage divided as you choose among any number of targets. → by hand: ~ deals X plus 1 damage divided as you choose among any number of targets."
-  ]
- },
- "Oriss, Samite Guardian": {
-  "rank": 25570,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to target creature this turn. → by hand: Prevent all damage that would be dealt to target creature this turn."
   ]
  },
  "Haphazard Bombardment": {
@@ -13133,12 +12777,6 @@
   "rank": 25626,
   "gaps": [
    "spell: Sacrifice a nontoken permanent. If you do, target opponent loses 2 life unless that player sacrifices a permanent of their choice or discards a card. You may re → by hand: repeat this process any number of times"
-  ]
- },
- "Rune of Protection: Blue": {
-  "rank": 25630,
-  "gaps": [
-   "ability: The next time a blue source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a blue source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Wild Swing": {
@@ -13237,12 +12875,6 @@
   "rank": 25751,
   "gaps": [
    "trigger: sacrifice it unless {W} was spent to cast it. → by hand: sacrifice it unless {W} was spent to cast it."
-  ]
- },
- "Abuna Acolyte": {
-  "rank": 25759,
-  "gaps": [
-   "ability: Prevent the next 2 damage that would be dealt to target artifact creature this turn. → by hand: Prevent the next 2 damage that would be dealt to target artifact creature this turn."
   ]
  },
  "Torrent Sculptor // Flamethrower Sonata": {
@@ -13469,12 +13101,6 @@
    "trigger: target creature an opponent controls gets -2/-2 until end of turn. Remove all counters from that creature. → by hand: Remove all counters from that creature."
   ]
  },
- "Protective Sphere": {
-  "rank": 26108,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to you this turn by a source of your choice that shares a color with the mana spent on this activation cost. → by hand: Prevent all damage that would be dealt to you this turn by a source of your choice that shares a color with the mana spent on this activation cost."
-  ]
- },
  "Component Collector": {
   "rank": 26109,
   "gaps": [
@@ -13491,12 +13117,6 @@
   "rank": 26137,
   "gaps": [
    "missing-trigger: Whenever a creature becomes blocked by a creature with lesser power, destroy the blocking creature. | Whenever a creature blocks a creature with lesser power, d"
-  ]
- },
- "Vengeful Archon": {
-  "rank": 26160,
-  "gaps": [
-   "ability: Prevent the next X damage that would be dealt to you this turn. If damage is prevented this way, ~ deals that much damage to target player or planeswalker. → by hand: Prevent the next X damage that would be dealt to you this turn. | If damage is prevented this way, ~ deals that much damage to target player or planeswalker."
   ]
  },
  "Eye of Singularity": {
@@ -13603,12 +13223,6 @@
    "trigger: target creature you control has base power 2 until end of turn. → by hand: target creature you control has base power 2 until end of turn."
   ]
  },
- "Auriok Replica": {
-  "rank": 26256,
-  "gaps": [
-   "ability: Prevent all damage a source of your choice would deal to you this turn. → by hand: Prevent all damage a source of your choice would deal to you this turn."
-  ]
- },
  "Charge of the Forever-Beast": {
   "rank": 26268,
   "gaps": [
@@ -13702,7 +13316,7 @@
  "Brace for Impact": {
   "rank": 26381,
   "gaps": [
-   "spell: Prevent all damage that would be dealt to target multicolored creature this turn. For each 1 damage prevented this way, put a +1/+1 counter on that creature. → by hand: Prevent all damage that would be dealt to target multicolored creature this turn. | For each 1 damage prevented this way, put a +1/+1 counter on that creature."
+   "spell: Prevent all damage that would be dealt to target multicolored creature this turn. For each 1 damage prevented this way, put a +1/+1 counter on that creature. → by hand: For each 1 damage prevented this way, put a +1/+1 counter on that creature."
   ]
  },
  "Crusher Zendikon": {
@@ -13807,12 +13421,6 @@
    "ability: If ~ is a Warrior, it becomes a Human Spirit Warrior with trample and lifelink. → by hand: If ~ is a Warrior, it becomes a Human Spirit Warrior with trample and lifelink."
   ]
  },
- "Invulnerability": {
-  "rank": 26509,
-  "gaps": [
-   "spell: The next time a source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Zombie Cannibal": {
   "rank": 26518,
   "gaps": [
@@ -13885,12 +13493,6 @@
    "ability: ~ becomes an artifact creature. Put two +1/+1 counters on it. → by hand: ~ becomes an artifact creature."
   ]
  },
- "Chameleon Blur": {
-  "rank": 26621,
-  "gaps": [
-   "spell: Prevent all damage that creatures would deal to players this turn. → by hand: Prevent all damage that creatures would deal to players this turn."
-  ]
- },
  "Firmament Sage": {
   "rank": 26629,
   "gaps": [
@@ -13927,12 +13529,6 @@
    "trigger: counter it. → by hand: counter it."
   ]
  },
- "Reinforced Bulwark": {
-  "rank": 26716,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to you this turn. → by hand: Prevent the next 1 damage that would be dealt to you this turn."
-  ]
- },
  "Battlegate Mimic": {
   "rank": 26721,
   "gaps": [
@@ -13967,12 +13563,6 @@
   "rank": 26751,
   "gaps": [
    "missing-trigger: Whenever an opponent taps a Mountain for mana, you may gain 1 life."
-  ]
- },
- "Circle of Protection: Artifacts": {
-  "rank": 26762,
-  "gaps": [
-   "ability: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Royal Decree": {
@@ -14158,7 +13748,7 @@
  "Glyph of Destruction": {
   "rank": 26999,
   "gaps": [
-   "spell: Target blocking Wall you control gets +10/+0 until end of combat. Prevent all damage that would be dealt to it this turn. Destroy it at the beginning of the nex → by hand: Target blocking Wall you control gets +10/+0 until end of combat. | Prevent all damage that would be dealt to it this turn."
+   "spell: Target blocking Wall you control gets +10/+0 until end of combat. Prevent all damage that would be dealt to it this turn. Destroy it at the beginning of the nex → by hand: Target blocking Wall you control gets +10/+0 until end of combat."
   ]
  },
  "Dominion Infiltration": {
@@ -14306,12 +13896,6 @@
    "missing-trigger: Whenever enchanted land becomes tapped, its controller loses 2 life."
   ]
  },
- "Ursine Fylgja": {
-  "rank": 27207,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to ~ this turn. → by hand: Prevent the next 1 damage that would be dealt to ~ this turn."
-  ]
- },
  "Misstep": {
   "rank": 27208,
   "gaps": [
@@ -14354,12 +13938,6 @@
    "trigger: create ~ Twin, a legendary 3/4 red and green Human Warrior creature token. Exile that token when ~ leaves the battlefield. Sacrifice ~ when that token leaves th → by hand: Sacrifice ~ when that token leaves the battlefield."
   ]
  },
- "Sivvi's Ruse": {
-  "rank": 27284,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt this turn to creatures you control. → by hand: Prevent all damage that would be dealt this turn to creatures you control."
-  ]
- },
  "Mycoid Shepherd": {
   "rank": 27317,
   "gaps": [
@@ -14382,12 +13960,6 @@
   "rank": 27343,
   "gaps": [
    "spell: Target creature's owner puts it on their choice of the top or bottom of their library. → by hand: Target creature's owner puts it on their choice of the top or bottom of their library."
-  ]
- },
- "Azorius Ploy": {
-  "rank": 27347,
-  "gaps": [
-   "spell: Prevent all combat damage target creature would deal this turn.\nPrevent all combat damage that would be dealt to target creature this turn. → by hand: Prevent all combat damage target creature would deal this turn. | Prevent all combat damage that would be dealt to target creature this turn."
   ]
  },
  "Kjeldoran Royal Guard": {
@@ -14498,12 +14070,6 @@
    "spell: Shuffle any number of target creature cards from your graveyard into your library. → by hand: Shuffle any number of target creature cards from your graveyard into your library."
   ]
  },
- "Al-abara's Carpet": {
-  "rank": 27476,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to you this turn by attacking creatures without flying. → by hand: Prevent all damage that would be dealt to you this turn by attacking creatures without flying."
-  ]
- },
  "Winnower Patrol": {
   "rank": 27490,
   "gaps": [
@@ -14514,12 +14080,6 @@
   "rank": 27501,
   "gaps": [
    "spell: ~ deals X damage divided evenly, rounded down, among all creatures target opponent controls. → by hand: ~ deals X damage divided evenly, rounded down, among all creatures target opponent controls."
-  ]
- },
- "Falling Timber": {
-  "rank": 27504,
-  "gaps": [
-   "spell: Prevent all combat damage target creature would deal this turn. If ~ was kicked, prevent all combat damage another target creature would deal this turn. → by hand: Prevent all combat damage target creature would deal this turn."
   ]
  },
  "Ghostfire": {
@@ -14568,12 +14128,6 @@
   "rank": 27561,
   "gaps": [
    "missing-trigger: When you control no Forests, sacrifice this creature."
-  ]
- },
- "Rune of Protection: Artifacts": {
-  "rank": 27562,
-  "gaps": [
-   "ability: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Contempt": {
@@ -14642,12 +14196,6 @@
    "spell: Sacrifice any number of Mountains. ~ deals that much damage to target player or planeswalker. → by hand: Sacrifice any number of Mountains."
   ]
  },
- "Kitsune Palliator": {
-  "rank": 27597,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to each creature and each player this turn. → by hand: Prevent the next 1 damage that would be dealt to each creature and each player this turn."
-  ]
- },
  "The Duras Sisters": {
   "rank": 27604,
   "gaps": [
@@ -14683,12 +14231,6 @@
   "rank": 27628,
   "gaps": [
    "trigger: it can't be blocked this combat. → by hand: it can't be blocked this combat."
-  ]
- },
- "Endure": {
-  "rank": 27636,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt to you and permanents you control this turn. → by hand: Prevent all damage that would be dealt to you and permanents you control this turn."
   ]
  },
  "Incite Hysteria": {
@@ -14755,13 +14297,6 @@
   "rank": 27675,
   "gaps": [
    "ability: Target attacking creature has base power 0 until end of turn. → by hand: Target attacking creature has base power 0 until end of turn."
-  ]
- },
- "Shieldmage Elder": {
-  "rank": 27679,
-  "gaps": [
-   "ability: Prevent all damage target creature would deal this turn. → by hand: Prevent all damage target creature would deal this turn.",
-   "ability: Prevent all damage target spell would deal this turn. → by hand: Prevent all damage target spell would deal this turn."
   ]
  },
  "Extrapolate the Impossible": {
@@ -14831,12 +14366,6 @@
    "ability: The next time a source of your choice would deal damage to you this turn, that damage is dealt to ~ instead. → by hand: The next time a source of your choice would deal damage to you this turn, that damage is dealt to ~ instead."
   ]
  },
- "Mourner's Shield": {
-  "rank": 27782,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt this turn by a source of your choice that shares a color with the exiled card. → by hand: Prevent all damage that would be dealt this turn by a source of your choice that shares a color with the exiled card."
-  ]
- },
  "Offender at Large": {
   "rank": 27793,
   "gaps": [
@@ -14861,12 +14390,6 @@
    "spell: You may reveal ~ from your opening hand. If you do, at the beginning of the first upkeep, your life total becomes 26.\nYour life total becomes 26. → by hand: reveal ~ from your opening hand | at the beginning of the first upkeep, your life total becomes 26"
   ]
  },
- "Cho-Arrim Alchemist": {
-  "rank": 27809,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way. → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Elephant Resurgence": {
   "rank": 27822,
   "gaps": [
@@ -14883,12 +14406,6 @@
   "rank": 27860,
   "gaps": [
    "ability: ~ can't be regenerated this turn. Only your opponents may activate this ability. → by hand: ~ can't be regenerated this turn."
-  ]
- },
- "Trained Pronghorn": {
-  "rank": 27861,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to ~ this turn. → by hand: Prevent all damage that would be dealt to ~ this turn."
   ]
  },
  "Cunning Advisor": {
@@ -14931,12 +14448,6 @@
   "rank": 27907,
   "gaps": [
    "ability: Choose a card name, then reveal the top card of your library. If that card has the chosen name, sacrifice ~ and draw three cards. Activate only as a sorcery. → by hand: If that card has the chosen name, sacrifice ~ and draw three cards."
-  ]
- },
- "Serra's Hymn": {
-  "rank": 27911,
-  "gaps": [
-   "ability: Prevent the next X damage that would be dealt this turn to any number of targets, divided as you choose, where X is the number of verse counters on ~. → by hand: Prevent the next X damage that would be dealt this turn to any number of targets, divided as you choose, where X is the number of verse counters on ~."
   ]
  },
  "Zhuge Jin, Wu Strategist": {
@@ -15169,12 +14680,6 @@
    "spell: Draw three cards. Then if any player pays {2}, discard three cards. → by hand: Then if any player pays {2}, discard three cards."
   ]
  },
- "Rock Hydra": {
-  "rank": 28234,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to ~ this turn. → by hand: Prevent the next 1 damage that would be dealt to ~ this turn."
-  ]
- },
  "Hisoka's Guard": {
   "rank": 28241,
   "gaps": [
@@ -15247,12 +14752,6 @@
    "missing-trigger: When you control no enchantments, sacrifice this creature."
   ]
  },
- "Resistance Fighter": {
-  "rank": 28313,
-  "gaps": [
-   "ability: Prevent all combat damage target creature would deal this turn. → by hand: Prevent all combat damage target creature would deal this turn."
-  ]
- },
  "Ronom Serpent": {
   "rank": 28316,
   "gaps": [
@@ -15277,12 +14776,6 @@
    "missing-trigger: Whenever this creature phases in, target creature phases out. (It phases in before its controller untaps during their next untap step.)"
   ]
  },
- "Pentagram of the Ages": {
-  "rank": 28345,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Coral Fighters": {
   "rank": 28349,
   "gaps": [
@@ -15305,12 +14798,6 @@
   "rank": 28371,
   "gaps": [
    "trigger: sacrifice it at end of combat. → by hand: sacrifice it at end of combat."
-  ]
- },
- "Inquisitor's Snare": {
-  "rank": 28383,
-  "gaps": [
-   "spell: Prevent all damage target attacking or blocking creature would deal this turn. If that creature is black or red, destroy it. → by hand: Prevent all damage target attacking or blocking creature would deal this turn. | If that creature is black or red, destroy it."
   ]
  },
  "Sirocco": {
@@ -15420,12 +14907,6 @@
   "rank": 28505,
   "gaps": [
    "ability: Choose a card name, then reveal a card at random from your hand. If that card has the chosen name, ~ deals 2 damage to any target. → by hand: reveal a card at random from your hand | If that card has the chosen name, ~ deals 2 damage to any target."
-  ]
- },
- "Samite Ministration": {
-  "rank": 28509,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt to you this turn by a source of your choice. Whenever damage from a black or red source is prevented this way this turn,  → by hand: Prevent all damage that would be dealt to you this turn by a source of your choice."
   ]
  },
  "Gargantuan Gorilla": {
@@ -15665,12 +15146,6 @@
    "spell: Look at the top three cards of target opponent's library, then put them back in any order. That player looks at the top three cards of your library, then puts t → by hand: Look at the top three cards of target opponent's library | puts them back in any order"
   ]
  },
- "Charm Peddler": {
-  "rank": 28854,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to target creature this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to target creature this turn, prevent that damage."
-  ]
- },
  "Circle of Protection: Shadow": {
   "rank": 28855,
   "gaps": [
@@ -15681,12 +15156,6 @@
   "rank": 28859,
   "gaps": [
    "missing-trigger: Whenever a creature deals damage to this creature, this creature deals that much damage to that creature. | Whenever a spell deals damage to this creature, this"
-  ]
- },
- "Decorated Griffin": {
-  "rank": 28863,
-  "gaps": [
-   "ability: Prevent the next 1 combat damage that would be dealt to you this turn. → by hand: Prevent the next 1 combat damage that would be dealt to you this turn."
   ]
  },
  "Wooden Stake": {
@@ -15779,12 +15248,6 @@
    "ability: ~ gets +1/-1 or -1/+1 until end of turn. → by hand: ~ gets +1/-1 or -1/+1 until end of turn."
   ]
  },
- "Guard Dogs": {
-  "rank": 28980,
-  "gaps": [
-   "ability: Choose a permanent you control. Prevent all combat damage target creature would deal this turn if it shares a color with that permanent. → by hand: Prevent all combat damage target creature would deal this turn if it shares a color with that permanent."
-  ]
- },
  "Paired Tactician": {
   "rank": 28986,
   "gaps": [
@@ -15825,12 +15288,6 @@
   "rank": 29022,
   "gaps": [
    "ability: ~ can't be blocked by creatures with power 2 or less this turn. → by hand: ~ can't be blocked by creatures with power 2 or less this turn."
-  ]
- },
- "Lithomancer's Focus": {
-  "rank": 29026,
-  "gaps": [
-   "spell: Target creature gets +2/+2 until end of turn. Prevent all damage that would be dealt to that creature this turn by colorless sources. → by hand: Prevent all damage that would be dealt to that creature this turn by colorless sources."
   ]
  },
  "Barrow Ghoul": {
@@ -16065,12 +15522,6 @@
    "ability: You may have ~ assign its combat damage this turn as though it weren't blocked. → by hand: have ~ assign its combat damage this turn as though it weren't blocked"
   ]
  },
- "Ethereal Champion": {
-  "rank": 29314,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to ~ this turn. → by hand: Prevent the next 1 damage that would be dealt to ~ this turn."
-  ]
- },
  "Telekinesis": {
   "rank": 29318,
   "gaps": [
@@ -16105,12 +15556,6 @@
   "rank": 29354,
   "gaps": [
    "ability: ~'s power becomes the toughness of target creature blocking or being blocked by ~ minus 1 until end of turn, and its toughness becomes 1 plus the power of that  → by hand: ~'s power becomes the toughness of target creature blocking or being blocked by ~ minus 1 until end of turn, and its toughness becomes 1 plus the power of that "
-  ]
- },
- "Radiant Kavu": {
-  "rank": 29359,
-  "gaps": [
-   "ability: Prevent all combat damage blue creatures and black creatures would deal this turn. → by hand: Prevent all combat damage blue creatures and black creatures would deal this turn."
   ]
  },
  "Merseine": {
@@ -16216,18 +15661,6 @@
    "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, create four 1/1 colorless Gnome artifact creature tokens."
   ]
  },
- "Leap of Faith": {
-  "rank": 29507,
-  "gaps": [
-   "spell: Target creature gains flying until end of turn. Prevent all damage that would be dealt to that creature this turn. → by hand: Prevent all damage that would be dealt to that creature this turn."
-  ]
- },
- "Redeem": {
-  "rank": 29509,
-  "gaps": [
-   "spell: Prevent all damage that would be dealt this turn to up to two target creatures. → by hand: Prevent all damage that would be dealt this turn to up to two target creatures."
-  ]
- },
  "Juju Bubble": {
   "rank": 29510,
   "gaps": [
@@ -16303,7 +15736,7 @@
  "Chain of Silence": {
   "rank": 29579,
   "gaps": [
-   "spell: Prevent all damage target creature would deal this turn. That creature's controller may sacrifice a land of their choice. If the player does, they may copy ~ an → by hand: Prevent all damage target creature would deal this turn. | they may copy ~ and may choose a new target for that copy"
+   "spell: Prevent all damage target creature would deal this turn. That creature's controller may sacrifice a land of their choice. If the player does, they may copy ~ an → by hand: they may copy ~ and may choose a new target for that copy"
   ]
  },
  "Cyclopean Tomb": {
@@ -16619,12 +16052,6 @@
    "spell: Return target creature an opponent controls to its owner's hand.\nBeam me up {3}{U}  → by hand: Beam me up {3}{U}"
   ]
  },
- "Luminesce": {
-  "rank": 29965,
-  "gaps": [
-   "spell: Prevent all damage that black sources and red sources would deal this turn. → by hand: Prevent all damage that black sources and red sources would deal this turn."
-  ]
- },
  "Mirror Wall": {
   "rank": 29966,
   "gaps": [
@@ -16702,7 +16129,7 @@
  "Temper": {
   "rank": 30090,
   "gaps": [
-   "spell: Prevent the next X damage that would be dealt to target creature this turn. For each 1 damage prevented this way, put a +1/+1 counter on that creature. → by hand: Prevent the next X damage that would be dealt to target creature this turn. | For each 1 damage prevented this way, put a +1/+1 counter on that creature."
+   "spell: Prevent the next X damage that would be dealt to target creature this turn. For each 1 damage prevented this way, put a +1/+1 counter on that creature. → by hand: For each 1 damage prevented this way, put a +1/+1 counter on that creature."
   ]
  },
  "Marjhan": {
@@ -16736,12 +16163,6 @@
    "missing-trigger: When this creature enters, return target permanent card from your graveyard to your hand. | Whenever a card leaves your graveyard, create a 3/3 colorless Illusi"
   ]
  },
- "Wellgabber Apothecary": {
-  "rank": 30123,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to target tapped Merfolk or Kithkin creature this turn. → by hand: Prevent all damage that would be dealt to target tapped Merfolk or Kithkin creature this turn."
-  ]
- },
  "Ogre Geargrabber": {
   "rank": 30130,
   "gaps": [
@@ -16770,18 +16191,6 @@
   "rank": 30192,
   "gaps": [
    "spell: Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn. If {W} was spent to cast ~, the creature gains \"Whe → by hand: If {W} was spent to cast ~, the creature gains \"Whenever ~ deals combat damage, you gain that much life\" until end of turn."
-  ]
- },
- "Balduvian Hydra": {
-  "rank": 30196,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to it this turn. → by hand: Prevent the next 1 damage that would be dealt to it this turn."
-  ]
- },
- "Refraction Trap": {
-  "rank": 30199,
-  "gaps": [
-   "spell: Prevent the next 3 damage that a source of your choice would deal to you and/or permanents you control this turn. If damage is prevented this way, ~ deals that  → by hand: Prevent the next 3 damage that a source of your choice would deal to you and/or permanents you control this turn. | If damage is prevented this way, ~ deals tha"
   ]
  },
  "Giant Slug": {
@@ -16830,18 +16239,6 @@
   "rank": 30246,
   "gaps": [
    "ability: ~ becomes the creature type of your choice until end of turn. → by hand: ~ becomes the creature type of your choice until end of turn."
-  ]
- },
- "Sewers of Estark": {
-  "rank": 30247,
-  "gaps": [
-   "spell: Choose target creature. If it's attacking, it can't be blocked this turn. If it's blocking, prevent all combat damage that would be dealt this combat by it and  → by hand: If it's attacking, it can't be blocked this turn. | If it's blocking, prevent all combat damage that would be dealt this combat by it and each creature it's blo"
-  ]
- },
- "Sanctum Guardian": {
-  "rank": 30248,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to any target this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to any target this turn, prevent that damage."
   ]
  },
  "Spectral Prison": {
@@ -16946,12 +16343,6 @@
    "missing-trigger: Whenever a player taps a snow land for mana, that player adds one mana of any type that land produced. That land doesn't untap during its controller's next unta"
   ]
  },
- "Haazda Shield Mate": {
-  "rank": 30400,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage."
-  ]
- },
  "Sentry Oak": {
   "rank": 30402,
   "gaps": [
@@ -17042,12 +16433,6 @@
    "ability: Target land becomes a Swamp until end of turn. → by hand: Target land becomes a Swamp until end of turn."
   ]
  },
- "Fylgja": {
-  "rank": 30505,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to enchanted creature this turn. → by hand: Prevent the next 1 damage that would be dealt to enchanted creature this turn."
-  ]
- },
  "Opal Titan": {
   "rank": 30516,
   "gaps": [
@@ -17087,7 +16472,7 @@
  "Bone Mask": {
   "rank": 30568,
   "gaps": [
-   "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. Exile cards from the top of your library equal to the damage prev → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage. | Exile cards from the top of your library equal to the damage pr"
+   "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. Exile cards from the top of your library equal to the damage prev → by hand: Exile cards from the top of your library equal to the damage prevented this way."
   ]
  },
  "Nova Pentacle": {
@@ -17168,12 +16553,6 @@
    "trigger: sacrifice ~ unless you remove a +1/+1 counter from it. → by hand: sacrifice ~ unless you remove a +1/+1 counter from it."
   ]
  },
- "Panacea": {
-  "rank": 30665,
-  "gaps": [
-   "ability: Prevent the next X damage that would be dealt to any target this turn. → by hand: Prevent the next X damage that would be dealt to any target this turn."
-  ]
- },
  "Dreamwinder": {
   "rank": 30671,
   "gaps": [
@@ -17209,12 +16588,6 @@
   "gaps": [
    "ability: Target creature can't block ~ this turn. → by hand: Target creature can't block ~ this turn.",
    "ability: Target creature blocks ~ this turn if able. → by hand: Target creature blocks ~ this turn if able."
-  ]
- },
- "Godtoucher": {
-  "rank": 30726,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to target creature with power 5 or greater this turn. → by hand: Prevent all damage that would be dealt to target creature with power 5 or greater this turn."
   ]
  },
  "Mole Worms": {
@@ -17346,12 +16719,6 @@
    "ability: Choose a creature type. Each creature you control becomes that type until end of turn. → by hand: Each creature you control becomes that type until end of turn."
   ]
  },
- "Samite Censer-Bearer": {
-  "rank": 30828,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to each creature you control this turn. → by hand: Prevent the next 1 damage that would be dealt to each creature you control this turn."
-  ]
- },
  "Minotaur Explorer": {
   "rank": 30838,
   "gaps": [
@@ -17442,12 +16809,6 @@
    "trigger: copy a card you exiled with cards named ~. You may cast the copy without paying its mana cost. → by hand: copy a card you exiled with cards named ~."
   ]
  },
- "Samite Pilgrim": {
-  "rank": 30923,
-  "gaps": [
-   "ability: Prevent the next X damage that would be dealt to target creature this turn, where X is the number of basic land types among lands you control. → by hand: Prevent the next X damage that would be dealt to target creature this turn, where X is the number of basic land types among lands you control."
-  ]
- },
  "Frightshroud Courier": {
   "rank": 30925,
   "gaps": [
@@ -17482,12 +16843,6 @@
   "rank": 30964,
   "gaps": [
    "trigger: you may put an art sticker on a nonland permanent you own. → by hand: put an art sticker on a nonland permanent you own"
-  ]
- },
- "Guardian Angel": {
-  "rank": 30970,
-  "gaps": [
-   "spell: Prevent the next X damage that would be dealt to any target this turn. Until end of turn, you may pay {1} any time you could cast an instant. If you do, prevent → by hand: Prevent the next X damage that would be dealt to any target this turn. | pay {1} any time you could cast an instant until end of turn | prevent the next 1 damag"
   ]
  },
  "Squealing Devil": {
@@ -17716,12 +17071,6 @@
   "rank": 31208,
   "gaps": [
    "trigger: you may have target creature block it this turn if able. → by hand: have target creature block it this turn if able"
-  ]
- },
- "Shield of the Ages": {
-  "rank": 31227,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to you this turn. → by hand: Prevent the next 1 damage that would be dealt to you this turn."
   ]
  },
  "Mangara's Equity": {
@@ -17983,13 +17332,6 @@
    "ability: If target Plains is tapped for mana, it produces colorless mana instead of white mana. → by hand: If target Plains is tapped for mana, it produces colorless mana instead of white mana."
   ]
  },
- "Wandering Mage": {
-  "rank": 31562,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to target Cleric or Wizard creature this turn. → by hand: Prevent the next 1 damage that would be dealt to target Cleric or Wizard creature this turn.",
-   "ability: Prevent the next 2 damage that would be dealt to target player or planeswalker this turn. → by hand: Prevent the next 2 damage that would be dealt to target player or planeswalker this turn."
-  ]
- },
  "Thran Weaponry": {
   "rank": 31565,
   "gaps": [
@@ -18000,12 +17342,6 @@
   "rank": 31567,
   "gaps": [
    "ability: ~ becomes the creature type of your choice until end of turn. → by hand: ~ becomes the creature type of your choice until end of turn."
-  ]
- },
- "Wojek Apothecary": {
-  "rank": 31569,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to target creature and each other creature that shares a color with it this turn. → by hand: Prevent the next 1 damage that would be dealt to target creature and each other creature that shares a color with it this turn."
   ]
  },
  "Silver Wyvern": {
@@ -18074,12 +17410,6 @@
    "missing-trigger: When you cast a creature spell, sacrifice this creature."
   ]
  },
- "Esper Battlemage": {
-  "rank": 31724,
-  "gaps": [
-   "ability: Prevent the next 2 damage that would be dealt to you this turn. → by hand: Prevent the next 2 damage that would be dealt to you this turn."
-  ]
- },
  "Zero, Incorporeal Sensate": {
   "rank": 31730,
   "gaps": [
@@ -18111,12 +17441,6 @@
    "missing-trigger: When you control no Swamps, sacrifice this creature."
   ]
  },
- "Argivian Blacksmith": {
-  "rank": 31764,
-  "gaps": [
-   "ability: Prevent the next 2 damage that would be dealt to target artifact creature this turn. → by hand: Prevent the next 2 damage that would be dealt to target artifact creature this turn."
-  ]
- },
  "Rotting Giant": {
   "rank": 31767,
   "gaps": [
@@ -18146,12 +17470,6 @@
   "rank": 31783,
   "gaps": [
    "ability: Target creature blocks ~ this turn if able. → by hand: Target creature blocks ~ this turn if able."
-  ]
- },
- "Kry Shield": {
-  "rank": 31791,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt this turn by target creature you control. That creature gets +0/+X until end of turn, where X is its mana value. → by hand: Prevent all damage that would be dealt this turn by target creature you control."
   ]
  },
  "Bonethorn Valesk": {
@@ -18218,12 +17536,6 @@
   "rank": 31851,
   "gaps": [
    "ability: ~ becomes the creature type of your choice until end of turn. → by hand: ~ becomes the creature type of your choice until end of turn."
-  ]
- },
- "Seasoned Tactician": {
-  "rank": 31853,
-  "gaps": [
-   "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. → by hand: The next time a source of your choice would deal damage to you this turn, prevent that damage."
   ]
  },
  "Scarwood Hag": {
@@ -18419,12 +17731,6 @@
    "ability: Reveal any number of green cards in your hand. Target creature gets +X/+X until end of turn, where X is the number of cards revealed this way. → by hand: Reveal any number of green cards in your hand."
   ]
  },
- "Conservator": {
-  "rank": 32059,
-  "gaps": [
-   "ability: Prevent the next 2 damage that would be dealt to you this turn. → by hand: Prevent the next 2 damage that would be dealt to you this turn."
-  ]
- },
  "North Star": {
   "rank": 32087,
   "gaps": [
@@ -18465,7 +17771,7 @@
  "Samite Alchemist": {
   "rank": 32110,
   "gaps": [
-   "ability: Prevent the next 4 damage that would be dealt this turn to target creature you control. Tap that creature. It doesn't untap during your next untap step. → by hand: Prevent the next 4 damage that would be dealt this turn to target creature you control. | It doesn't untap during your next untap step."
+   "ability: Prevent the next 4 damage that would be dealt this turn to target creature you control. Tap that creature. It doesn't untap during your next untap step. → by hand: It doesn't untap during your next untap step."
   ]
  },
  "Aven Soulgazer": {
@@ -18490,12 +17796,6 @@
   "rank": 32149,
   "gaps": [
    "trigger: it gets +2/+0 until end of combat. → by hand: it gets +2/+0 until end of combat."
-  ]
- },
- "Noble Vestige": {
-  "rank": 32156,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to target player or planeswalker this turn. → by hand: Prevent the next 1 damage that would be dealt to target player or planeswalker this turn."
   ]
  },
  "Adversary by Algorithm": {
@@ -18534,12 +17834,6 @@
    "trigger: sacrifice ~ unless you pay {1} for each other creature you control. → by hand: sacrifice ~ unless you pay {1} for each other creature you control."
   ]
  },
- "Ordruun Commando": {
-  "rank": 32212,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to ~ this turn. → by hand: Prevent the next 1 damage that would be dealt to ~ this turn."
-  ]
- },
  "Volatile Chimera": {
   "rank": 32242,
   "gaps": [
@@ -18550,12 +17844,6 @@
   "rank": 32269,
   "gaps": [
    "spell: ~ deals 4 damage to target creature. The damage can't be prevented. → by hand: The damage can't be prevented."
-  ]
- },
- "Stonewise Fortifier": {
-  "rank": 32270,
-  "gaps": [
-   "ability: Prevent all damage that would be dealt to ~ by target creature this turn. → by hand: Prevent all damage that would be dealt to ~ by target creature this turn."
   ]
  },
  "Stern Marshal": {
@@ -18637,12 +17925,6 @@
    "ability: Target Dwarf creature gets +2/+0 and gains first strike until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. Activate only durin → by hand: When that creature leaves the battlefield this turn, sacrifice ~. | Activate only during combat."
   ]
  },
- "Revered Elder": {
-  "rank": 32413,
-  "gaps": [
-   "ability: Prevent the next 1 damage that would be dealt to ~ this turn. → by hand: Prevent the next 1 damage that would be dealt to ~ this turn."
-  ]
- },
  "Lurking Jackals": {
   "rank": 32419,
   "gaps": [
@@ -18665,13 +17947,6 @@
   "rank": 32460,
   "gaps": [
    "ability: ~ becomes a 4/3 Centaur creature in addition to its other types until end of turn. → by hand: ~ becomes a 4/3 Centaur creature in addition to its other types until end of turn."
-  ]
- },
- "Loafing Giant": {
-  "rank": 32466,
-  "gaps": [
-   "trigger: mill a card. If a land card was milled this way, prevent all combat damage ~ would deal this turn. → by hand: If a land card was milled this way, prevent all combat damage ~ would deal this turn.",
-   "trigger: mill a card. If a land card was milled this way, prevent all combat damage ~ would deal this turn. → by hand: If a land card was milled this way, prevent all combat damage ~ would deal this turn."
   ]
  },
  "Smoke Teller": {

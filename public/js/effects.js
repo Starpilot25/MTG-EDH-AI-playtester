@@ -23336,3 +23336,86 @@ on(/^until end of combat, you don't lose this mana as steps end$/, async (m, env
   keep[env.me] = { turn: G.s.turn, list: a.list || Array.from({ length: a.n }, () => a.sym), untilCombatEnd: true };
   env.did.push('that mana stays until end of combat');
 }, { first: true });
+// ---- general damage prevention (tried after every specific handler): builds a shield the damage code consumes
+// "prevent the next 3 damage that would be dealt to any target this turn", "prevent all damage that would be dealt to target
+// creature this turn", "prevent all combat damage that would be dealt by target creature this turn",
+// "prevent all damage ~ would deal this turn", "prevent the next 2 damage a source of your choice would deal to you this turn"
+const COLORW = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+async function shieldVictimOf(phrase, env) {
+  const p = (phrase || '').trim();
+  if (!p) return null;
+  if (/^(?:you|yourself)$/.test(p)) return [{ pid: env.me }];
+  if (/^you and creatures you control$/.test(p)) return [{ youAndCreatures: env.me }];
+  if (/^creatures you control$/.test(p)) return [{ creaturesOf: env.me }];
+  if (/^players$/.test(p)) return [{ player: true }];
+  if (/^you and\/or permanents you control$|^you and permanents you control$/.test(p)) return [{ youAndCreatures: env.me }];
+  if (/^enchanted creature$/.test(p)) { const t0 = env.src && card(env.src.iid) && env.src.attachedTo; return t0 ? [{ iid: t0 }] : []; }
+  if (/^(?:each )?creatures?$|^each creature$/.test(p)) return [{ allCreatures: true }];
+  if (/^(?:~|this creature|this permanent)$/.test(p)) return env.src && card(env.src.iid) ? [{ iid: env.src.iid }] : [];
+  if (/^(?:it|that creature|that permanent|him|her)$/.test(p)) return env.it && env.it.iid ? [{ iid: env.it.iid }] : env.it && env.it.player ? [{ pid: env.it.player }] : [];
+  if (/^(?:target player|target opponent|that player)$/.test(p)) { const [pl] = p === 'that player' ? [env.thatPlayer] : await playerTarget(env, p, false); return pl ? [{ pid: pl }] : []; }
+  if (/\btarget\b/.test(p) || /^any target$/.test(p)) {
+    const picks = await pickTargets(env, p === 'any target' ? 'any target' : p, { harm: false, purpose: 'protect', aiScore: (c) => (c.controller === env.me ? 5 + cardValue(c) : -10) });
+    return picks.map((x) => (x.iid ? { iid: x.iid } : { pid: x.player })).filter((x) => x.iid || x.pid);
+  }
+  return null;
+}
+async function shieldSourceOf(phrase, env) {
+  const p = (phrase || '').trim();
+  if (!p) return [null];
+  if (/^(?:~|this creature|this permanent)$/.test(p)) return env.src ? [{ iid: env.src.iid }] : [];
+  if (/^(?:it|that creature|that permanent)$/.test(p)) return env.it && env.it.iid ? [{ iid: env.it.iid }] : [];
+  if (/^sources your opponents control$|^sources you don't control$/.test(p)) return [{ notCtl: env.me }];
+  if (/^creatures your opponents control$/.test(p)) return [{ creatures: true, notCtlC: env.me }];
+  if (/^creatures$/.test(p)) return [{ creatures: true }];
+  if (/^attacking creatures$/.test(p)) return [{ creatures: true, attacking: true }];
+  if (/^other creatures$/.test(p)) return [{ creatures: true, notIid: env.src && env.src.iid }];
+  if (/^artifact sources?$/.test(p)) return [{ artifact: true }];
+  let m;
+  if ((m = p.match(/^(white|blue|black|red|green)(?: and\/or (white|blue|black|red|green))? sources?$/))) return [{ colors: [COLORW[m[1]], m[2] && COLORW[m[2]]].filter(Boolean) }];
+  if (/^a source of your choice$/.test(p)) {
+    const pool = seats().filter((x) => x !== env.me).flatMap((x) => cardsIn(x, 'battlefield'));
+    if (!pool.length) return [];
+    const [pick] = await env.choosers[env.me].pickCards({ prompt: 'Choose a source', cards: pool.map((c) => c.iid), min: 1, max: 1, purpose: 'protect', src: env.src, aiScore: (c) => (isCreature(c) ? power(c) : 0) });
+    return pick ? [{ iid: pick }] : [];
+  }
+  if (/\btarget\b/.test(p)) {
+    const picks = await pickTargets(env, p, { harm: true, aiScore: (c) => (c.controller !== env.me && isCreature(c) ? power(c) : -5) });
+    return picks.filter((x) => x.iid).map((x) => ({ iid: x.iid }));
+  }
+  return null;
+}
+on(/^prevent (all|the next (\w+)) (combat )?damage (.+)$/, async (m, env) => {
+  const n0 = m[1] === 'all' ? Infinity : n(m[2], env.x);
+  if (n0 === null || n0 === undefined || Number.isNaN(n0)) return 'pass';
+  let rest = m[4].replace(/\.$/, ''), toP = '', fromP = '';
+  let q;
+  if ((q = rest.match(/^that would be dealt\b(.*)$/))) {
+    let r = ` ${q[1]} `.replace(/ this turn /g, ' ');
+    const tm = r.match(/ to (.+?)(?= by | $)/), bm = r.match(/ by (.+?)(?= to | $)/);
+    toP = tm ? tm[1].trim() : ''; fromP = bm ? bm[1].trim() : '';
+    if (r.replace(tm ? tm[0] : '', ' ').replace(bm ? bm[0] : '', ' ').trim()) return 'pass';
+  } else if ((q = rest.match(/^(?:that )?(.+?) would deal(?: to (.+?))? this turn$/))) { fromP = q[1]; toP = q[2] || ''; }
+  else return 'pass';
+  if (!toP && !fromP && m[1] === 'all' && !m[3]) return 'pass';
+  const tos = toP ? await shieldVictimOf(toP, env) : [null];
+  const froms = fromP ? await shieldSourceOf(fromP, env) : [null];
+  if (!tos || !froms) return 'pass';
+  G.s.shields = (G.s.shields || []).filter((x) => x.turn === G.s.turn);
+  for (const to of tos) for (const from of froms) G.s.shields.push({ turn: G.s.turn, to, from, n: n0, combat: !!m[3] });
+  const what = (x) => (!x ? '' : x.iid ? nameTag(card(x.iid)) : x.pid ? (x.pid === 'p' ? 'you' : seatName(x.pid)) : x.creaturesOf ? 'your creatures' : x.youAndCreatures ? 'you and your creatures' : x.colors ? x.colors.join('/') + ' sources' : 'those');
+  env.did.push(`prevents ${n0 === Infinity ? 'all' : 'the next ' + n0} ${m[3] ? 'combat ' : ''}damage${tos[0] ? ' to ' + tos.map(what).join(', ') : ''}${froms[0] ? ' from ' + froms.map(what).join(', ') : ''} this turn`);
+});
+
+// Circles of Protection / Martyr's Cause / New Way Forward: "the next time a [color] source of your choice would deal damage to you
+// this turn, prevent that damage"
+on(/^the next time an? (?:(white|blue|black|red|green|artifact) )?source of your choice would deal damage to (you|any target|target creature|target player|enchanted creature|you or a creature you control) this turn, prevent that damage$/, async (m, env) => {
+  const pool = seats().flatMap((x) => cardsIn(x, 'battlefield')).filter((c) => (!m[1] ? true : m[1] === 'artifact' ? isType(c, 'Artifact') : colorsOf(c).includes(COLORW[m[1]])) && c.controller !== env.me);
+  if (!pool.length) return env.did.push('no such source');
+  const [pick] = await env.choosers[env.me].pickCards({ prompt: `Choose a ${m[1] ? m[1] + ' ' : ''}source`, cards: pool.map((c) => c.iid), min: 1, max: 1, purpose: 'protect', src: env.src, aiScore: (c) => (isCreature(c) ? power(c) : 0) });
+  if (!pick) return;
+  const tos = m[2] === 'you' ? [{ pid: env.me }] : m[2] === 'you or a creature you control' ? [{ youAndCreatures: env.me }] : await shieldVictimOf(m[2], env);
+  G.s.shields = (G.s.shields || []).filter((x) => x.turn === G.s.turn);
+  for (const to of tos || []) G.s.shields.push({ turn: G.s.turn, to, from: { iid: pick }, n: Infinity, once: true });
+  env.did.push(`the next damage ${nameTag(card(pick))} would deal${m[2] === 'you' ? ' to you' : ''} this turn is prevented`);
+}, { first: true });

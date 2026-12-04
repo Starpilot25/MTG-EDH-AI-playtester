@@ -37,9 +37,6 @@
  "Abuelo's Awakening": [
   "spell: Return target artifact or non-Aura enchantment card from your graveyard to the battlefield with X additional +1/+1 counters on it. It's a 1/1 Spirit creature wi"
  ],
- "Abuna Acolyte": [
-  "ability: Prevent the next 2 damage that would be dealt to target artifact creature this turn."
- ],
  "Abyssal Harvester": [
   "ability: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other t"
  ],
@@ -66,9 +63,6 @@
  ],
  "Aclazotz, Deepest Betrayal // Temple of the Dead": [
   "trigger: each opponent discards a card. For each opponent who can't, you draw a card."
- ],
- "Acolyte's Reward": [
-  "spell: Prevent the next X damage that would be dealt to target creature this turn, where X is your devotion to white. If damage is prevented this way, ~ deals that muc"
  ],
  "Acrobatic Cheerleader": [
   "trigger: if ~ is tapped, put a flying counter on it. This ability triggers only once."
@@ -221,9 +215,6 @@
  "Ajani Unyielding": [
   "ability: Reveal the top three cards of your library. Put all nonland permanent cards revealed this way into your hand and the rest on the bottom of your library in any o"
  ],
- "Ajani's Aid": [
-  "ability: Prevent all combat damage a creature of your choice would deal this turn."
- ],
  "Ajani's Last Stand": [
   "missing-trigger: Whenever a creature or planeswalker you control dies, you may sacrifice this enchantment. If you do, create a 4/4 white Avatar creature token with flying. | Whe"
  ],
@@ -244,12 +235,6 @@
  ],
  "Akoum Hellkite": [
   "trigger: ~ deals 1 damage to any target. If that land is a Mountain, ~ deals 2 damage instead."
- ],
- "Al-abara's Carpet": [
-  "ability: Prevent all damage that would be dealt to you this turn by attacking creatures without flying."
- ],
- "Alabaster Potion": [
-  "spell-mode: Prevent the next X damage that would be dealt to any target this turn."
  ],
  "Alaborn Veteran": [
   "ability: Target creature gets +2/+2 until end of turn. Activate only during your turn, before attackers are declared."
@@ -503,9 +488,6 @@
  "Ardoz, Cobbler of War": [
   "ability: Create a 1/1 red Goblin creature token with haste. Activate only as a sorcery."
  ],
- "Argivian Blacksmith": [
-  "ability: Prevent the next 2 damage that would be dealt to target artifact creature this turn."
- ],
  "Argoth, Sanctum of Nature": [
   "ability: Create a 2/2 green Bear creature token, then mill three cards. Activate only as a sorcery."
  ],
@@ -680,9 +662,6 @@
  "Aurelia, Exemplar of Justice": [
   "trigger: choose up to one target creature you control. Until end of turn, that creature gets +2/+0, gains trample if it's red, and gains vigilance if it's white."
  ],
- "Auriok Replica": [
-  "ability: Prevent all damage a source of your choice would deal to you this turn."
- ],
  "Auriok Siege Sled": [
   "ability: Target artifact creature blocks ~ this turn if able.",
   "ability: Target artifact creature can't block ~ this turn."
@@ -701,10 +680,6 @@
  ],
  "Auxiliary Boosters": [
   "trigger: create a 2/2 colorless Robot artifact creature token and attach ~ to it."
- ],
- "Avacyn, Guardian Angel": [
-  "ability: Prevent all damage that would be dealt to another target creature this turn by sources of the color of your choice.",
-  "ability: Prevent all damage that would be dealt to target player or planeswalker this turn by sources of the color of your choice."
  ],
  "Avatar Aang // Aang, Master of Elements": [
   "trigger: draw a card. Then if you've done all four this turn, transform ~."
@@ -770,9 +745,6 @@
  "Azorius Herald": [
   "trigger: sacrifice it unless {U} was spent to cast it."
  ],
- "Azorius Ploy": [
-  "spell: Prevent all combat damage target creature would deal this turn.\nPrevent all combat damage that would be dealt to target creature this turn."
- ],
  "Azra Oddsmaker": [
   "trigger: you may discard a card. If you do, choose a creature. Whenever that creature deals combat damage to a player this turn, you draw two cards."
  ],
@@ -808,9 +780,6 @@
  ],
  "Balduvian Horde": [
   "trigger: sacrifice it unless you discard a card at random."
- ],
- "Balduvian Hydra": [
-  "ability: Prevent the next 1 damage that would be dealt to it this turn."
  ],
  "Balduvian Shaman": [
   "ability: Change the text of target white enchantment you control that doesn't have cumulative upkeep by replacing all instances of one color word with another.  That enc"
@@ -870,9 +839,6 @@
   "trigger: it loses flanking until end of turn.",
   "missing-trigger: Whenever a creature attacks you, it loses flanking until end of turn. | Whenever a creature without flying attacks you, this enchantment deals 1 damage to it."
  ],
- "Barbed Wire": [
-  "ability: Prevent the next 1 damage that would be dealt by ~ this turn."
- ],
  "Bargaining Table": [
   "ability: Draw a card. X is the number of cards in an opponent's hand."
  ],
@@ -929,9 +895,6 @@
  ],
  "Battle Strain": [
   "missing-trigger: Whenever a creature blocks, this enchantment deals 1 damage to that creature's controller."
- ],
- "Battlefield Medic": [
-  "ability: Prevent the next X damage that would be dealt to target creature this turn, where X is the number of Clerics on the battlefield."
  ],
  "Battlefield Scrounger": [
   "ability: ~ gets +3/+3 until end of turn. Activate only once each turn and only if there are seven or more cards in your graveyard."
@@ -1546,9 +1509,6 @@
  "Burnt Offering": [
   "spell: Add X mana in any combination of {B} and/or {R}, where X is the sacrificed creature's mana value."
  ],
- "Burrenton Forge-Tender": [
-  "ability: Prevent all damage a red source of your choice would deal this turn."
- ],
  "Burrog Barrage": [
   "spell: Target creature you control gets +1/+0 until end of turn if you've cast another instant or sorcery spell this turn. Then it deals damage equal to its power to u"
  ],
@@ -1913,9 +1873,6 @@
  "Chalice of Life // Chalice of Death": [
   "ability: You gain 1 life. Then if you have at least 10 life more than your starting life total, transform ~."
  ],
- "Chameleon Blur": [
-  "spell: Prevent all damage that creatures would deal to players this turn."
- ],
  "Champion of Dusan": [
   "ability: Put a +1/+1 counter and a trample counter on target creature. Activate only as a sorcery."
  ],
@@ -2034,9 +1991,6 @@
  "Charitable Levy": [
   "trigger: put a collection counter on ~. Then if there are three or more collection counters on it, sacrifice it. If you do, draw a card, then you may search your library"
  ],
- "Charm Peddler": [
-  "ability: The next time a source of your choice would deal damage to target creature this turn, prevent that damage."
- ],
  "Charmed Pendant": [
   "ability: For each colored mana symbol in the milled card's mana cost, add one mana of that color."
  ],
@@ -2084,9 +2038,6 @@
  "Chisei, Heart of Oceans": [
   "trigger: sacrifice ~ unless you remove a counter from a permanent you control."
  ],
- "Cho-Arrim Alchemist": [
-  "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way."
- ],
  "Choco, Seeker of Paradise": [
   "trigger: look at that many cards from the top of your library. You may put one of them into your hand. Then put any number of land cards from among them onto the battlef"
  ],
@@ -2131,29 +2082,8 @@
  "Cinder Seer": [
   "ability: Reveal any number of red cards in your hand. ~ deals X damage to any target, where X is the number of cards revealed this way."
  ],
- "Circle of Despair": [
-  "ability: The next time a source of your choice would deal damage to any target this turn, prevent that damage."
- ],
- "Circle of Protection: Artifacts": [
-  "ability: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Circle of Protection: Black": [
-  "ability: The next time a black source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Circle of Protection: Blue": [
-  "ability: The next time a blue source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Circle of Protection: Green": [
-  "ability: The next time a green source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Circle of Protection: Red": [
-  "ability: The next time a red source of your choice would deal damage to you this turn, prevent that damage."
- ],
  "Circle of Protection: Shadow": [
   "ability: The next time a creature of your choice with shadow would deal damage to you this turn, prevent that damage."
- ],
- "Circle of Protection: White": [
-  "ability: The next time a white source of your choice would deal damage to you this turn, prevent that damage."
  ],
  "Circle of Solace": [
   "ability: The next time a creature of the chosen type would deal damage to you this turn, prevent that damage."
@@ -2331,9 +2261,6 @@
   "trigger: reveal the top card of your library. You may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of diffe",
   "trigger: reveal the top card of your library. You may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of diffe"
  ],
- "Commencement of Festivities": [
-  "spell: Prevent all combat damage that would be dealt to players this turn."
- ],
  "Common Goal": [
   "spell: One or two target creatures you control each deal damage equal to their power to target creature an opponent controls."
  ],
@@ -2395,17 +2322,11 @@
  "Conquest Mission": [
   "trigger: put a quest counter on ~. Create a 1/1 colorless Borg artifact creature token. If ~ has six or more quest counters on it, create two of those tokens instead."
  ],
- "Conservator": [
-  "ability: Prevent the next 2 damage that would be dealt to you this turn."
- ],
  "Conspiracy Theorist": [
   "trigger: you may pay {1} and discard a card. If you do, draw a card."
  ],
  "Constrictor Sage": [
   "ability: Tap target creature an opponent controls and put a stun counter on it. Activate only as a sorcery."
- ],
- "Consulate Surveillance": [
-  "ability: Prevent all damage that would be dealt to you this turn by a source of your choice."
  ],
  "Consuming Tide": [
   "spell: Each player chooses a nonland permanent they control. Return all nonland permanents not chosen this way to their owners' hands. Then you draw a card for each op"
@@ -3025,9 +2946,6 @@
  "Decode Transmissions": [
   "spell: You draw two cards and lose 2 life.\nIf a nonland permanent left the battlefield this turn or a spell was warped this turn, instead you draw two cards and each o"
  ],
- "Decorated Griffin": [
-  "ability: Prevent the next 1 combat damage that would be dealt to you this turn."
- ],
  "Decoy Gambit": [
   "spell: For each opponent, choose up to one target creature that player controls, then return that creature to its owner's hand unless its controller has you draw a car"
  ],
@@ -3047,17 +2965,11 @@
  "Deep Spawn": [
   "trigger: sacrifice ~ unless you mill two cards."
  ],
- "Deep Wood": [
-  "spell: Prevent all damage that would be dealt to you this turn by attacking creatures."
- ],
  "Deepwood Elder": [
   "ability: X target lands become Forests until end of turn."
  ],
  "Defabricate": [
   "spell-mode: Counter target artifact or enchantment spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
- ],
- "Defend the Hearth": [
-  "spell: Prevent all combat damage that would be dealt to players this turn."
  ],
  "Defiant Greatmaw": [
   "missing-trigger: When this creature enters, put two -1/-1 counters on target creature you control. | Whenever you put one or more -1/-1 counters on this creature, remove a -1/-1"
@@ -3303,14 +3215,8 @@
  "Divert": [
   "spell: Change the target of target spell with a single target unless that spell's controller pays {2}."
  ],
- "Divine Deflection": [
-  "spell: Prevent the next X damage that would be dealt to you and/or permanents you control this turn. If damage is prevented this way, ~ deals that much damage to any t"
- ],
  "Divine Intervention": [
   "missing-trigger: At the beginning of your upkeep, remove an intervention counter from this enchantment. | When you remove the last intervention counter from this enchantment, th"
- ],
- "Divine Light": [
-  "spell: Prevent all damage that would be dealt this turn to creatures you control."
  ],
  "Diviner of Victory // Unwind History": [
   "ability: Cast a copy of Unwind History"
@@ -3323,9 +3229,6 @@
  ],
  "Divining Witch": [
   "ability: Choose a card name. Exile the top six cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name. Put th"
- ],
- "Djeru's Resolve": [
-  "spell: Untap target creature. Prevent all damage that would be dealt to it this turn."
  ],
  "Djinn of Wishes": [
   "ability: Reveal the top card of your library. You may play that card without paying its mana cost. If you don't, exile it."
@@ -3521,9 +3424,6 @@
  ],
  "Dromar, the Banisher": [
   "trigger: you may pay {2}{U}. If you do, choose a color, then return all creatures of that color to their owners' hands."
- ],
- "Dromoka's Command": [
-  "spell-mode: Prevent all damage target instant or sorcery spell would deal this turn."
  ],
  "Droning Bureaucrats": [
   "ability: Each creature with mana value X can't attack or block this turn."
@@ -3760,9 +3660,6 @@
  "Elvenking's Halls": [
   "ability: Put two +1/+1 counters on target Elf you control. Activate only as a sorcery."
  ],
- "Elvish Healer": [
-  "ability: Prevent the next 1 damage that would be dealt to any target this turn. If it's a green creature, prevent the next 2 damage instead."
- ],
  "Elvish Soultiller": [
   "trigger: choose a creature type. Shuffle all creature cards of that type from your graveyard into your library."
  ],
@@ -3850,9 +3747,6 @@
  "Endurance Bobblehead": [
   "ability: Up to X target creatures you control get +1/+0 and gain indestructible until end of turn, where X is the number of Bobbleheads you control as you activate this "
  ],
- "Endure": [
-  "spell: Prevent all damage that would be dealt to you and permanents you control this turn."
- ],
  "Energize": [
   "spell: Return target creature an opponent controls to its owner's hand.\nBeam me up {3}{U} "
  ],
@@ -3882,9 +3776,6 @@
  ],
  "Enshrined Memories": [
   "spell: Reveal the top X cards of your library. Put all creature cards revealed this way into your hand and the rest on the bottom of your library in any order."
- ],
- "Enshrouding Mist": [
-  "spell: Target creature gets +1/+1 until end of turn. Prevent all damage that would be dealt to it this turn. If it's renowned, untap it."
  ],
  "Ensign Pavel Chekov": [
   "trigger: each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that "
@@ -3965,9 +3856,6 @@
  "Esoteric Duplicator": [
   "trigger: you may pay {2}. If you do, at the beginning of the next end step, create a token that's a copy of that artifact."
  ],
- "Esper Battlemage": [
-  "ability: Prevent the next 2 damage that would be dealt to you this turn."
- ],
  "Esper Sojourners": [
   "missing-trigger: When you cycle this card and when this creature dies, you may tap or untap target permanent."
  ],
@@ -3996,15 +3884,9 @@
  "Eternity Vessel": [
   "trigger: you may have your life total become the number of charge counters on ~."
  ],
- "Ethereal Champion": [
-  "ability: Prevent the next 1 damage that would be dealt to ~ this turn."
- ],
  "Ethereal Valkyrie": [
   "trigger: draw a card, then exile a card from your hand face down. It becomes foretold. Its foretell cost is its mana cost reduced by {2}.",
   "trigger: draw a card, then exile a card from your hand face down. It becomes foretold. Its foretell cost is its mana cost reduced by {2}."
- ],
- "Ethersworn Shieldmage": [
-  "trigger: prevent all damage that would be dealt to artifact creatures this turn."
  ],
  "Etrata, the Silencer": [
   "trigger: exile target creature that player controls and put a hit counter on that card. That player loses the game if they own three or more exiled cards with hit counte"
@@ -4235,9 +4117,6 @@
  "Fallaji Archaeologist": [
   "trigger: mill three cards. You may put a noncreature, nonland card from among the cards milled this way into your hand. If you don't, put a +1/+1 counter on ~."
  ],
- "Falling Timber": [
-  "spell: Prevent all combat damage target creature would deal this turn. If ~ was kicked, prevent all combat damage another target creature would deal this turn."
- ],
  "Fallow Wurm": [
   "trigger: sacrifice it unless you discard a land card."
  ],
@@ -4359,9 +4238,6 @@
  ],
  "Festival": [
   "spell: Creatures can't attack this turn."
- ],
- "Festival of the Guildpact": [
-  "spell: Prevent the next X damage that would be dealt to you this turn.\nDraw a card."
  ],
  "Fettergeist": [
   "trigger: sacrifice ~ unless you pay {1} for each other creature you control."
@@ -4544,9 +4420,6 @@
  "Flay": [
   "spell: Target player discards a card at random. Then that player discards another card at random unless they pay {1}."
  ],
- "Fleeting Flight": [
-  "spell: Put a +1/+1 counter on target creature. It gains flying until end of turn. Prevent all combat damage that would be dealt to it this turn."
- ],
  "Fleetwheel Cruiser": [
   "trigger: it becomes an artifact creature until end of turn."
  ],
@@ -4727,9 +4600,6 @@
  "Frontline Heroism": [
   "trigger: create a 1/1 red Soldier creature token with haste, then copy that spell. The copy targets that token."
  ],
- "Frontline Strategist": [
-  "trigger: prevent all combat damage non-Soldier creatures would deal this turn."
- ],
  "Frost Bite": [
   "spell: ~ deals 2 damage to target creature or planeswalker. If you control three or more snow permanents, it deals 3 damage instead."
  ],
@@ -4779,9 +4649,6 @@
  ],
  "Furystoke Giant": [
   "trigger: other creatures you control gain \"{T}: ~ deals 2 damage to any target\" until end of turn."
- ],
- "Fylgja": [
-  "ability: Prevent the next 1 damage that would be dealt to enchanted creature this turn."
  ],
  "Gabriel Angelfire": [
   "trigger: choose flying, first strike, trample, or rampage 3. ~ gains that ability until your next upkeep."
@@ -5065,11 +4932,7 @@
   "missing-trigger: Whenever equipped creature deals combat damage to a creature, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")"
  ],
  "Gideon Jura": [
-  "ability: During target opponent's next turn, creatures that player controls attack ~ if able.",
-  "ability: Until end of turn, ~ becomes a 6/6 Human Soldier creature that's still a planeswalker. Prevent all damage that would be dealt to him this turn."
- ],
- "Gideon of the Trials": [
-  "ability: Until end of turn, ~ becomes a 4/4 Human Soldier creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him this tu"
+  "ability: During target opponent's next turn, creatures that player controls attack ~ if able."
  ],
  "Gideon the Oathless": [
   "missing-trigger: Whenever a creature an opponent controls enters, Gideon deals 1 damage to that player. | Whenever an opponent activates a loyalty ability, Gideon deals 1 damage"
@@ -5080,17 +4943,8 @@
  "Gideon's Sacrifice": [
   "spell: Choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent inste"
  ],
- "Gideon, Ally of Zendikar": [
-  "ability: Until end of turn, ~ becomes a 5/5 Human Soldier Ally creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him th"
- ],
  "Gideon, Champion of Justice": [
   "ability: Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible. He'"
- ],
- "Gideon, Martial Paragon": [
-  "ability: Until end of turn, ~ becomes a 5/5 Human Soldier creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him this tu"
- ],
- "Gideon, the Oathsworn": [
-  "ability: Until end of turn, ~ becomes a 5/5 white Soldier creature that's still a planeswalker. Prevent all damage that would be dealt to him this turn."
  ],
  "Gift of Perfection": [
   "spell: Each opponent reveals cards from the top of their library until they reveal a creature card. Assimilate one of the creature cards revealed this way. Then each o"
@@ -5273,9 +5127,6 @@
  ],
  "Godsire": [
   "ability: Create an 8/8 Beast creature token that's red, green, and white."
- ],
- "Godtoucher": [
-  "ability: Prevent all damage that would be dealt to target creature with power 5 or greater this turn."
  ],
  "Golbez, Crystal Collector": [
   "trigger: if you control four or more artifacts, return target creature card from your graveyard to your hand. Then if you control eight or more artifacts, each opponent "
@@ -5536,12 +5387,6 @@
  "Guan Yu, Sainted Warrior": [
   "trigger: you may shuffle ~ into your library."
  ],
- "Guard Dogs": [
-  "ability: Choose a permanent you control. Prevent all combat damage target creature would deal this turn if it shares a color with that permanent."
- ],
- "Guardian Angel": [
-  "spell: Prevent the next X damage that would be dealt to any target this turn. Until end of turn, you may pay {1} any time you could cast an instant. If you do, prevent"
- ],
  "Guardian Zendikon": [
   "missing-trigger: When enchanted land dies, return that card to its owner's hand."
  ],
@@ -5609,9 +5454,6 @@
  "HYDRA Troopers": [
   "trigger: create a tapped 2/1 black Villain creature token with menace if there are two or more creature cards in your graveyard. Otherwise, mill two cards."
  ],
- "Haazda Shield Mate": [
-  "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage."
- ],
  "Hadana's Climb // Winged Temple of Orazca": [
   "trigger: put a +1/+1 counter on target creature you control. Then if that creature has three or more +1/+1 counters on it, transform ~."
  ],
@@ -5620,9 +5462,6 @@
  ],
  "Halfdane": [
   "trigger: ~'s base power and toughness become equal to the power and toughness of target creature other than ~ until the end of your next upkeep."
- ],
- "Hallow": [
-  "spell: Prevent all damage target spell would deal this turn. You gain life equal to the damage prevented this way."
  ],
  "Hallowed Respite": [
   "spell: Exile target nonlegendary creature, then return it to the battlefield under its owner's control. If it entered under your control, put a +1/+1 counter on it. Ot"
@@ -5681,10 +5520,6 @@
  "Harsh Deceiver": [
   "ability: Reveal the top card of your library. If it's a land card, untap ~ and it gets +1/+1 until end of turn. Activate only once each turn."
  ],
- "Harvestguard Alseids": [
-  "trigger: prevent all damage that would be dealt to target creature this turn.",
-  "trigger: prevent all damage that would be dealt to target creature this turn."
- ],
  "Harvestrite Host": [
   "trigger: target creature you control gets +1/+0 until end of turn. Then draw a card if this is the second time this ability has resolved this turn.",
   "trigger: target creature you control gets +1/+0 until end of turn. Then draw a card if this is the second time this ability has resolved this turn."
@@ -5737,9 +5572,6 @@
  "Hazduhr the Abbot": [
   "ability: The next X damage that would be dealt this turn to target white creature you control is dealt to ~ instead."
  ],
- "Haze Frog": [
-  "trigger: prevent all combat damage that other creatures would deal this turn."
- ],
  "Hazel's Brewmaster": [
   "trigger: exile up to one target card from a graveyard and create a Food token.",
   "trigger: exile up to one target card from a graveyard and create a Food token."
@@ -5755,9 +5587,6 @@
  ],
  "Head Games": [
   "spell: Target opponent puts the cards from their hand on top of their library. Search that player's library for that many cards. The player puts those cards into their"
- ],
- "Healing Grace": [
-  "spell: Prevent the next 3 damage that would be dealt to any target this turn by a source of your choice. You gain 3 life."
  ],
  "Heart Wolf": [
   "ability: Target Dwarf creature gets +2/+0 and gains first strike until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. Activate only durin"
@@ -5788,9 +5617,6 @@
  ],
  "Heaven's Gate": [
   "spell: One or more target creatures become white until end of turn."
- ],
- "Heavy Fog": [
-  "spell: Prevent all damage that would be dealt to you this turn by attacking creatures."
  ],
  "Hedge Whisperer": [
   "ability: Target land you control becomes a 5/5 green Plant Boar creature with haste for as long as ~ remains tapped. It's still a land. Activate only as a sorcery."
@@ -5981,9 +5807,6 @@
  ],
  "Homura, Human Ascendant // Homura's Essence": [
   "trigger: return it to the battlefield flipped."
- ],
- "Honorable Passage": [
-  "spell: The next time a source of your choice would deal damage to any target this turn, prevent that damage. If damage from a red source is prevented this way, ~ deals"
  ],
  "Honorbound Page // Forum's Favor": [
   "ability: Cast a copy of Forum's Favor"
@@ -6294,9 +6117,6 @@
  "Incubation Sac": [
   "ability: Create a 3/3 colorless Phyrexian Golem artifact creature token. Activate only as a sorcery."
  ],
- "Indestructible Aura": [
-  "spell: Prevent all damage that would be dealt to target creature this turn."
- ],
  "Indigo Faerie": [
   "ability: Target permanent becomes blue in addition to its other colors until end of turn."
  ],
@@ -6360,9 +6180,6 @@
  "Innocuous Researcher": [
   "trigger: each player reveals the top card of their library. For each nonland card revealed this way, you investigate. Then each player draws a card."
  ],
- "Inquisitor's Snare": [
-  "spell: Prevent all damage target attacking or blocking creature would deal this turn. If that creature is black or red, destroy it."
- ],
  "Insatiable Avarice": [
   "spell-mode: +{B}{B} — Target player draws three cards and loses 3 life."
  ],
@@ -6407,7 +6224,6 @@
   "trigger: exile the top two cards of your library. Until the end of your next turn, you may play those cards."
  ],
  "Intervention Pact": [
-  "spell: The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way.\nAt the begi",
   "missing-trigger: At the beginning of your next upkeep, pay {1}{W}{W}. If you don't, you lose the game."
  ],
  "Intet, the Dreamer": [
@@ -6473,9 +6289,6 @@
  ],
  "Invoke the Ancients": [
   "spell: Create two 4/5 green Spirit creature tokens. For each of them, put your choice of a reach counter, a vigilance counter, or a trample counter on it."
- ],
- "Invulnerability": [
-  "spell: The next time a source of your choice would deal damage to you this turn, prevent that damage."
  ],
  "Iridescent Drake": [
   "trigger: put target Aura card from a graveyard onto the battlefield under your control attached to ~."
@@ -6988,9 +6801,6 @@
  "Kithkeeper": [
   "trigger: create X 1/1 green and white Kithkin creature tokens, where X is the number of colors among permanents you control."
  ],
- "Kithkin Armor": [
-  "ability: The next time a source of your choice would deal damage to enchanted creature this turn, prevent that damage."
- ],
  "Kithkin Mourncaller": [
   "missing-trigger: Whenever an attacking Kithkin or Elf is put into your graveyard from the battlefield, you may draw a card."
  ],
@@ -7000,14 +6810,8 @@
  "Kitsa, Otterball Elite": [
   "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy. Activate only if ~'s power is 3 or greater."
  ],
- "Kitsune Healer": [
-  "ability: Prevent all damage that would be dealt to target legendary creature this turn."
- ],
  "Kitsune Mystic // Autumn-Tail, Kitsune Sage": [
   "trigger: if ~ is enchanted by two or more Auras, flip it."
- ],
- "Kitsune Palliator": [
-  "ability: Prevent the next 1 damage that would be dealt to each creature and each player this turn."
  ],
  "Kjeldoran Elite Guard": [
   "ability: Target creature gets +2/+2 until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. Activate only during combat."
@@ -7133,9 +6937,6 @@
  "Kruphix's Insight": [
   "spell: Reveal the top six cards of your library. Put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyar"
  ],
- "Kry Shield": [
-  "ability: Prevent all damage that would be dealt this turn by target creature you control. That creature gets +0/+X until end of turn, where X is its mana value."
- ],
  "Kudzu": [
   "missing-trigger: When enchanted land becomes tapped, destroy it. That land's controller may attach this Aura to a land of their choice."
  ],
@@ -7163,9 +6964,6 @@
  ],
  "Kura, the Boundless Sky": [
   "trigger-mode: Create an X/X green Spirit creature token, where X is the number of lands you control."
- ],
- "Kurbis, Harvest Celebrant": [
-  "ability: Prevent all damage that would be dealt this turn to another target creature with a +1/+1 counter on it."
  ],
  "Kuroki, Thief of Talents": [
   "trigger: target opponent may draw four cards. If they do, look at that player's hand and you may cast a spell from their hand without paying its mana cost. If they don't"
@@ -7301,9 +7099,6 @@
  ],
  "League Guildmage": [
   "ability: Copy target instant or sorcery spell you control with mana value X. You may choose new targets for the copy."
- ],
- "Leap of Faith": [
-  "spell: Target creature gains flying until end of turn. Prevent all damage that would be dealt to that creature this turn."
  ],
  "Leatherhead, Swamp Stalker": [
   "trigger: you may remove a counter from her. When you do, destroy target artifact or enchantment that player controls."
@@ -7488,9 +7283,6 @@
  "Lithoform Engine": [
   "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
  ],
- "Lithomancer's Focus": [
-  "spell: Target creature gets +2/+2 until end of turn. Prevent all damage that would be dealt to that creature this turn by colorless sources."
- ],
  "Lithomantic Barrage": [
   "spell: ~ deals 1 damage to target creature or planeswalker. It deals 5 damage instead if that target is white and/or blue."
  ],
@@ -7529,10 +7321,6 @@
  "Lluwen, Exchange Student // Pest Friend": [
   "ability: Cast a copy of Pest Friend",
   "ability: ~ becomes prepared. Activate only as a sorcery."
- ],
- "Loafing Giant": [
-  "trigger: mill a card. If a land card was milled this way, prevent all combat damage ~ would deal this turn.",
-  "trigger: mill a card. If a land card was milled this way, prevent all combat damage ~ would deal this turn."
  ],
  "Lobotomy": [
   "spell: Target player reveals their hand, then you choose a card other than a basic land card from it. Search that player's graveyard, hand, and library for all cards w"
@@ -7615,9 +7403,6 @@
  "Loyal Retainers": [
   "ability: Return target legendary creature card from your graveyard to the battlefield. Activate only during your turn, before attackers are declared."
  ],
- "Loyal Unicorn": [
-  "trigger: if you control your commander, prevent all combat damage that would be dealt to creatures you control this turn. Other creatures you control gain vigilance unti"
- ],
  "Lu Su, Wu Advisor": [
   "ability: Draw a card. Activate only during your turn, before attackers are declared."
  ],
@@ -7644,9 +7429,6 @@
  ],
  "Luminate Primordial": [
   "trigger: for each opponent, exile up to one target creature that player controls and that player gains life equal to its power."
- ],
- "Luminesce": [
-  "spell: Prevent all damage that black sources and red sources would deal this turn."
  ],
  "Luminous Guardian": [
   "ability: ~ can block an additional creature this turn."
@@ -7922,9 +7704,6 @@
  ],
  "Martyr's Bond": [
   "missing-trigger: Whenever this enchantment or another nonland permanent you control is put into a graveyard from the battlefield, each opponent sacrifices a permanent of their c"
- ],
- "Martyr's Cause": [
-  "ability: The next time a source of your choice would deal damage to any target this turn, prevent that damage."
  ],
  "Martyr's Cry": [
   "spell: Exile all white creatures. For each creature exiled this way, its controller draws a card."
@@ -8520,9 +8299,6 @@
  "Mounted Archers": [
   "ability: ~ can block an additional creature this turn."
  ],
- "Mourner's Shield": [
-  "ability: Prevent all damage that would be dealt this turn by a source of your choice that shares a color with the exiled card."
- ],
  "Mr. House, President and CEO": [
   "trigger: create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead create that token and a Treasure token."
  ],
@@ -8587,9 +8363,6 @@
  ],
  "Mutalith Vortex Beast": [
   "trigger: flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player."
- ],
- "Mutational Advantage": [
-  "spell: Permanents you control with counters on them gain hexproof and indestructible until end of turn. Prevent all damage that would be dealt to those permanents this"
  ],
  "Mutinous Massacre": [
   "spell: Choose odd or even. Destroy each creature with mana value of the chosen quality. Then gain control of all creatures until end of turn. Untap them. They gain has"
@@ -8823,9 +8596,6 @@
  "New Frontiers": [
   "spell: Each player may search their library for up to X basic land cards and put them onto the battlefield tapped. Then each player who searched their library this way"
  ],
- "New Way Forward": [
-  "spell: The next time a source of your choice would deal damage to you this turn, prevent that damage. When damage is prevented this way, ~ deals that much damage to th"
- ],
  "Nexus of Becoming": [
   "trigger: draw a card. Then you may exile an artifact or creature card from your hand. If you do, create a token that's a copy of the exiled card, except it's a 3/3 Golem"
  ],
@@ -8948,9 +8718,6 @@
  ],
  "Noble Stand": [
   "missing-trigger: Whenever a creature you control blocks, you gain 2 life."
- ],
- "Noble Vestige": [
-  "ability: Prevent the next 1 damage that would be dealt to target player or planeswalker this turn."
  ],
  "Noetic Scales": [
   "trigger: return to its owner's hand each creature that player controls with power greater than the number of cards in their hand."
@@ -9107,12 +8874,8 @@
   "ability: Draw two cards. If you've committed a crime this turn, discard a card. Otherwise, discard two cards.",
   "ability: For each other nonland permanent you control, create a token that's a copy of that permanent."
  ],
- "Oko, the Trickster": [
-  "ability: Until end of turn, ~ becomes a copy of target creature you control. Prevent all damage that would be dealt to him this turn."
- ],
  "Old Fat Spider Can't See Me": [
-  "trigger: Target creature you control gains hexproof for as long as ~ remains on the battlefield.",
-  "trigger: Prevent all damage that would be dealt by up to one target creature for as long as ~ remains on the battlefield."
+  "trigger: Target creature you control gains hexproof for as long as ~ remains on the battlefield."
  ],
  "Old-Growth Troll": [
   "trigger: if it was a creature, return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"Enchanted Forest has '{T}: Add {G}{G}' and '{1"
@@ -9177,8 +8940,7 @@
   "trigger: if ~ is an enchantment, it becomes a 4/4 Giant creature with protection from each of that spell's colors."
  ],
  "Opal-Eye, Konda's Yojimbo": [
-  "ability: The next time a source of your choice would deal damage this turn, that damage is dealt to ~ instead.",
-  "ability: Prevent the next 1 damage that would be dealt to ~ this turn."
+  "ability: The next time a source of your choice would deal damage this turn, that damage is dealt to ~ instead."
  ],
  "Open Communications": [
   "spell: Draw a card.\nBeam me up {2}{U} "
@@ -9239,17 +9001,11 @@
  "Order of the Mirror // Order of the Alabaster Host": [
   "ability: Transform ~. Activate only as a sorcery."
  ],
- "Ordruun Commando": [
-  "ability: Prevent the next 1 damage that would be dealt to ~ this turn."
- ],
  "Oreskos Explorer": [
   "trigger: search your library for up to X Plains cards, where X is the number of players who control more lands than you. Reveal those cards, put them into your hand, the"
  ],
  "Orim's Prayer": [
   "missing-trigger: Whenever one or more creatures attack you, you gain 1 life for each attacking creature."
- ],
- "Oriss, Samite Guardian": [
-  "ability: Prevent all damage that would be dealt to target creature this turn."
  ],
  "Ornate Kanzashi": [
   "ability: Target opponent exiles the top card of their library. You may play that card this turn."
@@ -9389,11 +9145,7 @@
   "ability: Target creature gains protection from the color of its controller's choice until end of turn."
  ],
  "Palliation Accord": [
-  "ability: Prevent the next 1 damage that would be dealt to you this turn.",
   "missing-trigger: Whenever a creature an opponent controls becomes tapped, put a palliation counter on this enchantment."
- ],
- "Panacea": [
-  "ability: Prevent the next X damage that would be dealt to any target this turn."
  ],
  "Pang Tong, \"Young Phoenix\"": [
   "ability: Target creature gets +0/+2 until end of turn. Activate only during your turn, before attackers are declared."
@@ -9482,9 +9234,6 @@
  "Patron of the Orochi": [
   "ability: Untap all Forests and all green creatures. Activate only once each turn."
  ],
- "Pay No Heed": [
-  "spell: Prevent all damage a source of your choice would deal this turn."
- ],
  "Peace Talks": [
   "spell: This turn and next turn, creatures can't attack, and players and permanents can't be the targets of spells or activated abilities."
  ],
@@ -9514,9 +9263,6 @@
  ],
  "Pendant of Prosperity": [
   "ability: Draw a card, then you may put a land card from your hand onto the battlefield. ~'s owner draws a card, then that player may put a land card from their hand onto"
- ],
- "Pentagram of the Ages": [
-  "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage."
  ],
  "Peregrination": [
   "spell: Search your library for up to two basic land cards, reveal those cards, and put one onto the battlefield tapped and the other into your hand. Shuffle, then scry"
@@ -9828,9 +9574,6 @@
  "Practiced Scrollsmith": [
   "trigger: exile target noncreature, nonland card from your graveyard. Until the end of your next turn, you may cast that card."
  ],
- "Prahv, Spires of Order": [
-  "ability: Prevent all damage a source of your choice would deal this turn."
- ],
  "Preacher": [
   "ability: For as long as ~ remains tapped, gain control of target creature of an opponent's choice they control."
  ],
@@ -9936,9 +9679,6 @@
  "Prismatic Lace": [
   "spell: Target permanent becomes the color or colors of your choice. "
  ],
- "Prismatic Strands": [
-  "spell: Prevent all damage that sources of the color of your choice would deal this turn."
- ],
  "Prismatic Undercurrents": [
   "trigger: search your library for up to X basic land cards, where X is the number of colors among permanents you control. Reveal those cards, put them into your hand, the"
  ],
@@ -9996,9 +9736,6 @@
  ],
  "Protean Hydra": [
   "missing-trigger: Whenever a +1/+1 counter is removed from this creature, put two +1/+1 counters on it at the beginning of the next end step."
- ],
- "Protective Sphere": [
-  "ability: Prevent all damage that would be dealt to you this turn by a source of your choice that shares a color with the mana spent on this activation cost."
  ],
  "Proteus Machine": [
   "trigger: it becomes the creature type of your choice."
@@ -10262,9 +9999,6 @@
  "Radiant Grace // Radiant Restraints": [
   "trigger: return ~ to the battlefield transformed under your control attached to target opponent."
  ],
- "Radiant Kavu": [
-  "ability: Prevent all combat damage blue creatures and black creatures would deal this turn."
- ],
  "Radiant Scrollwielder": [
   "trigger: exile an instant or sorcery card at random from your graveyard. You may cast it this turn. If a spell cast this way would be put into your graveyard, exile it i"
  ],
@@ -10374,9 +10108,6 @@
  "Rashmi, Eternities Crafter": [
   "trigger: reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your"
  ],
- "Rasputin Dreamweaver": [
-  "ability: Prevent the next 1 damage that would be dealt to ~ this turn."
- ],
  "Rassilon, the War President": [
   "trigger: you lose 2 life and exile the top card of your library. You may play that card for as long as it remains exiled."
  ],
@@ -10470,9 +10201,6 @@
  "Redcap Gutter-Dweller": [
   "trigger: you may sacrifice another creature. If you do, put a +1/+1 counter on ~ and exile the top card of your library. You may play that card this turn."
  ],
- "Redeem": [
-  "spell: Prevent all damage that would be dealt this turn to up to two target creatures."
- ],
  "Redirect": [
   "spell: You may choose new targets for target spell."
  ],
@@ -10497,9 +10225,6 @@
  "Reflective Golem": [
   "trigger: you may pay {2}. If you do, copy that spell. You may choose new targets for the copy."
  ],
- "Refraction Trap": [
-  "spell: Prevent the next 3 damage that a source of your choice would deal to you and/or permanents you control this turn. If damage is prevented this way, ~ deals that "
- ],
  "Refurbished Familiar": [
   "trigger: each opponent discards a card. For each opponent who can't, you draw a card."
  ],
@@ -10517,9 +10242,6 @@
  ],
  "Regna's Sanction": [
   "spell: For each player, choose friend or foe. Each friend puts a +1/+1 counter on each creature they control. Each foe chooses one untapped creature they control, then"
- ],
- "Reinforced Bulwark": [
-  "ability: Prevent the next 1 damage that would be dealt to you this turn."
  ],
  "Reiterate": [
   "spell: Copy target instant or sorcery spell. You may choose new targets for the copy."
@@ -10576,9 +10298,6 @@
  "Repel Intruders": [
   "spell: Create two 1/1 white Kithkin Soldier creature tokens if {W} was spent to cast ~. Counter up to one target creature spell if {U} was spent to cast ~. "
  ],
- "Repel the Abominable": [
-  "spell: Prevent all damage that would be dealt this turn by non-Human sources."
- ],
  "Replicating Ring": [
   "trigger: put a night counter on ~. Then if it has eight or more night counters on it, remove all of them and create eight colorless snow artifact tokens named Replicated"
  ],
@@ -10608,9 +10327,6 @@
  ],
  "Reservoir Kraken": [
   "trigger: if ~ is untapped, any opponent may tap an untapped creature they control. If they do, tap ~ and create a 1/1 blue Fish creature token with \"This token can't be "
- ],
- "Resistance Fighter": [
-  "ability: Prevent all combat damage target creature would deal this turn."
  ],
  "Resize": [
   "spell: Target creature gets +3/+3 until end of turn.\nRecover {1}{G} "
@@ -10688,9 +10404,6 @@
  "Reverberation": [
   "spell: All damage that would be dealt this turn by target sorcery spell is dealt to that spell's controller instead."
  ],
- "Revered Elder": [
-  "ability: Prevent the next 1 damage that would be dealt to ~ this turn."
- ],
  "Reverend Mother Jessica": [
   "trigger: for each opponent, tap up to one target creature that player controls with lesser power and goad it."
  ],
@@ -10699,9 +10412,6 @@
  ],
  "Reversal of Fortune": [
   "spell: Target opponent reveals their hand. You may copy an instant or sorcery card in it. If you do, you may cast the copy without paying its mana cost."
- ],
- "Reverse Damage": [
-  "spell: The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way."
  ],
  "Reverse the Sands": [
   "spell: Redistribute any number of players' life totals. "
@@ -10772,9 +10482,6 @@
  ],
  "Riding the Dilu Horse": [
   "spell: Target creature gets +2/+2 and gains horsemanship. "
- ],
- "Righteous Aura": [
-  "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage."
  ],
  "Righteous Cause": [
   "missing-trigger: Whenever a creature attacks, you gain 1 life."
@@ -10852,9 +10559,6 @@
  "Rites of Initiation": [
   "spell: Discard any number of cards at random. Creatures you control get +1/+0 until end of turn for each card discarded this way."
  ],
- "Rith's Charm": [
-  "spell-mode: Prevent all damage a source of your choice would deal this turn."
- ],
  "Rith, the Awakener": [
   "trigger: you may pay {2}{G}. If you do, choose a color, then create a 1/1 green Saproling creature token for each permanent of that color."
  ],
@@ -10907,9 +10611,6 @@
  "Rocco, Street Chef": [
   "trigger: each player exiles the top card of their library. Until your next end step, each player may play the card they exiled this way.",
   "missing-trigger: At the beginning of your end step, each player exiles the top card of their library. Until your next end step, each player may play the card they exiled this wa"
- ],
- "Rock Hydra": [
-  "ability: Prevent the next 1 damage that would be dealt to ~ this turn."
  ],
  "Rockalanche": [
   "spell: Earthbend X, where X is the number of Forests you control. "
@@ -11054,26 +10755,8 @@
   "trigger: sacrifice it at end of combat.",
   "trigger: sacrifice it at end of combat."
  ],
- "Rune of Protection: Artifacts": [
-  "ability: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Rune of Protection: Black": [
-  "ability: The next time a black source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Rune of Protection: Blue": [
-  "ability: The next time a blue source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Rune of Protection: Green": [
-  "ability: The next time a green source of your choice would deal damage to you this turn, prevent that damage."
- ],
  "Rune of Protection: Lands": [
   "ability: The next time a land source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Rune of Protection: Red": [
-  "ability: The next time a red source of your choice would deal damage to you this turn, prevent that damage."
- ],
- "Rune of Protection: White": [
-  "ability: The next time a white source of your choice would deal damage to you this turn, prevent that damage."
  ],
  "Rune-Tail, Kitsune Ascendant // Rune-Tail's Essence": [
   "missing-trigger: When you have 30 or more life, flip Rune-Tail."
@@ -11181,17 +10864,8 @@
  "Samite Alchemist": [
   "ability: Prevent the next 4 damage that would be dealt this turn to target creature you control. Tap that creature. It doesn't untap during your next untap step."
  ],
- "Samite Censer-Bearer": [
-  "ability: Prevent the next 1 damage that would be dealt to each creature you control this turn."
- ],
  "Samite Elder": [
   "ability: Choose target permanent you control. Creatures you control gain protection from each of that permanent's colors until end of turn."
- ],
- "Samite Ministration": [
-  "spell: Prevent all damage that would be dealt to you this turn by a source of your choice. Whenever damage from a black or red source is prevented this way this turn, "
- ],
- "Samite Pilgrim": [
-  "ability: Prevent the next X damage that would be dealt to target creature this turn, where X is the number of basic land types among lands you control."
  ],
  "Sample Collector": [
   "trigger: you may collect evidence 3. When you do, put a +1/+1 counter on target creature you control."
@@ -11210,9 +10884,6 @@
  ],
  "Sanctuary Smasher": [
   "trigger: put a first strike counter on target creature you control."
- ],
- "Sanctum Guardian": [
-  "ability: The next time a source of your choice would deal damage to any target this turn, prevent that damage."
  ],
  "Sand Golem": [
   "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, return this card from your graveyard to the battlefield with a +1/+1 counter on it"
@@ -11329,9 +11000,6 @@
  ],
  "Scandalmonger": [
   "ability: Target player discards a card. Any player may activate this ability but only as a sorcery."
- ],
- "Scarecrow": [
-  "ability: Prevent all damage that would be dealt to you this turn by creatures with flying."
  ],
  "Scarwood Bandits": [
   "ability: Unless an opponent pays {2}, gain control of target artifact for as long as ~ remains on the battlefield."
@@ -11452,9 +11120,6 @@
  ],
  "Seasoned Pyromancer": [
   "trigger: discard two cards, then draw two cards. For each nonland card discarded this way, create a 1/1 red Elemental creature token."
- ],
- "Seasoned Tactician": [
-  "ability: The next time a source of your choice would deal damage to you this turn, prevent that damage."
  ],
  "Secluded Starforge": [
   "ability: Target creature gets +X/+0 until end of turn. Activate only as a sorcery."
@@ -11589,12 +11254,6 @@
  "Serene Sleuth": [
   "trigger: investigate for each goaded creature you control. Then each creature you control is no longer goaded."
  ],
- "Serene Sunset": [
-  "spell: Prevent all combat damage X target creatures would deal this turn."
- ],
- "Serra's Hymn": [
-  "ability: Prevent the next X damage that would be dealt this turn to any number of targets, divided as you choose, where X is the number of verse counters on ~."
- ],
  "Serum-Core Chimera": [
   "ability: Draw a card. Then you may discard a nonland card. When you discard a card this way, ~ deals 3 damage to target creature or planeswalker. Activate only as a sorc"
  ],
@@ -11616,9 +11275,6 @@
  ],
  "Sewer Rats": [
   "ability: ~ gets +1/+0 until end of turn. Activate no more than three times each turn."
- ],
- "Sewers of Estark": [
-  "spell: Choose target creature. If it's attacking, it can't be blocked this turn. If it's blocking, prevent all combat damage that would be dealt this combat by it and "
  ],
  "Shabraz, the Skyshark": [
   "trigger: put a +1/+1 counter on ~ and you gain 1 life."
@@ -11751,21 +11407,11 @@
  "Shield Mare": [
   "missing-trigger: When this creature enters or becomes the target of a spell or ability an opponent controls, you gain 3 life."
  ],
- "Shield of the Ages": [
-  "ability: Prevent the next 1 damage that would be dealt to you this turn."
- ],
  "Shield of the Righteous": [
   "missing-trigger: Whenever equipped creature blocks a creature, that creature doesn't untap during its controller's next untap step."
  ],
- "Shielded Passage": [
-  "spell: Prevent all damage that would be dealt to target creature this turn."
- ],
  "Shieldmage Advocate": [
   "ability: Return target card from an opponent's graveyard to their hand. Prevent all damage that would be dealt to any target this turn by a source of your choice."
- ],
- "Shieldmage Elder": [
-  "ability: Prevent all damage target creature would deal this turn.",
-  "ability: Prevent all damage target spell would deal this turn."
  ],
  "Shifty Doppelganger": [
   "ability: You may put a creature card from your hand onto the battlefield. If you do, that creature gains haste until end of turn. At the beginning of the next end step, "
@@ -11972,9 +11618,6 @@
  ],
  "Sivriss, Nightmare Speaker": [
   "ability: For each opponent, you mill a card, then return that card from your graveyard to your hand unless that player pays 3 life."
- ],
- "Sivvi's Ruse": [
-  "spell: Prevent all damage that would be dealt this turn to creatures you control."
  ],
  "Sivvi's Valor": [
   "spell: If you control a Plains, you may tap an untapped creature you control rather than pay ~'s mana cost.\nAll damage that would be dealt to target creature this turn"
@@ -12224,9 +11867,6 @@
  ],
  "Soul Kiss": [
   "ability: Enchanted creature gets +2/+2 until end of turn. Activate no more than three times each turn."
- ],
- "Soul Parry": [
-  "spell: Prevent all damage one or two target creatures would deal this turn."
  ],
  "Soul Partition": [
   "spell: Exile target nonland permanent. For as long as that card remains exiled, its owner may play it. A spell cast by an opponent this way costs {2} more to cast."
@@ -12675,9 +12315,6 @@
  "Stonesplitter Bolt": [
   "spell: ~ deals X damage to target creature or planeswalker. If ~ was bargained, it deals twice X damage to that permanent instead."
  ],
- "Stonewise Fortifier": [
-  "ability: Prevent all damage that would be dealt to ~ by target creature this turn."
- ],
  "Storm Fleet Negotiator": [
   "trigger: each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token. Then each player draws a card."
  ],
@@ -12911,9 +12548,6 @@
  ],
  "Suppress": [
   "spell: Target player exiles all cards from their hand face down. At the beginning of the end step of that player's next turn, that player returns those cards to their "
- ],
- "Suppressor Skyguard": [
-  "trigger: if that player has another opponent who isn't being attacked, prevent all combat damage that would be dealt to you this combat."
  ],
  "Supreme Inquisitor": [
   "ability: Search target player's library for up to five cards and exile them. Then that player shuffles."
@@ -13665,7 +13299,6 @@
   "spell: Choose a nonland card name. Target player reveals their hand. ~ deals 3 damage to that player for each card with the chosen name revealed this way. Search that "
  ],
  "Thought Lash": [
-  "ability: Prevent the next 1 damage that would be dealt to you this turn.",
   "missing-trigger: When a player doesn't pay this enchantment's cumulative upkeep, that player exiles all cards from their library."
  ],
  "Thought Prison": [
@@ -13943,9 +13576,6 @@
  ],
  "Trail of Crumbs": [
   "trigger: you may pay {1}. If you do, look at the top two cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest o"
- ],
- "Trained Pronghorn": [
-  "ability: Prevent all damage that would be dealt to ~ this turn."
  ],
  "Trait Doctoring": [
   "spell: Change the text of target permanent by replacing all instances of one color word with another or one basic land type with another until end of turn."
@@ -14338,9 +13968,6 @@
  "Ursine Champion": [
   "ability: ~ gets +3/+3 and becomes a Bear Berserker until end of turn. Activate only once each turn."
  ],
- "Ursine Fylgja": [
-  "ability: Prevent the next 1 damage that would be dealt to ~ this turn."
- ],
  "Urza Assembles the Titans": [
   "trigger: You may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once."
  ],
@@ -14475,9 +14102,6 @@
  ],
  "Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal": [
   "ability: Exile target nonland permanent. Transform ~. Activate only as a sorcery."
- ],
- "Vengeful Archon": [
-  "ability: Prevent the next X damage that would be dealt to you this turn. If damage is prevented this way, ~ deals that much damage to target player or planeswalker."
  ],
  "Vengeful Pharaoh": [
   "missing-trigger: Whenever combat damage is dealt to you or a planeswalker you control, if this card is in your graveyard, destroy target attacking creature, then put this card o"
@@ -14801,10 +14425,6 @@
  "Wandering Graybeard": [
   "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, you gain 4 life."
  ],
- "Wandering Mage": [
-  "ability: Prevent the next 1 damage that would be dealt to target Cleric or Wizard creature this turn.",
-  "ability: Prevent the next 2 damage that would be dealt to target player or planeswalker this turn."
- ],
  "Wanderwine Farewell": [
   "spell: Return one or two target nonland permanents to their owners' hands. Then if you control a Merfolk, create a 1/1 white and blue Merfolk creature token for each p"
  ],
@@ -14916,9 +14536,6 @@
  ],
  "Well of Knowledge": [
   "ability: Draw a card. Any player may activate this ability but only during their draw step."
- ],
- "Wellgabber Apothecary": [
-  "ability: Prevent all damage that would be dealt to target tapped Merfolk or Kithkin creature this turn."
  ],
  "Westfold Rider": [
   "ability: Destroy target artifact or enchantment. Activate only as a sorcery."
@@ -15147,9 +14764,6 @@
  "Wizards of the _____": [
   "trigger: you may put a name sticker on it, then look at the top X cards of your library, where X is the number of unique vowels on that sticker. Put one of those cards i"
  ],
- "Wojek Apothecary": [
-  "ability: Prevent the next 1 damage that would be dealt to target creature and each other creature that shares a color with it this turn."
- ],
  "Wolf Strike": [
   "spell: Target creature you control gets +2/+0 until end of turn if it's night. Then it deals damage equal to its power to target creature you don't control."
  ],
@@ -15320,7 +14934,6 @@
   "spell-mode: Create a Treasure token and venture into the dungeon. "
  ],
  "You Look Upon the Tarrasque": [
-  "spell-mode: Prevent all combat damage that would be dealt to you and creatures you control this turn.",
   "spell-mode: Target creature gets +5/+5 and gains indestructible until end of turn. All creatures your opponents control able to block that creature this turn do so."
  ],
  "You've Been Caught Stealing": [
@@ -15349,9 +14962,6 @@
  ],
  "Zareth San, the Trickster": [
   "ability: Put ~ from your hand onto the battlefield tapped and attacking."
- ],
- "Zealot il-Vec": [
-  "trigger: you may have it deal 1 damage to target creature. If you do, prevent all combat damage ~ would deal this turn."
  ],
  "Zealous Inquisitor": [
   "ability: The next 1 damage that would be dealt to ~ this turn is dealt to target creature instead."
