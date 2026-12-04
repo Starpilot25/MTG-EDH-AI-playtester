@@ -1,0 +1,76 @@
+// Coverage meter: checks every card in the test pool and lists the effects the engine can't read.
+// For each card: its spell text, triggered abilities and activated abilities are checked with the engine's own
+// "do I understand this?" test, and "When/Whenever/At" lines that never became a trigger are flagged.
+//
+//   node tests/pool/coverage.mjs            → prints a summary
+//   node tests/pool/coverage.mjs --write    → also saves tests/pool/baseline.json (the snapshot the pool test compares with)
+import { writeFileSync } from 'node:fs';
+import * as T from '../lib.mjs';
+
+const MODAL = /^([\s\S]*?)choose (?:one|two|three|four|one or more|one or both|any number|up to \w+|one that hasn't been chosen(?: this turn)?)(?: or more)?(?: at random)?\s*—\s*([\s\S]+)$/i;
+const WORDS = /(^|\. |\n)(?:Ferocious|Threshold|Metalcraft|Morbid|Spell mastery|Delirium|Raid|Revolt|Hellbent|Formidable|Coven|Domain|Landfall|Fateful hour|Undergrowth|Adamant|Max speed|Void|Valiant|Eerie|Survival|Celebration|Descend \d+|Corrupted|Kicker) — /g;
+
+export function scanCard(rc) {
+  const bad = [];
+  T.fresh({ pod: 1 });
+  let c;
+  try { c = T.put(rc.name, 'ai', /Instant|Sorcery/.test(rc.type_line) && !/\/\//.test(rc.type_line) ? 'hand' : 'battlefield'); }
+  catch (e) { return [{ kind: 'crash-put', text: String(e.message) }]; }
+  const chk = (kind, text) => {
+    if (!text) return;
+    const mm = text.match(MODAL);
+    if (mm) {
+      if (mm[1].trim()) chk(kind, mm[1].trim());
+      for (let mode of mm[2].split(/\s*•\s*/).filter(Boolean)) {
+        mode = mode.replace(/^\+\{[^}]+\}\s*—\s*/, '').replace(/^[A-Z][A-Za-z' ,!-]{1,40} — (?=[A-Z~])/, '');
+        chk(kind + '-mode', mode);
+      }
+      return;
+    }
+    text = text.replace(WORDS, '$1');
+    let ok = true;
+    try { ok = T.E.understood(text, c); } catch (e) { bad.push({ kind: kind + '-crash', text: String(e.message) }); return; }
+    if (!ok) bad.push({ kind, text });
+  };
+  try {
+    if (c.zone === 'hand') chk('spell', T.E.spellText(c));
+    for (const t of T.TR.triggersOf(c)) chk('trigger', t.text);
+    for (const a of T.E.activatedAbilities(c)) if (a.kind !== 'mana') chk('ability', a.text);
+    const o = T.R.oracle(c) || '';
+    const lines = o.split('\n').filter((l) => /^(?:When|Whenever|At the beginning)\b/.test(l.replace(/^[A-Z][A-Za-z' ]+ — /, '')));
+    if (lines.length > T.TR.triggersOf(c).length) bad.push({ kind: 'missing-trigger', text: lines.join(' | ') });
+  } catch (e) { bad.push({ kind: 'crash', text: String(e.stack).split('\n').slice(0, 2).join(' ') }); }
+  return bad;
+}
+
+// { cardName: ['kind', …] } for every card with at least one problem
+export function scanPool() {
+  const pool = T.loadPool();
+  const out = {};
+  for (const rc of pool) {
+    if (!rc.type_line || /Basic Land/.test(rc.type_line)) continue;
+    const bad = scanCard(rc);
+    if (bad.length) out[rc.name] = bad.map((b) => b.kind + ': ' + String(b.text).slice(0, 160));
+  }
+  return out;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const t0 = Date.now();
+  const res = scanPool();
+  const n = T.pool.filter((c) => c.type_line && !/Basic Land/.test(c.type_line)).length;
+  const kinds = {};
+  for (const v of Object.values(res)) for (const k of v) { const kk = k.split(':')[0]; kinds[kk] = (kinds[kk] || 0) + 1; }
+  const bad = Object.keys(res).length;
+  console.log(`cards checked: ${n}`);
+  console.log(`fully understood: ${n - bad} (${(100 * (n - bad) / n).toFixed(1)}%)`);
+  console.log(`cards with something the engine can't read: ${bad}`);
+  console.log('by kind:', kinds);
+  console.log(`took ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  if (process.argv.includes('--write')) {
+    const sorted = Object.fromEntries(Object.keys(res).sort().map((k) => [k, res[k]]));
+    writeFileSync(new URL('./baseline.json', import.meta.url), JSON.stringify(sorted, null, 1) + '\n');
+    console.log('saved tests/pool/baseline.json');
+  }
+  process.exit(0);
+}

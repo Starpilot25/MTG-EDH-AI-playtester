@@ -42,8 +42,10 @@ export function id(n) {
 // ---------------------------------------------------------------- a board
 // seats: 'p' (the human seat), 'ai', then 'ai2', 'ai3'… — pod = number of AI seats.
 // Every seat is played by the AI's chooser, so tests never wait on a dialog.
+const patched = [];
 export function fresh({ pod = 1, active = 'ai', step = 'main1', library = 0 } = {}) {
   loadPool();
+  while (patched.length) { const [o, k, f] = patched.pop(); o[k] = f; } // undo forceChoose from the last test
   const deck = () => ({ name: 'test', commanders: [], cards: [] });
   S.newGame(deck(), ...Array.from({ length: pod }, deck));
   const s = G.s;
@@ -81,7 +83,12 @@ export const life = (pid) => G.s.players[pid].life;
 export const logs = (from = 0) => G.s.log.slice(from).map((l) => (typeof l === 'string' ? l : l.text || l.html || l.msg || JSON.stringify(l)).replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
 export const logMark = () => G.s.log.length;
 export async function settle(n = 6) { for (let i = 0; i < n; i++) await TR.settle(); }
-export const withTimeout = (p, ms = 10000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout after ' + ms + 'ms')), ms))]);
+// (the timer is cleared and unref'd, so a finished test file exits at once instead of waiting it out)
+export function withTimeout(p, ms = 10000) {
+  let h;
+  const t = new Promise((_, r) => { h = setTimeout(() => r(new Error('timeout after ' + ms + 'ms')), ms); h.unref?.(); });
+  return Promise.race([p, t]).finally(() => clearTimeout(h));
+}
 
 // resolve rules text as if `src` produced it; returns { did, byHand } (byHand = text the engine couldn't do)
 export async function resolve(text, src, pid = src.controller, extra = {}) {
@@ -100,6 +107,7 @@ export async function castFree(pid, c) {
 export function forceChoose(pid, fn) {
   const ch = TR.T.choosers[pid];
   const orig = ch.choose;
+  patched.push([ch, 'choose', orig]);
   ch.choose = async (req) => { const k = fn(req); return k === undefined ? orig(req) : k; };
 }
 // card names that should never appear: the engine asking a person to "apply it by hand"

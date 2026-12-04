@@ -14,7 +14,11 @@
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
-    "manifest": "node tools/make-manifest.js"
+    "manifest": "node tools/make-manifest.js",
+    "test": "node --no-warnings --test \"tests/**/*.test.mjs\"",
+    "test:cards": "node --no-warnings --test \"tests/cards/*.test.mjs\"",
+    "coverage": "node --no-warnings tests/pool/coverage.mjs",
+    "sim": "node --no-warnings tests/games/sim.mjs"
   },
   "devDependencies": {
     "electron": "^44.5.1",
