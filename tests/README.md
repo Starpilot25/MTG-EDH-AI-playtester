@@ -8,6 +8,7 @@ The game's own engine (`public/js`) runs in Node here, with no browser and no ap
 | `npm run test:cards` | Only the card tests | a few seconds |
 | `npm run coverage` | How many cards in the pool the engine can read, and what it can't | ~55 s |
 | `npm run coverage -- --write` | Same, and saves that as the new baseline | ~55 s |
+| `node tests/pool/verify.mjs` | Resolves every flagged card for real and keeps only true gaps (saves `pool/real-gaps.json`) | ~80 s |
 | `npm run sim -- 7 3 12` | AI-vs-AI games: seed 7, 3 games, 12 rounds; lists errors and "by hand" effects | ~10 s |
 
 GitHub runs `npm test` on every push (the Tests workflow). A red mark there never blocks an update; it just means something broke.
