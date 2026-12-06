@@ -24136,3 +24136,96 @@ on(/^return target instant or sorcery card from your graveyard or exiled card wi
   move(p, 'hand');
   env.did.push(`returns ${nameTag(card(p))} to ${possOf(env.me)} hand`);
 }, { first: true });
+// Crumbling Colossus, Dorothea: "sacrifice it/~ at end of combat" (also exile / return to hand)
+on(/^(sacrifice|exile) (?:it|~|that creature|this creature) at end of combat$|^return (?:it|~) to its owner's hand at end of combat$/, async (m, env) => {
+  const c = (env.it && card(env.it.iid)) || (env.src && card(env.src.iid));
+  if (!c || c.zone !== 'battlefield') return;
+  c.endOfCombat = m[1] === 'exile' ? 'exile' : m[1] === 'sacrifice' ? 'sacrifice' : 'hand';
+  env.did.push(`${nameTag(c)} will be ${m[1] === 'exile' ? 'exiled' : m[1] === 'sacrifice' ? 'sacrificed' : 'returned to hand'} at end of combat`);
+}, { first: true });
+// Hightide Hermit, Dark Maze: "~ can attack this turn as though it didn't have defender"
+on(/^~ can attack this turn as though it didn't have defender$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c) return;
+  c.ignoreDefenderTurn = G.s.turn;
+  env.did.push(`${nameTag(c)} can attack this turn`);
+}, { first: true });
+// Blood Host, Carmen: "put a +1/+1 counter on ~ and you gain N life" / "… and draw a card"
+on(/^put a \+1\/\+1 counter on ~ and (you gain \w+ life|draw a card)$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (c && c.zone === 'battlefield') addCounters(c, '+1/+1', 1, { by: env.me });
+  await runSentence(m[1], env);
+  env.did.push(`puts a +1/+1 counter on ${c ? nameTag(c) : '~'}`);
+}, { first: true });
+// Burning-Tree Bloodscale, Auriok Siege Sled: "Target [artifact] creature blocks ~ this turn if able."
+on(/^target ([a-z ]*?)creature blocks ~ this turn if able$/, async (m, env) => {
+  const [t] = await objects(env, `target ${m[1]}creature`, { harm: true });
+  if (!t) return env.did.push('has no target');
+  t.mustBlockTurn = G.s.turn;
+  if (env.src) t.mustBlockIid = env.src.iid;
+  env.did.push(`${nameTag(t)} blocks ${env.src ? nameTag(card(env.src.iid) || env.src) : 'it'} this turn if able`);
+}, { first: true });
+// Simple this-turn restrictions and requirements
+on(/^target creature can't (block|attack) this turn$/, async (m, env) => {
+  const [t] = await objects(env, 'target creature', { harm: true });
+  if (!t) return env.did.push('has no target');
+  t[m[1] === 'block' ? 'cantBlockTurn' : 'cantAttackTurn'] = G.s.turn;
+  env.did.push(`${nameTag(t)} can't ${m[1]} this turn`);
+}, { first: true });
+on(/^target creature can't block ~ this turn$/, async (m, env) => {
+  const [t] = await objects(env, 'target creature', { harm: true });
+  if (!t) return env.did.push('has no target');
+  t.cantBlockTurn = G.s.turn; // approximation: it can't block at all this turn
+  env.did.push(`${nameTag(t)} can't block this turn`);
+}, { first: true });
+on(/^(target creature|~|target creature an opponent controls) loses (flying|defender|first strike|trample|reach|vigilance|menace|deathtouch|lifelink|haste)(?: and (flying|defender|first strike|trample|reach|vigilance|menace|deathtouch|lifelink|haste))? until end of turn$/, async (m, env) => {
+  const t = m[1] === '~' ? env.src && card(env.src.iid) : (await objects(env, m[1], { harm: true }))[0];
+  if (!t) return env.did.push('has no target');
+  const kws = [m[2], m[3]].filter(Boolean);
+  t.eotLoses = { turn: G.s.turn, kws: [...((t.eotLoses && t.eotLoses.turn === G.s.turn && t.eotLoses.kws) || []), ...kws] };
+  if (kws.includes('defender')) t.ignoreDefenderTurn = G.s.turn;
+  env.did.push(`${nameTag(t)} loses ${kws.join(' and ')} until end of turn`);
+}, { first: true });
+on(/^(?:you may have )?target creature (blocks|must be blocked) (?:this turn|it this turn) if able$|^(?:you may have )?target creature (block) it this turn if able$/, async (m, env) => {
+  const [t] = await objects(env, 'target creature', { harm: true });
+  if (!t) return env.did.push('has no target');
+  if (m[1] === 'must be blocked') { t.mustBeBlockedTurn = G.s.turn; return env.did.push(`${nameTag(t)} must be blocked this turn`); }
+  t.mustBlockTurn = G.s.turn;
+  const it = (env.it && env.it.iid) || (m[2] && env.src && env.src.iid);
+  if (it) t.mustBlockIid = it;
+  env.did.push(`${nameTag(t)} blocks this turn if able`);
+}, { first: true });
+on(/^target creature blocks target creature this turn if able$/, async (m, env) => {
+  const [a] = await objects(env, 'target creature', { harm: true });
+  const [b] = a ? await objects(env, 'target creature', { harm: false, exclude: [a.iid] }) : [];
+  if (!a || !b) return env.did.push('has no targets');
+  a.mustBlockTurn = G.s.turn;
+  a.mustBlockIid = b.iid;
+  env.did.push(`${nameTag(a)} blocks ${nameTag(b)} this turn if able`);
+}, { first: true });
+// Decaying Time Loop, Shattered Perception: "discard all the cards in your hand, then draw that many cards"; Celes: "discard any number of cards, then draw that many cards plus one"
+on(/^discard (all the cards in your hand|any number of cards), then draw that many cards( plus one)?$/, async (m, env) => {
+  const hand = zoneOf(env.me, 'hand').slice();
+  let ids = hand;
+  if (/any number/.test(m[1])) ids = hand.length ? await env.choosers[env.me].pickCards({ prompt: 'Discard any number of cards', cards: hand, min: 0, max: hand.length, purpose: 'discard', src: env.src, aiScore: (c) => (isLand(c) && cardsIn(env.me, 'battlefield').filter(isLand).length >= 5 ? 5 : -cardValue(c)) }) : [];
+  if (/any number/.test(m[1]) && isAI(env.me)) ids = ids.filter((i) => isLand(card(i)) || cardValue(card(i)) < 3);
+  ids.forEach((i) => discardCard(i));
+  const k = ids.length + (m[2] ? 1 : 0);
+  if (k) draw(env.me, k);
+  env.did.push(`discards ${ids.length} and draws ${k}`);
+}, { first: true });
+// Blitz Hellion, Cerulean Sphinx: "~'s owner shuffles it into their library"
+on(/^~'s owner shuffles it into their library$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || c.zone !== 'battlefield') return;
+  move(c.iid, 'library');
+  shuffle(c.owner);
+  env.did.push(`${nameTag(c)} is shuffled into its owner's library`);
+}, { first: true });
+// Duplicity, Gustha's Scepter
+on(/^put all cards exiled with ~ into their owners?'s? graveyards?$/, async (m, env) => {
+  const sid = env.src && env.src.iid;
+  const cs = Object.values(G.s.cards).filter((c) => c.zone === 'exile' && (c.exiledWithSrc === sid || c.exiledBy === sid));
+  cs.forEach((c) => { c.faceDown = false; move(c.iid, 'graveyard'); });
+  env.did.push(`puts ${cs.length} exiled card${cs.length === 1 ? '' : 's'} into the graveyard`);
+}, { first: true });

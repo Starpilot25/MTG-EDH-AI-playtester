@@ -203,3 +203,18 @@ test('Afterlife Insurance grants afterlife; Sméagol steals a land', async () =>
   assert.ok(T.names('ai').includes('Forest'));
   assert.equal(T.names('p', 'graveyard').length, 2);
 });
+
+test('Simple this-turn effects: loses flying, can\'t attack, end-of-combat sacrifice, defender attack', async () => {
+  T.fresh({ active: 'ai' });
+  const src = T.put('Grizzly Bears', 'ai');
+  const s = T.put('Serra Angel', 'p');
+  await T.resolve('Target creature loses flying until end of turn.', src);
+  assert.equal(T.R.hasKw(s, 'flying'), false);
+  await T.resolve("Target creature can't attack this turn.", src);
+  assert.equal(T.R.canAttack(s), false);
+  const h = T.put('Hightide Hermit', 'ai');
+  await T.resolve("~ can attack this turn as though it didn't have defender.", h);
+  assert.equal(h.ignoreDefenderTurn, T.G.s.turn);
+  await T.resolve('Sacrifice it at end of combat.', src, 'ai', { it: src });
+  assert.equal(src.endOfCombat, 'sacrifice');
+});

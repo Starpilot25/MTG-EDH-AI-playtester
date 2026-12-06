@@ -630,6 +630,7 @@ export function hasKw(inst, kw) {
   if (!inst) return false;
   kw = kw.toLowerCase();
   if (kw === 'indestructible' && G.s && inst.loseIndestructibleTurn === G.s.turn) return false; // Exterminatus, Smite the Deathless
+  if (G.s && inst.eotLoses && inst.eotLoses.turn === G.s.turn && inst.eotLoses.kws.includes(kw)) return false; // "target creature loses flying until end of turn"
   // Shadowspear / Arcane Lighthouse: "Permanents your opponents control lose hexproof and indestructible until end of turn"
   if ((kw === 'hexproof' || kw === 'indestructible' || kw === 'shroud' || kw === 'ward') && G.s && (G.s.loseKw || []).some((x) => x.turn === G.s.turn && x.kws.includes(kw) && inst.controller && inst.controller !== x.by && (!x.creatures || isCreature(inst) || (x.vehicles && hasSubtype(inst, 'Vehicle'))))) return false;
   if (readCache.on) {
@@ -1992,6 +1993,7 @@ export function canBlock(blocker, attacker) {
 export function canAttack(inst) {
   if (inst.cantAttackWhile && G.s && G.s.cards[inst.cantAttackWhile] && G.s.cards[inst.cantAttackWhile].zone === 'battlefield' && G.s.cards[inst.cantAttackWhile].controller === inst.cantAttackWhileCtl) return false; // Possession Engine
   if (!isCreature(inst) || inst.tapped || inst.pacifiedBy || inst.phasedOut) return false;
+  if (G.s && inst.cantAttackTurn === G.s.turn) return false;
   // Lovestruck Beast: "This creature can't attack unless you control a 1/1 creature."
   if (G.s && /(?:^|\n)(?:~|This creature) can't attack unless you control a 1\/1 creature\./.test(oracle(inst).replace(new RegExp(DB[inst.def].faces[inst.face || 0].name.split(' // ')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '~')) && !G.s.players[inst.controller].zones.battlefield.some((i) => { const x = G.s.cards[i]; return x && isCreature(x) && power(x) === 1 && toughness(x) === 1; })) return false;
   // Call for Aid: "You can't attack that player this turn" (with one opponent, that's no attacks at all)

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.371",
+    "title": "Common effects",
+    "notes": [
+      "Many simple effects that were left to apply by hand now work automatically: \"sacrifice it at end of combat\", \"can attack this turn as though it didn't have defender\", \"loses flying until end of turn\", \"can't attack/block this turn\", \"blocks this turn if able\", \"must be blocked\", \"put a +1/+1 counter on it and you gain N life\", wheel-style discard-and-draw, and more. About 100 cards are affected."
+    ]
+  },
+  {
     "version": "1.3.370",
     "title": "More cards work",
     "notes": [
