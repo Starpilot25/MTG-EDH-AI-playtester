@@ -23933,3 +23933,51 @@ on(/^if (?:it|~) has (an odd number of|an even number of|exactly (\w+)|no) ((?:[
   if (!ok) return env.did.push(`${nameTag(c)} has ${k} ${kind ? kind + ' ' : ''}counter${k === 1 ? '' : 's'}`);
   await runSentence(m[4], env);
 }, { first: true });
+// Solidarity of Heroes
+on(/^choose any number of target creatures\. double the number of \+1\/\+1 counters on each of them$/, async (m, env) => {
+  const pool = allBf().filter((c) => isCreature(c) && ((c.counters || {})['+1/+1'] || 0) > 0);
+  const picks = pool.length ? await env.choosers[env.me].pickCards({ prompt: 'Choose any number of target creatures', cards: pool.map((c) => c.iid), min: 0, max: pool.length, purpose: 'buff', src: env.src, aiScore: (c) => (c.controller === env.me ? 1 : -1) }) : [];
+  const mine = isAI(env.me) ? picks.filter((i) => card(i).controller === env.me) : picks;
+  for (const i of mine) { const c = card(i); addCounters(c, '+1/+1', (c.counters || {})['+1/+1'] || 0); }
+  env.did.push(mine.length ? `doubles the +1/+1 counters on ${mine.map((i) => nameTag(card(i))).join(', ')}` : 'chooses no creatures');
+}, { first: true, multi: true });
+// Command the Dreadhorde
+on(/^choose any number of target creature and\/or planeswalker cards in graveyards\. ~ deals damage to you equal to the total mana value of those cards\. put them onto the battlefield under your control$/, async (m, env) => {
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => /\b(?:Creature|Planeswalker)\b/.test(DB[c.def].faces[0].typeLine || ''));
+  let picks;
+  if (isAI(env.me)) {
+    let budget = G.s.players[env.me].life - 6;
+    picks = [];
+    for (const c of pool.slice().sort((a, b) => cardValue(b) / ((DB[b.def].cmc || 0) + 1) - cardValue(a) / ((DB[a.def].cmc || 0) + 1))) { const k = DB[c.def].cmc || 0; if (k <= budget) { picks.push(c.iid); budget -= k; } }
+  } else picks = pool.length ? await env.choosers[env.me].pickCards({ prompt: 'Choose any number of creature and/or planeswalker cards (you take damage equal to their total mana value)', cards: pool.map((c) => c.iid), min: 0, max: pool.length, purpose: 'reanimate', src: env.src }) : [];
+  const tot = picks.reduce((a, i) => a + (DB[card(i).def].cmc || 0), 0);
+  if (tot) damagePlayer(env, env.src, env.me, tot);
+  for (const i of picks) toBattlefield(i, env.me);
+  env.did.push(picks.length ? `takes ${tot} damage and puts ${picks.map((i) => nameTag(card(i))).join(', ')} onto the battlefield` : 'chooses nothing');
+}, { first: true, multi: true });
+// Tamiyo, Compleated Sage −X
+on(/^exile target nonland permanent card with mana value x from your graveyard\. create a token that's a copy of that card$/, async (m, env) => {
+  const x = env.x || 0;
+  const pool = cardsIn(env.me, 'graveyard').filter((c) => !isLand(c) && isPermanentCard(DB[c.def]) && (DB[c.def].cmc || 0) === x);
+  if (!pool.length) return env.did.push(`has no permanent card with mana value ${x} in the graveyard`);
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Exile a permanent card with mana value ${x}`, cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'exile', src: env.src, aiScore: (c) => cardValue(c) });
+  move(p, 'exile');
+  createToken(card(p).def, env.me, 1);
+  env.did.push(`exiles ${nameTag(card(p))} and creates a token copy`);
+}, { first: true, multi: true });
+// Shiko, Paragon of the Way
+on(/^exile target nonland card with mana value (\d+) or less from your graveyard\. copy it, then you may cast the copy without paying its mana cost$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'graveyard').filter((c) => !isLand(c) && (DB[c.def].cmc || 0) <= +m[1]);
+  if (!pool.length) return env.did.push('has no card to exile');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Exile a nonland card with mana value ${m[1]} or less`, cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'exile', src: env.src, aiScore: (c) => cardValue(c) });
+  const c = card(p);
+  if (isInstSorc(c)) {
+    // casting the copy: cast the card itself, then it goes back to exile
+    await castOneFree(env, [p], { exileInstead: true, prompt: `Cast a copy of ${cardName(c)} for free?` });
+    if (card(p).zone !== 'exile' && card(p).zone !== 'stack') move(p, 'exile');
+  } else {
+    move(p, 'exile');
+    createToken(c.def, env.me, 1);
+    env.did.push(`exiles ${nameTag(c)} and casts a copy of it`);
+  }
+}, { first: true, multi: true });

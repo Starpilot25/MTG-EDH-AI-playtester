@@ -1751,9 +1751,6 @@
   "spell-mode: Roll to visit your Attractions.",
   "spell-mode: You may put a sticker on a nonland permanent you own."
  ],
- "Command the Dreadhorde": [
-  "spell: Choose any number of target creature and/or planeswalker cards in graveyards. ~ deals damage to you equal to the total mana value of those cards. Put them onto "
- ],
  "Command the Stage": [
   "spell: Create a 2/2 colorless Wizard Soldier creature token named Cadet, then put a +1/+1 counter on each other Wizard token you control."
  ],
@@ -8994,9 +8991,6 @@
  "Shifty Doppelganger": [
   "ability: You may put a creature card from your hand onto the battlefield. If you do, that creature gains haste until end of turn. At the beginning of the next end step, "
  ],
- "Shiko, Paragon of the Way": [
-  "trigger: exile target nonland card with mana value 3 or less from your graveyard. Copy it, then you may cast the copy without paying its mana cost."
- ],
  "Shimian Night Stalker": [
   "ability: All damage that would be dealt to you this turn by target attacking creature is dealt to ~ instead."
  ],
@@ -9306,9 +9300,6 @@
  ],
  "Soldevi Digger": [
   "ability: Put the top card of your graveyard on the bottom of your library."
- ],
- "Solidarity of Heroes": [
-  "spell: Choose any number of target creatures. Double the number of +1/+1 counters on each of them."
  ],
  "Solitary Sanctuary": [
   "missing-trigger: When this enchantment enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, "
@@ -10130,9 +10121,6 @@
  ],
  "Tamiyo, Collector of Tales": [
   "ability: Choose a nonland card name, then reveal the top four cards of your library. Put all cards with the chosen name from among them into your hand and the rest into "
- ],
- "Tamiyo, Compleated Sage": [
-  "ability: Exile target nonland permanent card with mana value X from your graveyard. Create a token that's a copy of that card."
  ],
  "Tandem Takedown": [
   "spell: Up to two target creatures you control each get +1/+0 until end of turn. They each deal damage equal to their power to another target creature, planeswalker, or"

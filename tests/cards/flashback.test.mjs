@@ -77,3 +77,20 @@ test('Fallback conditions: counter parity and "if it\'s a … card"', async () =
   await T.resolve("Reveal the top card of your library. If it's a noncreature, nonland card, you gain 2 life.", d);
   assert.equal(T.life('ai'), l + 2);
 });
+
+test('Solidarity of Heroes, Command the Dreadhorde, Tamiyo −X', async () => {
+  T.fresh({ active: 'ai' });
+  const b = T.put('Grizzly Bears', 'ai'); b.counters = { '+1/+1': 2 };
+  await T.castFree('ai', T.put('Solidarity of Heroes', 'ai', 'hand'));
+  assert.equal(b.counters['+1/+1'], 4);
+  T.fresh({ active: 'ai' });
+  T.put('Serra Angel', 'p', 'graveyard');
+  const l = T.life('ai');
+  await T.castFree('ai', T.put('Command the Dreadhorde', 'ai', 'hand'));
+  assert.ok(T.names('ai').includes('Serra Angel'));
+  assert.equal(T.life('ai'), l - 5);
+  T.fresh({ active: 'ai' });
+  T.put('Sol Ring', 'ai', 'graveyard');
+  await T.resolve("Exile target nonland permanent card with mana value X from your graveyard. Create a token that's a copy of that card.", T.put('Tamiyo, Compleated Sage', 'ai'), 'ai', { x: 1 });
+  assert.ok(T.names('ai').includes('Sol Ring') && T.names('ai', 'exile').includes('Sol Ring'));
+});
