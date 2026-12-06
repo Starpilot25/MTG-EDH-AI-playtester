@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.365",
+    "title": "More conditions understood",
+    "notes": [
+      "\"If it's a [kind of] card, …\" after revealing or looking at a card now works in general (Druidic Satchel, Hidetsugu and Kairi, Gate to the Aether, Tune Up and others).",
+      "\"If it has an odd number / exactly N / no counters on it, …\" works (Sab-Sunen, Ayara's Oathsworn)."
+    ]
+  },
+  {
     "version": "1.3.364",
     "title": "Dig spells and Acererak",
     "notes": [

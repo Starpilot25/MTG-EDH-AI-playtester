@@ -63,3 +63,17 @@ test("Kruphix's Insight: up to three enchantments to hand, rest to graveyard", a
   assert.equal(T.count('ai', 'hand'), 3);
   assert.equal(T.names('ai', 'graveyard').length, 4);
 });
+
+test('Fallback conditions: counter parity and "if it\'s a … card"', async () => {
+  T.fresh({ active: 'ai', library: 4 });
+  const s = T.put('Sab-Sunen, Luxa Embodied', 'ai');
+  s.counters = { '+1/+1': 3 };
+  const h = T.count('ai', 'hand');
+  await T.resolve('Then if it has an odd number of counters on it, draw two cards.', s);
+  assert.equal(T.count('ai', 'hand'), h + 2);
+  const d = T.put('Druidic Satchel', 'ai');
+  T.put('Lightning Bolt', 'ai', 'library');
+  const l = T.life('ai');
+  await T.resolve("Reveal the top card of your library. If it's a noncreature, nonland card, you gain 2 life.", d);
+  assert.equal(T.life('ai'), l + 2);
+});

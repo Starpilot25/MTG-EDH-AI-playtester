@@ -336,9 +336,6 @@
  "Arbiter of Knollridge": [
   "trigger: each player's life total becomes the highest life total among all players."
  ],
- "Arbiter of the Ideal": [
-  "trigger: reveal the top card of your library. If it's an artifact, creature, or land card, you may put it onto the battlefield with a manifestation counter on it. That p"
- ],
  "Arcane Omens": [
   "spell: Converge — Target player discards X cards, where X is the number of colors of mana spent to cast ~."
  ],
@@ -792,9 +789,6 @@
  ],
  "Bionic Blow": [
   "spell: Target creature you control gets +X/+0 until end of turn. Then it deals damage equal to its power to up to one other target creature."
- ],
- "Bioplasm": [
-  "trigger: exile the top card of your library. If it's a creature card, ~ gets +X/+Y until end of turn, where X is the exiled creature card's power and Y is its toughness."
  ],
  "Birthing Ritual": [
   "trigger: if you control a creature, look at the top seven cards of your library. Then you may sacrifice a creature. If you do, you may put a creature card with mana valu"
@@ -1295,9 +1289,6 @@
  ],
  "Caravan Vigil": [
   "spell: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.\nYou may put that card onto the battlefield instead of putting it into"
- ],
- "Carbonize": [
-  "spell: ~ deals 3 damage to any target. If it's a creature, it can't be regenerated this turn, and if it would die this turn, exile it instead."
  ],
  "Careful Consideration": [
   "spell: Target player draws four cards, then discards three cards. If you cast ~ during your main phase, instead that player draws four cards, then discards two cards."
@@ -1900,9 +1891,6 @@
  "Counterlash": [
   "spell: Counter target spell. You may cast a spell that shares a card type with it from your hand without paying its mana cost."
  ],
- "Countryside Crusher": [
-  "trigger: reveal the top card of your library. If it's a land card, put it into your graveyard and repeat this process."
- ],
  "Court Hussar": [
   "trigger: sacrifice it unless {W} was spent to cast it."
  ],
@@ -2470,9 +2458,6 @@
  "Discourtesy Clerk": [
   "trigger: open an Attraction."
  ],
- "Disintegrate": [
-  "spell: ~ deals X damage to any target. If it's a creature, it can't be regenerated this turn, and if it would die this turn, exile it instead."
- ],
  "Dismantle": [
   "spell: Destroy target artifact. If that artifact had counters on it, put that many +1/+1 counters or charge counters on an artifact you control."
  ],
@@ -2688,9 +2673,6 @@
  ],
  "Druidic Ritual": [
   "spell: You may mill three cards. Then return up to one creature card and up to one land card from your graveyard to your hand. "
- ],
- "Druidic Satchel": [
-  "ability: Reveal the top card of your library. If it's a creature card, create a 1/1 green Saproling creature token. If it's a land card, put that card onto the battlefie"
  ],
  "Dual Nature": [
   "missing-trigger: Whenever a nontoken creature enters, its controller creates a token that's a copy of that creature. | Whenever a nontoken creature leaves the battlefield, exile"
@@ -3738,9 +3720,6 @@
  "Gate Colossus": [
   "trigger: you may put ~ from your graveyard on top of your library."
  ],
- "Gate to the Aether": [
-  "trigger: that player reveals the top card of their library. If it's an artifact, creature, enchantment, or land card, the player may put it onto the battlefield."
- ],
  "Gate to the Afterlife": [
   "trigger: you gain 1 life. Then you may draw a card. If you do, discard a card."
  ],
@@ -4497,9 +4476,6 @@
  "Hidden Stag": [
   "missing-trigger: Whenever an opponent plays a land, if this permanent is an enchantment, it becomes a 3/2 Elk Beast creature. | Whenever you play a land, if this permanent is a "
  ],
- "Hidetsugu and Kairi": [
-  "trigger: exile the top card of your library. Target opponent loses life equal to its mana value. If it's an instant or sorcery card, you may cast it without paying its m"
- ],
  "Highcliff Felidar": [
   "trigger: for each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures."
  ],
@@ -4997,9 +4973,6 @@
  "Jade Statue": [
   "ability: ~ becomes a 3/6 Golem artifact creature until end of combat. Activate only during combat."
  ],
- "Jadzi, Oracle of Arcavios // Journey to the Oracle": [
-  "trigger: reveal the top card of your library. If it's a nonland card, you may cast it by paying {1} rather than paying its mana cost. If it's a land card, put it onto th"
- ],
  "Jadzi, Steward of Fate // Oracle's Gift": [
   "ability: Cast a copy of Oracle's Gift"
  ],
@@ -5250,9 +5223,6 @@
  "Kellan, Planar Trailblazer": [
   "ability: If ~ is a Scout, it becomes a Human Faerie Detective and gains \"Whenever ~ deals combat damage to a player, exile the top card of your library. You may play tha",
   "ability: If ~ is a Detective, it becomes a 3/2 Human Faerie Rogue and gains double strike."
- ],
- "Kenessos, Priest of Thassa": [
-  "ability: Look at the top card of your library. If it's a Kraken, Leviathan, Octopus, or Serpent creature card, you may put it onto the battlefield. If you don't put the "
  ],
  "Kes, Evolving Telepath": [
   "trigger: put a time counter on ~, then draw X cards, where X is the number of time counters on her. Then if she has nine or more time counters on her, sacrifice her."
@@ -5663,9 +5633,6 @@
  ],
  "Liliana, the Necromancer": [
   "ability: Destroy up to two target creatures. Put up to two creature cards from graveyards onto the battlefield under your control."
- ],
- "Lim-Dûl the Necromancer": [
-  "trigger: you may pay {1}{B}. If you do, return that card to the battlefield under your control. If it's a creature, it's a Zombie in addition to its other creature types"
  ],
  "Lim-Dûl's Cohort": [
   "trigger: that creature can't be regenerated this turn.",
@@ -6237,9 +6204,6 @@
  ],
  "Mind's Desire": [
   "spell: Shuffle your library. Then exile the top card of your library. Until end of turn, you may play that card without paying its mana cost."
- ],
- "Mind's Dilation": [
-  "trigger: that player exiles the top card of their library. If it's a nonland card, you may cast it without paying its mana cost."
  ],
  "Mindbender Spores": [
   "trigger: put four fungus counters on that creature. The creature gains \"~ doesn't untap during your untap step if it has a fungus counter on it\" and \"At the beginning of"
@@ -7351,9 +7315,6 @@
  "Phyrexian Processor": [
   "ability: Create an X/X black Phyrexian Minion creature token, where X is the life paid as ~ entered."
  ],
- "Phyrexian Totem": [
-  "trigger: if it's a creature, sacrifice that many permanents."
- ],
  "Phytotitan": [
   "trigger: return it to the battlefield tapped under its owner's control at the beginning of their next upkeep."
  ],
@@ -7814,9 +7775,6 @@
  "Quest for Pure Flame": [
   "ability: If any source you control would deal damage to a permanent or player this turn, it deals double that damage to that permanent or player instead."
  ],
- "Quest for Ula's Temple": [
-  "trigger: you may look at the top card of your library. If it's a creature card, you may reveal it and put a quest counter on ~."
- ],
  "Quest for the Gemblades": [
   "missing-trigger: Whenever a creature you control deals combat damage to a creature, you may put a quest counter on this enchantment."
  ],
@@ -8153,9 +8111,6 @@
  ],
  "Resolute Archangel": [
   "trigger: if your life total is less than your starting life total, it becomes equal to your starting life total."
- ],
- "Resolute Strike": [
-  "spell: Target creature gets +2/+2 until end of turn. If it's a Warrior, you may attach an Equipment you control to it."
  ],
  "Resolute Veggiesaur": [
   "missing-trigger: Whenever you roll your third die each turn, put a +1/+1 counter on this creature."
@@ -10173,9 +10128,6 @@
   "trigger: Discard any number of cards, then investigate twice for each card discarded this way.",
   "trigger: Shuffle up to three target cards from your graveyard into your library."
  ],
- "Tamiyo's Compleation": [
-  "trigger: tap enchanted permanent. If it's an Equipment, unattach it."
- ],
  "Tamiyo, Collector of Tales": [
   "ability: Choose a nonland card name, then reveal the top four cards of your library. Put all cards with the chosen name from among them into your hand and the rest into "
  ],
@@ -10906,9 +10858,6 @@
  "Tundra Kavu": [
   "ability: Target land becomes a Plains or an Island until end of turn."
  ],
- "Tune Up": [
-  "spell: Return target artifact card from your graveyard to the battlefield. If it's a Vehicle, it becomes an artifact creature."
- ],
  "Tunnel Vision": [
   "spell: Choose a card name. Target player reveals cards from the top of their library until a card with that name is revealed. If it is, that player puts the rest of th"
  ],
@@ -11163,7 +11112,6 @@
   "missing-trigger: Whenever a creature dealt damage by enchanted creature this turn dies, put a +1/+1 counter on that creature."
  ],
  "Vance's Blasting Cannons // Spitfire Bastion": [
-  "trigger: exile the top card of your library. If it's a nonland card, you may cast that card this turn.",
   "missing-trigger: At the beginning of your upkeep, exile the top card of your library. If it's a nonland card, you may cast that card this turn. | Whenever you cast your third sp"
  ],
  "Vanille, Cheerful l'Cie": [
@@ -11372,9 +11320,6 @@
  ],
  "Vortex Elemental": [
   "ability: Target creature blocks ~ this turn if able."
- ],
- "Vow to Erebor": [
-  "spell: Untap target creature you control. It gets +2/+2 until end of turn. If it's a Dwarf, you may attach an Equipment you control to it."
  ],
  "Vraska, Regal Gorgon": [
   "ability: For each creature card in your graveyard, put a +1/+1 counter on each creature you control."

@@ -23912,3 +23912,24 @@ on(/^for each opponent, you (create .+? token) unless that player sacrifices an?
     } else await runSentence(m[1], env);
   }
 }, { first: true });
+// Fallback: "If it's a(n) <kind> [card], [you may] <effect>" about the card just looked at / revealed (Druidic Satchel, Hidetsugu and Kairi, Gate to the Aether, Tune Up, Vow to Erebor)
+on(/^if it's an? ((?:non)?[a-z]+(?:, (?:non)?[a-z]+)*(?:,? or (?:non)?[a-z]+)?)( card)?, (.+)$/, async (m, env) => {
+  const c = env.it && card(env.it.iid || env.it);
+  if (!c) return env.did.push('nothing to check');
+  const words = m[1].split(/,\s*(?:or\s+)?|\s+or\s+/).filter(Boolean);
+  const neg = words.filter((w) => /^non/.test(w)), pos = words.filter((w) => !/^non/.test(w));
+  const ok = neg.every((w) => !matchesAny(c, w.slice(3))) && (!pos.length || pos.some((w) => matchesAny(c, w) || hasSubtype(c, w[0].toUpperCase() + w.slice(1))));
+  if (!ok) return env.did.push(`${nameTag(c)} isn't ${/^[aeiou]/.test(m[1]) ? 'an' : 'a'} ${m[1]}`);
+  await runSentence(m[3], env);
+});
+// Fallback: "Then if it has an odd number of / exactly N / no <kind> counters on it, <effect>" (Sab-Sunen, Ayara's Oathsworn)
+on(/^if (?:it|~) has (an odd number of|an even number of|exactly (\w+)|no) ((?:[a-z+\/0-9-]+ )?)counters on it, (.+)$/, async (m, env) => {
+  const c = (env.it && card(env.it.iid)) || (env.src && card(env.src.iid));
+  if (!c) return;
+  const cs = c.counters || {};
+  const kind = m[3].trim();
+  const k = kind ? cs[kind] || 0 : Object.values(cs).reduce((a, v) => a + (v > 0 ? v : 0), 0);
+  const ok = /odd/.test(m[1]) ? k % 2 === 1 : /even/.test(m[1]) ? k % 2 === 0 : m[1] === 'no' ? k === 0 : k === n(m[2]);
+  if (!ok) return env.did.push(`${nameTag(c)} has ${k} ${kind ? kind + ' ' : ''}counter${k === 1 ? '' : 's'}`);
+  await runSentence(m[4], env);
+}, { first: true });
