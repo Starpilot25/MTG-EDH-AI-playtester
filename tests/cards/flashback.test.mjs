@@ -55,3 +55,11 @@ test('Coalstoke Gearhulk reanimates with a finality counter; Tenacious Dead retu
   await T.resolve("Return it to the battlefield tapped under its owner's control.", t, 'ai', { it: t });
   assert.ok(T.names('ai').includes('Tenacious Dead') && T.card(t).tapped);
 });
+
+test("Kruphix's Insight: up to three enchantments to hand, rest to graveyard", async () => {
+  T.fresh({ active: 'ai' });
+  for (const x of ['Rancor', 'Forest', 'Doubling Season', 'Oblivion Ring', 'Island', 'Mountain']) T.put(x, 'ai', 'library');
+  await T.castFree('ai', T.put("Kruphix's Insight", 'ai', 'hand'));
+  assert.equal(T.count('ai', 'hand'), 3);
+  assert.equal(T.names('ai', 'graveyard').length, 4);
+});

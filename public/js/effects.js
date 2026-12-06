@@ -23872,3 +23872,43 @@ on(/^for each player, choose friend or foe\. (each friend .+?(?:\. then [^.]+)?)
   await each(friends, m[1].replace(/^each friend /, ''));
   await each(foes, /^~/.test(m[2]) ? m[2] : m[2].replace(/^each foe /, ''));
 }, { first: true, multi: true });
+// Generic dig: "Reveal/Look at the top N cards of your library. [You may] put any number of / up to N / a <kind> card(s) from among them
+// into your hand / onto the battlefield [tapped] [and the rest …]. [Put the rest into your graveyard / on the bottom of your library …]"
+on(/^(?:reveal|look at) the top (\w+) cards of your library\. (?:you may )?put (any number of|up to (?:one|two|three|four|five)|an?) ([a-z ,/-]+?) cards? from among them (into your hand|onto the battlefield(?: tapped)?)(?: and the rest(?: of the revealed cards)? (into your graveyard|on the bottom of your library in (?:a random|any) order))?(?:\. put the rest (into your graveyard|on the bottom of your library in (?:a random|any) order))?$/, async (m, env) => {
+  const k = n(m[1], env.x);
+  const ids = libTop(env.me, k);
+  if (!ids.length) return env.did.push('has no library');
+  const max = m[2] === 'any number of' ? ids.length : /^up to/.test(m[2]) ? n(m[2].split(' ')[2]) : 1;
+  const kind = m[3].replace(/ and\/or /g, ' or ');
+  const f0 = e2Filter(kind);
+  const f = f0 && { ...f0, zone: null };
+  const ok = (c) => (f ? e2Matches(f, c, e2Ctx(env.me, env.src && card(env.src.iid))) : matchesAny(c, kind));
+  const pool = ids.filter((i) => ok(card(i)));
+  const picks = pool.length ? await env.choosers[env.me].pickCards({ prompt: `Put ${m[2]} ${kind} card${max === 1 ? '' : 's'} ${m[4]}`, cards: pool, min: 0, max: Math.min(max, pool.length), purpose: /hand/.test(m[4]) ? 'hand' : 'cheat', src: env.src, aiScore: (c) => cardValue(c) + 1 }) : [];
+  for (const i of picks) { if (/hand/.test(m[4])) move(i, 'hand'); else toBattlefield(i, env.me, { tapped: /tapped/.test(m[4]) }); }
+  const rest = ids.filter((i) => !picks.includes(i));
+  const where = m[5] || m[6] || 'on the bottom of your library in a random order';
+  if (/graveyard/.test(where)) rest.forEach((i) => move(i, 'graveyard'));
+  else rest.forEach((i) => move(i, 'library', { to: 'bottom' }));
+  env.did.push(`reveals ${ids.length} and puts ${picks.length ? picks.map((i) => nameTag(card(i))).join(', ') : 'nothing'} ${/hand/.test(m[4]) ? 'into ' + possOf(env.me) + ' hand' : 'onto the battlefield'}`);
+}, { first: true, multi: true });
+// Noble Benefactor, New Frontiers, Boldwyr Heavyweights, From the Ashes
+on(/^then each player who searched their library this way shuffles$/, async (m, env) => {
+  for (const p of seats().filter(inGame)) shuffle(p);
+}, { first: true });
+// Acererak the Archlich: "for each opponent, you create a 2/2 black Zombie creature token unless that player sacrifices a creature of their choice"
+on(/^for each opponent, you (create .+? token) unless that player sacrifices an? (creature|permanent|nonland permanent|artifact) of their choice$/, async (m, env) => {
+  for (const o of opponents(env.me).filter(inGame)) {
+    const cs = cardsIn(o, 'battlefield').filter((c) => matchesAny(c, m[2]));
+    let sac = false;
+    if (cs.length) {
+      if (isAI(o)) sac = cs.some((c) => cardValue(c) <= 2);
+      else sac = await env.choosers[o].confirm(cardName(env.src), `Sacrifice a ${m[2]} so ${seatName(env.me)} doesn't ${m[1]}?`);
+    }
+    if (sac) {
+      const [p] = await env.choosers[o].pickCards({ prompt: `Sacrifice a ${m[2]}`, cards: cs.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'sacrifice', src: env.src, aiScore: (c) => -cardValue(c) });
+      sacrifice(p);
+      env.did.push(`${who(o)} ${s_(o, 'sacrifice')} ${nameTag(card(p))}`);
+    } else await runSentence(m[1], env);
+  }
+}, { first: true });

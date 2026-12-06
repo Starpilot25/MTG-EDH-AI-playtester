@@ -46,9 +46,6 @@
  "Accursed Witch // Infectious Curse": [
   "trigger: return it to the battlefield transformed under your control attached to target opponent."
  ],
- "Acererak the Archlich": [
-  "trigger: for each opponent, you create a 2/2 black Zombie creature token unless that player sacrifices a creature of their choice."
- ],
  "Acrobatic Cheerleader": [
   "trigger: if ~ is tapped, put a flying counter on it. This ability triggers only once."
  ],
@@ -75,9 +72,6 @@
  ],
  "Adversary by Algorithm": [
   "spell: Create a 3/3 colorless Illusion artifact creature token.\nBeam me up {3}{G} "
- ],
- "Adéwalé, Breaker of Chains": [
-  "trigger: reveal the top six cards of your library. Put an Assassin, Pirate, or Vehicle card from among them into your hand and the rest on the bottom of your library in "
  ],
  "Aegar, the Freezing Flame": [
   "missing-trigger: Whenever a creature or planeswalker an opponent controls is dealt excess damage, if a Giant, Wizard, or spell you controlled dealt damage to it this turn, draw "
@@ -747,9 +741,6 @@
  "Bend or Break": [
   "spell: Each player separates all nontoken lands they control into two piles. For each player, one of their piles is chosen by one of their opponents of their choice. D"
  ],
- "Benefaction of Rhonas": [
-  "spell: Reveal the top five cards of your library. You may put a creature card and/or an enchantment card from among them into your hand. Put the rest into your graveya"
- ],
  "Beorn the Fierce": [
   "trigger: put a trample counter on up to one target creature you control. It becomes a Bear in addition to its other types. Then if you control three or more Bears, draw "
  ],
@@ -934,9 +925,6 @@
  ],
  "Bold Biochemist": [
   "ability: Put a +1/+1 counter on ~ and draw two cards."
- ],
- "Boldwyr Heavyweights": [
-  "trigger: each opponent may search their library for a creature card and put it onto the battlefield. Then each player who searched their library this way shuffles."
  ],
  "Boldwyr Intimidator": [
   "ability: Target creature becomes a Coward until end of turn.",
@@ -3623,9 +3611,6 @@
  "From Under the Floorboards": [
   "spell: Create three tapped 2/2 black Zombie creature tokens and you gain 3 life. If ~'s madness cost was paid, instead create X of those tokens and you gain X life."
  ],
- "From the Ashes": [
-  "spell: Destroy all nonbasic lands. For each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield. The"
- ],
  "Frontline Heroism": [
   "trigger: create a 1/1 red Soldier creature token with haste, then copy that spell. The copy targets that token."
  ],
@@ -3916,9 +3901,6 @@
  ],
  "Gila Courser": [
   "trigger: exile the top card of your library. Until the end of your next turn, you may play that card."
- ],
- "Glacial Revelation": [
-  "spell: Reveal the top six cards of your library. You may put any number of snow permanent cards from among them into your hand. Put the rest into your graveyard."
  ],
  "Glade Watcher": [
   "ability: ~ can attack this turn as though it didn't have defender. Activate only if creatures you control have total power 8 or greater."
@@ -4527,9 +4509,6 @@
  "Hinder": [
   "spell: Counter target spell. If that spell is countered this way, put that card on your choice of the top or bottom of its owner's library instead of into that player'"
  ],
- "Hired Giant": [
-  "trigger: each other player may search their library for a land card and put that card onto the battlefield. Then each player who searched their library this way shuffles"
- ],
  "Hired Muscle // Scarmaker": [
   "trigger: if there are two or more ki counters on ~, you may flip it."
  ],
@@ -4767,9 +4746,6 @@
  ],
  "In the Eye of Chaos": [
   "trigger: counter it unless that player pays {X}, where X is its mana value."
- ],
- "In the Presence of Ages": [
-  "spell: Reveal the top four cards of your library. You may put a creature card and/or a land card from among them into your hand. Put the rest into your graveyard."
  ],
  "Incinerate": [
   "spell: ~ deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn."
@@ -5332,9 +5308,6 @@
  "Kinscaer Harpoonist": [
   "trigger: you may have target creature lose flying until end of turn."
  ],
- "Kiora, Master of the Depths": [
-  "ability: Reveal the top four cards of your library. You may put a creature card and/or a land card from among them into your hand. Put the rest into your graveyard."
- ],
  "Kiora, Sovereign of the Deep": [
   "trigger: or Serpent spell from your hand, look at the top X cards of your library, where X is that spell's mana value. You may cast a spell with mana value less than X f"
  ],
@@ -5446,9 +5419,6 @@
  ],
  "Krovikan Vampire": [
   "trigger: if a creature dealt damage by ~ this turn died, put that card onto the battlefield under your control. Sacrifice it when you lose control of ~."
- ],
- "Kruphix's Insight": [
-  "spell: Reveal the top six cards of your library. Put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyar"
  ],
  "Kudzu": [
   "trigger: destroy it. That land's controller may attach ~ to a land of their choice."
@@ -6685,9 +6655,6 @@
  "Nashi, Searcher in the Dark": [
   "trigger: you mill that many cards. You may put any number of legendary and/or enchantment cards from among them into your hand. If you put no cards into your hand this w"
  ],
- "Natural Balance": [
-  "spell: Each player who controls six or more lands chooses five lands they control and sacrifices the rest. Each player who controls four or fewer lands may search thei"
- ],
  "Nature's Panoply": [
   "spell: Choose any number of target creatures. Put a +1/+1 counter on each of them."
  ],
@@ -6759,9 +6726,6 @@
  ],
  "Neverending Torment": [
   "spell: Search target player's library for X cards, where X is the number of cards in your hand, and exile them. Then that player shuffles."
- ],
- "New Frontiers": [
-  "spell: Each player may search their library for up to X basic land cards and put them onto the battlefield tapped. Then each player who searched their library this way"
  ],
  "Nexus of Becoming": [
   "trigger: draw a card. Then you may exile an artifact or creature card from your hand. If you do, create a token that's a copy of the exiled card, except it's a 3/3 Golem"
@@ -6852,9 +6816,6 @@
  ],
  "No Witnesses": [
   "spell: Each player who controls the most creatures investigates. Then destroy all creatures. "
- ],
- "Noble Benefactor": [
-  "trigger: each player may search their library for a card and put that card into their hand. Then each player who searched their library this way shuffles."
  ],
  "Noble Purpose": [
   "missing-trigger: Whenever a creature you control deals combat damage, you gain that much life."
@@ -7395,9 +7356,6 @@
  ],
  "Phytotitan": [
   "trigger: return it to the battlefield tapped under its owner's control at the beginning of their next upkeep."
- ],
- "Pieces of the Puzzle": [
-  "spell: Reveal the top five cards of your library. Put up to two instant and/or sorcery cards from among them into your hand and the rest into your graveyard."
  ],
  "Pigment Storm": [
   "spell: ~ deals 5 damage to target creature. Excess damage is dealt to that creature's controller instead."
@@ -8126,9 +8084,6 @@
  ],
  "Release to Memory": [
   "spell: Exile target opponent's graveyard. For each creature card exiled this way, create a 1/1 colorless Spirit creature token."
- ],
- "Relentless Pursuit": [
-  "spell: Reveal the top four cards of your library. You may put a creature card and/or a land card from among them into your hand. Put the rest into your graveyard."
  ],
  "Relic Bind": [
   "missing-trigger: Whenever enchanted artifact becomes tapped, choose one —"
@@ -11298,9 +11253,6 @@
  ],
  "Vertigo": [
   "spell: ~ deals 2 damage to target creature with flying. That creature loses flying until end of turn."
- ],
- "Vessel of Nascency": [
-  "ability: Reveal the top four cards of your library. You may put an artifact, creature, enchantment, land, or planeswalker card from among them into your hand. Put the re"
  ],
  "Veteran Ice Climber": [
   "trigger: up to one target player mills cards equal to ~'s power."
