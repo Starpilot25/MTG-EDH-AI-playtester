@@ -254,6 +254,10 @@ function parseTriggerText(text, speed) {
       }
       // Aang, Airbending Master: "Whenever one or more creatures you control leave the battlefield without dying, …"
       if ((q = line.match(/^Whenever one or more creatures you control leave the battlefield without dying, (.+)$/i))) { add('p:leaves', q[1], { pred: (c, ev) => ev.controller === c.controller && ev.to !== 'graveyard' && /\bCreature\b/.test(tlOf(ev.def, ev.face)) && onceKey(c, 'leaveNoDie') }); continue; }
+      // Dawn-Blessed Pennant: "Whenever a permanent you control of the chosen type enters, …"
+      if ((q = line.match(/^Whenever a permanent you control of the chosen type enters, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && !!c.chosenType && hasSubtype(t, c.chosenType); } }); continue; }
+      // Suki, Courageous Rescuer: "Whenever another permanent you control leaves the battlefield during your turn, … This ability triggers only once each turn."
+      if ((q = line.match(/^Whenever another permanent you control leaves the battlefield during your turn, (.+?)(?: This ability triggers only once each turn\.)?$/i))) { add('p:leaves', q[1], { pred: (c, ev) => ev.iid !== c.iid && ev.controller === c.controller && G.s.active === c.controller }); continue; }
       // Archangel Avacyn: "When a non-Angel creature you control dies, …"
       if ((q = line.match(/^When(?:ever)? a non-([A-Z][\w-]+) creature you control dies, (.+)$/))) { const k = q[1]; add('p:dies', q[2], { pred: (c, ev) => ev.controller === c.controller && /\bCreature\b/.test(tlOf(ev.def, ev.face)) && !new RegExp('\\b' + k + '\\b').test(tlOf(ev.def, ev.face)) }); continue; }
       // The Blue Spirit: "Whenever a nontoken creature you control enters during combat, …"

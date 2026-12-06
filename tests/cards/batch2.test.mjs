@@ -159,3 +159,19 @@ test('Friend or foe: Virtus\'s Maneuver and Regna\'s Sanction', async () => {
   await T.castFree('ai', T.put("Regna's Sanction", 'ai', 'hand'));
   assert.equal(T.S.cardsIn('p', 'battlefield').filter((c) => c.tapped).length, 1);
 });
+
+test('Suki and Dawn-Blessed Pennant triggers', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Suki, Courageous Rescuer', 'ai');
+  const b = T.put('Grizzly Bears', 'ai');
+  T.S.sacrifice(b.iid);
+  await T.settle();
+  assert.ok(T.S.cardsIn('ai', 'battlefield').some((c) => c.token));
+  T.fresh({ active: 'ai' });
+  const pn = T.put('Dawn-Blessed Pennant', 'ai');
+  pn.chosenType = 'Bear';
+  const l = T.life('ai');
+  T.S.toBattlefield(T.put('Grizzly Bears', 'ai', 'hand').iid, 'ai');
+  await T.settle();
+  assert.equal(T.life('ai'), l + 1);
+});

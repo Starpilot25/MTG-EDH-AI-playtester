@@ -2220,9 +2220,6 @@
  "Dawn of a New Age": [
   "trigger: remove a hope counter from ~. If you do, draw a card. Then if ~ has no hope counters on it, sacrifice it and you gain 4 life."
  ],
- "Dawn-Blessed Pennant": [
-  "missing-trigger: Whenever a permanent you control of the chosen type enters, you gain 1 life."
- ],
  "Dawnbreak Reclaimer": [
   "trigger: choose a creature card in an opponent's graveyard, then that player chooses a creature card in your graveyard. You may return those cards to the battlefield und"
  ],
@@ -5254,9 +5251,6 @@
  "Kindle the Carnage": [
   "spell: Discard a card at random. If you do, ~ deals damage equal to that card's mana value to each creature. You may repeat this process any number of times."
  ],
- "Kindred Charge": [
-  "spell: Choose a creature type. For each creature you control of the chosen type, create a token that's a copy of that creature. Those tokens gain haste. Exile them at "
- ],
  "King Darien XLVIII": [
   "ability: Put a +1/+1 counter on ~ and create a 1/1 white Soldier creature token."
  ],
@@ -5616,9 +5610,6 @@
  "Liliana's Defeat": [
   "spell: Destroy target black creature or black planeswalker. If that permanent was a Liliana planeswalker, her controller loses 3 life."
  ],
- "Liliana, Untouched by Death": [
-  "ability: You may cast Zombie spells from your graveyard this turn."
- ],
  "Liliana, the Necromancer": [
   "ability: Destroy up to two target creatures. Put up to two creature cards from graveyards onto the battlefield under your control."
  ],
@@ -5863,9 +5854,6 @@
  "Magus of the Bridge": [
   "missing-trigger: Whenever a nontoken creature is put into your graveyard from the battlefield, create a 2/2 black Zombie creature token. | When a creature is put into an opponen"
  ],
- "Magus of the Jar": [
-  "ability: Each player exiles all cards from their hand face down and draws seven cards. At the beginning of the next end step, each player discards their hand and returns"
- ],
  "Magus of the Mind": [
   "ability: Shuffle your library, then exile the top X cards, where X is one plus the number of spells cast this turn. Until end of turn, you may play lands and cast spells"
  ],
@@ -6084,9 +6072,6 @@
  ],
  "Memories Returning": [
   "spell: Reveal the top five cards of your library. Put one of them into your hand. Then choose an opponent. They put one on the bottom of your library. Then you put one"
- ],
- "Memory Jar": [
-  "ability: Each player exiles all cards from their hand face down and draws seven cards. At the beginning of the next end step, each player discards their hand and returns"
  ],
  "Memory Theft": [
   "spell: Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. You may put a card that has an Adventure that player owns"
@@ -9802,9 +9787,6 @@
  ],
  "Suicidal Charge": [
   "ability: Creatures your opponents control get -1/-1 until end of turn. Those creatures attack this turn if able."
- ],
- "Suki, Courageous Rescuer": [
-  "missing-trigger: Whenever another permanent you control leaves the battlefield during your turn, create a 1/1 white Ally creature token. This ability triggers only once each tur"
  ],
  "Sumala Sentry": [
   "missing-trigger: Whenever a face-down permanent you control is turned face up, put a +1/+1 counter on it and a +1/+1 counter on this creature."

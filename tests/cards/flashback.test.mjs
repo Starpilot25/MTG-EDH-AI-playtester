@@ -114,3 +114,19 @@ test('Staff of Eden reanimates a legend; Jace −2 tail draws', async () => {
   await T.resolve('Target player mills three cards. Then if a graveyard has twenty or more cards in it, you draw three cards. Otherwise, you draw a card.', T.put('Jace, the Perfected Mind', 'ai'));
   assert.equal(T.count('ai', 'hand'), h + 1);
 });
+
+test('Memory Jar: new seven, old hand back at end step', async () => {
+  T.fresh({ active: 'ai', library: 20 });
+  T.put('Lightning Bolt', 'ai', 'hand');
+  const j = T.put('Memory Jar', 'ai');
+  await T.resolve('Each player exiles all cards from their hand face down and draws seven cards. At the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way.', j);
+  assert.equal(T.count('ai', 'hand'), 7);
+  assert.ok(T.G.s.delayed.some((d) => d.kind === 'memoryJar'));
+});
+
+test('Kindred Charge copies each creature of the chosen type', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Llanowar Elves', 'ai'); T.put('Elvish Mystic', 'ai'); T.put('Grizzly Bears', 'ai');
+  await T.castFree('ai', T.put('Kindred Charge', 'ai', 'hand'));
+  assert.equal(T.S.cardsIn('ai', 'battlefield').filter((c) => c.token).length, 2);
+});

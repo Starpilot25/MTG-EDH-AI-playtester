@@ -515,6 +515,16 @@ async function endStepThings(pid) {
       if (left.length) log(d.pid, `${d.why}: ${left.length} card${left.length === 1 ? '' : 's'} return${left.length === 1 ? 's' : ''} to ${left.length === 1 ? 'its owner' : 'their owners'}' graveyard${left.length === 1 ? '' : 's'}.`);
       continue;
     }
+    // Memory Jar: "each player discards their hand and returns to their hand each card they exiled this way"
+    if (d.kind === 'memoryJar') {
+      for (const [pid, ids] of Object.entries(d.byPlayer || {})) {
+        if (!s.players[pid]) continue;
+        for (const i of s.players[pid].zones.hand.slice()) discardCard(i);
+        for (const i of ids) { const x = card(i); if (x && x.zone === 'exile') { x.faceDown = false; delete x.hiddenExile; move(i, 'hand'); } }
+      }
+      log(d.pid, `${d.why}: each player discards their hand and gets back the cards they exiled.`);
+      continue;
+    }
     if (d.kind === 'leftoverExileToGy') {
       const left = (d.ids || []).filter((i) => card(i) && card(i).zone === 'exile');
       for (const i of left) move(i, 'graveyard');

@@ -24039,3 +24039,39 @@ on(/^(?:you may )?cast target creature card in a graveyard this turn$/, async (m
   grantPlay([p], env.me, { until: 'eot', castOnly: true });
   env.did.push(`may cast ${nameTag(card(p))} this turn`);
 }, { first: true });
+// Memory Jar
+on(/^each player exiles all cards from their hand face down and draws seven cards\. at the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way$/, async (m, env) => {
+  const byPlayer = {};
+  for (const p of seats().filter(inGame)) {
+    byPlayer[p] = zoneOf(p, 'hand').slice();
+    for (const i of byPlayer[p]) { move(i, 'exile'); const c = card(i); if (c) { c.faceDown = true; c.hiddenExile = true; } }
+    draw(p, 7);
+  }
+  G.s.delayed.push({ at: 'endStep', kind: 'memoryJar', byPlayer, pid: env.me, why: cardName(env.src) });
+  env.did.push('each player exiles their hand and draws seven');
+}, { first: true, multi: true });
+// Kindred Charge
+on(/^choose a creature type\. for each creature you control of the chosen type, create a token that's a copy of that creature\. those tokens gain haste\. exile them at the beginning of the next end step$/, async (m, env) => {
+  const types = {};
+  for (const c of cardsIn(env.me, 'battlefield').filter(isCreature)) for (const t of (typeLine(c).split('—')[1] || '').trim().split(/\s+/).filter(Boolean)) types[t] = (types[t] || 0) + 1;
+  const opts = Object.keys(types).sort((a, b) => types[b] - types[a]);
+  if (!opts.length) return env.did.push('has no creatures');
+  const ty = isAI(env.me) ? opts[0] : opts[await env.choosers[env.me].choose({ prompt: 'Choose a creature type', options: opts.map((o) => ({ label: `${o} (${types[o]})` })) })] || opts[0];
+  const made = [];
+  for (const c of cardsIn(env.me, 'battlefield').filter((x) => isCreature(x) && hasSubtype(x, ty))) {
+    const [t] = createToken(c.def, env.me, 1);
+    const tk = card(t);
+    if (!tk) continue;
+    tk.grants = [...(tk.grants || []), 'haste'];
+    tk.endOfTurn = 'exile';
+    made.push(t);
+  }
+  env.did.push(`chooses ${ty} and copies ${made.length} creature${made.length === 1 ? '' : 's'}`);
+}, { first: true, multi: true });
+// Liliana, Untouched by Death −3: "You may cast Zombie spells from your graveyard this turn."
+on(/^(?:you may )?cast ([a-z]+) spells from your graveyard this turn$/, async (m, env) => {
+  const sub = m[1][0].toUpperCase() + m[1].slice(1);
+  const ids = cardsIn(env.me, 'graveyard').filter((c) => hasSubtype(c, sub) || matchesAny(c, m[1])).map((c) => c.iid);
+  if (ids.length) grantPlay(ids, env.me, { until: 'eot', castOnly: true });
+  env.did.push(`may cast ${m[1]} spells from ${possOf(env.me)} graveyard this turn (${ids.length} now)`);
+}, { first: true });
