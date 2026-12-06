@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.367",
+    "title": "Klothys and more",
+    "notes": [
+      "Klothys, God of Destiny's main-phase trigger works: a land gives {R} or {G}, anything else drains 2.",
+      "Staff of Eden, Horde of Notions and Havengul Lich bring back cards from graveyards.",
+      "Jace, the Perfected Mind's −2 and Hadana's Climb's transform check work."
+    ]
+  },
+  {
     "version": "1.3.366",
     "title": "More cards work",
     "notes": [

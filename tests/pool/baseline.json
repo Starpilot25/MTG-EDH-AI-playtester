@@ -4336,9 +4336,6 @@
  "Hauntwoods Shrieker": [
   "ability: Reveal target face-down permanent. If it's a creature card, you may turn it face up."
  ],
- "Havengul Lich": [
-  "ability: You may cast target creature card in a graveyard this turn. When you cast it this turn, ~ gains all activated abilities of that card until end of turn."
- ],
  "Havoc Eater": [
   "trigger: for each opponent, goad up to one target creature that opponent controls. Put X +1/+1 counters on ~, where X is the total power of creatures goaded this way."
  ],
@@ -4520,9 +4517,6 @@
  ],
  "Hooded Blightfang": [
   "missing-trigger: Whenever a creature you control with deathtouch attacks, each opponent loses 1 life and you gain 1 life. | Whenever a creature you control with deathtouch deals"
- ],
- "Horde of Notions": [
-  "ability: You may play target Elemental card from your graveyard without paying its mana cost."
  ],
  "Horn of Gondor": [
   "ability: Create X 1/1 white Human Soldier creature tokens, where X is the number of Humans you control."
@@ -5301,9 +5295,6 @@
  ],
  "Kjeldoran Royal Guard": [
   "ability: All combat damage that would be dealt to you by unblocked creatures this turn is dealt to ~ instead."
- ],
- "Klothys, God of Destiny": [
-  "trigger: exile target card from a graveyard. If it was a land card, add {R} or {G}. Otherwise, you gain 2 life and ~ deals 2 damage to each opponent."
  ],
  "Knight of Wundagore": [
   "missing-trigger: Whenever you put a +1/+1 counter on another creature, put a +1/+1 counter on this creature. This ability triggers only once each turn."
@@ -9617,9 +9608,6 @@
  ],
  "Stadium Vendors": [
   "trigger: choose a player. That player adds two mana of any one color they choose."
- ],
- "Staff of Eden, Vault's Key": [
-  "trigger: put target legendary permanent card not named ~ from a graveyard onto the battlefield under your control."
  ],
  "Stain the Mind": [
   "spell: Choose a nonland card name. Search target player's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffles"

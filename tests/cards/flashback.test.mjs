@@ -94,3 +94,23 @@ test('Solidarity of Heroes, Command the Dreadhorde, Tamiyo −X', async () => {
   await T.resolve("Exile target nonland permanent card with mana value X from your graveyard. Create a token that's a copy of that card.", T.put('Tamiyo, Compleated Sage', 'ai'), 'ai', { x: 1 });
   assert.ok(T.names('ai').includes('Sol Ring') && T.names('ai', 'exile').includes('Sol Ring'));
 });
+
+test('Klothys: land gives mana, nonland drains', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Serra Angel', 'p', 'graveyard');
+  const k = T.put('Klothys, God of Destiny', 'ai');
+  const l = T.life('p');
+  await T.resolve('Exile target card from a graveyard. If it was a land card, add {R} or {G}. Otherwise, you gain 2 life and Klothys deals 2 damage to each opponent.'.replace('Klothys deals', '~ deals'), k);
+  assert.equal(T.life('p'), l - 2);
+});
+
+test('Staff of Eden reanimates a legend; Jace −2 tail draws', async () => {
+  T.fresh({ active: 'ai', library: 5 });
+  T.put('Sol Ring', 'p', 'graveyard');
+  T.put('Isamaru, Hound of Konda', 'p', 'graveyard');
+  await T.resolve("Put target legendary permanent card not named Staff of Eden, Vault's Key from a graveyard onto the battlefield under your control.", T.put("Staff of Eden, Vault's Key", 'ai'));
+  assert.ok(T.names('ai').includes('Isamaru, Hound of Konda'));
+  const h = T.count('ai', 'hand');
+  await T.resolve('Target player mills three cards. Then if a graveyard has twenty or more cards in it, you draw three cards. Otherwise, you draw a card.', T.put('Jace, the Perfected Mind', 'ai'));
+  assert.equal(T.count('ai', 'hand'), h + 1);
+});

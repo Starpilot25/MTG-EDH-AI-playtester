@@ -23981,3 +23981,61 @@ on(/^exile target nonland card with mana value (\d+) or less from your graveyard
     env.did.push(`exiles ${nameTag(c)} and casts a copy of it`);
   }
 }, { first: true, multi: true });
+// Klothys, God of Destiny
+on(/^exile target card from a graveyard\. if it was a land card, add \{r\} or \{g\}\. otherwise, you gain (\d+) life and ~ deals (\d+) damage to each opponent$/, async (m, env) => {
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard'));
+  if (!pool.length) return env.did.push('finds no card in a graveyard');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Exile target card from a graveyard', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'exile', src: env.src, aiScore: (c) => (c.owner === env.me ? -3 : 0) + cardValue(c) + (isLand(c) ? 0 : 2) });
+  const c = card(p);
+  const land = isLand(c);
+  move(p, 'exile');
+  if (land) {
+    const col = isAI(env.me) ? (cardsIn(env.me, 'hand').some((h) => /\{G\}/.test(DB[h.def].manaCost || '')) ? 'G' : 'R') : (await env.choosers[env.me].choose({ prompt: 'Add which mana?', options: [{ label: '{R}' }, { label: '{G}' }] })) === 1 ? 'G' : 'R';
+    addMana(env.me, [col]);
+    env.did.push(`exiles ${nameTag(c)} and adds {${col}}`);
+  } else {
+    changeLife(env.me, +m[1]);
+    for (const o of opponents(env.me).filter(inGame)) damagePlayer(env, env.src, o, +m[2]);
+    env.did.push(`exiles ${nameTag(c)}, gains ${m[1]} life and deals ${m[2]} damage to each opponent`);
+  }
+}, { first: true, multi: true });
+// Jace, the Perfected Mind −2 tail
+on(/^if a graveyard has (\w+) or more cards in it, you draw (\w+) cards\. otherwise, you draw a card$/, async (m, env) => {
+  const big = seats().some((p) => zoneOf(p, 'graveyard').length >= n(m[1]));
+  const k = big ? n(m[2]) : 1;
+  draw(env.me, k);
+  env.did.push(`draws ${k}`);
+}, { first: true, multi: true });
+// Hadana's Climb
+on(/^if that creature has (\w+) or more \+1\/\+1 counters on it, transform ~$/, async (m, env) => {
+  const t = env.it && card(env.it.iid);
+  if (!t || ((t.counters || {})['+1/+1'] || 0) < n(m[1])) return env.did.push('not enough counters to transform');
+  await runSentence('transform ~', env);
+}, { first: true });
+// Staff of Eden: "put target legendary permanent card not named ~ from a graveyard onto the battlefield under your control"
+on(/^put target legendary permanent card not named ~ from a graveyard onto the battlefield under your control$/, async (m, env) => {
+  const srcDef = env.src && (card(env.src.iid) || env.src).def;
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => /\bLegendary\b/.test(DB[c.def].typeLine || '') && isPermanentCard(DB[c.def]) && c.def !== srcDef);
+  if (!pool.length) return env.did.push('finds no legendary permanent card');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Put a legendary permanent card onto the battlefield under your control', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'reanimate', src: env.src, aiScore: (c) => cardValue(c) });
+  toBattlefield(p, env.me);
+  env.did.push(`puts ${nameTag(card(p))} onto the battlefield under ${possOf(env.me)} control`);
+}, { first: true });
+// Horde of Notions: "you may play target Elemental card from your graveyard without paying its mana cost"
+on(/^(?:you may )?play target ([a-z]+) card from your graveyard without paying its mana cost$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'graveyard').filter((c) => matchesAny(c, m[1]) || hasSubtype(c, m[1][0].toUpperCase() + m[1].slice(1)));
+  if (!pool.length) return env.did.push(`has no ${m[1]} card in the graveyard`);
+  const lands = pool.filter(isLand);
+  const spells = pool.filter((c) => !isLand(c));
+  if (spells.length) return void (await castOneFree(env, spells, { prompt: `Play a ${m[1]} card from your graveyard for free?` }));
+  toBattlefield(lands[0].iid, env.me);
+  env.did.push(`plays ${nameTag(lands[0])}`);
+}, { first: true });
+// Havengul Lich: "you may cast target creature card in a graveyard this turn"
+on(/^(?:you may )?cast target creature card in a graveyard this turn$/, async (m, env) => {
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => isCreatureCard(c));
+  if (!pool.length) return env.did.push('finds no creature card');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Choose a creature card to cast this turn', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'castLater', src: env.src, aiScore: (c) => cardValue(c) });
+  grantPlay([p], env.me, { until: 'eot', castOnly: true });
+  env.did.push(`may cast ${nameTag(card(p))} this turn`);
+}, { first: true });
