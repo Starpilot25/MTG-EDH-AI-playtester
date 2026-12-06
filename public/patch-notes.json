@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.370",
+    "title": "More cards work",
+    "notes": [
+      "Afterlife Insurance and other \"gain afterlife/toxic/bushido N until end of turn\" effects work.",
+      "Raph & Mikey and Fireflux Squad put the revealed creature onto the battlefield attacking.",
+      "Sméagol, Helpful Guide takes the opponent's revealed land and mills the rest.",
+      "Sorceress's Schemes returns an instant or sorcery (or an exiled flashback card)."
+    ]
+  },
+  {
     "version": "1.3.369",
     "title": "This-turn cost reductions",
     "notes": [

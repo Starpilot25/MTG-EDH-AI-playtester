@@ -1606,7 +1606,7 @@ function keywordTriggers(c) {
   if (!c || !G.s || G.s.cards[c.iid] !== c) return keywordTriggersRaw(c);
   const key = [G.s.bfv || 0, G.s.turn, G.s.step, G.s.active, c.zone, c.controller, c.face || 0, c.faceDown ? 1 : 0, c.lostAbilities ? 1 : 0,
     (c.grants || []).join(','), (c.eotGrants || []).join(','), JSON.stringify(c.counters || {}), c.extraText || '', (c.layerFx || []).length, c.attachedTo || '', c.bloodthirstGrant || 0,
-    (G.s.players[c.controller] && (G.s.players[c.controller].emblems || []).length) || 0].join('|');
+    (G.s.players[c.controller] && (G.s.players[c.controller].emblems || []).length) || 0, (G.s.afterlifeEOT && G.s.afterlifeEOT.ids[c.iid]) || 0].join('|');
   const hit = kwTrigCache.get(c);
   if (hit && hit.key === key) return hit.out;
   const out = keywordTriggersRaw(c);
@@ -1960,7 +1960,10 @@ function keywordTriggersRaw(c) {
     addCounters(c, '+1/+1', k * eat.length);
     return eat.length ? [`devours ${eat.length}`] : [];
   }, 'Devour', { self: true });
-  if (kwNum(c, 'Afterlife')) t('dies', `create ${kwNum(c, 'Afterlife')} 1/1 white and black Spirit creature tokens with flying`, { self: true });
+  // Afterlife Insurance grants it until end of turn: remembered by card id, since the grant is gone once the creature dies
+  const alEot = G.s && G.s.afterlifeEOT && G.s.afterlifeEOT.turn === G.s.turn ? G.s.afterlifeEOT.ids[c.iid] || 0 : 0;
+  const alN = kwNum(c, 'Afterlife') + ((c.eotGrants || []).some((g) => /^afterlife /.test(g)) ? 0 : alEot);
+  if (alN) t('dies', `create ${alN} 1/1 white and black Spirit creature tokens with flying`, { self: true });
   if (hasKw(c, 'persist')) f('dies', async (ctx, hit, ev) => {
     if ((ev.counters || {})['-1/-1'] || ev.token || !card(ev.iid) || card(ev.iid).zone !== 'graveyard') return [];
     toBattlefield(ev.iid, ev.owner);

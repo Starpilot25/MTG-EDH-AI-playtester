@@ -189,3 +189,17 @@ test('Ballad of the Black Flag: historic spells cost {2} less this turn', async 
   assert.equal(dc(w), '{1}');
   assert.equal(dc(g), bear);
 });
+
+test('Afterlife Insurance grants afterlife; Sméagol steals a land', async () => {
+  T.fresh({ active: 'ai', library: 3 });
+  const b = T.put('Grizzly Bears', 'ai');
+  await T.resolve('Creatures you control gain afterlife 1 until end of turn.', T.put('Forest', 'ai'));
+  T.S.destroy(b.iid);
+  await T.settle();
+  assert.ok(T.names('ai').includes('Spirit'));
+  T.fresh({ active: 'ai' });
+  for (const n of ['Forest', 'Lightning Bolt', 'Shock']) T.put(n, 'p', 'library');
+  await T.resolve('Target opponent reveals cards from the top of their library until they reveal a land card. Put that card onto the battlefield tapped under your control and the rest into their graveyard.', T.put('Sméagol, Helpful Guide', 'ai'));
+  assert.ok(T.names('ai').includes('Forest'));
+  assert.equal(T.names('p', 'graveyard').length, 2);
+});

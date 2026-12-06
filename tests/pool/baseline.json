@@ -121,9 +121,6 @@
  "Afterburner Expert": [
   "missing-trigger: Whenever you activate an exhaust ability, return this card from your graveyard to the battlefield."
  ],
- "Afterlife Insurance": [
-  "spell: Creatures you control gain afterlife 1 until end of turn. Draw a card. "
- ],
  "Agadeem Occultist": [
   "ability: Put target creature card from an opponent's graveyard onto the battlefield under your control if its mana value is less than or equal to the number of Allies yo"
  ],
@@ -7884,9 +7881,6 @@
  "Rankle and Torbran": [
   "trigger-mode: If a source would deal damage to a player or battle this turn, it deals that much damage plus 2 instead."
  ],
- "Raph & Mikey, Troublemakers": [
-  "trigger: reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield tapped and attacking and the rest on the bottom o"
- ],
  "Rapid Fire": [
   "spell: Target creature gains first strike until end of turn. If it doesn't have rampage, that creature gains rampage 2 until end of turn. "
  ],
@@ -9241,9 +9235,6 @@
  "Smuggler's Surprise": [
   "spell-mode: +{4}{G} — You may put up to two creature cards from your hand onto the battlefield."
  ],
- "Sméagol, Helpful Guide": [
-  "trigger: target opponent reveals cards from the top of their library until they reveal a land card. Put that card onto the battlefield tapped under your control and the "
- ],
  "Snapcaster Mage": [
   "trigger: target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost."
  ],
@@ -9297,9 +9288,6 @@
  ],
  "Sorcerer's Strongbox": [
   "ability: Flip a coin. If you win the flip, sacrifice ~ and draw three cards."
- ],
- "Sorceress's Schemes": [
-  "spell: Return target instant or sorcery card from your graveyard or exiled card with flashback you own to your hand. Add {R}."
  ],
  "Sorin, Grim Nemesis": [
   "ability: Reveal the top card of your library and put that card into your hand. Each opponent loses life equal to its mana value."

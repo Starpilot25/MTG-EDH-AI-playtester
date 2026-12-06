@@ -24090,3 +24090,49 @@ on(/^(?:([a-z ,/]+?) )?spells you cast this turn (?:that are ([a-z ,/]+?) )?cost
   G.s.turnDiscounts = { ...(G.s.turnDiscounts || {}), [env.me]: [...((G.s.turnDiscounts || {})[env.me] || []).filter((x) => x.turn === G.s.turn), td] };
   env.did.push(`${m[2] || m[1]} spells cost {${k}} less this turn`);
 }, { first: true });
+// Afterlife Insurance & co.: "Creatures you control gain afterlife 1 / toxic 2 / … until end of turn" (numbered keywords)
+on(/^(creatures you control|target creature(?: you control)?|each creature you control|other creatures you control) gains? (afterlife|toxic|bushido|rampage|bloodthirst|absorb|annihilator|poisonous|flanking) (\d+) until end of turn$/, async (m, env) => {
+  const cs = (await objects(env, m[1], { harm: false })).filter((c) => c && c.zone === 'battlefield');
+  for (const c of cs) c.eotGrants = [...(c.eotGrants || []), `${m[2]} ${m[3]}`];
+  if (m[2] === 'afterlife') {
+    if (!G.s.afterlifeEOT || G.s.afterlifeEOT.turn !== G.s.turn) G.s.afterlifeEOT = { turn: G.s.turn, ids: {} };
+    for (const c of cs) G.s.afterlifeEOT.ids[c.iid] = (G.s.afterlifeEOT.ids[c.iid] || 0) + +m[3];
+  }
+  env.did.push(`${cs.length} creature${cs.length === 1 ? '' : 's'} gain ${m[2]} ${m[3]}`);
+}, { first: true });
+// Raph & Mikey, Fireflux Squad: "reveal … until you reveal a creature card. Put that card onto the battlefield tapped and attacking and the rest on the bottom …"
+// Sméagol, Helpful Guide: "target opponent reveals … until they reveal a land card. Put that card onto the battlefield tapped under your control and the rest into their graveyard."
+on(/^(reveal cards from the top of your library until you reveal|target opponent reveals cards from the top of their library until they reveal) an? (creature|land) card\. put that card onto the battlefield (tapped and attacking|tapped under your control) and the rest (on the bottom of your library in a random order|into their graveyard)$/, async (m, env) => {
+  let from = env.me;
+  if (/^target opponent/.test(m[1])) { const [o] = await playerTarget(env, 'target opponent', true); if (!o) return env.did.push('has no opponent'); from = o; }
+  const lib = zoneOf(from, 'library');
+  const rest = [];
+  let hit = null;
+  while (lib.length) {
+    const i = lib[lib.length - 1];
+    move(i, 'exile');
+    if (new RegExp('\\b' + (m[2] === 'creature' ? 'Creature' : 'Land') + '\\b').test(DB[card(i).def].faces[0].typeLine || DB[card(i).def].typeLine || '')) { hit = i; break; }
+    rest.push(i);
+  }
+  if (hit) {
+    toBattlefield(hit, env.me, { tapped: true });
+    const c = card(hit);
+    if (/attacking/.test(m[3]) && G.s.combat && c && c.zone === 'battlefield') {
+      c.attacking = true;
+      G.s.combat.attackers.push(hit);
+      G.s.combat.targets = G.s.combat.targets || {};
+      G.s.combat.targets[hit] = (env.src && G.s.combat.targets[env.src.iid]) || opp(env.me);
+    }
+  }
+  if (/graveyard/.test(m[4])) rest.forEach((i) => move(i, 'graveyard'));
+  else rest.sort(() => Math.random() - 0.5).forEach((i) => move(i, 'library', { to: 'bottom' }));
+  env.did.push(hit ? `reveals ${rest.length + 1} and puts ${nameTag(card(hit))} onto the battlefield${/attacking/.test(m[3]) ? ' attacking' : ''}` : 'reveals no ' + m[2] + ' card');
+}, { first: true, multi: true });
+// Sorceress's Schemes: "Return target instant or sorcery card from your graveyard or exiled card with flashback you own to your hand."
+on(/^return target instant or sorcery card from your graveyard or exiled card with flashback you own to your hand$/, async (m, env) => {
+  const pool = [...cardsIn(env.me, 'graveyard').filter(isInstSorc), ...Object.values(G.s.cards).filter((c) => c.zone === 'exile' && c.owner === env.me && !c.faceDown && /\bFlashback\b/.test(DB[c.def].faces[0].oracle || ''))];
+  if (!pool.length) return env.did.push('has no card to return');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Return a card to your hand', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'hand', src: env.src, aiScore: (c) => cardValue(c) });
+  move(p, 'hand');
+  env.did.push(`returns ${nameTag(card(p))} to ${possOf(env.me)} hand`);
+}, { first: true });
