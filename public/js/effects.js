@@ -23735,3 +23735,84 @@ on(/^that player loses (\d+) life unless they pay \{(\d+)\}$/, async (m, env) =>
   changeLife(p, -m[1]);
   env.did.push(`${who(p)} ${s_(p, 'lose')} ${m[1]} life`);
 }, { first: true });
+// Dreadhorde Arcanist, Chandra Acolyte of Flame, Wishing Well, Scholar of the Lost Trove, Toshiro Umezawa, Quistis Trepe:
+// "cast target instant or sorcery card [with mana value …] from your/a graveyard [without paying its mana cost] [. If that spell would be put into …, exile it instead]"
+on(/^(?:you may )?cast (?:up to one )?target ((?!nonland permanent)[a-z, ]+?) card(?: with mana value (\d+ or less|less than or equal to .+?|equal to .+?|x))? from (your|a) graveyard( without paying its mana cost)?(, and mana of any type can be spent to cast that spell)?(?:\. if that spell would be put into (?:your|a|its owner's) graveyard(?: this turn)?, exile it instead)?$/, async (m, env) => {
+  env.lastMay = false;
+  const f0 = e2Filter(m[1].replace(/, or /g, ' or ').replace(/, /g, ' or '));
+  const f = f0 && { ...f0, zone: null };
+  const kindOk = (c) => (f ? e2Matches(f, c, e2Ctx(env.me, env.src && card(env.src.iid))) : matchesAny(c, m[1]));
+  let cap = null, exact = false;
+  if (m[2]) {
+    if (/^\d+ or less$/.test(m[2])) cap = +m[2].match(/\d+/)[0];
+    else if (m[2] === 'x') { cap = env.x || 0; exact = true; }
+    else if (/^equal to /.test(m[2])) { cap = amountOf(m[2], env); exact = true; }
+    else cap = amountOf(m[2].replace(/^less than or /, ''), env);
+  }
+  const zones = m[3] === 'your' ? [env.me] : seats();
+  const pool = zones.flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => kindOk(c) && (cap === null || (exact ? (DB[c.def].cmc || 0) === cap : (DB[c.def].cmc || 0) <= cap)));
+  const exileInstead = /exile it instead/.test(m[0]);
+  if (m[4]) { const ok = await castOneFree(env, pool, { exileInstead, prompt: `Cast a ${m[1]} card from ${m[3] === 'your' ? 'your' : 'a'} graveyard for free?` }); env.lastMay = !!ok; return; }
+  if (!pool.length) return env.did.push('finds nothing to cast');
+  const [pick] = await env.choosers[env.me].pickCards({ prompt: `Cast a ${m[1]} card from ${m[3] === 'your' ? 'your' : 'a'} graveyard (paying its cost)?`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'castFree', src: env.src, aiScore: (c) => cardValue(c) });
+  if (!pick) return;
+  const { T } = await import('./triggers.js');
+  if (!T.castFree) return;
+  const c = card(pick);
+  if (exileInstead) G.s.exileOnResolve = { ...(G.s.exileOnResolve || {}), [pick]: true };
+  const cost = DB[c.def].faces[0].manaCost || DB[c.def].manaCost || '';
+  const ok = await T.castFree(env.me, pick, cost ? { cost, ...(m[5] ? { anyMana: true } : {}) } : {});
+  if (G.s.exileOnResolve) delete G.s.exileOnResolve[pick];
+  env.lastMay = !!ok;
+  env.did.push(ok ? `casts ${nameTag(c)} from the graveyard` : `doesn't cast ${nameTag(c)}`);
+}, { first: true, multi: true });
+// Iron Apprentice, Host of the Hereafter, Donatello, Buzzard-Wasp Colony: "if it had counters on it, put those/its counters on [up to one] target … you control / on ~"
+on(/^if it had counters on it, put (?:those|its) counters on ((?:up to one )?target [a-z ]+? you control|~)$/, async (m, env) => {
+  const cs = Object.entries(env.deadCounters || (env.event && env.event.counters) || ((env.it && card(env.it.iid)) || {}).counters || {}).filter(([, v]) => v > 0);
+  if (!cs.length) return env.did.push('it had no counters');
+  const t = m[1] === '~' ? env.src && card(env.src.iid) : (await objects(env, m[1], { harm: false }))[0];
+  if (!t || t.zone !== 'battlefield') return env.did.push('has no target');
+  for (const [k, v] of cs) addCounters(t, k, v);
+  env.did.push(`puts ${cs.map(([k, v]) => `${v} ${k}`).join(', ')} counter${cs.length === 1 && cs[0][1] === 1 ? '' : 's'} on ${nameTag(t)}`);
+}, { first: true });
+// "Choose up to one [other] target creature [you control]. <does something to it>" (Elspeth Resplendent, Aurelia, Agrus Kos, Glamer Gifter, Chandra Spark Hunter)
+on(/^choose up to one (other )?target ([a-z ]+?)\. (.+)$/, async (m, env) => {
+  const ph = 'up to one ' + (m[1] || '') + 'target ' + m[2];
+  const rest = m[3];
+  const harm = /exile|destroy|suspect|damage|gets -|sacrifice/.test(rest) && !/you control/.test(m[2]);
+  const [t] = await objects(env, ph, { harm });
+  if (!t) return env.did.push('chooses nothing');
+  env.it = t;
+  env.them_ = [t.iid];
+  const sub = rest.replace(/\bthat (creature|permanent|vehicle|artifact)\b/g, 'it');
+  await runText(sub.replace(/\.?$/, '.'), env);
+}, { first: true, multi: true });
+// Elspeth Resplendent +1
+on(/^put a \+1\/\+1 counter and a counter from among ([a-z ,]+) on it$/, async (m, env) => {
+  const t = env.it && card(env.it.iid);
+  if (!t || t.zone !== 'battlefield') return;
+  const opts = m[1].replace(/, or |, | or /g, ',').split(',').map((x) => x.trim());
+  addCounters(t, '+1/+1', 1);
+  const k = isAI(env.me) ? opts.find((o) => !hasKw(t, o)) || opts[0] : opts[await env.choosers[env.me].choose({ prompt: 'Which counter?', options: opts.map((o) => ({ label: o })) })] || opts[0];
+  addCounters(t, k, 1);
+  env.did.push(`puts a +1/+1 counter and a ${k} counter on ${nameTag(t)}`);
+}, { first: true });
+// Demon of Dark Schemes, Coalstoke Gearhulk: "put target creature card [with mana value N or less] from a graveyard onto the battlefield [tapped] under your control [tapped] [with a finality counter on it]"
+on(/^put target creature card(?: with mana value (\d+) or less)? from a graveyard onto the battlefield( tapped)? under your control( tapped)?( with a finality counter on it)?$/, async (m, env) => {
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => isCreatureCard(c) && (!m[1] || (DB[c.def].cmc || 0) <= +m[1]));
+  if (!pool.length) return env.did.push('finds no creature card in a graveyard');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Put a creature card from a graveyard onto the battlefield under your control', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'reanimate', src: env.src, aiScore: (c) => cardValue(c) });
+  if (!p) return;
+  toBattlefield(p, env.me, { tapped: !!(m[2] || m[3]) });
+  const c = card(p);
+  if (m[4] && c) addCounters(c, 'finality', 1);
+  env.it = c;
+  env.did.push(`puts ${nameTag(c)} onto the battlefield under ${possOf(env.me)} control`);
+}, { first: true });
+// Fungal Fortitude, Tenacious Dead: "return it to the battlefield tapped under its owner's control"
+on(/^return it to the battlefield tapped under its owner's control$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'graveyard') return env.did.push('has nothing to return');
+  toBattlefield(c.iid, c.owner, { tapped: true });
+  env.did.push(`returns ${nameTag(c)} to the battlefield tapped`);
+}, { first: true });

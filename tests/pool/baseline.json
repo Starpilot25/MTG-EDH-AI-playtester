@@ -157,10 +157,6 @@
  "Agrus Kos, Eternal Soldier": [
   "trigger: you may pay {1}{R/W}. If you do, copy that ability for each other creature you control that ability could target. Each copy targets a different one of those cre"
  ],
- "Agrus Kos, Spirit of Justice": [
-  "trigger: choose up to one target creature. If it's suspected, exile it. Otherwise, suspect it.",
-  "trigger: choose up to one target creature. If it's suspected, exile it. Otherwise, suspect it."
- ],
  "Ainok Strike Leader": [
   "trigger: for each opponent, create a 1/1 red Goblin creature token that's tapped and attacking that player."
  ],
@@ -187,9 +183,6 @@
  ],
  "Akoum Hellkite": [
   "trigger: ~ deals 1 damage to any target. If that land is a Mountain, ~ deals 2 damage instead."
- ],
- "Alacrian Armory": [
-  "trigger: choose up to one target Mount or Vehicle you control. Until end of turn, that permanent becomes saddled if it's a Mount and becomes an artifact creature if it's"
  ],
  "Aladdin's Lamp": [
   "ability: The next time you would draw a card this turn, instead look at the top X cards of your library, put all but one of them on the bottom of your library in a rando"
@@ -490,9 +483,6 @@
  "Astral Drift": [
   "missing-trigger: Whenever you cycle this card or cycle another card while this enchantment is on the battlefield, you may exile target creature. If you do, return that card to t"
  ],
- "Atomic Microsizer": [
-  "trigger: choose up to one target creature. That creature can't be blocked this turn and has base power and toughness 1/1 until end of turn."
- ],
  "Atomwheel Acrobats": [
   "missing-trigger: Whenever you roll a 1 or 2, put that many +1/+1 counters on this creature."
  ],
@@ -531,9 +521,6 @@
  ],
  "Aurelia's Vindicator": [
   "trigger: exile up to X other target creatures from the battlefield and/or creature cards from graveyards."
- ],
- "Aurelia, Exemplar of Justice": [
-  "trigger: choose up to one target creature you control. Until end of turn, that creature gets +2/+0, gains trample if it's red, and gains vigilance if it's white."
  ],
  "Auriok Siege Sled": [
   "ability: Target artifact creature blocks ~ this turn if able.",
@@ -1203,9 +1190,6 @@
  "Bushi Tenderfoot // Kenzo the Hardhearted": [
   "missing-trigger: When a creature dealt damage by this creature this turn dies, flip this creature."
  ],
- "Buzzard-Wasp Colony": [
-  "trigger: if it had counters on it, put its counters on ~."
- ],
  "By Invitation Only": [
   "spell: Choose a number between 0 and 13. Each player sacrifices that many creatures of their choice."
  ],
@@ -1526,18 +1510,12 @@
  "Chandra's Triumph": [
   "spell: ~ deals 3 damage to target creature or planeswalker an opponent controls. ~ deals 5 damage instead if you control a Chandra planeswalker."
  ],
- "Chandra, Acolyte of Flame": [
-  "ability: You may cast target instant or sorcery card with mana value 3 or less from your graveyard. If that spell would be put into your graveyard, exile it instead."
- ],
  "Chandra, Dressed to Kill": [
   "ability: Exile the top five cards of your library. You may cast red spells from among them this turn. You get an emblem with \"Whenever you cast a red spell, this emblem "
  ],
  "Chandra, Fire Artisan": [
   "ability: Exile the top seven cards of your library. You may play them this turn.",
   "missing-trigger: Whenever one or more loyalty counters are removed from Chandra, she deals that much damage to target opponent or planeswalker."
- ],
- "Chandra, Flame's Catalyst": [
-  "ability: You may cast target red instant or sorcery card from your graveyard. If that spell would be put into your graveyard, exile it instead."
  ],
  "Chandra, Flamecaller": [
   "ability: Discard all the cards in your hand, then draw that many cards plus one."
@@ -1556,9 +1534,6 @@
  ],
  "Chandra, Pyromaster": [
   "ability: Exile the top ten cards of your library. Choose an instant or sorcery card exiled this way and copy it three times. You may cast the copies without paying their"
- ],
- "Chandra, Spark Hunter": [
-  "trigger: choose up to one target Vehicle you control. Until end of turn, it becomes an artifact creature and gains haste."
  ],
  "Chandra, Torch of Defiance": [
   "ability: Exile the top card of your library. You may cast that card. If you don't, ~ deals 2 damage to each opponent."
@@ -1741,9 +1716,6 @@
  ],
  "Cloven Casting": [
   "trigger: you may pay {1}. If you do, copy that spell. You may choose new targets for the copy."
- ],
- "Coalstoke Gearhulk": [
-  "trigger: put target creature card with mana value 4 or less from a graveyard onto the battlefield under your control with a finality counter on it. That creature gains m"
  ],
  "Coastline Chimera": [
   "ability: ~ can block an additional creature this turn."
@@ -2387,9 +2359,6 @@
  "Demilich": [
   "trigger: exile up to one target instant or sorcery card from your graveyard. Copy it. You may cast the copy."
  ],
- "Demon of Dark Schemes": [
-  "ability: Put target creature card from a graveyard onto the battlefield tapped under your control."
- ],
  "Demonic Bargain": [
   "spell: Exile the top thirteen cards of your library, then search your library for a card. Put that card into your hand, then shuffle."
  ],
@@ -2589,7 +2558,6 @@
   "spell: Tap up to two target creatures. Up to two target players each draw a card."
  ],
  "Donatello, Mutant Mechanic": [
-  "trigger: if it had counters on it, put those counters on up to one target artifact or creature you control.",
   "ability: Put three +1/+1 counters on target artifact you control. If it isn't a creature, it becomes a 0/0 Robot creature in addition to its other types. Activate only a"
  ],
  "Done for the Day": [
@@ -2648,9 +2616,6 @@
   "trigger: up to one target creature you control gets +1/+0 and gains haste until end of turn. Then transform ~ if you control four or more artifacts.",
   "trigger: up to one target creature you control gets +1/+0 and gains haste until end of turn. Then transform ~ if you control four or more artifacts."
  ],
- "Dr. Leonard \"Bones\" McCoy": [
-  "trigger-mode: Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the "
- ],
  "Draco": [
   "trigger: sacrifice ~ unless you pay {10}. This cost is reduced by {2} for each basic land type among lands you control."
  ],
@@ -2696,9 +2661,6 @@
  ],
  "Dread Wight": [
   "trigger: put a paralyzation counter on each creature blocking or blocked by ~ and tap those creatures. Each of those creatures doesn't untap during its controller's unta"
- ],
- "Dreadhorde Arcanist": [
-  "trigger: you may cast target instant or sorcery card with mana value less than or equal to ~'s power from your graveyard without paying its mana cost. If that spell woul"
  ],
  "Dream Coat": [
   "ability: Enchanted creature becomes the color or colors of your choice. Activate only once each turn."
@@ -2890,9 +2852,6 @@
  ],
  "Elsewhere Flask": [
   "ability: Choose a basic land type. Each land you control becomes that type until end of turn."
- ],
- "Elspeth Resplendent": [
-  "ability: Choose up to one target creature. Put a +1/+1 counter and a counter from among flying, first strike, lifelink, or vigilance on it."
  ],
  "Elvish Soultiller": [
   "trigger: choose a creature type. Shuffle all creature cards of that type from your graveyard into your library."
@@ -3679,9 +3638,6 @@
  "Funeral March": [
   "missing-trigger: When enchanted creature leaves the battlefield, its controller sacrifices a creature of their choice."
  ],
- "Fungal Fortitude": [
-  "trigger: return it to the battlefield tapped under its owner's control."
- ],
  "Fungal Sprouting": [
   "spell: Create X 1/1 green Saproling creature tokens, where X is the greatest power among creatures you control."
  ],
@@ -3724,9 +3680,6 @@
  ],
  "Gale, Waterdeep Prodigy": [
   "trigger: you may cast up to one target card of the other type from your graveyard. If a spell cast from your graveyard this way would be put into your graveyard, exile i"
- ],
- "Galion, Elvenking's Butler": [
-  "trigger: choose up to one other target creature you control. Its base power and toughness become equal to ~'s power and toughness until end of turn."
  ],
  "Gallifrey Stands": [
   "trigger: you may put a Doctor creature card from your hand onto the battlefield. Then if you control thirteen or more Doctors, you win the game."
@@ -3972,9 +3925,6 @@
  ],
  "Gladewalker Ritualist": [
   "missing-trigger: Whenever another creature you control named Gladewalker Ritualist enters, draw a card."
- ],
- "Glamer Gifter": [
-  "trigger: choose up to one other target creature. Until end of turn, that creature has base power and toughness 4/4 and gains all creature types."
  ],
  "Glamer Spinners": [
   "trigger: attach all Auras enchanting target permanent to another permanent with the same controller."
@@ -4634,10 +4584,6 @@
  "Horrid Shadowspinner": [
   "trigger: you may draw cards equal to its power. If you do, discard that many cards."
  ],
- "Host of the Hereafter": [
-  "trigger: if it had counters on it, put its counters on up to one target creature you control.",
-  "trigger: if it had counters on it, put its counters on up to one target creature you control."
- ],
  "Hostage Taker": [
   "trigger: exile another target creature or artifact until ~ leaves the battlefield. You may cast that card for as long as it remains exiled, and mana of any type can be s"
  ],
@@ -5013,9 +4959,6 @@
  "Iroh, Dragon of the West": [
   "trigger: each creature you control with a counter on it gains firebending 2 until end of turn."
  ],
- "Iron Apprentice": [
-  "trigger: if it had counters on it, put those counters on target creature you control."
- ],
  "Irresistible Prey": [
   "spell: Target creature must be blocked this turn if able.\nDraw a card."
  ],
@@ -5156,9 +5099,6 @@
  ],
  "Jokulmorder": [
   "missing-trigger: When this creature enters, sacrifice it unless you sacrifice five lands. | Whenever you play an Island, you may untap this creature."
- ],
- "Jolted Awake": [
-  "spell: Choose up to one target artifact or creature card in your graveyard. You get {E}{E} . Then you may pay an amount of {E} equal to that card's mana value. If you "
  ],
  "Jon Irenicus, Shattered One": [
   "trigger: target opponent gains control of up to one target creature you control. Put two +1/+1 counters on it and tap it. It's goaded for the rest of the game and it gai"
@@ -6877,9 +6817,6 @@
  "Nissa's Encouragement": [
   "spell: Search your library and graveyard for a card named Forest, a card named Brambleweft Behemoth, and a card named Nissa, Genesis Mage. Reveal those cards, put them"
  ],
- "Nissa's Judgment": [
-  "spell: Support 2. \nChoose up to one target creature an opponent controls. Each creature you control with a +1/+1 counter on it deals damage equal to its power to that "
- ],
  "Nissa's Triumph": [
   "spell: Search your library for up to two basic Forest cards. If you control a Nissa planeswalker, instead search your library for up to three land cards. Reveal those "
  ],
@@ -7964,9 +7901,6 @@
  "Quintorius, Loremaster": [
   "ability: Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. If that spell would be put into a graveyard, put it on the bott"
  ],
- "Quistis Trepe": [
-  "trigger: you may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard,"
- ],
  "RMS Titanic": [
   "trigger: sacrifice it and create that many Treasure tokens."
  ],
@@ -8715,9 +8649,6 @@
  "Sample Collector": [
   "trigger: you may collect evidence 3. When you do, put a +1/+1 counter on target creature you control."
  ],
- "Samwise the Stouthearted": [
-  "trigger: choose up to one target permanent card in your graveyard that was put there from the battlefield this turn. Return it to your hand. Then the Ring tempts you."
- ],
  "Sanar, Innovative First-Year": [
   "trigger: reveal cards from the top of your library until you reveal X nonland cards, where X is the number of colors among permanents you control. For each of those colo"
  ],
@@ -8852,9 +8783,6 @@
  ],
  "Scholar of Combustion": [
   "trigger: exile up to one target instant or sorcery card from your graveyard. You may cast that card until the end of your next turn."
- ],
- "Scholar of the Lost Trove": [
-  "trigger: you may cast target instant, sorcery, or artifact card from your graveyard without paying its mana cost. If an instant or sorcery spell cast this way would be p"
  ],
  "Scour": [
   "spell: Exile target enchantment. Search its controller's graveyard, hand, and library for all cards with the same name as that enchantment and exile them. Then that pl"
@@ -10402,9 +10330,6 @@
  "Tempting Licid": [
   "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {G} to end this effect."
  ],
- "Tenacious Dead": [
-  "trigger: you may pay {1}{B}. If you do, return it to the battlefield tapped under its owner's control."
- ],
  "Tend the Sprigs": [
   "spell: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control seven or more lands and/or Treefolk, create a 3"
  ],
@@ -10479,9 +10404,6 @@
  ],
  "The Battle of Bywater": [
   "spell: Destroy all creatures with power 3 or greater. Then create a Food token for each creature you control. "
- ],
- "The Bears of Littjara": [
-  "trigger: Choose up to one target creature or planeswalker. Each creature with power 4 or greater you control deals damage equal to its power to that permanent."
  ],
  "The Blackstaff of Waterdeep": [
   "ability: Another target nontoken artifact you control becomes a 4/4 artifact creature for as long as ~ remains tapped. Activate only as a sorcery."
@@ -10895,9 +10817,6 @@
  ],
  "Torrent of Lava": [
   "spell: ~ deals X damage to each creature without flying.\nAs long as ~ is on the stack, each creature has \"{T}: Prevent the next 1 damage that would be dealt to ~ by ~ "
- ],
- "Toshiro Umezawa": [
-  "trigger: you may cast target instant card from your graveyard. If that spell would be put into a graveyard, exile it instead."
  ],
  "Total War": [
   "missing-trigger: Whenever a player attacks with one or more creatures, destroy all untapped non-Wall creatures that player controls that didn't attack, except for creatures the "
@@ -11851,9 +11770,6 @@
  ],
  "Wishful Merfolk": [
   "ability: ~ loses defender and becomes a Human until end of turn."
- ],
- "Wishing Well": [
-  "ability: Put a coin counter on ~. When you do, you may cast target instant or sorcery card with mana value equal to the number of coin counters on ~ from your graveyard "
  ],
  "Wishmonger": [
   "ability: Target creature gains protection from the color of its controller's choice until end of turn. Any player may activate this ability."

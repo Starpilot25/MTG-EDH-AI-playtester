@@ -1,0 +1,57 @@
+// Casting instants and sorceries from graveyards.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../lib.mjs';
+
+test('Dreadhorde Arcanist: casts a cheap instant from the graveyard for free and exiles it', async () => {
+  T.fresh({ active: 'ai', library: 5 });
+  const a = T.put('Dreadhorde Arcanist', 'ai');
+  T.put('Opt', 'ai', 'graveyard');
+  T.put('Counterspell', 'ai', 'graveyard');
+  const h0 = T.count('ai', 'hand');
+  await T.resolve("You may cast target instant or sorcery card with mana value less than or equal to Dreadhorde Arcanist's power from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.".replace("Dreadhorde Arcanist's", "~'s"), a);
+  await T.settle();
+  assert.ok(T.names('ai', 'exile').includes('Opt'), 'Opt cast and exiled');
+  assert.ok(T.count('ai', 'hand') >= h0 + 1, 'drew from Opt');
+  assert.ok(T.names('ai', 'graveyard').includes('Counterspell'), 'too expensive one stays');
+});
+
+test('Iron Apprentice: passes its counters on when it dies', async () => {
+  T.fresh({ active: 'ai' });
+  const a = T.put('Iron Apprentice', 'ai');
+  a.counters = { '+1/+1': 2 };
+  const b = T.put('Grizzly Bears', 'ai');
+  T.S.destroy(a.iid);
+  await T.settle();
+  assert.equal((b.counters || {})['+1/+1'], 2);
+});
+
+test('Elspeth Resplendent +1 and Agrus Kos: "choose up to one target creature. …"', async () => {
+  T.fresh({ active: 'ai' });
+  const e = T.put('Elspeth Resplendent', 'ai');
+  const b = T.put('Grizzly Bears', 'ai');
+  await T.resolve('Choose up to one target creature. Put a +1/+1 counter and a counter from among flying, first strike, lifelink, or vigilance on it.', e);
+  assert.equal(b.counters['+1/+1'], 1);
+  assert.ok(T.R.hasKw(b, 'flying'));
+  T.fresh({ active: 'ai' });
+  const k = T.put('Agrus Kos, Spirit of Justice', 'ai');
+  const o = T.put('Serra Angel', 'p');
+  await T.resolve("Choose up to one target creature. If it's suspected, exile it. Otherwise, suspect it.", k);
+  assert.ok(o.suspected || !T.names('p').includes('Serra Angel'));
+});
+
+test('Coalstoke Gearhulk reanimates with a finality counter; Tenacious Dead returns tapped', async () => {
+  T.fresh({ active: 'ai' });
+  const g = T.put('Coalstoke Gearhulk', 'ai');
+  T.put('Grizzly Bears', 'p', 'graveyard');
+  T.put('Craterhoof Behemoth', 'p', 'graveyard');
+  await T.resolve('Put target creature card with mana value 4 or less from a graveyard onto the battlefield under your control with a finality counter on it.', g);
+  const b = T.S.cardsIn('ai', 'battlefield').find((c) => T.S.cardName(c) === 'Grizzly Bears');
+  assert.ok(b && b.counters.finality === 1);
+  T.fresh({ active: 'ai' });
+  const t = T.put('Tenacious Dead', 'ai');
+  T.S.destroy(t.iid);
+  T.G.s.players.ai.pool = { B: 1 };
+  await T.resolve("Return it to the battlefield tapped under its owner's control.", t, 'ai', { it: t });
+  assert.ok(T.names('ai').includes('Tenacious Dead') && T.card(t).tapped);
+});

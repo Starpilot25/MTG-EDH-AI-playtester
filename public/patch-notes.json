@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.362",
+    "title": "Graveyard casting and more",
+    "notes": [
+      "Dreadhorde Arcanist, Chandra Acolyte of Flame, Wishing Well, Scholar of the Lost Trove, Toshiro Umezawa and Quistis Trepe can cast spells from graveyards.",
+      "Iron Apprentice, Host of the Hereafter, Donatello and Buzzard-Wasp Colony pass on their counters.",
+      "\"Choose up to one target creature\" abilities work (Elspeth Resplendent +1, Aurelia, Agrus Kos, Glamer Gifter, Chandra Spark Hunter).",
+      "Demon of Dark Schemes and Coalstoke Gearhulk reanimate; Tenacious Dead and Fungal Fortitude return the creature."
+    ]
+  },
+  {
     "version": "1.3.361",
     "title": "Elesh Norn and Aang",
     "notes": [
