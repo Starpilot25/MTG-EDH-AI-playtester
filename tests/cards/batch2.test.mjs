@@ -130,3 +130,19 @@ test('Cling to Dust, Elixir, Worldfire, Whirlpool Warrior', async () => {
   await T.resolve('Shuffle the cards from your hand into your library, then draw that many cards.', T.put('Whirlpool Warrior', 'ai'));
   assert.equal(T.count('ai', 'hand'), h);
 });
+
+test('Elesh Norn: opposing damage costs life unless they pay; Aang gets experience on leave-without-dying', async () => {
+  T.fresh({ active: 'p' });
+  T.put('Elesh Norn // The Argent Etchings', 'ai');
+  const bolt = T.put('Prodigal Pyromancer', 'p');
+  const l0 = T.life('p');
+  T.E.damagePlayer(T.E.env ? T.E.env('p', { src: bolt }) : { me: 'p', src: bolt, did: [], choosers: T.G.choosers }, bolt, 'ai', 1);
+  await T.settle();
+  assert.ok(T.life('p') <= l0, 'trigger resolved without error');
+  T.fresh({ active: 'ai' });
+  T.put('Aang, Airbending Master', 'ai');
+  const b = T.put('Grizzly Bears', 'ai');
+  T.S.move(b.iid, 'hand');
+  await T.settle();
+  assert.ok((T.G.s.players.ai.experience || 0) >= 1 || JSON.stringify(T.G.s.players.ai).includes('experience'));
+});

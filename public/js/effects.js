@@ -23726,3 +23726,12 @@ on(/^tap target untapped creature you control\. if you do, add an amount of \{c\
   if (k) addMana(env.me, Array(k).fill('C'));
   env.did.push(`taps ${nameTag(c)} and adds ${k} colorless mana`);
 }, { first: true, multi: true });
+// Elesh Norn (MOM): "that player loses 2 life unless they pay {1}"
+on(/^that player loses (\d+) life unless they pay \{(\d+)\}$/, async (m, env) => {
+  const p = env.thatPlayer;
+  if (!p || !inGame(p)) return;
+  const paid = await env.choosers[p].payUnless(+m[2], cardName(env.src));
+  if (paid) return env.did.push(`${who(p)} ${s_(p, 'pay')} {${m[2]}}`);
+  changeLife(p, -m[1]);
+  env.did.push(`${who(p)} ${s_(p, 'lose')} ${m[1]} life`);
+}, { first: true });

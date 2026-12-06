@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.361",
+    "title": "Elesh Norn and Aang",
+    "notes": [
+      "Elesh Norn (March of the Machine): damage from opposing sources to you or your permanents makes that source's controller lose 2 life unless they pay {1}.",
+      "Aang, Airbending Master gets an experience counter when your creatures leave the battlefield without dying."
+    ]
+  },
+  {
     "version": "1.3.360",
     "title": "More cards work",
     "notes": [

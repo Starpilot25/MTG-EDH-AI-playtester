@@ -243,6 +243,17 @@ function parseTriggerText(text, speed) {
       // Zahur, Glory's Past
       // Reyhan, Last of the Abzan: "Whenever a creature you control dies or is put into the command zone, if it had one or more +1/+1 counters on it, you may put that many +1/+1 counters on target creature."
       if ((q = line.match(/^Whenever a creature you control dies or is put into the command zone, if it had one or more \+1\/\+1 counters on it, (?:you may )?put that many \+1\/\+1 counters on target creature\.$/i))) { add('p:dies', 'put X +1/+1 counters on target creature.', { pred: (c, ev) => ev.controller === c.controller && ((ev.counters || {})['+1/+1'] || 0) > 0 && { x: ev.counters['+1/+1'] } }); continue; }
+      // Elesh Norn (MOM): "Whenever a source an opponent controls deals damage to you or a permanent you control, that source's controller loses 2 life unless they pay {1}."
+      if ((q = line.match(/^Whenever a source an opponent controls deals damage to you or a permanent you control, that source's controller (loses \d+ life unless they pay \{\d+\})\.$/i))) {
+        const txt = 'that player ' + q[1] + '.';
+        const srcCtl = (ev) => { const sc = card(ev.iid || ev.other); return sc ? sc.controller : null; };
+        add('p:dealsDamagePlayer', txt, { pred: (c, ev) => ev.player === c.controller && srcCtl(ev) && srcCtl(ev) !== c.controller && { thatPlayer: srcCtl(ev) } });
+        add('p:combatDamagePlayer', txt, { pred: (c, ev) => ev.player === c.controller && srcCtl(ev) && srcCtl(ev) !== c.controller && { thatPlayer: srcCtl(ev) } });
+        add('p:dealtDamage', txt, { pred: (c, ev) => { const t = card(ev.iid), sc = ev.other && card(ev.other); return !!t && t.controller === c.controller && !!sc && sc.controller !== c.controller && { thatPlayer: sc.controller }; } });
+        continue;
+      }
+      // Aang, Airbending Master: "Whenever one or more creatures you control leave the battlefield without dying, …"
+      if ((q = line.match(/^Whenever one or more creatures you control leave the battlefield without dying, (.+)$/i))) { add('p:leaves', q[1], { pred: (c, ev) => ev.controller === c.controller && ev.to !== 'graveyard' && /\bCreature\b/.test(tlOf(ev.def, ev.face)) && onceKey(c, 'leaveNoDie') }); continue; }
       // Archangel Avacyn: "When a non-Angel creature you control dies, …"
       if ((q = line.match(/^When(?:ever)? a non-([A-Z][\w-]+) creature you control dies, (.+)$/))) { const k = q[1]; add('p:dies', q[2], { pred: (c, ev) => ev.controller === c.controller && /\bCreature\b/.test(tlOf(ev.def, ev.face)) && !new RegExp('\\b' + k + '\\b').test(tlOf(ev.def, ev.face)) }); continue; }
       // The Blue Spirit: "Whenever a nontoken creature you control enters during combat, …"
