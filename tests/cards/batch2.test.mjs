@@ -146,3 +146,16 @@ test('Elesh Norn: opposing damage costs life unless they pay; Aang gets experien
   await T.settle();
   assert.ok((T.G.s.players.ai.experience || 0) >= 1 || JSON.stringify(T.G.s.players.ai).includes('experience'));
 });
+
+test('Friend or foe: Virtus\'s Maneuver and Regna\'s Sanction', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Grizzly Bears', 'ai', 'graveyard');
+  T.put('Llanowar Elves', 'p');
+  await T.castFree('ai', T.put("Virtus's Maneuver", 'ai', 'hand'));
+  assert.ok(T.names('ai', 'hand').includes('Grizzly Bears'));
+  assert.ok(!T.names('p').includes('Llanowar Elves'));
+  T.fresh({ active: 'ai' });
+  T.put('Grizzly Bears', 'p'); T.put('Llanowar Elves', 'p');
+  await T.castFree('ai', T.put("Regna's Sanction", 'ai', 'hand'));
+  assert.equal(T.S.cardsIn('p', 'battlefield').filter((c) => c.tapped).length, 1);
+});

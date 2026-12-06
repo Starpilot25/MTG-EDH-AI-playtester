@@ -5296,9 +5296,6 @@
  "Kheru Spellsnatcher": [
   "trigger: counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card without paying its "
  ],
- "Khorvath's Fury": [
-  "spell: For each player, choose friend or foe. Each friend discards all cards from their hand, then draws that many cards plus one. ~ deals damage to each foe equal to "
- ],
  "Kianne, Dean of Substance // Imbraham, Dean of Theory": [
   "ability: Exile the top card of your library. If it's a land card, put it into your hand. Otherwise, put a study counter on it."
  ],
@@ -7432,9 +7429,6 @@
  "Piper's Melody": [
   "spell: Shuffle any number of target creature cards from your graveyard into your library."
  ],
- "Pir's Whim": [
-  "spell: For each player, choose friend or foe. Each friend searches their library for a land card, puts it onto the battlefield tapped, then shuffles. Each foe sacrific"
- ],
  "Pit Automaton": [
   "ability: When you next activate an exhaust ability that isn't a mana ability this turn, copy it. You may choose new targets for the copy."
  ],
@@ -8123,9 +8117,6 @@
  ],
  "Regicide": [
   "spell: Reveal ~ as you draft it. The player to your right chooses a color, you choose another color, then the player to your left chooses a third color.\nDestroy target"
- ],
- "Regna's Sanction": [
-  "spell: For each player, choose friend or foe. Each friend puts a +1/+1 counter on each creature they control. Each foe chooses one untapped creature they control, then"
  ],
  "Reiterate": [
   "spell: Copy target instant or sorcery spell. You may choose new targets for the copy."
@@ -11363,9 +11354,6 @@
  ],
  "Viridian Harvest": [
   "missing-trigger: When enchanted artifact is put into a graveyard, you gain 6 life."
- ],
- "Virtus's Maneuver": [
-  "spell: For each player, choose friend or foe. Each friend returns a creature card from their graveyard to their hand. Each foe sacrifices a creature of their choice."
  ],
  "Vision Charm": [
   "spell-mode: Choose a land type and a basic land type. Each land of the first chosen type becomes the second chosen type until end of turn."

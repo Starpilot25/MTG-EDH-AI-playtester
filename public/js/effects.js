@@ -22126,7 +22126,7 @@ on(/^~ deals 3 damage to any target\. then that player or that permanent's contr
     const want = isAI(p) ? !!canRR : await env.choosers[p].confirm(cardName(src), `Pay {R}{R} to copy ${cardName(src)} and choose a new target?`, {});
     if (!want) return;
     if (!(await T.payMana(p, '{R}{R}', cardName(src)))) return;
-    env.did.push(`${who(p)} ${s_(p, 'pay')} {R}{R} and ${s_(p, 'copy')} it`);
+    env.did.push(`${who(p)} ${s_(p, 'pay')} {R}{R} and ${isAI(p) ? 'copies' : 'copy'} it`);
     caster = p;
   }
 }, { first: true, multi: true });
@@ -23816,3 +23816,59 @@ on(/^return it to the battlefield tapped under its owner's control$/, async (m, 
   toBattlefield(c.iid, c.owner, { tapped: true });
   env.did.push(`returns ${nameTag(c)} to the battlefield tapped`);
 }, { first: true });
+// Battlebond friend or foe: Pir's Whim, Khorvath's Fury, Virtus's Maneuver, Zndrsplt's Judgment, Regna's Sanction
+const youForm = (s) => s
+  .replace(/ of their choice/g, '')
+  .replace(/\b(searches|puts|shuffles|sacrifices|discards|draws|returns|creates|chooses|taps|gains|loses|mills|exiles)\b/g, (w) => (/(ch|sh|ss|x)es$/.test(w) ? w.slice(0, -2) : w.slice(0, -1)))
+  .replace(/\btheir\b/g, 'your').replace(/\bthey control\b/g, 'you control').replace(/\bthey\b/g, 'you');
+on(/^for each player, choose friend or foe\. (each friend .+?(?:\. then [^.]+)?)\. (each foe .+|~ deals damage to each foe .+)$/, async (m, env) => {
+  m = m.map((x) => (typeof x === 'string' ? x.replace(/\. then /g, ', then ') : x));
+  const ps = seats().filter(inGame);
+  const friends = [], foes = [];
+  for (const p of ps) {
+    let fr;
+    if (p === env.me) fr = true;
+    else if (isAI(env.me)) fr = false;
+    else fr = (await env.choosers[env.me].choose({ prompt: `${seatName(p)}: friend or foe?`, options: [{ label: 'Friend' }, { label: 'Foe' }] })) === 0;
+    (fr ? friends : foes).push(p);
+  }
+  env.did.push(`friends: ${friends.map(seatName).join(', ') || 'none'}; foes: ${foes.map(seatName).join(', ') || 'none'}`);
+  const each = async (group, txt) => {
+    for (const p of group) {
+      if (!inGame(p)) continue;
+      const sub = { ...env, me: p, did: [] };
+      if (/^discards all cards from their hand, then draws that many cards plus one$/.test(txt)) {
+        const k = zoneOf(p, 'hand').length;
+        zoneOf(p, 'hand').slice().forEach((i) => discardCard(i));
+        draw(p, k + 1);
+        env.did.push(`${who(p)} ${s_(p, 'discard')} ${k} and ${s_(p, 'draw')} ${k + 1}`);
+        continue;
+      }
+      if (/^chooses one untapped creature they control, then taps the rest$/.test(txt)) {
+        const cs = cardsIn(p, 'battlefield').filter((c) => isCreature(c) && !c.tapped);
+        if (!cs.length) continue;
+        const [keep] = await env.choosers[p].pickCards({ prompt: 'Choose one untapped creature to stay untapped', cards: cs.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'keep', src: env.src, aiScore: (c) => cardValue(c) });
+        cs.filter((c) => c.iid !== keep).forEach((c) => tapPerm(c));
+        env.did.push(`${who(p)} ${s_(p, 'tap')} ${cs.length - 1} creature${cs.length === 2 ? '' : 's'}`);
+        continue;
+      }
+      if (/^~ deals damage to each foe equal to the number of cards in their hand$/.test(txt)) {
+        const k = zoneOf(p, 'hand').length;
+        if (k) damagePlayer(env, env.src, p, k);
+        continue;
+      }
+      if (/^creates a token that's a copy of a creature they control$/.test(txt)) {
+        const cs = cardsIn(p, 'battlefield').filter(isCreature);
+        if (!cs.length) continue;
+        const [pick] = await env.choosers[p].pickCards({ prompt: 'Copy which creature?', cards: cs.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'copy', src: env.src, aiScore: (c) => cardValue(c) });
+        createToken(card(pick).def, p, 1);
+        env.did.push(`${who(p)} ${isAI(p) ? 'copies' : 'copy'} ${nameTag(card(pick))}`);
+        continue;
+      }
+      await runText(youForm(txt) + '.', sub);
+      if (sub.did.length) env.did.push(`${seatName(p)}: ${sub.did.join('; ')}`);
+    }
+  };
+  await each(friends, m[1].replace(/^each friend /, ''));
+  await each(foes, /^~/.test(m[2]) ? m[2] : m[2].replace(/^each foe /, ''));
+}, { first: true, multi: true });
