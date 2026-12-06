@@ -24075,3 +24075,18 @@ on(/^(?:you may )?cast ([a-z]+) spells from your graveyard this turn$/, async (m
   if (ids.length) grantPlay(ids, env.me, { until: 'eot', castOnly: true });
   env.did.push(`may cast ${m[1]} spells from ${possOf(env.me)} graveyard this turn (${ids.length} now)`);
 }, { first: true });
+// Ballad of the Black Flag, Will Scion of Peace: "<kind> spells you cast this turn cost {N}/{X} less to cast[, where X is …]"
+on(/^(?:([a-z ,/]+?) )?spells you cast this turn (?:that are ([a-z ,/]+?) )?cost \{(\d+|x)\} less to cast(?:, where x is (.+))?$/, async (m, env) => {
+  if (!m[1] && !m[2]) return 'pass';
+  const words = (m[2] || m[1]).replace(/ and\/or | or | and |, /g, ',').split(',').map((x) => x.trim()).filter(Boolean);
+  const COL = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+  const k = m[3] === 'x' ? (m[4] ? amountOf('equal to ' + m[4], env) : env.x || 0) : +m[3];
+  if (!k) return env.did.push('no discount');
+  const td = { turn: G.s.turn, n: k };
+  if (words.length === 1 && words[0] === 'historic') td.kind = 'historic';
+  else if (words.every((w) => COL[w])) td.colors = words.map((w) => COL[w]);
+  else if ((m[2] && m[1]) || words.some((w) => !/^(creature|artifact|enchantment|instant|sorcery|planeswalker|land|battle|noncreature)$/.test(w))) return 'pass';
+  else td.types = words;
+  G.s.turnDiscounts = { ...(G.s.turnDiscounts || {}), [env.me]: [...((G.s.turnDiscounts || {})[env.me] || []).filter((x) => x.turn === G.s.turn), td] };
+  env.did.push(`${m[2] || m[1]} spells cost {${k}} less this turn`);
+}, { first: true });

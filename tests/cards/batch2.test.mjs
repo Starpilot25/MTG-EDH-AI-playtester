@@ -175,3 +175,17 @@ test('Suki and Dawn-Blessed Pennant triggers', async () => {
   await T.settle();
   assert.equal(T.life('ai'), l + 1);
 });
+
+test('Ballad of the Black Flag: historic spells cost {2} less this turn', async () => {
+  T.fresh({ active: 'ai' });
+  const w = T.put('Worn Powerstone', 'ai', 'hand');
+  const g = T.put('Grizzly Bears', 'ai', 'hand');
+  const C = await import('../../public/js/cast.js');
+  const D = await import('../../public/js/data.js');
+  const dc = (c) => C.displayCost('ai', c, { cost: D.DB[c.def].manaCost });
+  const before = dc(w), bear = dc(g);
+  await T.resolve('Historic spells you cast this turn cost {2} less to cast.', T.put('Forest', 'ai'));
+  assert.equal(before, '{3}');
+  assert.equal(dc(w), '{1}');
+  assert.equal(dc(g), bear);
+});

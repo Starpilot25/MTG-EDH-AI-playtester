@@ -615,6 +615,16 @@ function genericAdjust(pid, c, opt) {
     else if (/it targets/i.test(m[2])) delta -= +m[1];
   }
   if ((m = o.match(/Affinity for ([^\n(]+)/i))) delta -= countPhrase(pid, m[1].trim() + ' you control', helpers, c.iid) || 0;
+  // Ballad of the Black Flag, Will Scion of Peace: "<Kind> spells you cast this turn cost {N} less to cast."
+  for (const td of ((G.s.turnDiscounts || {})[pid] || [])) {
+    if (td.turn !== G.s.turn) continue;
+    const tl = f.typeLine || d.typeLine || '';
+    const cols = (d.colors || []);
+    const ok = td.kind === 'historic' ? /\b(?:Artifact|Legendary|Saga)\b/.test(tl)
+      : td.colors ? td.colors.some((x) => cols.includes(x))
+      : td.types.some((t) => new RegExp('\\b' + t + '\\b', 'i').test(tl));
+    if (ok) delta -= td.n;
+  }
   // Spellbinding Soprano: instants and sorceries cost {1} less this turn
   if (G.s.isDiscount && G.s.isDiscount[pid] && G.s.isDiscount[pid].turn === G.s.turn && /\b(?:Instant|Sorcery)\b/.test(f.typeLine || d.typeLine || '')) delta -= G.s.isDiscount[pid].n;
   // Will Kenrith −2: "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast."

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.369",
+    "title": "This-turn cost reductions",
+    "notes": [
+      "\"[Kind] spells you cast this turn cost {N} less\" works for card types, colors and historic spells (Ballad of the Black Flag, Will, Scion of Peace and others)."
+    ]
+  },
+  {
     "version": "1.3.368",
     "title": "Memory Jar and more",
     "notes": [

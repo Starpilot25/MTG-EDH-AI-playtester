@@ -385,9 +385,6 @@
  "Armageddon Clock": [
   "ability: Remove a doom counter from ~. Any player may activate this ability but only during any upkeep step."
  ],
- "Armor Wars": [
-  "trigger: Artifact spells you cast this turn cost {1} less to cast."
- ],
  "Armored Kincaller": [
   "trigger: you may reveal a Dinosaur card from your hand. If you do or if you control another Dinosaur, you gain 3 life."
  ],
@@ -604,9 +601,6 @@
  ],
  "Balduvian Warlord": [
   "ability: Remove target blocking creature from combat. Creatures it was blocking that hadn't become blocked by another creature this combat become unblocked, then it bloc"
- ],
- "Ballad of the Black Flag": [
-  "trigger: Historic spells you cast this turn cost {2} less to cast."
  ],
  "Balor": [
   "trigger: choose one or more. Each mode must target a different player.\n• Target opponent draws three cards, then discards three cards at random.\n• Target opponent sacrif"
@@ -8382,9 +8376,6 @@
  "Roving Keep": [
   "ability: ~ gets +2/+0 and gains trample until end of turn. It can attack this turn as though it didn't have defender."
  ],
- "Rowan, Scion of War": [
-  "ability: Spells you cast this turn that are black and/or red cost {X} less to cast, where X is the amount of life you lost this turn. Activate only as a sorcery."
- ],
  "Roxi, Publicist to the Stars": [
   "trigger: distribute up to two art stickers among one or two nonland permanents you own."
  ],
@@ -11015,9 +11006,6 @@
  "Urza's Tome": [
   "ability: Draw a card. Then discard a card unless you exile a historic card from your graveyard."
  ],
- "Urza, Planeswalker": [
-  "ability: Artifact, instant, and sorcery spells you cast this turn cost {2} less to cast. You gain 2 life."
- ],
  "Uyo, Silent Prophet": [
   "ability: Copy target instant or sorcery spell. You may choose new targets for the copy."
  ],
@@ -11571,9 +11559,6 @@
  ],
  "Will of the Jeskai": [
   "spell-mode: Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost."
- ],
- "Will, Scion of Peace": [
-  "ability: Spells you cast this turn that are white and/or blue cost {X} less to cast, where X is the amount of life you gained this turn. Activate only as a sorcery."
  ],
  "Willowdusk, Essence Seer": [
   "ability: Choose another target creature. Put a number of +1/+1 counters on it equal to the amount of life you gained this turn or the amount of life you lost this turn, "

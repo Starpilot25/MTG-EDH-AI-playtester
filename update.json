@@ -1,5 +1,5 @@
 {
-  "version": "1.3.368",
+  "version": "1.3.369",
   "minAppVersion": "1.0.0",
   "files": {
     "public/css/pizza/cheese.png": "30daee868d430963f364d0ae10ab40a7fdee7d2ccd899d1b9433e96027634925",
@@ -13,12 +13,12 @@
     "public/index.html": "940a36b48d1d53e57b9d76423b05ba6f495d73c06fec05359801e1e02069f069",
     "public/js/ai.js": "89fb5eaf8ad6f7b0287db698e8759dffb3f3bc59f8408dcf243b2e914f3cddb8",
     "public/js/aicombat.js": "42e66e5d5f7312707f24b137095e313a3a68112343efbd4adf6faa5368940277",
-    "public/js/cast.js": "8890116593e88ad4833fdb52e89d0de5728d2757ac702b9380d953ee6617398b",
+    "public/js/cast.js": "10184cabe4b277f94d789d8c18031febcea3a573c10818162cae6b103f755dd2",
     "public/js/data.js": "9b264344953e85fcac309e6d031ab39621377f5d8fcf1b7d5701e67e498ea147",
     "public/js/dungeon.js": "a42de281cbd9fed4f5470e03f56483a7ce8a82c9a52434f30f90cdaf655ee096",
     "public/js/e2/filter.js": "6830996e0e1d13c16eb9d6db34dfda6e959c7d70ef1c5ea540ce59a59965f89a",
     "public/js/e2/subtypes.js": "dc30d1a76dc9b2464fec13b570b37b9e96d075d9829354e31d107731a88ff28a",
-    "public/js/effects.js": "9fca74856152d9601763114aee89d6444f20ee637abcc9fade2e0116516a1219",
+    "public/js/effects.js": "890260fc2c33ccf8524da6619ccb5bb88854504b50040c5eaf59c87542d50877",
     "public/js/game.js": "e5aa0db56889a3d0a5cc8c72c78b2c6a6eb4e382d3b7f223b797d690efc6cdd7",
     "public/js/main.js": "baddf5d60133777bfdf673b90eac6f7346ba0167980e1df76cc792350836834a",
     "public/js/rules.js": "e3e337ff311c9232e97281d7f99aea1fcd624081038b2b48b58116dec137e9b1",
@@ -28,6 +28,6 @@
     "public/js/triggers.js": "3335862e70b84c1d2e565f4a09f718813fa6c5c7d186c337fd8ba5fc8f8fb0f1",
     "public/js/ui.js": "ba1e36d2815756211890b2b516aff7ab073e173483cecf822ed3fd9be84a6031",
     "public/js/voice.js": "4622a40593b7db7f8997e96207d0412fcbaa4fa4fe658247c91b3345de1dabe6",
-    "public/patch-notes.json": "5afdec5c81ef1f1b83c3961da1a66390248b8db446e183e51e598b7af92070e6"
+    "public/patch-notes.json": "c05d3f20ab1226065fd6c0907305cd3397d5c4c3f4dd34fac9e9f2a5bac00e5d"
   }
 }
