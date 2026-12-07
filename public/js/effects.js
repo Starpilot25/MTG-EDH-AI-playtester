@@ -627,6 +627,13 @@ export function understood(text, src) {
     let low = sens[i].toLowerCase().trim().replace(/\.$/, '');
     if (!low) continue;
     low = low.replace(/^you may /, '');
+    // ", where X is <a number the engine can work out>" is evaluated before the sentence runs (runSentence)
+    const wx = low.match(/^(.+), where x is (.+)$/);
+    if (wx && !/\. |"/.test(wx[1] + wx[2]) && G && G.s) {
+      const probe = { me: src && src.controller ? src.controller : Object.keys(G.s.players)[0], src, did: [], unknown: [], x: 0 };
+      try { amountOf('equal to ' + wx[2], probe); } catch { probe.unknownAmount = true; }
+      if (!probe.unknownAmount) low = wx[1];
+    }
     // a handler that reads the following sentences too ("Look at the top two… Put one into your hand…")
     const h = H.find((x) => !x.never && x.re.test(low) && (x.consumesRest || x.multi));
     if (h) return true;
@@ -1748,8 +1755,10 @@ function amountOf(word, env) {
   }
   if ((m = w.match(/^(?:damage )?equal to (?:the number of |your )?(.+)$/))) {
     const v = countPhrase(env.me, m[1], helpers, env.src && env.src.iid);
+    if (v === null) env.unknownAmount = true;
     return v === null ? 0 : v;
   }
+  env.unknownAmount = true;
   return 0;
 }
 
