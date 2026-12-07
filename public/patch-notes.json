@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.382",
+    "title": "90% of cards",
+    "notes": [
+      "The engine now reads 90% of all Commander-legal cards fully.",
+      "Converge spells count the colors of mana spent; \"the number of attacking creatures\" and \"that spell's mana value\" amounts work.",
+      "Dreamwinder, Floodchaser and similar turn a land into an Island until end of turn."
+    ]
+  },
+  {
     "version": "1.3.381",
     "title": "More effects",
     "notes": [

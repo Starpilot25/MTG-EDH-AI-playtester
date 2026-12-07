@@ -626,7 +626,7 @@ export function understood(text, src) {
   for (let i = 0; i < sens.length; i++) {
     let low = sens[i].toLowerCase().trim().replace(/\.$/, '');
     if (!low) continue;
-    low = low.replace(/^you may /, '');
+    low = low.replace(/^then /, '').replace(/^you may /, '');
     // ", where X is <a number the engine can work out>" is evaluated before the sentence runs (runSentence)
     const wx = low.match(/^(.+), where x is (.+)$/);
     if (wx && !/\. |"/.test(wx[1] + wx[2]) && G && G.s) {
@@ -1728,6 +1728,12 @@ function amountOf(word, env) {
   if (/^(?:life equal to )?(?:equal to )?the damage dealt this way$/.test(w) && env.dmgDealt != null) return env.dmgDealt; // Corrupt
   if (/^x$/.test(w)) return env.x || 0;
   if (/^\d+$/.test(w) || WORDNUM[w]) return n(w, env.x);
+  // Converge: "the number of colors of mana spent to cast ~ / this spell / it"
+  if (/^(?:equal to )?the number of colors of mana spent to cast (?:~|this spell|it|that spell)$/.test(w)) { const sc = env.src && (card(env.src.iid) || env.src); return (sc && sc.colorsSpent) || 0; }
+  // "the number of attacking creatures [you control]"
+  if (/^(?:equal to )?the number of attacking creatures(?: you control)?$/.test(w)) return allBf().filter((c) => c.attacking && (!/you control/.test(w) || c.controller === env.me)).length;
+  // "the sacrificed creature's mana value", "that creature's mana value", "its mana value", "that spell's mana value"
+  if (/^(?:equal to )?(?:the sacrificed creature's|that creature's|its|that spell's|the exiled card's) mana value$|^(?:equal to )?the mana value of (?:that spell|the exiled card|the sacrificed creature)$/.test(w)) { const it = env.it && (card(env.it.iid) || env.it); return it && it.def ? DB[it.def].cmc || 0 : 0; }
   let m;
   // Chasm Skulker: "the number of +1/+1 counters on ~" after it died: the counters it had (last known information)
   if ((m = w.match(/^(?:equal to )?(?:the )?number of ([a-z+\/0-9-]+) counters on (?:~|this creature|it|him|her)$/))) {
@@ -24486,4 +24492,17 @@ on(/^(?:it|that (?:creature|artifact|permanent)) doesn't untap during its contro
   if (!t || !env.src) return;
   t.noUntapWhileTapped = env.src.iid;
   env.did.push(`${nameTag(t)} stays tapped while ${nameTag(card(env.src.iid) || env.src)} is tapped`);
+}, { first: true });
+// "Target creature can't be regenerated this turn." (regeneration shields are rare in this engine; the creature is marked)
+on(/^(?:target creature|~|it|that creature) can't be regenerated this turn$/, async (m, env) => {
+  const t = /^target/.test(m[0]) ? (await objects(env, 'target creature', { harm: true }))[0] : (env.it && card(env.it.iid)) || (env.src && card(env.src.iid));
+  if (t) t.noRegenTurn = G.s.turn;
+}, { first: true });
+// Dreamwinder, Floodchaser: "Target land becomes an Island until end of turn."
+on(/^target land becomes an? (plains|island|swamp|mountain|forest) until end of turn$/, async (m, env) => {
+  const [t] = await objects(env, 'target land', { harm: true });
+  if (!t) return env.did.push('has no land');
+  const ty = m[1][0].toUpperCase() + m[1].slice(1);
+  addLayerFx(t, { until: 'eot', types: { subSet: ty } });
+  env.did.push(`${nameTag(t)} becomes an ${ty}`);
 }, { first: true });
