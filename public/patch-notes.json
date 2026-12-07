@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.374",
+    "title": "Missing keywords",
+    "notes": [
+      "Increment works (Pensive Professor, Fractal Tender, Cuboid Colony and others): spending more mana on a spell than the creature's power or toughness gives it a +1/+1 counter.",
+      "Desertwalk, legendary landwalk and nonbasic landwalk make creatures unblockable as they should."
+    ]
+  },
+  {
     "version": "1.3.373",
     "title": "All keywords in filters",
     "notes": [

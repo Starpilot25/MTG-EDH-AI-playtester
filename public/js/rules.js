@@ -1904,7 +1904,7 @@ export function totalMana(sources) {
 }
 
 // ------------------------------------------------------------ combat
-const LANDWALK = { swampwalk: 'Swamp', islandwalk: 'Island', forestwalk: 'Forest', mountainwalk: 'Mountain', plainswalk: 'Plains' };
+const LANDWALK = { swampwalk: 'Swamp', islandwalk: 'Island', forestwalk: 'Forest', mountainwalk: 'Mountain', plainswalk: 'Plains', desertwalk: 'Desert' };
 
 // Space sculptor (Space Beleren): creatures live in the alpha, beta or gamma sector.
 export const SECTORS = ['alpha', 'beta', 'gamma'];
@@ -1958,6 +1958,11 @@ export function canBlock(blocker, attacker) {
   })) return false; // the Ring: can't be blocked by creatures with greater power
   for (const [kw, land] of Object.entries(LANDWALK)) {
     if (hasKw(attacker, kw) && G.s && G.s.players[blocker.controller].zones.battlefield.some((i) => G.s.cards[i] && typeLine(G.s.cards[i]).includes(land))) return false;
+  }
+  // legendary landwalk, nonbasic landwalk
+  if (G.s && (hasKw(attacker, 'legendary landwalk') || hasKw(attacker, 'nonbasic landwalk'))) {
+    const leg = hasKw(attacker, 'legendary landwalk');
+    if (G.s.players[blocker.controller].zones.battlefield.some((i) => { const x = G.s.cards[i]; if (!x) return false; const tl = typeLine(x); return /\bLand\b/.test(tl) && (leg ? /\bLegendary\b/.test(tl) : !/\bBasic\b/.test(tl)); })) return false;
   }
   if (/(?:^|\n|\. )[^.\n]*can't be blocked\.?(?:$|\n)/.test(ao)) return false;
   // Whispersilk Cloak, Rogue's Passage-style grants: "Equipped creature can't be blocked and has shroud." / "Enchanted creature can't be blocked."

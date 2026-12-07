@@ -115,3 +115,18 @@ test('Filters keep their "with …" qualifiers', async () => {
   assert.equal(T.R.power(g), 2);
   assert.equal(T.R.power(b), 2);
 });
+
+test('Increment and nonbasic landwalk keywords work', async () => {
+  const St = await import('../../public/js/state.js');
+  T.fresh({ active: 'ai', library: 5 });
+  const a = T.put('Pensive Professor', 'ai');
+  const d = T.put('Divination', 'ai', 'hand');
+  d.manaSpent = 3;
+  St.queueEvent({ type: 'cast', iid: d.iid, def: d.def, controller: 'ai' });
+  await T.settle();
+  assert.equal(a.counters['+1/+1'], 1);
+  T.fresh({ active: 'ai' });
+  const h = T.put('Hazezon, Shaper of Sand', 'ai');
+  const b = T.put('Grizzly Bears', 'p');
+  assert.equal(T.R.canBlock(b, h), true);
+});

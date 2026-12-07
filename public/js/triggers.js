@@ -1620,6 +1620,8 @@ function keywordTriggersRaw(c) {
   const f = (event, fn, label, extra = {}) => out.push({ event, fn, raw: label, kw: true, ...extra });
   const o = oracle(c);
   if (hasKw(c, 'prowess')) t('cast', '~ gets +1/+1 until end of turn', { spell: 'noncreature', mine: true, self: false });
+  // Increment: "Whenever you cast a spell, if the amount of mana you spent to cast it is greater than this creature's power or toughness, put a +1/+1 counter on this creature."
+  if (hasKw(c, 'increment')) t('p:cast', 'put a +1/+1 counter on ~', { pred: (src, ev) => { if (ev.controller !== src.controller || ev.iid === src.iid) return false; const sp = card(ev.iid); const spent = sp && sp.manaSpent !== undefined ? sp.manaSpent : (DB[ev.def] || {}).cmc || 0; return spent > Math.min(power(src), toughness(src)); } });
   // Soulbond: pair this creature with another unpaired creature you control when either enters
   if (/(?:^|\n|, )Soulbond\b/i.test(o)) {
     const unpaired = (x) => x && x.zone === 'battlefield' && isCreature(x) && !(x.pairedWith && card(x.pairedWith) && card(x.pairedWith).zone === 'battlefield' && card(x.pairedWith).controller === x.controller);
