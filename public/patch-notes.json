@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.379",
+    "title": "Hand-peek spells",
+    "notes": [
+      "Psychic Intrusion and Covetous Urge exile a card from an opponent's hand or graveyard that you may cast with any mana.",
+      "Treacherous Urge steals a creature from an opponent's hand until the end step.",
+      "Check for Traps works."
+    ]
+  },
+  {
     "version": "1.3.378",
     "title": "Top-card checks, kinship, Licids",
     "notes": [

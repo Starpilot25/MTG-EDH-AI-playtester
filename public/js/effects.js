@@ -24337,3 +24337,42 @@ on(/^(?:~|this creature) loses this ability and becomes an aura enchantment with
   attachTo(c, t);
   env.did.push(`becomes an Aura attached to ${nameTag(t)}`);
 }, { first: true, multi: true });
+// Covetous Urge, Psychic Intrusion: exile a nonland card from the opponent's hand or graveyard; you may cast it while it stays exiled, mana of any color
+on(/^target opponent reveals their hand\. you choose a nonland card from (it|that player's graveyard or hand) and exile it\. you may cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any (?:color|type) to cast that spell$/, async (m, env) => {
+  const [o] = await playerTarget(env, 'target opponent', true);
+  if (!o) return env.did.push('has no opponent');
+  const pool = [...cardsIn(o, 'hand'), ...(/graveyard/.test(m[1]) ? cardsIn(o, 'graveyard') : [])].filter((c) => !isLand(c));
+  env.did.push(`${who(o)} ${s_(o, 'reveal')} ${possOf(o)} hand`);
+  if (!pool.length) return env.did.push('no nonland card to take');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Choose a nonland card to exile (you may cast it)', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'steal', src: env.src, aiScore: (c) => cardValue(c), reveal: true });
+  move(p, 'exile');
+  grantPlay([p], env.me, { anyMana: true, castOnly: true });
+  env.did.push(`exiles ${nameTag(card(p))}; ${seatName(env.me)} may cast it`);
+}, { first: true, multi: true });
+// Treacherous Urge
+on(/^target opponent reveals their hand\. you may put a creature card from it onto the battlefield under your control\. that creature gains haste\. sacrifice it at the beginning of the next end step$/, async (m, env) => {
+  const [o] = await playerTarget(env, 'target opponent', true);
+  if (!o) return;
+  const pool = cardsIn(o, 'hand').filter(isCreatureCard);
+  if (!pool.length) return env.did.push(`${who(o)} has no creature card in hand`);
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Put a creature card onto the battlefield under your control', cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'steal', src: env.src, aiScore: (c) => cardValue(c), reveal: true });
+  if (!p) return;
+  toBattlefield(p, env.me);
+  const c = card(p);
+  c.grants = [...(c.grants || []), 'haste'];
+  c.endOfTurn = 'sacrifice';
+  env.did.push(`puts ${nameTag(c)} onto the battlefield with haste (sacrificed at end step)`);
+}, { first: true, multi: true });
+// Check for Traps
+on(/^target opponent reveals their hand\. you choose a nonland card from it\. exile that card\. if an instant card or a card with flash is exiled this way, they lose (\d+) life\. otherwise, you lose \1 life$/, async (m, env) => {
+  const [o] = await playerTarget(env, 'target opponent', true);
+  if (!o) return;
+  const pool = cardsIn(o, 'hand').filter((c) => !isLand(c));
+  if (!pool.length) { changeLife(env.me, -m[1]); return env.did.push(`no nonland card; ${seatName(env.me)} loses ${m[1]} life`); }
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Choose a nonland card to exile', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'exile', src: env.src, aiScore: (c) => cardValue(c) + (isInstSorc(c) || hasKw(c, 'flash') ? 3 : 0), reveal: true });
+  const c = card(p);
+  move(p, 'exile');
+  const fast = /\bInstant\b/.test(DB[c.def].typeLine || '') || hasKw(c, 'flash');
+  changeLife(fast ? o : env.me, -m[1]);
+  env.did.push(`exiles ${nameTag(c)}; ${fast ? seatName(o) : seatName(env.me)} loses ${m[1]} life`);
+}, { first: true, multi: true });

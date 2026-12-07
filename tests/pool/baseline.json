@@ -1466,9 +1466,6 @@
  "Chart a Course": [
   "spell: Draw two cards. Then discard a card unless you attacked this turn."
  ],
- "Check for Traps": [
-  "spell: Target opponent reveals their hand. You choose a nonland card from it. Exile that card. If an instant card or a card with flash is exiled this way, they lose 1 "
- ],
  "Cheerful Osteomancer // Raise Dead": [
   "ability: Cast a copy of Raise Dead"
  ],
@@ -1792,9 +1789,6 @@
  ],
  "Covetous Elegy": [
   "spell: Each player chooses up to two creatures they control, then sacrifices the rest. Then you create a tapped Treasure token for each creature your opponents control"
- ],
- "Covetous Urge": [
-  "spell: Target opponent reveals their hand. You choose a nonland card from that player's graveyard or hand and exile it. You may cast that card for as long as it remain"
  ],
  "Cowardice": [
   "missing-trigger: Whenever a creature becomes the target of a spell or ability, return that creature to its owner's hand. (It won't be affected by the spell or ability.)"
@@ -7083,9 +7077,6 @@
  "Psychic Battle": [
   "missing-trigger: Whenever a player chooses one or more targets, each player reveals the top card of their library. The player who reveals the card with the greatest mana value m"
  ],
- "Psychic Intrusion": [
-  "spell: Target opponent reveals their hand. You choose a nonland card from that player's graveyard or hand and exile it. You may cast that card for as long as it remain"
- ],
  "Psychic Rebuttal": [
   "spell: Counter target instant or sorcery spell that targets you.\nIf there are two or more instant and/or sorcery cards in your graveyard, you may copy the spell counte"
  ],
@@ -9948,9 +9939,6 @@
  ],
  "Traverse the Outlands": [
   "spell: Search your library for up to X basic land cards, where X is the greatest power among creatures you control. Put those cards onto the battlefield tapped, then s"
- ],
- "Treacherous Urge": [
-  "spell: Target opponent reveals their hand. You may put a creature card from it onto the battlefield under your control. That creature gains haste. Sacrifice it at the "
  ],
  "Treasure Keeper": [
   "trigger: reveal cards from the top of your library until you reveal a nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put al"

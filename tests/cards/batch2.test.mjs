@@ -235,3 +235,16 @@ test('Call of the Wild / Coiling Oracle style top-card checks, kinship, and Lici
   assert.equal(T.R.isCreature(l), false);
   assert.equal(T.R.power(b), 3);
 });
+
+test('Psychic Intrusion and Treacherous Urge', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Serra Angel', 'p', 'hand');
+  await T.castFree('ai', T.put('Psychic Intrusion', 'ai', 'hand'));
+  const ex = T.S.cardsIn('p', 'exile');
+  assert.equal(ex.length, 1);
+  assert.equal(ex[0].mayPlay, 'ai');
+  T.fresh({ active: 'ai' });
+  T.put('Serra Angel', 'p', 'hand');
+  await T.castFree('ai', T.put('Treacherous Urge', 'ai', 'hand'));
+  assert.ok(T.names('ai').includes('Serra Angel'));
+});
