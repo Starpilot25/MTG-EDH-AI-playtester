@@ -218,3 +218,20 @@ test('Simple this-turn effects: loses flying, can\'t attack, end-of-combat sacri
   await T.resolve('Sacrifice it at end of combat.', src, 'ai', { it: src });
   assert.equal(src.endOfCombat, 'sacrifice');
 });
+
+test('Call of the Wild / Coiling Oracle style top-card checks, kinship, and Licids', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Grizzly Bears', 'ai', 'library');
+  await T.resolve("Reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, put it into your graveyard.", T.put('Forest', 'ai'));
+  assert.ok(T.names('ai').includes('Grizzly Bears'));
+  T.fresh({ active: 'ai' });
+  T.put('Lightning Bolt', 'ai', 'library');
+  await T.resolve("Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand.", T.put('Forest', 'ai'));
+  assert.deepEqual(T.names('ai', 'hand'), ['Lightning Bolt']);
+  T.fresh({ active: 'ai' });
+  const l = T.put('Transmogrifying Licid', 'ai');
+  const b = T.put('Grizzly Bears', 'ai');
+  await T.resolve('This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {1} to end this effect.', l);
+  assert.equal(T.R.isCreature(l), false);
+  assert.equal(T.R.power(b), 3);
+});

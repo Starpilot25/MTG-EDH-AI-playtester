@@ -1160,17 +1160,11 @@
  "Call of the Death-Dweller": [
   "spell: Return up to two target creature cards with total mana value 3 or less from your graveyard to the battlefield. Put a deathtouch counter on either of them. Then "
  ],
- "Call of the Wild": [
-  "ability: Reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, put it into your graveyard."
- ],
  "Call to the Void": [
   "spell: Each player secretly chooses a creature they control and a creature they don't control. Then those choices are revealed. Destroy each creature chosen this way."
  ],
  "Callow Jushi // Jaraku the Interloper": [
   "trigger: if there are two or more ki counters on ~, you may flip it."
- ],
- "Calming Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {W} to end this effect."
  ],
  "Calming Verse": [
   "spell: Destroy all enchantments you don't control. Then if you control an untapped land, destroy all enchantments you control."
@@ -1614,9 +1608,6 @@
  "Coercive Portal": [
   "trigger: starting with you, each player votes for carnage or homage. If carnage gets more votes, sacrifice ~ and destroy all nonland permanents. If homage gets more vote"
  ],
- "Coiling Oracle": [
-  "trigger: reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand."
- ],
  "Coiling Rebirth": [
   "spell: Return target creature card from your graveyard to the battlefield. Then if the gift was promised and that creature isn't legendary, create a token that's a cop"
  ],
@@ -1736,9 +1727,6 @@
  "Conundrum Sphinx": [
   "trigger: each player chooses a card name. Then each player reveals the top card of their library. If the card a player revealed has the name they chose, that player puts"
  ],
- "Convulsing Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {R} to end this effect."
- ],
  "Coordinated Clobbering": [
   "spell: Tap one or two target untapped creatures you control. They each deal damage equal to their power to target creature an opponent controls."
  ],
@@ -1756,9 +1744,6 @@
  ],
  "Corrupted Grafstone": [
   "ability: Choose a color of a card in your graveyard. Add one mana of that color."
- ],
- "Corrupting Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {B} to end this effect."
  ],
  "Corruption of Towashi": [
   "missing-trigger: When this enchantment enters, incubate 4. (Create an Incubator token with four +1/+1 counters on it and \"{2}: Transform this token.\" It transforms into a 0/0 Ph"
@@ -2374,9 +2359,6 @@
  "Dokuchi Silencer": [
   "trigger: you may discard a creature card. When you do, destroy target creature or planeswalker that player controls."
  ],
- "Dominating Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect."
- ],
  "Dominion Infiltration": [
   "spell: Choose X target creatures your opponents control. For each of them, create a token that's a copy of that creature, except it has changeling. Those tokens gain h"
  ],
@@ -2725,9 +2707,6 @@
  "Enkira, Hostile Scavenger": [
   "missing-trigger: When Enkira, Hostile Scavenger enters, create two Walker tokens. (They're 2/2 black Zombie creatures.) | Whenever Enkira and at least two Zombies attack, Enkira"
  ],
- "Enraging Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {R} to end this effect."
- ],
  "Ensign Pavel Chekov": [
   "trigger: each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that "
  ],
@@ -3042,10 +3021,6 @@
  ],
  "Feather, the Redeemed": [
   "trigger: exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand at the beginning of the next end step."
- ],
- "Fecund Greenshell": [
-  "trigger: look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand.",
-  "trigger: look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand."
  ],
  "Federation Resupply": [
   "spell: Search your library for an Aura, Equipment, or Spacecraft card, reveal it, put it into your hand, then shuffle.\nBeam me up {3}{W} "
@@ -3661,9 +3636,6 @@
  ],
  "Glen Elendra's Answer": [
   "spell: Counter all spells your opponents control and all abilities your opponents control. Create a 1/1 blue and black Faerie creature token with flying for each spell"
- ],
- "Gliding Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect."
  ],
  "Glimpse of Tomorrow": [
   "spell: Shuffle all permanents you own into your library, then reveal that many cards from the top of your library. Put all non-Aura permanent cards revealed this way o"
@@ -4430,9 +4402,6 @@
  "Impossible Inferno": [
   "spell: ~ deals 6 damage to target creature.\nIf there are four or more card types among cards in your graveyard, exile the top card of your library. You may play it unt"
  ],
- "Impromptu Raid": [
-  "ability: Reveal the top card of your library. If it isn't a creature card, put it into your graveyard. Otherwise, put that card onto the battlefield. That creature gains"
- ],
  "Impulsive Maneuvers": [
   "missing-trigger: Whenever a creature attacks, flip a coin. If you win the flip, the next time that creature would deal combat damage this turn, it deals double that damage inste"
  ],
@@ -4516,9 +4485,6 @@
  ],
  "Infuse with the Elements": [
   "spell: Converge — Put X +1/+1 counters on target creature, where X is the number of colors of mana spent to cast ~. That creature gains trample until end of turn."
- ],
- "Ink Dissolver": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, each opponent mills three cards."
  ],
  "Ink-Treader Nephilim": [
   "trigger: if that spell targets only ~, copy the spell for each other creature that spell could target. Each copy targets a different one of those creatures."
@@ -4973,9 +4939,6 @@
  "Kithkin Mourncaller": [
   "missing-trigger: Whenever an attacking Kithkin or Elf is put into your graveyard from the battlefield, you may draw a card."
  ],
- "Kithkin Zephyrnaut": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, ~ gets +2/+2 and gains flying and vigilance unt"
- ],
  "Kitsune Mystic // Autumn-Tail, Kitsune Sage": [
   "trigger: if ~ is enchanted by two or more Auras, flip it."
  ],
@@ -5181,9 +5144,6 @@
  "Lazav, Familiar Stranger": [
   "trigger: put a +1/+1 counter on ~. Then you may exile a card from a graveyard. If a creature card was exiled this way, you may have ~ become a copy of that card until en"
  ],
- "Leaf-Crowned Elder": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, you may play that card without paying its mana "
- ],
  "Leatherhead, Swamp Stalker": [
   "trigger: you may remove a counter from her. When you do, destroy target artifact or enchantment that player controls."
  ],
@@ -5192,9 +5152,6 @@
  ],
  "Leech Bonder": [
   "ability: Move a counter from target creature onto a second target creature."
- ],
- "Leeching Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {B} to end this effect."
  ],
  "Leering Gargoyle": [
   "ability: ~ gets -2/+2 and loses flying until end of turn."
@@ -6028,9 +5985,6 @@
  "Muck Drubb": [
   "trigger: change the target of target spell that targets only a single creature to ~."
  ],
- "Mudbutton Clanger": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, ~ gets +1/+1 until end of turn."
- ],
  "Multani's Presence": [
   "missing-trigger: Whenever a spell you've cast is countered, draw a card."
  ],
@@ -6226,9 +6180,6 @@
  "Nettling Curse": [
   "ability: Enchanted creature attacks this turn if able."
  ],
- "Neurok Familiar": [
-  "trigger: reveal the top card of your library. If it's an artifact card, put it into your hand. Otherwise, put it into your graveyard."
- ],
  "Neverending Torment": [
   "spell: Search target player's library for X cards, where X is the number of cards in your hand, and exile them. Then that player shuffles."
  ],
@@ -6258,9 +6209,6 @@
  ],
  "Nightshade Assassin": [
   "trigger: you may reveal X black cards in your hand. If you do, target creature gets -X/-X until end of turn."
- ],
- "Nightshade Schemers": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, each opponent loses 2 life."
  ],
  "Nightshade Seer": [
   "ability: Reveal any number of black cards in your hand. Target creature gets -X/-X until end of turn, where X is the number of cards revealed this way."
@@ -6367,9 +6315,6 @@
  ],
  "Numbing Dose": [
   "missing-trigger: At the beginning of the upkeep of enchanted permanent's controller, that player loses 1 life."
- ],
- "Nurturing Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {G} to end this effect."
  ],
  "Nylea's Intervention": [
   "spell-mode: ~ deals twice X damage to each creature with flying."
@@ -7225,9 +7170,6 @@
  "Pyric Salamander": [
   "ability: ~ gets +1/+0 until end of turn. Sacrifice ~ at the beginning of the next end step."
  ],
- "Pyroclast Consul": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, ~ deals 2 damage to each creature."
- ],
  "Pyromancer Ascension": [
   "missing-trigger: Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment. | Whenever yo"
  ],
@@ -7278,9 +7220,6 @@
  ],
  "Quick Fixer": [
   "trigger: open an Attraction."
- ],
- "Quickening Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {W} to end this effect."
  ],
  "Quicksilver Dragon": [
   "ability: If target spell has only one target and that target is ~, change that spell's target to another creature."
@@ -8215,9 +8154,6 @@
  "Semester Foreseer // Peer Review": [
   "ability: Cast a copy of Peer Review"
  ],
- "Sensation Gorger": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, each player discards their hand, then draws fou"
- ],
  "Sentinel": [
   "ability: ~'s base toughness becomes equal to 1 plus the power of target creature blocking or blocked by ~."
  ],
@@ -8590,9 +8526,6 @@
  "Skyship Weatherlight": [
   "ability: Choose a card at random that was exiled with ~. Put that card into its owner's hand."
  ],
- "Skyward Eye Prophets": [
-  "ability: Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand."
- ],
  "Slaughter Games": [
   "spell: Choose a nonland card name. Search target opponent's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffl"
  ],
@@ -8956,9 +8889,6 @@
  "Squandered Resources": [
   "ability: Add one mana of any type the sacrificed land could produce."
  ],
- "Squeaking Pie Grubfellows": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, each opponent discards a card."
- ],
  "Squealing Devil": [
   "trigger: sacrifice it unless {B} was spent to cast it."
  ],
@@ -9033,9 +8963,6 @@
  ],
  "Stingcaster Mage": [
   "trigger: target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost."
- ],
- "Stinging Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect."
  ],
  "Stinging Vitriol": [
   "spell: ~ deals 2 damage to target opponent. That player reveals their hand. You choose a nonland card from it. They discard that card."
@@ -9507,9 +9434,6 @@
  ],
  "Tempted by the Oriq": [
   "spell: For each opponent, gain control of up to one target creature or planeswalker that player controls with mana value 3 or less."
- ],
- "Tempting Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {G} to end this effect."
  ],
  "Tend the Sprigs": [
   "spell: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control seven or more lands and/or Treefolk, create a 3"
@@ -10009,9 +9933,6 @@
  ],
  "Transcendence": [
   "missing-trigger: When you have 20 or more life, you lose the game. | Whenever you lose life, you gain 2 life for each 1 life you lost. (Damage dealt to you causes you to lose li"
- ],
- "Transmogrifying Licid": [
-  "ability: ~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {1} to end this effect."
  ],
  "Transporter Malfunction": [
   "spell: ~ deals 3 damage to any target.\nBeam me up {3}{R}{R}{R} "
@@ -10586,9 +10507,6 @@
  "Wand of Vertebrae": [
   "ability: Shuffle up to five target cards from your graveyard into your library."
  ],
- "Wandering Graybeard": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, you gain 4 life."
- ],
  "War Cadence": [
   "ability: This turn, creatures can't block unless their controller pays {X} for each blocking creature they control."
  ],
@@ -10634,9 +10552,6 @@
  ],
  "Waterbender Ascension": [
   "trigger: put a quest counter on ~. Then if it has four or more quest counters on it, draw a card."
- ],
- "Waterspout Weavers": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, each creature you control gains flying until en"
  ],
  "Wave of Vitriol": [
   "spell: Each player sacrifices all artifacts, enchantments, and nonbasic lands they control. For each land sacrificed this way, its controller may search their library "
@@ -10815,9 +10730,6 @@
  "Wine of Blood and Iron": [
   "ability: Target creature gets +X/+0 until end of turn, where X is its power. Sacrifice ~ at the beginning of the next end step."
  ],
- "Winnower Patrol": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, put a +1/+1 counter on ~."
- ],
  "Winnowing": [
   "spell: For each player, you choose a creature that player controls. Then each player sacrifices all other creatures they control that don't share a creature type with "
  ],
@@ -10865,9 +10777,6 @@
  ],
  "Wolf of Devil's Breach": [
   "trigger: you may pay {1}{R} and discard a card. If you do, ~ deals damage to target creature or planeswalker equal to the discarded card's mana value."
- ],
- "Wolf-Skull Shaman": [
-  "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, create a 2/2 green Wolf creature token."
  ],
  "Wolfcaller's Howl": [
   "trigger: create X 2/2 green Wolf creature tokens, where X is the number of your opponents with four or more cards in hand."
@@ -11031,9 +10940,6 @@
  ],
  "Zombie Trailblazer": [
   "ability: Target land becomes a Swamp until end of turn."
- ],
- "Zoologist": [
-  "ability: Reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, put it into your graveyard."
  ],
  "Zoyowa's Justice": [
   "spell: The owner of target artifact or creature with mana value 1 or greater shuffles it into their library. Then that player discovers X, where X is its mana value. "

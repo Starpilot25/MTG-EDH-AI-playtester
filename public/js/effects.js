@@ -24288,3 +24288,52 @@ on(/^reveal cards from the top of your library until you reveal an? ([a-z, ]+?) 
 }, { first: true, multi: true });
 // "You may choose new targets for the copy/copies." — the copy effect in the sentence before already offers new targets
 on(/^(?:you may )?choose new targets for (?:the|that|each) cop(?:y|ies)$/, async () => {}, { first: true });
+// Call of the Wild, Coiling Oracle, Fecund Greenshell, Neurok Familiar, Impromptu Raid:
+// "Reveal/Look at the top card of your library. If it's [not] a <kind> card, [you may] put it <A>. Otherwise, put it <B>."
+const topDest = async (env, i, dest) => {
+  if (/onto the battlefield/.test(dest)) toBattlefield(i, env.me, { tapped: /tapped/.test(dest) });
+  else if (/hand/.test(dest)) move(i, 'hand');
+  else if (/graveyard/.test(dest)) move(i, 'graveyard');
+  else if (/bottom/.test(dest)) move(i, 'library', { to: 'bottom' });
+};
+on(/^(?:reveal|look at) the top card of your library\. if it(?:'s| is)(n't| not)? an? ([a-z, ]+?) card, (you may )?(?:reveal it and )?put (?:it|that card) (onto the battlefield(?: tapped)?|into your hand|into your graveyard)\. otherwise, put (?:it|that card) (onto the battlefield(?: tapped)?|into your hand|into your graveyard|on the bottom of your library)$/, async (m, env) => {
+  const [top] = libTop(env.me, 1);
+  if (!top) return env.did.push('has no library');
+  const c = card(top);
+  const words = m[2].split(/,\s*|\s+or\s+/);
+  const is = words.some((w) => (w.startsWith('non') ? !matchesAny(c, w.slice(3)) : matchesAny(c, w) || hasSubtype(c, w[0].toUpperCase() + w.slice(1))));
+  const hitFirst = m[1] ? !is : is;
+  let dest = hitFirst ? m[4] : m[5];
+  if (hitFirst && m[3] && !isAI(env.me) && !(await env.choosers[env.me].confirm(cardName(c), `Put ${cardName(c)} ${m[4]}?`))) dest = m[5];
+  await topDest(env, top, dest);
+  env.it = card(top);
+  env.did.push(`reveals ${nameTag(c)} and puts it ${dest.replace(/your/, possOf(env.me))}`);
+}, { first: true, multi: true });
+// Lorwyn kinship: "you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, <effect>."
+on(/^(?:you may )?look at the top card of your library\. if it shares a creature type with ~, you may reveal it\. if you do, (.+)$/, async (m, env) => {
+  const [top] = libTop(env.me, 1);
+  const src = env.src && card(env.src.iid);
+  if (!top || !src) return;
+  const c = card(top);
+  const subs = (x) => ((typeLine(x).split('—')[1] || '').trim().split(/\s+/).filter(Boolean));
+  const shared = subs(src).some((s) => hasSubtype(c, s)) || /\bChangeling\b/.test(DB[c.def].faces[0].oracle || '');
+  if (!shared || !isCreatureCard(c) && !/Kindred|Tribal/.test(DB[c.def].typeLine || '')) return env.did.push('looks at the top card: no shared type');
+  env.it = c;
+  env.did.push(`reveals ${nameTag(c)}`);
+  await runText(m[1].replace(/\.?$/, '.'), env);
+}, { first: true, multi: true });
+// Licids: "~ loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature.
+// You may pay {X} to end this effect." (the pay-to-end option isn't offered: it stays an Aura)
+on(/^(?:~|this creature) loses this ability and becomes an aura enchantment with enchant creature\. attach it to target creature\.(?: you may pay (?:\{[^}]+\})+ to end this effect)?$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || c.zone !== 'battlefield') return;
+  const harm = /can't|doesn't untap|You control enchanted|able to block enchanted/i.test(DB[c.def].faces[0].oracle || '');
+  const pool = allBf().filter((x) => isCreature(x) && x.iid !== c.iid);
+  const [ti] = pool.length ? await env.choosers[env.me].pickCards({ prompt: 'Attach it to target creature', cards: pool.map((x) => x.iid), min: 1, max: 1, forced: true, purpose: 'attach', src: env.src, aiScore: (x) => (harm ? (x.controller === env.me ? -5 : cardValue(x)) : (x.controller === env.me ? cardValue(x) : -5)) }) : [];
+  const t = ti && card(ti);
+  if (!t) return env.did.push('has no creature to attach to');
+  const text = (DB[c.def].faces[0].oracle || '').split('\n').filter((l) => !/loses this ability and becomes an Aura/.test(l)).join('\n');
+  c.becomeAs = { type: 'Enchantment — Aura', text: 'Enchant creature\n' + text };
+  attachTo(c, t);
+  env.did.push(`becomes an Aura attached to ${nameTag(t)}`);
+}, { first: true, multi: true });

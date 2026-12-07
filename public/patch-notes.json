@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.378",
+    "title": "Top-card checks, kinship, Licids",
+    "notes": [
+      "\"Reveal the top card of your library. If it's a [kind] card, put it [somewhere]. Otherwise, put it [elsewhere]\" works (Call of the Wild, Coiling Oracle, Fecund Greenshell, Neurok Familiar, Impromptu Raid and others). Coiling Oracle used to do both.",
+      "Lorwyn kinship works (Pyroclast Consul, Nightshade Schemers, Mudbutton Clanger, Leaf-Crowned Elder, Sensation Gorger and the rest).",
+      "Licids become Auras on the chosen creature (paying to end the effect isn't offered yet)."
+    ]
+  },
+  {
     "version": "1.3.377",
     "title": "Copy spells",
     "notes": [

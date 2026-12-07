@@ -280,6 +280,7 @@ export function isCreature(i) {
   if (i.faceDown) return !i.faceDownTypes || /\bCreature\b/.test(i.faceDownTypes); // morph / manifest / disguise / cloak: a 2/2 creature (Yedora's face-down Forests aren't)
   if (i.bestowed && i.zone === 'battlefield') return false; // bestowed: an Aura until what it enchants leaves
   if (i.becameLand && i.zone === 'battlefield') return false; // Princess Yue as Moon
+  if (i.becomeAs && i.zone === 'battlefield' && !/\bCreature\b/.test(i.becomeAs.type)) return false; // a Licid that became an Aura
   if (i.zone === 'battlefield' && treasured(i)) return false; // Vraska / Minimus Containment: a Treasure artifact, nothing else
   if (i.impending && (i.counters || {}).time > 0) return false;
   // layer 4: Opalescence, March of the Machines, Song of the Dryads, Darksteel Mutation… can make it a creature or stop it being one
