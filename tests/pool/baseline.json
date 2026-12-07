@@ -185,9 +185,6 @@
  "Allure of the Unknown": [
   "spell: Reveal the top six cards of your library. An opponent exiles a nonland card from among them, then you put the rest into your hand. That opponent may cast the ex"
  ],
- "Alluring Scent": [
-  "spell: All creatures able to block target creature this turn do so."
- ],
  "Alluring Siren": [
   "ability: Target creature an opponent controls attacks you this turn if able."
  ],
@@ -220,9 +217,6 @@
  ],
  "Ambassador Blorpityblorpboop": [
   "trigger: you may have ~'s base power become equal to the total power of all stickers on permanents you control and its base toughness become equal to those stickers' tot"
- ],
- "Amber Prison": [
-  "ability: Tap target artifact, creature, or land. That permanent doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
  "Ambling Stormshell": [
   "trigger: put three stun counters on it and draw three cards."
@@ -437,9 +431,6 @@
  ],
  "Assembly Hall": [
   "ability: Reveal a creature card in your hand. Search your library for a card with the same name as that card, reveal it, put it into your hand, then shuffle."
- ],
- "Assert Authority": [
-  "spell: Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
  ],
  "Astral Drift": [
   "missing-trigger: Whenever you cycle this card or cycle another card while this enchantment is on the battlefield, you may exile target creature. If you do, return that card to t"
@@ -832,9 +823,6 @@
  "Bloodline Shaman": [
   "ability: Choose a creature type. Reveal the top card of your library. If that card is a creature card of the chosen type, put it into your hand. Otherwise, put it into y"
  ],
- "Bloodscent": [
-  "spell: All creatures able to block target creature this turn do so."
- ],
  "Blooming Blast": [
   "spell: ~ deals 2 damage to target creature. If the gift was promised, ~ also deals 3 damage to that creature's controller."
  ],
@@ -980,9 +968,6 @@
  ],
  "Brightflame": [
   "spell: Radiance — ~ deals X damage to target creature and each other creature that shares a color with it. You gain life equal to the damage dealt this way."
- ],
- "Brightling": [
-  "ability: ~ gets +1/-1 or -1/+1 until end of turn."
  ],
  "Brilliance Unleashed": [
   "spell-mode: Choose target artifact card in your graveyard. Return it to the battlefield if it's an artifact creature card. Otherwise, return it to the battlefield and it's "
@@ -1650,9 +1635,6 @@
  "Confusion in the Ranks": [
   "missing-trigger: Whenever an artifact, creature, or enchantment enters, its controller chooses target permanent another player controls that shares a card type with it. Exchange"
  ],
- "Conquest Mission": [
-  "trigger: put a quest counter on ~. Create a 1/1 colorless Borg artifact creature token. If ~ has six or more quest counters on it, create two of those tokens instead."
- ],
  "Conspiracy Theorist": [
   "trigger: you may pay {1} and discard a card. If you do, draw a card."
  ],
@@ -2049,9 +2031,6 @@
  "Deceiver of Form": [
   "trigger: reveal the top card of your library. If a creature card is revealed this way, you may have creatures you control other than ~ become copies of that card until e"
  ],
- "Declare Dominance": [
-  "spell: Target creature gets +3/+3 until end of turn. All creatures able to block it this turn do so."
- ],
  "Decode Transmissions": [
   "spell: You draw two cards and lose 2 life.\nIf a nonland permanent left the battlefield this turn or a spell was warped this turn, instead you draw two cards and each o"
  ],
@@ -2072,9 +2051,6 @@
  ],
  "Deepwood Elder": [
   "ability: X target lands become Forests until end of turn."
- ],
- "Defabricate": [
-  "spell-mode: Counter target artifact or enchantment spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
  ],
  "Defiant Greatmaw": [
   "missing-trigger: When this creature enters, put two -1/-1 counters on target creature you control. | Whenever you put one or more -1/-1 counters on this creature, remove a -1/-1"
@@ -2109,12 +2085,6 @@
  "Denry Klin, Editor in Chief": [
   "trigger: if ~ has counters on it, put the same number of each kind of counter on that creature."
  ],
- "Deny Existence": [
-  "spell: Counter target creature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
- ],
- "Deny the Divine": [
-  "spell: Counter target creature or enchantment spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
- ],
  "Denying Wind": [
   "spell: Search target player's library for up to seven cards and exile them. Then that player shuffles."
  ],
@@ -2147,9 +2117,6 @@
  ],
  "Desert's Due": [
   "spell: Target creature gets -2/-2 until end of turn. It gets an additional -1/-1 until end of turn for each Desert you control."
- ],
- "Deserter's Quarters": [
-  "ability: Tap target creature. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
  "Desertion": [
   "spell: Counter target spell. If an artifact or creature spell is countered this way, put that card onto the battlefield under your control instead of into its owner's "
@@ -2231,9 +2198,6 @@
  ],
  "Dispossess": [
   "spell: Choose an artifact card name. Search target opponent's graveyard, hand, and library for any number of cards with the chosen name and exile them. Then that playe"
- ],
- "Dissipate": [
-  "spell: Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
  ],
  "Distant Memories": [
   "spell: Search your library for a card, exile it, then shuffle. Any opponent may have you put that card into your hand. If no player does, you draw three cards."
@@ -2426,8 +2390,7 @@
   "spell: Reveal the top eight cards of your library. You may put a creature card from among them onto the battlefield. If ~ was cast using teamwork, put any number of cr"
  ],
  "Earthbender Ascension": [
-  "trigger: earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
-  "trigger: put a quest counter on ~. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until e"
+  "trigger: earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
  ],
  "Earwig Squad": [
   "trigger: if its prowl cost was paid, search target opponent's library for three cards and exile them. Then that player shuffles."
@@ -2570,9 +2533,6 @@
  "Endless Ranks of the Dead": [
   "trigger: create X 2/2 black Zombie creature tokens, where X is half the number of Zombies you control, rounded down."
  ],
- "Endling": [
-  "ability: ~ gets +1/-1 or -1/+1 until end of turn."
- ],
  "Endoskeleton": [
   "ability: Target creature gets +0/+3 for as long as ~ remains tapped."
  ],
@@ -2605,9 +2565,6 @@
  ],
  "Entish Restoration": [
   "spell: Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If you control a creature with power 4"
- ],
- "Entrancing Lyre": [
-  "ability: Tap target creature with power X or less. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
  "Epistolary Librarian": [
   "trigger: you may cast a spell with mana value X or less from your hand without paying its mana cost, where X is the number of attacking creatures."
@@ -2839,9 +2796,6 @@
  "Faerie Slumber Party": [
   "spell: Return all creatures to their owners' hands. For each opponent who controlled a creature returned this way, you create two 1/1 blue Faerie creature tokens with "
  ],
- "Faerie Trickery": [
-  "spell: Counter target non-Faerie spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
- ],
  "Falcon, Joaquin Torres": [
   "trigger: put a +1/+1 counter on him and scry 1."
  ],
@@ -2865,9 +2819,6 @@
  ],
  "Farrel's Mantle": [
   "missing-trigger: Whenever enchanted creature attacks and isn't blocked, its controller may have it deal damage equal to its power plus 2 to another target creature. If that play"
- ],
- "Farrel's Zealot": [
-  "trigger: you may have it deal 3 damage to target creature. If you do, ~ assigns no combat damage this turn."
  ],
  "Farsight Mask": [
   "missing-trigger: Whenever a source an opponent controls deals damage to you, if this artifact is untapped, you may draw a card."
@@ -3093,9 +3044,6 @@
   "trigger: it deals damage to each nonblue creature without flying equal to half the number of Islands you control, rounded down.",
   "missing-trigger: When this creature has flying, sacrifice it. | When this creature leaves the battlefield, it deals damage to each nonblue creature without flying equal to half "
  ],
- "Floral Spuzzem": [
-  "trigger: you may destroy target artifact defending player controls. If you do, ~ assigns no combat damage this turn."
- ],
  "Flourishing Bloom-Kin": [
   "trigger: search your library for up to two Forest cards and reveal them. Put one of them onto the battlefield tapped and the other into your hand, then shuffle."
  ],
@@ -3132,9 +3080,6 @@
  ],
  "Forbidden Ritual": [
   "spell: Sacrifice a nontoken permanent. If you do, target opponent loses 2 life unless that player sacrifices a permanent of their choice or discards a card. You may re"
- ],
- "Force of Negation": [
-  "spell: If it's not your turn, you may exile a blue card from your hand rather than pay ~'s mana cost.\nCounter target noncreature spell. If that spell is countered this"
  ],
  "Force of Rage": [
   "spell: If it's not your turn, you may exile a red card from your hand rather than pay ~'s mana cost.\nCreate two 3/1 red Elemental creature tokens with trample and hast"
@@ -4102,9 +4047,6 @@
  "Horn of Plenty": [
   "trigger: they may pay {1}. If the player does, they draw a card at the beginning of the next end step."
  ],
- "Horribly Awry": [
-  "spell: Counter target creature spell with mana value 4 or less. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
- ],
  "Horrid Shadowspinner": [
   "trigger: you may draw cards equal to its power. If you do, discard that many cards."
  ],
@@ -4181,9 +4123,6 @@
  ],
  "Ice Cave": [
   "trigger: any other player may pay that spell's mana cost. If a player does, counter the spell."
- ],
- "Ice Floe": [
-  "ability: Tap target creature without flying that's attacking you. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
  "Ice Magic": [
   "spell-mode: +{5}{U} — Target creature's owner shuffles it into their library."
@@ -4862,9 +4801,6 @@
  "Kuja, Genome Sorcerer // Trance Kuja, Fate Defied": [
   "trigger: create a tapped 0/1 black Wizard creature token with \"Whenever you cast a noncreature spell, this token deals 1 damage to each opponent.\" Then if you control fo"
  ],
- "Kukemssa Pirates": [
-  "trigger: you may gain control of target artifact defending player controls. If you do, ~ assigns no combat damage this turn."
- ],
  "Kukemssa Serpent": [
   "ability: Target land an opponent controls becomes an Island until end of turn."
  ],
@@ -5036,9 +4972,6 @@
  "Lieutenant Nyota Uhura": [
   "ability: Target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell "
  ],
- "Life's Finale": [
-  "spell: Destroy all creatures, then search target opponent's library for up to three creature cards and put them into their graveyard. Then that player shuffles."
- ],
  "Lifeblood": [
   "missing-trigger: Whenever a Mountain an opponent controls becomes tapped, you gain 1 life."
  ],
@@ -5053,9 +4986,6 @@
  ],
  "Lightform": [
   "trigger: it becomes an Aura with enchant creature. Manifest the top card of your library and attach ~ to it."
- ],
- "Lightning Coils": [
-  "trigger: if ~ has five or more charge counters on it, remove all of them from it and create that many 3/1 red Elemental creature tokens with haste. Exile them at the beg"
  ],
  "Lightning Storm": [
   "spell: ~ deals X damage to any target, where X is 3 plus the number of charge counters on ~.\nDiscard a land card: Put two charge counters on ~. You may choose a new ta",
@@ -5098,9 +5028,6 @@
  ],
  "Linvala, Shield of Sea Gate": [
   "ability: Choose hexproof or indestructible. Creatures you control gain that ability until end of turn."
- ],
- "Liquify": [
-  "spell: Counter target spell with mana value 3 or less. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
  ],
  "Lita, Little Orphan Amphibian": [
   "trigger: choose one that hasn't been chosen this turn.\n• Put a +1/+1 counter on ~.\n• Create a Food token. \n• Scry 1."
@@ -5329,9 +5256,6 @@
  ],
  "Mana Clash": [
   "spell: You and target opponent each flip a coin. ~ deals 1 damage to each player whose coin comes up tails. Repeat this process until both players' coins come up heads"
- ],
- "Mana Leech": [
-  "ability: Tap target land. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
  "Mana Sculpt": [
   "spell: Counter target spell. If you control a Wizard, add an amount of {C} equal to the amount of mana spent to cast that spell at the beginning of your next main phas"
@@ -5687,9 +5611,6 @@
  "Moldgraf Monstrosity": [
   "trigger: exile it, then return two creature cards at random from your graveyard to the battlefield."
  ],
- "Mole Worms": [
-  "ability: Tap target land. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
- ],
  "Molten Collapse": [
   "spell: Choose one. If you descended this turn, you may choose both instead. \n• Destroy target creature or planeswalker.\n• Destroy target noncreature, nonland permanent"
  ],
@@ -5756,9 +5677,6 @@
  "Morgue Burst": [
   "spell: Return target creature card from your graveyard to your hand. ~ deals damage to any target equal to the power of the card returned this way."
  ],
- "Mortipede": [
-  "ability: All creatures able to block ~ this turn do so."
- ],
  "Mortuary": [
   "trigger: put that card on top of your library."
  ],
@@ -5782,9 +5700,6 @@
  ],
  "Multani's Presence": [
   "missing-trigger: Whenever a spell you've cast is countered, draw a card."
- ],
- "Multiform Wonder": [
-  "ability: ~ gets +2/-2 or -2/+2 until end of turn."
  ],
  "Multiple Choice": [
   "spell: If X is 1, scry 1, then draw a card.\nIf X is 2, you may choose a player. They return a creature they control to its owner's hand.\nIf X is 3, create a 4/4 blue a"
@@ -6038,12 +5953,6 @@
  "Niv-Mizzet Reborn": [
   "trigger: reveal the top ten cards of your library. For each color pair, choose a card that's exactly those colors from among them. Put the chosen cards into your hand an"
  ],
- "No Escape": [
-  "spell: Counter target creature or planeswalker spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.\nScry 1."
- ],
- "No More Lies": [
-  "spell: Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
- ],
  "No Quarter": [
   "missing-trigger: Whenever a creature becomes blocked by a creature with lesser power, destroy the blocking creature. | Whenever a creature blocks a creature with lesser power, d"
  ],
@@ -6249,9 +6158,6 @@
  "Open Communications": [
   "spell: Draw a card.\nBeam me up {2}{U} "
  ],
- "Ophidian": [
-  "trigger: you may draw a card. If you do, ~ assigns no combat damage this turn."
- ],
  "Optimus Prime, Hero // Optimus Prime, Autobot Leader": [
   "trigger: return it to the battlefield converted under its owner's control."
  ],
@@ -6277,9 +6183,6 @@
  ],
  "Orcish Mine": [
   "missing-trigger: At the beginning of your upkeep and whenever enchanted land becomes tapped, remove an ore counter from this Aura. | When the last ore counter is removed from th"
- ],
- "Orcish Squatters": [
-  "trigger: you may gain control of target land defending player controls for as long as you control ~. If you do, ~ assigns no combat damage this turn."
  ],
  "Ordeal of Erebos": [
   "trigger: put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it, sacrifice ~."
@@ -6526,9 +6429,6 @@
  ],
  "Phyrexian Furnace": [
   "ability: Exile the bottom card of target player's graveyard."
- ],
- "Phyrexian Gremlins": [
-  "ability: Tap target artifact. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
  "Phyrexian Negator": [
   "trigger: sacrifice that many permanents."
@@ -7185,9 +7085,6 @@
  "Regicide": [
   "spell: Reveal ~ as you draft it. The player to your right chooses a color, you choose another color, then the player to your left chooses a third color.\nDestroy target"
  ],
- "Reject": [
-  "spell: Counter target creature or planeswalker spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner"
- ],
  "Release to Memory": [
   "spell: Exile target opponent's graveyard. For each creature card exiled this way, create a 1/1 colorless Spirit creature token."
  ],
@@ -7438,9 +7335,6 @@
  "Rix Maadi Reveler": [
   "trigger: discard a card, then draw a card. If ~'s spectacle cost was paid, instead discard your hand, then draw three cards."
  ],
- "Roar of Challenge": [
-  "spell: All creatures able to block target creature this turn do so.\nThat creature gains indestructible until end of turn if you control a creature with power 4 or grea"
- ],
  "Robber of the Rich": [
   "trigger: if defending player has more cards in hand than you, exile the top card of their library. During any turn you attacked with a Rogue, you may cast that card and "
  ],
@@ -7555,9 +7449,6 @@
  "Rust": [
   "spell: Counter target activated ability from an artifact source. "
  ],
- "Rust Tick": [
-  "ability: Tap target artifact. It doesn't untap during its controller's untap step for as long as ~ remains tapped."
- ],
  "Rysorian Badger": [
   "trigger: you may exile up to two target creature cards from defending player's graveyard. If you do, you gain 1 life for each card exiled this way and ~ assigns no comba"
  ],
@@ -7646,9 +7537,6 @@
  "Sand Golem": [
   "missing-trigger: When a spell or ability an opponent controls causes you to discard this card, return this card from your graveyard to the battlefield with a +1/+1 counter on it"
  ],
- "Sand Squid": [
-  "ability: Tap target creature. That creature doesn't untap during its controller's untap step for as long as ~ remains tapped."
- ],
  "Sandstalker Moloch": [
   "trigger: if an opponent cast a blue and/or black spell this turn, look at the top four cards of your library. You may reveal a permanent card from among them and put it "
  ],
@@ -7670,9 +7558,6 @@
  ],
  "Sarpadian Empires, Vol. VII": [
   "ability: Create a 1/1 creature token of the chosen color and type."
- ],
- "Sarulf, Realm Eater": [
-  "trigger: if ~ has one or more +1/+1 counters on it, you may remove all of them. If you do, exile each other nonland permanent with mana value less than or equal to the n"
  ],
  "Sash and Waistcoat, Unmen": [
   "ability: Manifest the top card of your library. Any player may activate this ability but only as a sorcery.",
@@ -8057,9 +7942,6 @@
  "Shivan Wumpus": [
   "trigger: any player may sacrifice a land of their choice. If a player does, put ~ on top of its owner's library."
  ],
- "Shorecrasher Elemental": [
-  "ability: ~ gets +1/-1 or -1/+1 until end of turn."
- ],
  "Shorecrasher Mimic": [
   "missing-trigger: Whenever you cast a spell that's both green and blue, this creature has base power and toughness 5/3 until end of turn and gains trample until end of turn."
  ],
@@ -8433,9 +8315,6 @@
  ],
  "Spell Queller": [
   "trigger: the exiled card's owner may cast that card without paying its mana cost."
- ],
- "Spell Shrivel": [
-  "spell: Counter target spell unless its controller pays {4}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
  ],
  "Spell Swindle": [
   "spell: Counter target spell. Create X Treasure tokens, where X is that spell's mana value. "
@@ -8833,9 +8712,6 @@
  "Supper for Spiders": [
   "spell: Put onto the battlefield under your control all creature cards in your opponents' graveyards that were put there from the battlefield this turn. They are Food a"
  ],
- "Support Mission": [
-  "trigger: put a quest counter on ~. Put a +1/+1 counter on that creature. If ~ has five or more quest counters on it, instead put two +1/+1 counters on that creature."
- ],
  "Suppress": [
   "spell: Target player exiles all cards from their hand face down. At the beginning of the end step of that player's next turn, that player returns those cards to their "
  ],
@@ -8934,9 +8810,6 @@
  "Symmetry Sage": [
   "trigger: target creature you control has base power 2 until end of turn."
  ],
- "Syncopate": [
-  "spell: Counter target spell unless its controller pays {X}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
- ],
  "Synod Sanctum": [
   "ability: Return all cards exiled with ~ to the battlefield under your control."
  ],
@@ -9034,9 +8907,6 @@
  ],
  "Taunt": [
   "spell: During target player's next turn, creatures that player controls attack you if able."
- ],
- "Taunting Challenge": [
-  "spell: All creatures able to block target creature this turn do so."
  ],
  "Tawnos's Coffin": [
   "ability: Exile target creature and all Auras attached to it. Note the number and kind of counters that were on that creature. When ~ leaves the battlefield or becomes un"
@@ -9151,9 +9021,6 @@
  ],
  "Thada Adel, Acquisitor": [
   "trigger: search that player's library for an artifact card and exile it. Then that player shuffles. Until end of turn, you may play that card."
- ],
- "Thalakos Dreamsower": [
-  "trigger: tap target creature. That creature doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
  "Thanos, the Mad Titan": [
   "ability: Put two +1/+1 counters on ~. Choose odd or even. Destroy each other creature with mana value of the chosen quality."
@@ -10049,9 +9916,6 @@
  "Void Extrapolator // Omit Variables": [
   "ability: Cast a copy of Omit Variables"
  ],
- "Void Shatter": [
-  "spell: Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
- ],
  "Volatile Chimera": [
   "ability: Choose a card at random you exiled with cards named ~. ~ becomes a copy of that card, except it has this ability."
  ],
@@ -10236,9 +10100,6 @@
  ],
  "Whims of the Fates": [
   "spell: Starting with you, each player separates all permanents they control into three piles. Then each player chooses one of their piles at random and sacrifices thos"
- ],
- "Whip Vine": [
-  "ability: Tap target creature with flying blocked by ~. That creature doesn't untap during its controller's untap step for as long as ~ remains tapped."
  ],
  "Whipkeeper": [
   "ability: ~ deals damage to target creature equal to the damage already dealt to it this turn."

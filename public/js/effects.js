@@ -23926,15 +23926,15 @@ on(/^if it's an? ((?:non)?[a-z]+(?:, (?:non)?[a-z]+)*(?:,? or (?:non)?[a-z]+)?)(
   await runSentence(m[3], env);
 });
 // Fallback: "Then if it has an odd number of / exactly N / no <kind> counters on it, <effect>" (Sab-Sunen, Ayara's Oathsworn)
-on(/^if (?:it|~) has (an odd number of|an even number of|exactly (\w+)|no) ((?:[a-z+\/0-9-]+ )?)counters on it, (.+)$/, async (m, env) => {
+on(/^if (?:it|~) has (an odd number of|an even number of|exactly (\w+)|no|(\w+) or more) ((?:[a-z+\/0-9-]+ )?)counters on it, (.+)$/, async (m, env) => {
   const c = (env.it && card(env.it.iid)) || (env.src && card(env.src.iid));
   if (!c) return;
   const cs = c.counters || {};
-  const kind = m[3].trim();
+  const kind = m[4].trim();
   const k = kind ? cs[kind] || 0 : Object.values(cs).reduce((a, v) => a + (v > 0 ? v : 0), 0);
-  const ok = /odd/.test(m[1]) ? k % 2 === 1 : /even/.test(m[1]) ? k % 2 === 0 : m[1] === 'no' ? k === 0 : k === n(m[2]);
+  const ok = /odd/.test(m[1]) ? k % 2 === 1 : /even/.test(m[1]) ? k % 2 === 0 : m[1] === 'no' ? k === 0 : m[3] ? k >= n(m[3]) : k === n(m[2]);
   if (!ok) return env.did.push(`${nameTag(c)} has ${k} ${kind ? kind + ' ' : ''}counter${k === 1 ? '' : 's'}`);
-  await runSentence(m[4], env);
+  await runSentence(m[5], env);
 }, { first: true });
 // Solidarity of Heroes
 on(/^choose any number of target creatures\. double the number of \+1\/\+1 counters on each of them$/, async (m, env) => {
@@ -24444,4 +24444,37 @@ on(/^if there are (\w+) or more ([a-z]+) counters on ~, (?:you may )?flip (?:it|
 }, { first: true });
 on(/^(?:you may )?flip (?:~|it)$/, async (m, env) => {
   flipIt(env.src && card(env.src.iid), env);
+}, { first: true });
+// "If that spell is countered this way, exile it instead of putting it into its owner's graveyard." — read by the counter handler
+on(/^if that spell is countered this way, exile it instead of putting it into its owner's graveyard$/, async () => {}, { first: true });
+// Bitter Ordeal, Ancient Vendetta: "Then that player shuffles."
+on(/^then that player shuffles$/, async (m, env) => {
+  const p = env.thatPlayer || env.targetPlayer || (env.it && card(env.it.iid) && card(env.it.iid).owner);
+  if (p && G.s.players[p]) shuffle(p);
+}, { first: true });
+// Dwarven Vigilantes, Bone Dancer: "~ assigns no combat damage this turn."
+on(/^~ assigns no combat damage this turn$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (c) c.noCombatDamageTurn = G.s.turn;
+}, { first: true });
+// Alluring Scent, Bloodscent: "All creatures able to block target creature this turn do so."
+on(/^all creatures able to block (target creature|~|it|enchanted creature) this turn do so$/, async (m, env) => {
+  const t = m[1] === '~' ? env.src && card(env.src.iid) : m[1] === 'it' ? env.it && card(env.it.iid) : m[1] === 'enchanted creature' ? env.src && card(card(env.src.iid).attachedTo) : (await objects(env, 'target creature', { harm: false }))[0];
+  if (!t) return env.did.push('has no creature');
+  for (const b of allBf().filter((x) => isCreature(x) && x.controller !== t.controller)) { b.mustBlockTurn = G.s.turn; b.mustBlockIid = t.iid; }
+  env.did.push(`all creatures able to block ${nameTag(t)} this turn must do so`);
+}, { first: true });
+// Brightling, Endling: "~ gets +1/-1 or -1/+1 until end of turn."
+on(/^~ gets \+(\d+)\/-(\d+) or -\1\/\+\2 until end of turn$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c) return;
+  const up = isAI(env.me) ? toughness(c) > 1 + +m[2] : (await env.choosers[env.me].choose({ prompt: `${cardName(c)}: which way?`, options: [{ label: `+${m[1]}/-${m[2]}` }, { label: `-${m[1]}/+${m[2]}` }] })) === 0;
+  await runSentence(up ? `~ gets +${m[1]}/-${m[2]} until end of turn` : `~ gets -${m[1]}/+${m[2]} until end of turn`, env);
+}, { first: true });
+// Rust Tick, Deserter's Quarters, Entrancing Lyre: "It doesn't untap during its controller's untap step for as long as ~ remains tapped."
+on(/^(?:it|that (?:creature|artifact|permanent)) doesn't untap during its controller's untap step for as long as ~ remains tapped$/, async (m, env) => {
+  const t = (env.it && card(env.it.iid)) || (env.them_ && env.them_[0] && card(env.them_[0]));
+  if (!t || !env.src) return;
+  t.noUntapWhileTapped = env.src.iid;
+  env.did.push(`${nameTag(t)} stays tapped while ${nameTag(card(env.src.iid) || env.src)} is tapped`);
 }, { first: true });
