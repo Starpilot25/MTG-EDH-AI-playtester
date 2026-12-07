@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import * as T from '../lib.mjs';
 
-const MODAL = /^([\s\S]*?)choose (?:one|two|three|four|one or more|one or both|any number|up to \w+|one that hasn't been chosen(?: this turn)?)(?: or more)?(?: at random)?\s*—\s*([\s\S]+)$/i;
+const MODAL = /^([\s\S]*?)choose (?:one|two|three|four|five|x|one or more|one or both|any number|up to \w+|one that hasn't been chosen(?: this turn)?)(?: or more)?(?: at random)?\s*(?:—|\. you may choose the same mode more than once\.)\s*([\s\S]+)$/i;
 const WORDS = /(^|\. |\n)(?:Ferocious|Threshold|Metalcraft|Morbid|Spell mastery|Delirium|Raid|Revolt|Hellbent|Formidable|Coven|Domain|Landfall|Fateful hour|Undergrowth|Adamant|Max speed|Void|Valiant|Eerie|Survival|Celebration|Descend \d+|Corrupted|Kicker) — /g;
 
 export function scanCard(rc) {

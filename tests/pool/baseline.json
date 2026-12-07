@@ -1047,9 +1047,6 @@
  "Broken Visage": [
   "spell: Destroy target nonartifact attacking creature. It can't be regenerated. Create a black Spirit creature token. Its power is equal to that creature's power and it"
  ],
- "Brokers Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Proliferate. \n• Target creature phases out. \n• Counter target activated or triggered ability."
- ],
  "Bronze Bombshell": [
   "missing-trigger: When a player other than this creature's owner controls it, that player sacrifices it. If the player does, this creature deals 7 damage to the player."
  ],
@@ -1132,9 +1129,6 @@
  ],
  "Cabal Therapist": [
   "trigger: you may sacrifice a creature. When you do, choose a nonland card name, then target player reveals their hand and discards all cards with that name."
- ],
- "Cabaretti Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Create a token that's a copy of target creature you control. It gains haste. Sacrifice it at the be"
  ],
  "Cackling Flames": [
   "spell: ~ deals 3 damage to any target.\n~ deals 5 damage instead if you have no cards in hand."
@@ -1771,9 +1765,6 @@
  ],
  "Cosi's Trickster": [
   "missing-trigger: Whenever an opponent shuffles their library, you may put a +1/+1 counter on this creature."
- ],
- "Cosmium Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Search your library for a Cave card, put it onto the battlefield tapped, then shuffle.\n• Put three "
  ],
  "Cosmos Elixir": [
   "trigger: draw a card if your life total is greater than your starting life total. Otherwise, you gain 2 life."
@@ -2419,9 +2410,6 @@
  "Doom Reigns Supreme": [
   "trigger: sacrifice it. When you do, target opponent exiles the top five cards of their library. You may cast up to two spells from among the exiled cards without paying "
  ],
- "Doomsday Confluence": [
-  "spell: Choose X. You may choose the same mode more than once.\n• Each player sacrifices a nonartifact creature of their choice.\n• Create a 3/3 black Dalek artifact crea"
- ],
  "Doomsday Specter": [
   "trigger: look at that player's hand and choose a card from it. The player discards that card."
  ],
@@ -2604,9 +2592,6 @@
  ],
  "Elder Spawn": [
   "trigger: unless you sacrifice an Island, sacrifice ~ and it deals 6 damage to you."
- ],
- "Eldrazi Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Target creature gets +3/-3 until end of turn.\n• Exile target nonland permanent, then return it to t"
  ],
  "Eldritch Evolution": [
   "spell: Search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, t"
@@ -3103,9 +3088,6 @@
  ],
  "Fiend of the Shadows": [
   "trigger: that player exiles a card from their hand. You may play that card for as long as it remains exiled."
- ],
- "Fiery Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• ~ deals 1 damage to each creature.\n• ~ deals 2 damage to each opponent.\n• Destroy target artifact."
  ],
  "Fiery Gambit": [
   "spell: Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, ~ has no effect. If you win one or more flips, ~ deals 3 damage to target crea"
@@ -5480,9 +5462,6 @@
  "Maelstrom Muse": [
   "trigger: the next instant or sorcery spell you cast this turn costs {X} less to cast, where X is ~'s power as this ability resolves."
  ],
- "Maestros Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Return target monocolored instant or sorcery card from your graveyard to your hand.\n• Target creatu"
- ],
  "Magar of the Magic Strings": [
   "ability: Note the name of target instant or sorcery card in your graveyard and put it onto the battlefield face down. It's a 3/3 creature with \"Whenever ~ deals combat d"
  ],
@@ -5968,9 +5947,6 @@
  "Moment of Glory": [
   "spell: Put a +1/+1 counter on target creature you control. If ~ was cast from a graveyard, also put a +1/+1 counter on each other creature you control."
  ],
- "Moment of Reckoning": [
-  "spell: Choose up to four. You may choose the same mode more than once.\n• Destroy target nonland permanent.\n• Return target nonland permanent card from your graveyard t"
- ],
  "Momentum Rumbler": [
   "trigger: if it doesn't have first strike, put a first strike counter on it."
  ],
@@ -6139,9 +6115,6 @@
  ],
  "Mystic Compass": [
   "ability: Target land becomes the basic land type of your choice until end of turn."
- ],
- "Mystic Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Counter target spell unless its controller pays {3}.\n• Return target creature to its owner's hand.\n"
  ],
  "Mystic Genesis": [
   "spell: Counter target spell. Create an X/X green Ooze creature token, where X is that spell's mana value."
@@ -6430,9 +6403,6 @@
  ],
  "Oblation": [
   "spell: The owner of target nonland permanent shuffles it into their library, then draws two cards."
- ],
- "Obscura Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Until end of turn, target creature loses all abilities and has base power and toughness 1/1.\n• Targ"
  ],
  "Obsessive Astronomer": [
   "missing-trigger: Whenever day becomes night or night becomes day, discard up to two cards, then draw that many cards."
@@ -6934,7 +6904,7 @@
   "trigger: look at the top card of your library. You may cast that card without paying its mana cost."
  ],
  "Planewide Celebration": [
-  "spell: Choose four. You may choose the same mode more than once.\n• Create a 2/2 Citizen creature token that's all colors.\n• Return target permanent card from your grav"
+  "spell-mode: Create a 2/2 Citizen creature token that's all colors."
  ],
  "Plargg, Dean of Chaos // Augusta, Dean of Order": [
   "ability: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its man"
@@ -7730,9 +7700,6 @@
  "Righteous Cause": [
   "missing-trigger: Whenever a creature attacks, you gain 1 life."
  ],
- "Righteous Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Create a 2/2 white Knight creature token with vigilance.\n• Exile target enchantment.\n• You gain 5 l"
- ],
  "Righteous Indignation": [
   "missing-trigger: Whenever a creature blocks a black or red creature, the blocking creature gets +1/+1 until end of turn."
  ],
@@ -7800,9 +7767,6 @@
  "Riverfall Mimic": [
   "missing-trigger: Whenever you cast a spell that's both blue and red, this creature has base power and toughness 3/3 until end of turn and can't be blocked this turn."
  ],
- "Riveteers Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• You draw a card and you lose 1 life.\n• ~ deals 1 damage to each creature and planeswalker you don't"
- ],
  "Rix Maadi Reveler": [
   "trigger: discard a card, then draw a card. If ~'s spectacle cost was paid, instead discard your hand, then draw three cards."
  ],
@@ -7839,9 +7803,6 @@
  ],
  "Rogues' Gallery": [
   "spell: For each color, return up to one target creature card of that color from your graveyard to your hand."
- ],
- "Rootcast Apprenticeship": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Put two +1/+1 counters on target creature.\n• Create a token that's a copy of target token you contr"
  ],
  "Rooting Kavu": [
   "trigger: you may exile it. If you do, shuffle all creature cards from your graveyard into your library."
@@ -10276,9 +10237,6 @@
  "Unified Front": [
   "spell: Converge — Create a 1/1 white Kor Ally creature token for each color of mana spent to cast ~."
  ],
- "Unite the Coalition": [
-  "spell: Choose five. You may choose the same mode more than once.\n• Target permanent phases out.\n• Target player draws a card.\n• Exile target player's graveyard.\n• ~ de"
- ],
  "Unlucky Drop": [
   "spell: Target artifact or creature's owner puts it on their choice of the top or bottom of their library."
  ],
@@ -10447,9 +10405,6 @@
  ],
  "Verdant Command": [
   "spell-mode: Counter target loyalty ability of a planeswalker."
- ],
- "Verdant Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Put two +1/+1 counters on target creature.\n• Return target permanent card from your graveyard to yo"
  ],
  "Verdant Mastery": [
   "spell: Search your library for up to four basic land cards and reveal them. Put one of them onto the battlefield tapped under an opponent's control if the {3}{G} cost "
@@ -10964,9 +10919,6 @@
  ],
  "Worms of the Earth": [
   "trigger: any player may sacrifice two lands of their choice or have ~ deal 5 damage to that player. If a player does either, destroy ~."
- ],
- "Wretched Confluence": [
-  "spell: Choose three. You may choose the same mode more than once.\n• Target player draws a card and loses 1 life.\n• Target creature gets -2/-2 until end of turn.\n• Retu"
  ],
  "Wyll's Reversal": [
   "spell: Choose target spell or ability with one or more targets. Roll a d20 and add the greatest power among creatures you control.\n1—14 | You may choose new targets fo"
