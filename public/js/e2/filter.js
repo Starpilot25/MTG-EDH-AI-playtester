@@ -4,6 +4,8 @@
 // A filter = { any: [conj, …], controller, zone, other, quals: [...] }  (any = OR of conjunctions)
 // conj     = { types: [], subtypes: [], not: [], colors: [], notColors: [], supers: [], notSupers: [], status: [], token }
 
+import { KEYWORDS } from './keywords.js';
+const KWALT = KEYWORDS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 import { SUBTYPES } from './subtypes.js';
 const TYPES = ['creature', 'artifact', 'enchantment', 'planeswalker', 'land', 'battle', 'instant', 'sorcery', 'kindred', 'permanent', 'spell', 'card'];
 // type groups printed as one word: "non-outlaw creature", "historic spell"
@@ -51,7 +53,7 @@ const QUALS = [
   [/ (?:that's|that is) (?:a |an )?(\w+)$/, (f, m) => f.quals.push({ q: 'is', w: m[1] })],
   [/ (?:that isn't|that's not|that is not) (?:a |an )?(\w+)$/, (f, m) => f.quals.push({ q: 'isnt', w: m[1] })],
   [/ with flying$/, (f) => f.quals.push({ q: 'kw', kw: 'flying' })],
-  [/ (with|without) (flying|reach|trample|defender|deathtouch|lifelink|haste|vigilance|first strike|double strike|menace|hexproof|indestructible|infect|shroud|flash|prowess|wither|shadow|fear|intimidate|horsemanship|ward|changeling|exalted|persist|undying|toxic|skulk|flanking|banding|protection)$/, (f, m) => f.quals.push({ q: m[1] === 'with' ? 'kw' : 'nokw', kw: m[2] })],
+  [new RegExp(` (with|without) (${KWALT})$`), (f, m) => f.quals.push({ q: m[1] === 'with' ? 'kw' : 'nokw', kw: m[2] })],
   [/ with (?:a|one or more) ([+\-]\d\/[+\-]\d|\w+) counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'counter', kind: m[1] })],
   // "with power less than or equal to 2", "with mana value greater than 3", "with toughness greater than its power"
   [/ with (power|toughness|mana value) (less than or equal to|greater than or equal to|less than|greater than|equal to) (\w+)$/, (f, m) => {
@@ -68,7 +70,7 @@ const QUALS = [
   [/ (?:that's |that are )?attacking (you|one of your opponents|an opponent)$/, (f, m) => f.quals.push({ q: 'attackingWho', who: m[1] === 'you' ? 'me' : 'opp' })],
   [/ (?:that )?(?:aren't|isn't) (enchanted|equipped|tapped|untapped|attacking|blocking)$/, (f, m) => f.quals.push({ q: 'notStatus', s: m[1] })],
   [/ with an? (even|odd) mana value$/, (f, m) => f.quals.push({ q: 'mvParity', odd: m[1] === 'odd' })],
-  [/ with (flying|reach|trample|defender|deathtouch|lifelink|haste|vigilance|first strike|double strike|menace|hexproof|indestructible|infect|shroud|flash|prowess|wither|shadow|fear|intimidate|horsemanship|ward|changeling|exalted|persist|undying|toxic|skulk|flanking|banding|protection) or (flying|reach|trample|defender|deathtouch|lifelink|haste|vigilance|first strike|double strike|menace|hexproof|indestructible|infect|shroud|flash|prowess|wither|shadow|fear|intimidate|horsemanship|ward|changeling|exalted|persist|undying|toxic|skulk|flanking|banding|protection)$/, (f, m) => f.quals.push({ q: 'kwAny', kws: [m[1], m[2]] })],
+  [new RegExp(` with ((?:(?:${KWALT}), )*(?:${KWALT}),? (?:and\\/)?or (?:${KWALT}))$`), (f, m) => f.quals.push({ q: 'kwAny', kws: m[1].split(/,? (?:and\/)?or |, /).filter(Boolean) })],
   [/ without (?:a|an|any) ([+\-]\d\/[+\-]\d |\w+ )?counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'nocounter', kind: m[1] ? m[1].trim() : null })],
   [/ with no counters on (?:it|them)$/, (f) => f.quals.push({ q: 'nocounter', kind: null })],
   [/ (?:that|which) (?:isn't|aren't|is not|are not) (?:a |an )?((?:[\w-]+, )+(?:or |and )?[\w-]+)$/, (f, m) => { const g = parseFilter(m[1]); f.quals.push(g ? { q: 'notF', f: g } : { q: 'unsupported' }); }],

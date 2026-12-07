@@ -120,3 +120,11 @@ test('zombies → Zombie, modified, suspected parse', () => {
   assert.ok(parseObjects('all modified creatures you control'));
   assert.ok(parseObjects('all suspected creatures'));
 });
+
+test('every keyword ability works in "with/without <keyword>" filters, including lists', () => {
+  const q = (t) => JSON.stringify((parseFilter(t) || {}).quals);
+  assert.equal(q('creatures you control with flash or haste'), JSON.stringify([{ q: 'kwAny', kws: ['flash', 'haste'] }]));
+  assert.equal(q('creatures with flying, reach, or vigilance'), JSON.stringify([{ q: 'kwAny', kws: ['flying', 'reach', 'vigilance'] }]));
+  for (const k of ['ward', 'toxic', 'cycling', 'prowess', 'changeling', 'persist', 'protection', 'swampwalk', 'myriad', 'mentor']) assert.ok(parseFilter('creatures with ' + k), k);
+  assert.equal(q('creatures without flying'), JSON.stringify([{ q: 'nokw', kw: 'flying' }]));
+});

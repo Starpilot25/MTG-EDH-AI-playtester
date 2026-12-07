@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.373",
+    "title": "All keywords in filters",
+    "notes": [
+      "\"Creatures with [keyword]\" and \"without [keyword]\" now understand every keyword ability in the game (about 200, including ward, toxic, cycling, landwalk, persist, mentor, myriad and more), plus lists like \"with flying, reach, or vigilance\"."
+    ]
+  },
+  {
     "version": "1.3.372",
     "title": "Filters fixed",
     "notes": [
