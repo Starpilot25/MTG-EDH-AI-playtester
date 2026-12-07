@@ -128,3 +128,11 @@ test('every keyword ability works in "with/without <keyword>" filters, including
   for (const k of ['ward', 'toxic', 'cycling', 'prowess', 'changeling', 'persist', 'protection', 'swampwalk', 'myriad', 'mentor']) assert.ok(parseFilter('creatures with ' + k), k);
   assert.equal(q('creatures without flying'), JSON.stringify([{ q: 'nokw', kw: 'flying' }]));
 });
+
+test('comparisons against a game number are worked out when matching', async () => {
+  T.fresh({ active: 'ai' });
+  const s = T.put('Forest', 'ai'); T.put('Forest', 'ai');
+  T.put('Grizzly Bears', 'p'); T.put('Serra Angel', 'p');
+  await T.resolve('Destroy each creature with power less than or equal to the number of lands you control.', s);
+  assert.deepEqual(T.names('p'), ['Serra Angel']);
+});

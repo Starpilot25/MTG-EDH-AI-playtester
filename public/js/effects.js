@@ -208,6 +208,8 @@ export function activatedAbilities(c) {
   for (const raw of t.split('\n')) {
     // "Exhaust — {4}: …" (activate only once): parse the ability after the label
     let line = raw.trim().replace(/^Exhaust\s*[—-]\s*/i, '');
+    // Transfigure {cost} (Fleshwrither): sacrifice it, search for a creature card with the same mana value
+    { const tf = line.match(/^Transfigure ((?:\{[^}]+\})+)/); if (tf) line = `${tf[1]}, Sacrifice ~: Search your library for a creature card with the same mana value as ~, put that card onto the battlefield, then shuffle. Activate only as a sorcery.`; }
     // ability words in front of an activated ability: "Displacement — {3}{U}: Return ~ to its owner's hand."
     {
       const aw = line.match(/^([A-Z][\w' -]{2,30}?) — (?=\{|Equip\b|(?:Sacrifice|Tap|Remove|Pay|Discard|Exile|Return|Put)\b[^:]*:)/);
@@ -545,7 +547,7 @@ function e2Read(phrase, quantified) {
   e2Cache.set(k, f);
   return f;
 }
-const e2Ctx = (me, src) => ({ me, src, R: E2_RULES, S: { G }, DB });
+const e2Ctx = (me, src, x) => ({ me, src, R: E2_RULES, S: { G }, DB, amount: (expr) => { try { return amountOf('equal to ' + expr, { me, src, x: x || 0, did: [], unknown: [] }); } catch { return null; } } });
 export function legalTargets(phrase, me, src) {
   const f = e2Read(String(phrase).toLowerCase().trim(), false);
   if (f) {
@@ -24228,4 +24230,13 @@ on(/^put all cards exiled with ~ into their owners?'s? graveyards?$/, async (m, 
   const cs = Object.values(G.s.cards).filter((c) => c.zone === 'exile' && (c.exiledWithSrc === sid || c.exiledBy === sid));
   cs.forEach((c) => { c.faceDown = false; move(c.iid, 'graveyard'); });
   env.did.push(`puts ${cs.length} exiled card${cs.length === 1 ? '' : 's'} into the graveyard`);
+}, { first: true });
+// Transfigure
+on(/^search your library for a creature card with the same mana value as ~, put that card onto the battlefield, then shuffle$/, async (m, env) => {
+  const mv = env.src ? DB[(card(env.src.iid) || env.src).def].cmc || 0 : 0;
+  const pool = cardsIn(env.me, 'library').filter((c) => isCreatureCard(c) && (DB[c.def].cmc || 0) === mv);
+  const [p] = pool.length ? await env.choosers[env.me].pickCards({ prompt: `Search for a creature card with mana value ${mv}`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'tutor', src: env.src, aiScore: (c) => cardValue(c) }) : [];
+  if (p) toBattlefield(p, env.me);
+  shuffle(env.me);
+  env.did.push(p ? `puts ${nameTag(card(p))} onto the battlefield` : 'finds nothing');
 }, { first: true });

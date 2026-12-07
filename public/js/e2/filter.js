@@ -56,10 +56,11 @@ const QUALS = [
   [new RegExp(` (with|without) (${KWALT})$`), (f, m) => f.quals.push({ q: m[1] === 'with' ? 'kw' : 'nokw', kw: m[2] })],
   [/ with (?:a|one or more) ([+\-]\d\/[+\-]\d|\w+) counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'counter', kind: m[1] })],
   // "with power less than or equal to 2", "with mana value greater than 3", "with toughness greater than its power"
-  [/ with (power|toughness|mana value) (less than or equal to|greater than or equal to|less than|greater than|equal to) (\w+)$/, (f, m) => {
-    const k = num(m[3]);
-    if (k === null || k === undefined || Number.isNaN(k)) return f.quals.push({ q: 'unsupported' });
+  [/ with (power|toughness|mana value) (less than or equal to|greater than or equal to|less than|greater than|equal to) (.+)$/, (f, m) => {
     const cmp = { 'less than or equal to': '<=', 'greater than or equal to': '>=', 'less than': '<', 'greater than': '>', 'equal to': '==' }[m[2]];
+    const k = num(m[3]);
+    // a number that depends on the game ("the number of lands you control", "~'s power") is worked out when matching
+    if (k === null || k === undefined || Number.isNaN(k)) return f.quals.push({ q: m[1] === 'mana value' ? 'mv' : m[1], expr: m[3], cmp });
     f.quals.push({ q: m[1] === 'mana value' ? 'mv' : m[1], n: k, cmp });
   }],
   [/ with (toughness|power) greater than its (power|toughness)$/, (f, m) => f.quals.push({ q: 'ptGreater', a: m[1] })],
@@ -80,6 +81,18 @@ const QUALS = [
 
 // parse a bare object phrase (no quantifier): "nonblack creature an opponent controls"
 export function parseFilter(phrase, orig = phrase) {
+  // a comparison against a game number ends the phrase and may contain its own "you control":
+  // "creature with power less than or equal to the number of lands you control" — read it first
+  {
+    const cm = phrase.trim().match(/^(.+?) with (power|toughness|mana value) (less than or equal to|greater than or equal to|less than|greater than|equal to) ((?:the (?:number|total|greatest|amount)|~'s|its|your|that) .+)$/);
+    if (cm) {
+      const g = parseFilter(cm[1]);
+      if (!g) return null;
+      const cmp = { 'less than or equal to': '<=', 'greater than or equal to': '>=', 'less than': '<', 'greater than': '>', 'equal to': '==' }[cm[3]];
+      g.quals.push({ q: cm[2] === 'mana value' ? 'mv' : cm[2], expr: cm[4], cmp });
+      return g;
+    }
+  }
   const f = { any: [], controller: null, zone: 'battlefield', zoneOwner: null, other: false, quals: [] };
   let p = phrase.trim();
   for (let guard = 0; guard < 6; guard++) {
@@ -274,6 +287,11 @@ const cap = (s) => s.split('-').map((x) => x[0].toUpperCase() + x.slice(1)).join
 
 function qualMatch(q, c, ctx) {
   const { R, DB } = ctx;
+  if (q.expr !== undefined && q.n === undefined) {
+    const v = ctx.amount ? ctx.amount(q.expr) : null;
+    if (v === null || v === undefined || Number.isNaN(+v)) return true;
+    q = { ...q, n: +v };
+  }
   const cmp = (v, n) => (n === 'X' ? true : q.cmp === '<=' ? v <= n : q.cmp === '>=' ? v >= n : q.cmp === '<' ? v < n : q.cmp === '>' ? v > n : v === n);
   switch (q.q) {
     case 'mv': return cmp((DB[c.def] || {}).cmc || 0, q.n === 'X' ? ctx.x ?? 0 : q.n);
