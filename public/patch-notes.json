@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.380",
+    "title": "Flip cards and more",
+    "notes": [
+      "Kamigawa flip cards flip (Budoka Pupil, Callow Jushi, Cunning Bandit, Hired Muscle and others). Before, they never flipped.",
+      "\"Activate no more than twice each turn\" is enforced (Pit Imp, Vampire Bats, Fire-Belly Changeling and others).",
+      "Mistform creatures and Trickery Charm change creature type; Reef Shaman, Jinx and similar change a land's type.",
+      "Dire Downdraft and Diver Skaab let the owner choose top or bottom. Azorius Herald-style \"sacrifice unless {color} was spent\" works.",
+      "Several wordings that already worked are now recognized (Dark Confidant, Snapcaster Mage, impulse draws), so they no longer show as unsupported."
+    ]
+  },
+  {
     "version": "1.3.379",
     "title": "Hand-peek spells",
     "notes": [

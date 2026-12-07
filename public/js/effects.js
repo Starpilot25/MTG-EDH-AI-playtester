@@ -301,6 +301,7 @@ export function activatedAbilities(c) {
       sorcery: /Activate only as a sorcery|only your opponents may activate this ability and only as a sorcery/i.test(m[2]),
       once: /Activate only once each turn|Activate this ability only once each turn|and only once each turn/i.test(m[2]) || /^\s*Exhaust\b/i.test(raw),
       exhaust: /^\s*Exhaust\b/i.test(raw),
+      maxPerTurn: (m[2].match(/Activate (?:this ability )?no more than (twice|three times|four times) each turn/i) || [])[1] ? { twice: 2, 'three times': 3, 'four times': 4 }[m[2].match(/no more than (twice|three times|four times)/i)[1].toLowerCase()] : 0,
     });
     // Baru, Wurmspeaker: "This ability costs {X} less to activate, where X is the greatest power among Wurms you control."
     const ab = out[out.length - 1];
@@ -24242,7 +24243,7 @@ on(/^search your library for a creature card with the same mana value as ~, put 
 }, { first: true });
 // The second sentence of an impulse draw ("Exile the top card of your library. Until the end of your next turn, you may play that card."):
 // the exile handler already read the whole text and granted the play; grant it here too in case it didn't
-on(/^(?:until (?:the end of your next turn|end of turn|your next end step),? )?you may (play|cast) (that card|those cards|them|it|the exiled cards?)(?: this turn| until the end of your next turn| until end of turn| until your next end step)?$/, async (m, env) => {
+on(/^(?:until (?:the end of your next turn|end of turn|your next end step),? )?(?:you may )?(play|cast) (that card|those cards|them|it|the exiled cards?)(?: this turn| until the end of your next turn| until end of turn| until your next end step)?$/, async (m, env) => {
   const ids = (env.them_ || (env.it && env.it.iid ? [env.it.iid] : [])).filter((i) => card(i) && card(i).zone === 'exile' && card(i).mayPlay !== env.me);
   if (!ids.length) return;
   const until = /next turn|next end step/.test(env.sentence) ? nextTurnNumber(env.me) : G.s.turn;
@@ -24376,3 +24377,71 @@ on(/^target opponent reveals their hand\. you choose a nonland card from it\. ex
   changeLife(fast ? o : env.me, -m[1]);
   env.did.push(`exiles ${nameTag(c)}; ${fast ? seatName(o) : seatName(env.me)} loses ${m[1]} life`);
 }, { first: true, multi: true });
+// Dark Confidant, Augury Adept: "Reveal the top card of your library and put that card into your hand."
+on(/^reveal the top card of your library and put (?:that card|it) into your hand$/, async (m, env) => {
+  const [top] = libTop(env.me, 1);
+  if (!top) return env.did.push('has no library');
+  move(top, 'hand');
+  env.it = card(top);
+  env.did.push(`reveals ${nameTag(card(top))} and puts it into ${possOf(env.me)} hand`);
+});
+// Dire Downdraft, Diver Skaab: "Target creature's owner puts it on their choice of the top or bottom of their library."
+on(/^target (creature|nonland permanent|permanent|artifact)'s owner puts it on (?:their|the) choice of the top or bottom of their library$/, async (m, env) => {
+  const [t] = await objects(env, `target ${m[1]}`, { harm: true });
+  if (!t) return env.did.push('has no target');
+  const o = t.owner;
+  const top = isAI(o) ? cardValue(t) >= 3 : (await env.choosers[o].choose({ prompt: `Put ${cardName(t)} on the top or bottom of your library?`, options: [{ label: 'Top' }, { label: 'Bottom' }] })) === 0;
+  move(t.iid, 'library', top ? {} : { to: 'bottom' });
+  env.did.push(`${nameTag(t)} goes on the ${top ? 'top' : 'bottom'} of its owner's library`);
+}, { first: true });
+// Azorius Herald, Court Hussar: "Sacrifice it unless {U} was spent to cast it."
+on(/^sacrifice (?:it|~) unless \{([wubrg])\} was spent to cast it$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || c.zone !== 'battlefield') return;
+  // approximation: cast with mana and its cost has that color → the mana was spent
+  const ok = c.enteredFrom === 'stack' && c.colorsSpent > 0 && new RegExp('\\{' + m[1] + '\\}', 'i').test(DB[c.def].manaCost || '');
+  if (ok) return env.did.push(`{${m[1].toUpperCase()}} was spent: keeps it`);
+  sacrifice(c.iid);
+  env.did.push(`sacrifices ${nameTag(c)}`);
+}, { first: true });
+// "Activate no more than twice each turn." — enforced when the ability is activated (cast.js)
+on(/^activate (?:this ability )?no more than (?:twice|three times|four times) each turn$/, async () => {}, { first: true });
+// Snapcaster Mage & co.: the flashback grant reads "The flashback cost is equal to its mana cost." itself
+on(/^the flashback cost is equal to (?:its|that card's) mana cost$/, async () => {}, { first: true });
+// Mistform creatures: "~ becomes the creature type of your choice until end of turn"
+on(/^(~|target creature|enchanted creature|it) becomes the creature type of your choice(?: until end of turn)?$/, async (m, env) => {
+  const t = m[1] === '~' ? env.src && card(env.src.iid) : m[1] === 'it' ? env.it && card(env.it.iid) : m[1] === 'enchanted creature' ? env.src && card(card(env.src.iid).attachedTo) : (await objects(env, 'target creature', { harm: false }))[0];
+  if (!t) return env.did.push('has no creature');
+  const counts = {};
+  for (const x of cardsIn(env.me, 'battlefield').filter(isCreature)) for (const ty of (typeLine(x).split('—')[1] || '').trim().split(/\s+/).filter(Boolean)) counts[ty] = (counts[ty] || 0) + 1;
+  const opts = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const ty = isAI(env.me) ? opts[0] || 'Illusion' : await env.choosers[env.me].chooseName?.({ prompt: 'Choose a creature type', kind: 'creatureType' }) || opts[0] || 'Illusion';
+  const until = m[0].includes('until end of turn') ? 'eot' : undefined;
+  addLayerFx(t, { until, types: { subSet: ty } });
+  env.did.push(`${nameTag(t)} becomes a ${ty}`);
+}, { first: true });
+// Reef Shaman, Jinx, Mystic Compass: "Target land [you control] becomes the basic land type of your choice until end of turn."
+on(/^target land(?: you control)? becomes the basic land type of your choice until end of turn$/, async (m, env) => {
+  const [t] = await objects(env, /you control/.test(m[0]) ? 'target land you control' : 'target land', { harm: false });
+  if (!t) return env.did.push('has no land');
+  const types = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+  const ty = isAI(env.me) ? types[Math.floor(Math.random() * 5)] : types[await env.choosers[env.me].choose({ prompt: `${cardName(t)} becomes which basic land type?`, options: types.map((x) => ({ label: x })) })] || 'Island';
+  addLayerFx(t, { until: 'eot', types: { subSet: ty } });
+  env.did.push(`${nameTag(t)} becomes a ${ty}`);
+}, { first: true });
+// Kamigawa flip cards: "[if there are two or more ki counters on ~,] you may flip it" / "flip ~"
+const flipIt = (c, env) => {
+  if (!c || c.zone !== 'battlefield' || c.face === 1 || (DB[c.def].layout !== 'flip')) return false;
+  c.face = 1;
+  c.flipped = true;
+  env.did.push(`flips into ${nameTag(c)}`);
+  return true;
+};
+on(/^if there are (\w+) or more ([a-z]+) counters on ~, (?:you may )?flip (?:it|~)$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || ((c.counters || {})[m[2]] || 0) < n(m[1])) return env.did.push('not enough counters to flip');
+  flipIt(c, env);
+}, { first: true });
+on(/^(?:you may )?flip (?:~|it)$/, async (m, env) => {
+  flipIt(env.src && card(env.src.iid), env);
+}, { first: true });

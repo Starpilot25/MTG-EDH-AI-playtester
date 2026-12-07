@@ -248,3 +248,20 @@ test('Psychic Intrusion and Treacherous Urge', async () => {
   await T.castFree('ai', T.put('Treacherous Urge', 'ai', 'hand'));
   assert.ok(T.names('ai').includes('Serra Angel'));
 });
+
+test('Dark Confidant, flip cards, Mistform, activation limits', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Serra Angel', 'ai', 'library');
+  const d = T.put('Dark Confidant', 'ai');
+  const l = T.life('ai');
+  await T.resolve('Reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.', d);
+  assert.deepEqual(T.names('ai', 'hand'), ['Serra Angel']);
+  assert.equal(T.life('ai'), l - 5);
+  const f = T.put('Budoka Pupil // Ichiga, Who Topples Oaks', 'ai');
+  f.counters = { ki: 2 };
+  await T.resolve('If there are two or more ki counters on ~, you may flip it.', f);
+  assert.match(T.R.typeLine(f), /Spirit/);
+  const p = T.put('Pit Imp', 'ai');
+  const ab = T.E.activatedAbilities(p).find((a) => /\+1\/\+0/.test(a.text));
+  assert.equal(ab.maxPerTurn, 2);
+});

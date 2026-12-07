@@ -2395,6 +2395,8 @@ export async function activateAbility(pid, c, ab, env) {
   if (/before attackers are declared/i.test(ab.raw || ab.text || '') && s.step === 'combat' && s.combat && (s.combat.attackers || []).length) return env.say('Activate only before attackers are declared.');
   c.usedAbilities = c.usedAbilities || {};
   if (ab.once && c.usedAbilities[ab.raw] === (ab.exhaust ? 'ever' : s.turn)) return env.say('Already used.');
+  // "Activate no more than twice each turn."
+  if (ab.maxPerTurn && c.usedCounts && c.usedCounts[ab.raw] && c.usedCounts[ab.raw].turn === s.turn && c.usedCounts[ab.raw].n >= ab.maxPerTurn) return env.say(`Already used ${ab.maxPerTurn} times this turn.`);
   if (/Activate only during your upkeep/i.test(ab.text || '') && !(s.step === 'upkeep' && s.active === pid)) return env.say('Only during your upkeep.'); // Eternal Dragon
   const lifeCost = ab.payLife === 'identity' ? identityColors(pid) : +ab.payLife || 0;
   if (ab.payLife && s.players[pid].life < lifeCost) return env.say('Not enough life.');
@@ -2540,6 +2542,7 @@ export async function activateAbility(pid, c, ab, env) {
   }
   if (ab.exert) noteExert(c);
   c.usedAbilities[ab.raw] = ab.exhaust ? 'ever' : s.turn;
+  if (ab.maxPerTurn) { c.usedCounts = c.usedCounts || {}; const u = c.usedCounts[ab.raw]; c.usedCounts[ab.raw] = { turn: s.turn, n: u && u.turn === s.turn ? u.n + 1 : 1 }; }
   log(pid, `${pid === 'p' ? 'You activate' : 'AI activates'} ${nameTag(c)}: <i>${esc(ab.costText.replace(/~/g, name.split(',')[0]))}</i>.`);
   const srcSnap = c;
   queueEvent({ type: 'activated', iid: c.iid, controller: pid, def: c.def, powerUp: /^Power-up\b/i.test(ab.raw || '') }); // Harsh Mentor, Avalanche of Sector 7, Marvel Boy
