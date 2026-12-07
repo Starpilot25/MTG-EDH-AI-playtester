@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.372",
+    "title": "Filters fixed",
+    "notes": [
+      "Sonic the Hedgehog only puts counters on creatures with flash or haste (it was hitting every creature).",
+      "Effects on \"creatures with [keyword]\" now recognize flash, prowess, ward, shadow, fear, intimidate and other keywords, not just the common ones.",
+      "\"With power / toughness / mana value less than, greater than, or equal to N\" filters work (e.g. \"destroy each creature with power less than or equal to 2\" was hitting everything).",
+      "\"Creatures with toughness greater than their power\" and \"creatures you control with haste get +1/+0\" style effects pick the right creatures."
+    ]
+  },
+  {
     "version": "1.3.371",
     "title": "Common effects",
     "notes": [

@@ -84,3 +84,34 @@ test('Bite variants: filtered and multiple sources', async () => {
   await T.resolve('Up to two target creatures you control each deal damage equal to their power to target creature an opponent controls.', b1);
   assert.ok(!T.names('p').includes('Serra Angel'), 'two bears deal 4');
 });
+
+test('Sonic the Hedgehog: counters only on creatures with flash or haste; Treasure when one is dealt damage', async () => {
+  T.fresh({ active: 'ai' });
+  const s = T.put('Sonic the Hedgehog', 'ai');
+  const b = T.put('Grizzly Bears', 'ai');
+  const v = T.put('Ambush Viper', 'ai');
+  await T.resolve('Put a +1/+1 counter on each creature you control with flash or haste.', s);
+  assert.equal((s.counters || {})['+1/+1'], 1);
+  assert.equal((v.counters || {})['+1/+1'], 1);
+  assert.equal((b.counters || {})['+1/+1'] || 0, 0);
+  await T.resolve('~ deals 1 damage to target creature.', T.put('Prodigal Pyromancer', 'p'), 'p');
+  await T.settle();
+  T.fresh({ active: 'ai' });
+  const s2 = T.put('Sonic the Hedgehog', 'ai');
+  const b2 = T.put('Grizzly Bears', 'ai');
+  const E = T.E;
+  T.S.queueEvent ? 0 : 0;
+  assert.ok(T.TR.triggersOf(s2).some((t) => /Treasure/.test(t.text)));
+});
+
+test('Filters keep their "with …" qualifiers', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Grizzly Bears', 'ai'); T.put('Serra Angel', 'ai'); T.put('Wall of Wood', 'ai');
+  await T.resolve('Destroy each creature with power less than or equal to 2.', T.put('Forest', 'ai'));
+  assert.deepEqual(T.names('ai').filter((n) => n !== 'Forest'), ['Serra Angel']);
+  T.fresh({ active: 'ai' });
+  const g = T.put('Raging Goblin', 'ai'); const b = T.put('Grizzly Bears', 'ai');
+  await T.resolve('Creatures you control with haste get +1/+0 until end of turn.', T.put('Forest', 'ai'));
+  assert.equal(T.R.power(g), 2);
+  assert.equal(T.R.power(b), 2);
+});

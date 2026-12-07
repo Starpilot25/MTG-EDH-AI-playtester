@@ -51,8 +51,16 @@ const QUALS = [
   [/ (?:that's|that is) (?:a |an )?(\w+)$/, (f, m) => f.quals.push({ q: 'is', w: m[1] })],
   [/ (?:that isn't|that's not|that is not) (?:a |an )?(\w+)$/, (f, m) => f.quals.push({ q: 'isnt', w: m[1] })],
   [/ with flying$/, (f) => f.quals.push({ q: 'kw', kw: 'flying' })],
-  [/ (with|without) (flying|reach|trample|defender|deathtouch|lifelink|haste|vigilance|first strike|double strike|menace|hexproof|indestructible|infect|shroud)$/, (f, m) => f.quals.push({ q: m[1] === 'with' ? 'kw' : 'nokw', kw: m[2] })],
+  [/ (with|without) (flying|reach|trample|defender|deathtouch|lifelink|haste|vigilance|first strike|double strike|menace|hexproof|indestructible|infect|shroud|flash|prowess|wither|shadow|fear|intimidate|horsemanship|ward|changeling|exalted|persist|undying|toxic|skulk|flanking|banding|protection)$/, (f, m) => f.quals.push({ q: m[1] === 'with' ? 'kw' : 'nokw', kw: m[2] })],
   [/ with (?:a|one or more) ([+\-]\d\/[+\-]\d|\w+) counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'counter', kind: m[1] })],
+  // "with power less than or equal to 2", "with mana value greater than 3", "with toughness greater than its power"
+  [/ with (power|toughness|mana value) (less than or equal to|greater than or equal to|less than|greater than|equal to) (\w+)$/, (f, m) => {
+    const k = num(m[3]);
+    if (k === null || k === undefined || Number.isNaN(k)) return f.quals.push({ q: 'unsupported' });
+    const cmp = { 'less than or equal to': '<=', 'greater than or equal to': '>=', 'less than': '<', 'greater than': '>', 'equal to': '==' }[m[2]];
+    f.quals.push({ q: m[1] === 'mana value' ? 'mv' : m[1], n: k, cmp });
+  }],
+  [/ with (toughness|power) greater than its (power|toughness)$/, (f, m) => f.quals.push({ q: 'ptGreater', a: m[1] })],
   [/ with (?:power|toughness|mana value) (?:less than|greater than|equal to) .+$/, (f) => f.quals.push({ q: 'unsupported' })],
   [/ with (?:a|one or more) counters? on (?:it|them)$/, (f) => f.quals.push({ q: 'anycounter' })],
   [/ (?:that )?entered(?: the battlefield)? this turn$/, (f) => f.quals.push({ q: 'entered' })],
@@ -60,7 +68,7 @@ const QUALS = [
   [/ (?:that's |that are )?attacking (you|one of your opponents|an opponent)$/, (f, m) => f.quals.push({ q: 'attackingWho', who: m[1] === 'you' ? 'me' : 'opp' })],
   [/ (?:that )?(?:aren't|isn't) (enchanted|equipped|tapped|untapped|attacking|blocking)$/, (f, m) => f.quals.push({ q: 'notStatus', s: m[1] })],
   [/ with an? (even|odd) mana value$/, (f, m) => f.quals.push({ q: 'mvParity', odd: m[1] === 'odd' })],
-  [/ with (flying|reach|trample|haste|vigilance|deathtouch|lifelink|menace|defender|first strike|double strike) or (flying|reach|trample|haste|vigilance|deathtouch|lifelink|menace|defender|first strike|double strike)$/, (f, m) => f.quals.push({ q: 'kwAny', kws: [m[1], m[2]] })],
+  [/ with (flying|reach|trample|defender|deathtouch|lifelink|haste|vigilance|first strike|double strike|menace|hexproof|indestructible|infect|shroud|flash|prowess|wither|shadow|fear|intimidate|horsemanship|ward|changeling|exalted|persist|undying|toxic|skulk|flanking|banding|protection) or (flying|reach|trample|defender|deathtouch|lifelink|haste|vigilance|first strike|double strike|menace|hexproof|indestructible|infect|shroud|flash|prowess|wither|shadow|fear|intimidate|horsemanship|ward|changeling|exalted|persist|undying|toxic|skulk|flanking|banding|protection)$/, (f, m) => f.quals.push({ q: 'kwAny', kws: [m[1], m[2]] })],
   [/ without (?:a|an|any) ([+\-]\d\/[+\-]\d |\w+ )?counters? on (?:it|them)$/, (f, m) => f.quals.push({ q: 'nocounter', kind: m[1] ? m[1].trim() : null })],
   [/ with no counters on (?:it|them)$/, (f) => f.quals.push({ q: 'nocounter', kind: null })],
   [/ (?:that|which) (?:isn't|aren't|is not|are not) (?:a |an )?((?:[\w-]+, )+(?:or |and )?[\w-]+)$/, (f, m) => { const g = parseFilter(m[1]); f.quals.push(g ? { q: 'notF', f: g } : { q: 'unsupported' }); }],
@@ -264,11 +272,12 @@ const cap = (s) => s.split('-').map((x) => x[0].toUpperCase() + x.slice(1)).join
 
 function qualMatch(q, c, ctx) {
   const { R, DB } = ctx;
-  const cmp = (v, n) => (n === 'X' ? true : q.cmp === '<=' ? v <= n : q.cmp === '>=' ? v >= n : v === n);
+  const cmp = (v, n) => (n === 'X' ? true : q.cmp === '<=' ? v <= n : q.cmp === '>=' ? v >= n : q.cmp === '<' ? v < n : q.cmp === '>' ? v > n : v === n);
   switch (q.q) {
     case 'mv': return cmp((DB[c.def] || {}).cmc || 0, q.n === 'X' ? ctx.x ?? 0 : q.n);
     case 'power': return cmp(R.power(c), q.n);
     case 'toughness': return cmp(R.toughness(c), q.n);
+    case 'ptGreater': return q.a === 'toughness' ? R.toughness(c) > R.power(c) : R.power(c) > R.toughness(c);
     case 'pot': return cmp(R.power(c), q.n) || cmp(R.toughness(c), q.n);
     case 'colored': return R.colorsOf(c).length > 0;
     case 'kw': return R.hasKw(c, q.kw);

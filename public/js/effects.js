@@ -1600,7 +1600,7 @@ async function objects(env, phrase, opts = {}) {
     const k = await env.choosers[me].choose({ prompt: 'Choose which group', options: [{ label: 'all ' + m[1] }, { label: 'all ' + m[2] }], aiPick: () => (val(b) > val(a) ? 1 : 0) });
     return k === 1 ? b : a;
   }
-  if ((m = p.match(/^(?:each|all|every) (other |another )?(.+)$/)) || (m = p.match(/^(other )?((?:[\w-]+ )*?(?:creatures|permanents|artifacts|enchantments|lands|planeswalkers|tokens|[A-Z]?[\w-]+s) (?:you control|your opponents control|an opponent controls))$/)) || (m = p.match(/^(other )?((?:attacking|blocking)(?: [\w-]+)*? (?:creatures|permanents))$/))) {
+  if ((m = p.match(/^(?:each|all|every) (other |another )?(.+)$/)) || (m = p.match(/^(other )?((?:[\w-]+ )*?(?:creatures|permanents|artifacts|enchantments|lands|planeswalkers|tokens|[A-Z]?[\w-]+s) (?:you control|your opponents control|an opponent controls)(?: with [^.]+| that [^.]+| without [^.]+)?)$/)) || (m = p.match(/^(other )?((?:attacking|blocking)(?: [\w-]+)*? (?:creatures|permanents))$/))) {
     // the new interpreter, when it can read the whole phrase ("each nonland permanent that's not historic")
     const f2 = e2Read(p, true);
     if (f2) {
