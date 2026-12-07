@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.376",
+    "title": "Impulse draw and more",
+    "notes": [
+      "\"Exile the top card of your library. You may play it until the end of your next turn\" works for every wording (about 50 cards were missing the play permission).",
+      "\"Exile cards until you exile a nonland card, you may cast it for free\" works generally (Nico Minoru, Q, Wanda's Vision, Sarevok's Tome, Breaching Dragonstorm, Plargg, Treasure Keeper and others). Treasure Hunt and Sacred Guide work too.",
+      "Fixed: Havengul Lich and Liliana, Untouched by Death's −3 didn't actually let you cast the cards."
+    ]
+  },
+  {
     "version": "1.3.375",
     "title": "Smarter filters",
     "notes": [

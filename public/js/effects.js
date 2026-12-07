@@ -3261,7 +3261,7 @@ on(/^for each (nontoken |token )?(creature|permanent|artifact|enchantment|land|p
     await runSentence(t, env);
   } else for (let i = 0; i < k; i++) await runSentence(t, env);
 }, { first: true });
-on(/^exile (?:the top (\w+) cards? of (?:your|target player's|each player's|that player's) library)\.?(?: (?:until end of turn|until the end of your next turn|this turn)?,? ?you may (?:play|cast) (?:that card|those cards|them|it)(?: this turn| until the end of your next turn| until end of turn)?)?/, async (m, env) => {
+on(/^exile (?:the top (?:(\w+) )?cards? of (?:your|target player's|each player's|that player's) library)\.?(?: (?:until end of turn|until the end of your next turn|this turn)?,? ?you may (?:play|cast) (?:that card|those cards|them|it)(?: this turn| until the end of your next turn| until end of turn)?)?/, async (m, env) => {
   const k = n(m[1] || 'a', env.x);
   const pid = /that player/.test(env.sentence) ? (env.thatPlayer || opp(env.me)) : /target player/.test(env.sentence) ? (env.thatPlayer || (await playerTarget(env, 'target player'))[0] || opp(env.me)) : env.me;
   const ids = libTop(pid, k);
@@ -24038,7 +24038,7 @@ on(/^(?:you may )?cast target creature card in a graveyard this turn$/, async (m
   const pool = seats().flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => isCreatureCard(c));
   if (!pool.length) return env.did.push('finds no creature card');
   const [p] = await env.choosers[env.me].pickCards({ prompt: 'Choose a creature card to cast this turn', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'castLater', src: env.src, aiScore: (c) => cardValue(c) });
-  grantPlay([p], env.me, { until: 'eot', castOnly: true });
+  grantPlay([p], env.me, { until: G.s.turn, castOnly: true });
   env.did.push(`may cast ${nameTag(card(p))} this turn`);
 }, { first: true });
 // Memory Jar
@@ -24074,7 +24074,7 @@ on(/^choose a creature type\. for each creature you control of the chosen type, 
 on(/^(?:you may )?cast ([a-z]+) spells from your graveyard this turn$/, async (m, env) => {
   const sub = m[1][0].toUpperCase() + m[1].slice(1);
   const ids = cardsIn(env.me, 'graveyard').filter((c) => hasSubtype(c, sub) || matchesAny(c, m[1])).map((c) => c.iid);
-  if (ids.length) grantPlay(ids, env.me, { until: 'eot', castOnly: true });
+  if (ids.length) grantPlay(ids, env.me, { until: G.s.turn, castOnly: true });
   env.did.push(`may cast ${m[1]} spells from ${possOf(env.me)} graveyard this turn (${ids.length} now)`);
 }, { first: true });
 // Ballad of the Black Flag, Will Scion of Peace: "<kind> spells you cast this turn cost {N}/{X} less to cast[, where X is …]"
@@ -24240,3 +24240,49 @@ on(/^search your library for a creature card with the same mana value as ~, put 
   shuffle(env.me);
   env.did.push(p ? `puts ${nameTag(card(p))} onto the battlefield` : 'finds nothing');
 }, { first: true });
+// The second sentence of an impulse draw ("Exile the top card of your library. Until the end of your next turn, you may play that card."):
+// the exile handler already read the whole text and granted the play; grant it here too in case it didn't
+on(/^(?:until (?:the end of your next turn|end of turn|your next end step),? )?you may (play|cast) (that card|those cards|them|it|the exiled cards?)(?: this turn| until the end of your next turn| until end of turn| until your next end step)?$/, async (m, env) => {
+  const ids = (env.them_ || (env.it && env.it.iid ? [env.it.iid] : [])).filter((i) => card(i) && card(i).zone === 'exile' && card(i).mayPlay !== env.me);
+  if (!ids.length) return;
+  const until = /next turn|next end step/.test(env.sentence) ? nextTurnNumber(env.me) : G.s.turn;
+  grantPlay(ids, env.me, { until, castOnly: m[1] === 'cast' });
+  env.did.push(`may ${m[1]} ${ids.map((i) => nameTag(card(i))).join(', ')}`);
+});
+// Nico Minoru, Q, Wanda's Vision, Sarevok's Tome, Breaching Dragonstorm, Plargg, Treasure Keeper, Territorial Bruntar:
+// "Exile/Reveal cards from the top of your library until you exile/reveal a [kind] card [with mana value N or less]. You may cast that card
+//  without paying its mana cost [if that spell's mana value is N or less] / this turn. [Put the rest on the bottom of your library in a random order.]"
+on(/^(exile|reveal) cards from the top of your library until you (?:exile|reveal) an? ([a-z, ]+?) card(?: with mana value (\d+) or less)?\. you may cast (?:that card|it) (without paying its mana cost(?: if (?:that|the) spell's mana value is (\d+) or less)?|this turn)(?:\. (?:then )?put (?:all|the) (?:other )?(?:cards )?(?:revealed|exiled)(?: cards)?(?: this way)?(?: that weren't cast(?: this way)?)? on the bottom of your library in a random order)?$/, async (m, env) => {
+  const words = m[2].split(/,\s*/);
+  const okKind = (c) => words.every((w) => (w.startsWith('non') ? !matchesAny(c, w.slice(3)) : matchesAny(c, w)));
+  const lib = zoneOf(env.me, 'library');
+  const seen = [];
+  let hit = null;
+  while (lib.length) {
+    const i = lib[lib.length - 1];
+    move(i, 'exile');
+    seen.push(i);
+    const c = card(i);
+    if (okKind(c) && (!m[3] || (DB[c.def].cmc || 0) <= +m[3])) { hit = i; break; }
+  }
+  const hc = hit && card(hit);
+  env.did.push(`${m[1] === 'exile' ? 'exiles' : 'reveals'} ${seen.length} card${seen.length === 1 ? '' : 's'}${hc ? `, hitting ${nameTag(hc)}` : ''}`);
+  if (hc) {
+    if (/^without/.test(m[4])) {
+      if (!m[5] || (DB[hc.def].cmc || 0) <= +m[5]) await castOneFree(env, [hit], { prompt: `Cast ${cardName(hc)} without paying its mana cost?` });
+    } else grantPlay([hit], env.me, { until: G.s.turn, castOnly: true });
+  }
+  const bottom = /on the bottom/.test(m[0]) || m[1] === 'reveal';
+  if (bottom) seen.filter((i) => card(i) && card(i).zone === 'exile' && !(i === hit && card(i).mayPlay === env.me)).sort(() => Math.random() - 0.5).forEach((i) => move(i, 'library', { to: 'bottom' }));
+}, { first: true, multi: true });
+// Treasure Hunt / Sacred Guide: "… until you reveal a [kind] card, then put all cards revealed this way into your hand" / "Put that card into your hand and exile all other cards revealed this way."
+on(/^reveal cards from the top of your library until you reveal an? ([a-z, ]+?) card(?:, then put all cards revealed this way into your hand|\. put that card into your hand and exile all other cards revealed this way)$/, async (m, env) => {
+  const words = m[1].split(/,\s*/);
+  const okKind = (c) => words.every((w) => (w.startsWith('non') ? !matchesAny(c, w.slice(3)) : matchesAny(c, w)));
+  const lib = zoneOf(env.me, 'library');
+  const seen = [];
+  let hit = null;
+  while (lib.length) { const i = lib[lib.length - 1]; seen.push(i); if (okKind(card(i))) { hit = i; break; } move(i, 'exile'); }
+  if (/then put all/.test(m[0])) { seen.forEach((i) => move(i, 'hand')); env.did.push(`puts ${seen.length} cards into ${possOf(env.me)} hand`); }
+  else { if (hit) move(hit, 'hand'); env.did.push(hit ? `puts ${nameTag(card(hit))} into ${possOf(env.me)} hand` : 'finds nothing'); }
+}, { first: true, multi: true });

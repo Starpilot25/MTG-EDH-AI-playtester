@@ -130,3 +130,17 @@ test('Kindred Charge copies each creature of the chosen type', async () => {
   await T.castFree('ai', T.put('Kindred Charge', 'ai', 'hand'));
   assert.equal(T.S.cardsIn('ai', 'battlefield').filter((c) => c.token).length, 2);
 });
+
+test('Impulse draw (singular) and exile-until-nonland free cast', async () => {
+  T.fresh({ active: 'ai', library: 5 });
+  await T.resolve('Exile the top card of your library. Until the end of your next turn, you may play that card.', T.put('Forest', 'ai'));
+  const ex = T.S.cardsIn('ai', 'exile');
+  assert.equal(ex.length, 1);
+  assert.equal(ex[0].mayPlay, 'ai');
+  T.fresh({ active: 'ai' });
+  for (const n of ['Lightning Bolt', 'Forest', 'Island']) T.put(n, 'ai', 'library');
+  const l = T.life('p');
+  await T.resolve('Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost.', T.put('Nico Minoru, Runaway', 'ai'));
+  await T.settle();
+  assert.ok(T.names('ai', 'graveyard').includes('Lightning Bolt'));
+});
