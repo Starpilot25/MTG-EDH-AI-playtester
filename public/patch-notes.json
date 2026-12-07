@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.377",
+    "title": "Copy spells",
+    "notes": [
+      "\"You may choose new targets for the copy\" no longer leaves a step to do by hand on about 80 copy cards (Dualcaster Mage, Gandalf the Grey, Flare of Duplication, Chandra the Firebrand and others)."
+    ]
+  },
+  {
     "version": "1.3.376",
     "title": "Impulse draw and more",
     "notes": [

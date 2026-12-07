@@ -543,9 +543,6 @@
  "Ayesha Tanaka": [
   "ability: Counter target activated ability from an artifact source unless that ability's controller pays {W}."
  ],
- "Aziza, Mage Tower Captain": [
-  "trigger: you may tap three untapped creatures you control. If you do, copy that spell. You may choose new targets for the copy."
- ],
  "Azor's Elocutors": [
   "trigger: put a filibuster counter on ~. Then if ~ has five or more filibuster counters on it, you win the game.",
   "missing-trigger: At the beginning of your upkeep, put a filibuster counter on this creature. Then if this creature has five or more filibuster counters on it, you win the game. "
@@ -999,9 +996,6 @@
  "Breath of Fury": [
   "missing-trigger: When enchanted creature deals combat damage to a player, sacrifice it and attach this Aura to a creature you control. If you do, untap all creatures you control"
  ],
- "Breeches, the Blastmaker": [
-  "trigger: you may sacrifice an artifact. If you do, flip a coin. When you win the flip, copy that spell. You may choose new targets for the copy. When you lose the flip, "
- ],
  "Briarbridge Patrol": [
   "missing-trigger: Whenever this creature deals damage to one or more creatures, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\""
  ],
@@ -1132,9 +1126,6 @@
  ],
  "By Invitation Only": [
   "spell: Choose a number between 0 and 13. Each player sacrifices that many creatures of their choice."
- ],
- "Bygone Marvels": [
-  "trigger: if there are eight or more permanent cards in your graveyard, copy ~ twice. You may choose new targets for the copies."
  ],
  "Cabal Conditioning": [
   "spell: Any number of target players each discard a number of cards equal to the greatest mana value among permanents you control."
@@ -1414,9 +1405,6 @@
  "Champions of the Shoal": [
   "missing-trigger: Whenever this creature enters or becomes tapped, tap up to one target creature and put a stun counter on it. | When this creature leaves the battlefield, return"
  ],
- "Chancellor of Tales": [
-  "trigger: you may copy it. You may choose new targets for the copy."
- ],
  "Chandra Ablaze": [
   "ability: Cast any number of red instant and/or sorcery cards from your graveyard without paying their mana costs."
  ],
@@ -1445,9 +1433,6 @@
  "Chandra, Heart of Fire": [
   "ability: Search your graveyard and library for any number of red instant and/or sorcery cards, exile them, then shuffle. You may cast them this turn. Add six {R}."
  ],
- "Chandra, Hope's Beacon": [
-  "trigger: copy it. You may choose new targets for the copy."
- ],
  "Chandra, Legacy of Fire": [
   "ability: Remove a loyalty counter from each of any number of permanents you control. Exile that many cards from the top of your library. You may play them this turn."
  ],
@@ -1456,9 +1441,6 @@
  ],
  "Chandra, Torch of Defiance": [
   "ability: Exile the top card of your library. You may cast that card. If you don't, ~ deals 2 damage to each opponent."
- ],
- "Chandra, the Firebrand": [
-  "ability: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
  ],
  "Channel Harm": [
   "spell: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have ~"
@@ -1537,7 +1519,6 @@
   "trigger: sacrifice ~ unless a nonland permanent left the battlefield this turn or a spell was warped this turn."
  ],
  "Choreographed Sparks": [
-  "spell-mode: Copy target instant or sorcery spell you control. You may choose new targets for the copy.",
   "spell-mode: Copy target creature spell you control. The copy gains haste and \"At the beginning of the end step, sacrifice this token.\""
  ],
  "Chromatic Armor": [
@@ -1627,9 +1608,6 @@
  "Cloudspire Coordinator": [
   "ability: Create X 1/1 colorless Pilot creature tokens, where X is the number of Mounts and/or Vehicles that entered the battlefield under your control this turn. The tok"
  ],
- "Cloven Casting": [
-  "trigger: you may pay {1}. If you do, copy that spell. You may choose new targets for the copy."
- ],
  "Coastline Chimera": [
   "ability: ~ can block an additional creature this turn."
  ],
@@ -1637,7 +1615,6 @@
   "spell: You may reveal an Eldrazi card you own from outside the game or choose a face-up Eldrazi card you own in exile. Put that card into your hand."
  ],
  "Codie, Ravenous Codex": [
-  "trigger: copy it. You may choose new targets for the copy.",
   "ability: Each creature you control becomes prepared."
  ],
  "Coercive Portal": [
@@ -1794,9 +1771,6 @@
  ],
  "Cosi's Trickster": [
   "missing-trigger: Whenever an opponent shuffles their library, you may put a +1/+1 counter on this creature."
- ],
- "Cosmic Crucible": [
-  "trigger: you may copy it. You may choose new targets for the copy."
  ],
  "Cosmium Confluence": [
   "spell: Choose three. You may choose the same mode more than once.\n• Search your library for a Cave card, put it onto the battlefield tapped, then shuffle.\n• Put three "
@@ -2007,8 +1981,7 @@
   "missing-trigger: At the beginning of the upkeep of enchanted land's controller, this Aura deals 1 damage to that player."
  ],
  "Cursed Recording": [
-  "trigger: put a time counter on ~. Then if there are seven or more time counters on it, remove those counters and it deals 20 damage to you.",
-  "ability: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
+  "trigger: put a time counter on ~. Then if there are seven or more time counters on it, remove those counters and it deals 20 damage to you."
  ],
  "Cursed Scroll": [
   "ability: Choose a card name, then reveal a card at random from your hand. If that card has the chosen name, ~ deals 2 damage to any target."
@@ -2467,12 +2440,6 @@
  "Double Negative": [
   "spell: Counter up to two target spells."
  ],
- "Double Vision": [
-  "trigger: copy that spell. You may choose new targets for the copy."
- ],
- "Doublecast": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
- ],
  "Doubling Chant": [
   "spell: For each creature you control, you may search your library for a creature card with the same name as that creature. Put those cards onto the battlefield, then s"
  ],
@@ -2568,12 +2535,6 @@
  "Dual Nature": [
   "missing-trigger: Whenever a nontoken creature enters, its controller creates a token that's a copy of that creature. | Whenever a nontoken creature leaves the battlefield, exile"
  ],
- "Dual Strike": [
-  "spell: When you next cast an instant or sorcery spell with mana value 4 or less this turn, copy that spell. You may choose new targets for the copy."
- ],
- "Dualcaster Mage": [
-  "trigger: copy target instant or sorcery spell. You may choose new targets for the copy."
- ],
  "Due Respect": [
   "spell: Permanents enter tapped this turn.\nDraw a card."
  ],
@@ -2595,9 +2556,6 @@
  "Dwarven Vigilantes": [
   "trigger: you may have it deal damage equal to its power to target creature. If you do, ~ assigns no combat damage this turn."
  ],
- "Dynaheir, Invoker Adept": [
-  "ability: When you next activate an ability that isn't a mana ability this turn by spending four or more mana to activate it, copy that ability. You may choose new target"
- ],
  "Earth's Mightiest Heroes": [
   "spell: Reveal the top eight cards of your library. You may put a creature card from among them onto the battlefield. If ~ was cast using teamwork, put any number of cr"
  ],
@@ -2616,12 +2574,6 @@
  ],
  "Eccentric Apprentice": [
   "trigger: if you've completed a dungeon, up to one target creature becomes a Bird with base power and toughness 1/1 and flying until end of turn."
- ],
- "Echo Storm": [
-  "trigger: copy it for each time you've cast your commander from the command zone this game. You may choose new targets for the copies."
- ],
- "Echoes of Eternity": [
-  "trigger: copy it. You may choose new targets for the copy."
  ],
  "Ecological Appreciation": [
   "spell: Search your library and graveyard for up to four creature cards with different names that each have mana value X or less and reveal them. An opponent chooses tw"
@@ -2832,9 +2784,6 @@
  ],
  "Errant Minion": [
   "trigger: that player may pay any amount of mana. ~ deals 2 damage to that player. Prevent X of that damage, where X is the amount of mana that player paid this way."
- ],
- "Errant, Street Artist": [
-  "ability: Copy target spell you control that wasn't cast. You may choose new targets for the copy."
  ],
  "Erratic Explosion": [
   "spell: Choose any target. Reveal cards from the top of your library until you reveal a nonland card. ~ deals damage equal to that card's mana value to that permanent o"
@@ -3185,9 +3134,6 @@
  "Filigree Racer": [
   "trigger: you may pay {E}{E}. When you do, target instant or sorcery card in your graveyard gains jump-start until end of turn."
  ],
- "Fin Fang Foom": [
-  "trigger: copy that spell. You may choose new targets for the copy. Put two +1/+1 counters on ~."
- ],
  "Final Frontier": [
   "spell: Search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.\nBeam me up {1}{G} "
  ],
@@ -3205,9 +3151,6 @@
  ],
  "Finneas, Ace Archer": [
   "trigger: put a +1/+1 counter on each other creature you control that's a token or a Rabbit. Then if creatures you control have total power 10 or greater, draw a card."
- ],
- "Fire Lord Azula": [
-  "trigger: copy that spell. You may choose new targets for the copy."
  ],
  "Fire Lord Ozai": [
   "trigger: you may sacrifice another creature. If you do, add an amount of {R} equal to the sacrificed creature's power. Until end of combat, you don't lose this mana as s"
@@ -3280,9 +3223,6 @@
  ],
  "Flaming Tyrannosaurus": [
   "trigger: ~ deals 3 damage to any target. Then put a +1/+1 counter on ~."
- ],
- "Flare of Duplication": [
-  "spell: Copy target instant or sorcery spell. You may choose new targets for the copy."
  ],
  "Flash Conscription": [
   "spell: Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn. If {W} was spent to cast ~, the creature gains \"Whe"
@@ -3376,9 +3316,6 @@
  "Forgotten Lore": [
   "spell: Target opponent chooses a card in your graveyard. You may pay {G}. If you do, repeat this process except that opponent can't choose a card already chosen for ~."
  ],
- "Fork": [
-  "spell: Copy target instant or sorcery spell, except that the copy is red. You may choose new targets for the copy."
- ],
  "Fortunate Few": [
   "spell: Choose a nonland permanent you don't control, then each other player chooses a nonland permanent they don't control that hasn't been chosen this way. Destroy al"
  ],
@@ -3469,10 +3406,6 @@
  "Furnace Brood": [
   "ability: Target creature can't be regenerated this turn."
  ],
- "Fury Storm": [
-  "spell: Copy target instant or sorcery spell. You may choose new targets for the copy.",
-  "trigger: copy it for each time you've cast your commander from the command zone this game. You may choose new targets for the copies."
- ],
  "Furygale Flocking": [
   "spell: For each opponent, create two 3/3 blue and red Elemental creature tokens with flying that attack that opponent this turn if able. They gain haste until end of t"
  ],
@@ -3509,9 +3442,6 @@
  "Galvanic Blast": [
   "spell: ~ deals 2 damage to any target.\n~ deals 4 damage instead if you control three or more artifacts."
  ],
- "Galvanic Iteration": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
- ],
  "Galvanic Relay": [
   "spell: Exile the top card of your library. During your next turn, you may play that card."
  ],
@@ -3529,9 +3459,6 @@
  ],
  "Gandalf of the Secret Fire": [
   "trigger: exile that card with three time counters on it instead of putting it into your graveyard as it resolves. Then if the exiled card doesn't have suspend, it gains "
- ],
- "Gandalf the Grey": [
-  "trigger-mode: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
  ],
  "Gandalf's Sanction": [
   "spell: ~ deals X damage to target creature, where X is the number of instant and sorcery cards in your graveyard. Excess damage is dealt to that creature's controller "
@@ -3600,8 +3527,7 @@
   "missing-trigger: Whenever this creature crews a Vehicle, that Vehicle gains first strike until end of turn."
  ],
  "Geistblast": [
-  "spell: ~ deals 2 damage to any target.\n{2}{U}, Exile ~ from your graveyard: Copy target instant or sorcery spell you control. You may choose new targets for the copy.",
-  "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
+  "spell: ~ deals 2 damage to any target.\n{2}{U}, Exile ~ from your graveyard: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
  ],
  "Gelatinous Cube": [
   "ability: Put target creature card with mana value X exiled with ~ into its owner's graveyard."
@@ -3902,9 +3828,6 @@
  ],
  "Gore Vassal": [
   "ability: Put a -1/-1 counter on target creature. Then if that creature's toughness is 1 or greater, regenerate it."
- ],
- "Gorion, Wise Mentor": [
-  "trigger: you may copy it. You may choose new targets for the copy."
  ],
  "Gornog, the Red Reaper": [
   "trigger: target creature that player controls becomes a Coward."
@@ -4383,9 +4306,6 @@
  "Hour of Promise": [
   "spell: Search your library for up to two land cards, put them onto the battlefield tapped, then shuffle. Then if you control three or more Deserts, create two 2/2 blac"
  ],
- "Howl of the Horde": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\nIf you attacked this turn, when you next cas"
- ],
  "Howltooth Hollow": [
   "ability: You may play the exiled card without paying its mana cost if each player has no cards in hand."
  ],
@@ -4640,8 +4560,7 @@
   "ability-mode: Draw a card. Then you may put a land card from your hand onto the battlefield tapped."
  ],
  "Insidious Will": [
-  "spell-mode: You may choose new targets for target spell.",
-  "spell-mode: Copy target instant or sorcery spell. You may choose new targets for the copy."
+  "spell-mode: You may choose new targets for target spell."
  ],
  "Insist": [
   "spell: The next creature spell you cast this turn can't be countered.\nDraw a card."
@@ -4750,13 +4669,6 @@
   "trigger: you may collect evidence 4. If you do, create two 2/1 black and green Spider creature tokens with reach and menace.",
   "trigger: you may collect evidence 4. If you do, create two 2/1 black and green Spider creature tokens with reach and menace."
  ],
- "Izzet Guildmage": [
-  "ability: Copy target instant spell you control with mana value 2 or less. You may choose new targets for the copy.",
-  "ability: Copy target sorcery spell you control with mana value 2 or less. You may choose new targets for the copy."
- ],
- "Jace Reawakened": [
-  "ability: Until end of turn, whenever you cast a spell, copy it. You may choose new targets for the copy."
- ],
  "Jace, Reality Sculptor": [
   "ability: Empower ~ X, where X is the number of Islands you control."
  ],
@@ -4796,9 +4708,6 @@
  "Jaya Ballard, Task Mage": [
   "ability: ~ deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn."
  ],
- "Jaya's Phoenix": [
-  "trigger: copy the next loyalty ability you activate this turn when you activate it. You may choose new targets for the copy."
- ],
  "Jaya, Fiery Negotiator": [
   "ability: Exile the top two cards of your library. Choose one of them. You may play that card this turn."
  ],
@@ -4832,9 +4741,6 @@
  ],
  "Jin Sakai, Ghost of Tsushima": [
   "trigger: if no other creatures are attacking that player,"
- ],
- "Jin-Gitaxias, Progress Tyrant": [
-  "trigger: copy that spell. You may choose new targets for the copy."
  ],
  "Jinx": [
   "spell: Target land becomes the basic land type of your choice until end of turn.\nDraw a card at the beginning of the next turn's upkeep."
@@ -4915,7 +4821,6 @@
   "trigger: you may return one of them to its owner's hand. If you do, you may activate loyalty abilities of ~ twice this turn rather than only once."
  ],
  "Kalamax, the Stormsire": [
-  "trigger: if ~ is tapped, copy that spell. You may choose new targets for the copy.",
   "missing-trigger: Whenever you cast your first instant spell each turn, if Kalamax is tapped, copy that spell. You may choose new targets for the copy. | Whenever you copy an ins"
  ],
  "Kaleidoscorch": [
@@ -5088,9 +4993,6 @@
  ],
  "Kithkin Zephyrnaut": [
   "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, ~ gets +2/+2 and gains flying and vigilance unt"
- ],
- "Kitsa, Otterball Elite": [
-  "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy. Activate only if ~'s power is 3 or greater."
  ],
  "Kitsune Mystic // Autumn-Tail, Kitsune Sage": [
   "trigger: if ~ is enchanted by two or more Auras, flip it."
@@ -5300,9 +5202,6 @@
  "Leaf-Crowned Elder": [
   "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, you may play that card without paying its mana "
  ],
- "League Guildmage": [
-  "ability: Copy target instant or sorcery spell you control with mana value X. You may choose new targets for the copy."
- ],
  "Leatherhead, Swamp Stalker": [
   "trigger: you may remove a counter from her. When you do, destroy target artifact or enchantment that player controls."
  ],
@@ -5338,9 +5237,6 @@
  ],
  "Leyline Phantom": [
   "missing-trigger: When this creature deals combat damage, return it to its owner's hand. (Return it only if it survived combat.)"
- ],
- "Leyline of Resonance": [
-  "trigger: copy that spell. You may choose new targets for the copy."
  ],
  "Liability": [
   "missing-trigger: Whenever a nontoken permanent is put into a player's graveyard from the battlefield, that player loses 1 life."
@@ -5438,9 +5334,6 @@
  "Lithobraking": [
   "spell: Create a Lander token. Then you may sacrifice an artifact. When you do, ~ deals 2 damage to each creature. "
  ],
- "Lithoform Engine": [
-  "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
- ],
  "Lithomantic Barrage": [
   "spell: ~ deals 1 damage to target creature or planeswalker. It deals 5 damage instead if that target is white and/or blue."
  ],
@@ -5478,9 +5371,6 @@
  ],
  "Lofty Denial": [
   "spell: Counter target spell unless its controller pays {1}. If you control a creature with flying, counter that spell unless its controller pays {4} instead."
- ],
- "Loki Laufeyson": [
-  "ability: When you next cast an instant or sorcery spell with mana value less than or equal to Loki's power this turn, copy that spell. You may choose new targets for the"
  ],
  "Long Feng, Grand Secretariat": [
   "missing-trigger: Whenever another creature you control or a land you control is put into a graveyard from the battlefield, put a +1/+1 counter on target creature you control."
@@ -5524,9 +5414,6 @@
  "Loxodon Peacekeeper": [
   "trigger: the player with the lowest life total gains control of ~. If two or more players are tied for lowest life total, you choose one of them, and that player gains c"
  ],
- "Lucky Clover": [
-  "trigger: copy it. You may choose new targets for the copy."
- ],
  "Lucy MacLean, Positively Armed": [
   "trigger: you may have target player other than its controller create a token that's a copy of it, then you draw a card if an opponent created a token this way."
  ],
@@ -5562,9 +5449,6 @@
  ],
  "Lurking Skirge": [
   "missing-trigger: When a creature is put into an opponent's graveyard from the battlefield, if this permanent is an enchantment, it becomes a 3/2 Phyrexian Imp creature with flyi"
- ],
- "Lutri, the Spellchaser": [
-  "trigger: if you cast it, copy target instant or sorcery spell you control. You may choose new targets for the copy."
  ],
  "Lwaxana Troi, Charming Guest": [
   "ability: Choose another target creature you control. For as long as ~ remains tapped, if a triggered ability of that creature triggers, that ability triggers an addition"
@@ -5628,9 +5512,6 @@
  ],
  "Magosi, the Waterveil": [
   "ability: Put an eon counter on ~. Skip your next turn."
- ],
- "Magus Lucea Kane": [
-  "ability: Add {C}{C}. When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability. Y"
  ],
  "Magus of the Bridge": [
   "missing-trigger: Whenever a nontoken creature is put into your graveyard from the battlefield, create a 2/2 black Zombie creature token. | When a creature is put into an opponen"
@@ -5820,9 +5701,6 @@
  "Meldweb Strider": [
   "ability: It becomes an artifact creature until end of turn."
  ],
- "Melek, Izzet Paragon": [
-  "trigger: copy it. You may choose new targets for the copy."
- ],
  "Meletis Charlatan": [
   "ability: The controller of target instant or sorcery spell copies it. That player may choose new targets for the copy."
  ],
@@ -5861,9 +5739,6 @@
  ],
  "Mercurial Chemister": [
   "ability: ~ deals damage to target creature equal to the discarded card's mana value."
- ],
- "Mercurial Spelldancer": [
-  "trigger: you may remove two oil counters from it. If you do, when you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for th"
  ],
  "Mercy Killing": [
   "spell: Target creature's controller sacrifices it, then creates X 1/1 green and white Elf Warrior creature tokens, where X is that creature's power."
@@ -5958,9 +5833,6 @@
  "Mine Layer": [
   "missing-trigger: Whenever a land with a mine counter on it becomes tapped, destroy it. | When this creature leaves the battlefield, remove all mine counters from all lands."
  ],
- "Mirari": [
-  "trigger: you may pay {3}. If you do, copy that spell. You may choose new targets for the copy."
- ],
  "Miriam, Herd Whisperer": [
   "missing-trigger: Whenever a Mount or Vehicle you control attacks, put a +1/+1 counter on it."
  ],
@@ -5969,9 +5841,6 @@
  ],
  "Mirror Match": [
   "spell: For each creature attacking you or a planeswalker you control, create a token that's a copy of that creature and that's blocking that creature. Exile those toke"
- ],
- "Mirror Sheen": [
-  "ability: Copy target instant or sorcery spell that targets you. You may choose new targets for the copy."
  ],
  "Mirror Strike": [
   "spell: All combat damage that would be dealt to you this turn by target unblocked creature is dealt to its controller instead."
@@ -5985,14 +5854,8 @@
  "Mirror-Shield Hoplite": [
   "missing-trigger: Whenever a creature you control becomes the target of a backup ability, copy that ability. You may choose new targets for the copy. This ability triggers only o"
  ],
- "Mirrorpool": [
-  "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
- ],
  "Mirrorwood Treefolk": [
   "ability: The next time damage would be dealt to ~ this turn, that damage is dealt to any target instead."
- ],
- "Mischievous Quanar": [
-  "trigger: copy target instant or sorcery spell. You may choose new targets for that copy."
  ],
  "Misfortune": [
   "spell: An opponent chooses one —\n• You put a +1/+1 counter on each creature you control and gain 4 life.\n• You put a -1/-1 counter on each creature that player control"
@@ -6305,29 +6168,17 @@
  "Nahiri, the Unforgiving": [
   "ability: Exile target creature or Equipment card with mana value less than ~'s loyalty from your graveyard. Create a token that's a copy of it. That token gains haste. E"
  ],
- "Najal, the Storm Runner": [
-  "trigger: you may pay {2}. If you do, when you next cast an instant or sorcery spell this turn, copy it. You may choose new targets for the copy."
- ],
  "Najeela, the Blade-Blossom": [
   "missing-trigger: Whenever a Warrior attacks, you may have its controller create a 1/1 white Warrior creature token that's tapped and attacking."
  ],
  "Nalathni Dragon": [
   "ability: ~ gets +1/+0 until end of turn. If this ability has been activated four or more times this turn, sacrifice ~ at the beginning of the next end step."
  ],
- "Nalfeshnee": [
-  "trigger: copy it. You may choose new targets for the copy. If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice ~.\""
- ],
  "Narcomoeba": [
   "missing-trigger: When this card is put into your graveyard from your library, you may put it onto the battlefield."
  ],
- "Narset's Reversal": [
-  "spell: Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy."
- ],
  "Narset, Enlightened Exile": [
   "trigger: exile target noncreature, nonland card with mana value less than ~'s power from a graveyard and copy it. You may cast the copy without paying its mana cost."
- ],
- "Naru Meha, Master Wizard": [
-  "trigger: copy target instant or sorcery spell you control. You may choose new targets for the copy."
  ],
  "Nascent Metamorph": [
   "trigger: target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until end of turn. Then that player",
@@ -6476,9 +6327,6 @@
  ],
  "Niv-Mizzet Reborn": [
   "trigger: reveal the top ten cards of your library. For each color pair, choose a card that's exactly those colors from among them. Put the chosen cards into your hand an"
- ],
- "Nivix Guildmage": [
-  "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
  ],
  "No Escape": [
   "spell: Counter target creature or planeswalker spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.\nScry 1."
@@ -6819,9 +6667,6 @@
  "Owen Grady, Raptor Trainer": [
   "ability: Put your choice of a reach, menace, trample, or haste counter on target Dinosaur. Activate only as a sorcery."
  ],
- "Owlin Spiralmancer": [
-  "trigger: you may copy it. You may choose new targets for the copy."
- ],
  "Pack Guardian": [
   "trigger: you may discard a land card. If you do, create a 2/2 green Wolf creature token."
  ],
@@ -6993,9 +6838,6 @@
  "Phosphorescent Feast": [
   "spell: Chroma — Reveal any number of cards in your hand. You gain 2 life for each green mana symbol in those cards' mana costs."
  ],
- "Photon Blast Barrage": [
-  "trigger: copy it X times. You may choose new targets for the copies."
- ],
  "Phyrexian Battleflies": [
   "ability: ~ gets +1/+0 until end of turn. Activate no more than twice each turn."
  ],
@@ -7049,9 +6891,6 @@
  ],
  "Piper's Melody": [
   "spell: Shuffle any number of target creature cards from your graveyard into your library."
- ],
- "Pit Automaton": [
-  "ability: When you next activate an exhaust ability that isn't a mana ability this turn, copy it. You may choose new targets for the copy."
  ],
  "Pit Imp": [
   "ability: ~ gets +1/+0 until end of turn. Activate no more than twice each turn."
@@ -7566,9 +7405,6 @@
  "Ral, Monsoon Mage // Ral, Leyline Prodigy": [
   "trigger: flip a coin. If you lose the flip, ~ deals 1 damage to you. If you win the flip, you may exile ~. If you do, return him to the battlefield transformed under his"
  ],
- "Ral, Storm Conduit": [
-  "ability: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
- ],
  "Rally the Horde": [
   "spell: Exile the top card of your library. Exile the top card of your library. Exile the top card of your library. If the last card exiled isn't a land card, repeat th"
  ],
@@ -7693,9 +7529,6 @@
  "Reflecting Mirror": [
   "ability: Change the target of target spell with a single target if that target is you. The new target must be a player. X is twice the mana value of that spell."
  ],
- "Reflective Golem": [
-  "trigger: you may pay {2}. If you do, copy that spell. You may choose new targets for the copy."
- ],
  "Regal Sliver": [
   "trigger: Slivers you control get +1/+1 until end of turn if you're the monarch. Otherwise, you become the monarch."
  ],
@@ -7707,9 +7540,6 @@
  ],
  "Regicide": [
   "spell: Reveal ~ as you draft it. The player to your right chooses a color, you choose another color, then the player to your left chooses a third color.\nDestroy target"
- ],
- "Reiterate": [
-  "spell: Copy target instant or sorcery spell. You may choose new targets for the copy."
  ],
  "Reject": [
   "spell: Counter target creature or planeswalker spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner"
@@ -7789,9 +7619,6 @@
  "Resolute Veggiesaur": [
   "missing-trigger: Whenever you roll your third die each turn, put a +1/+1 counter on this creature."
  ],
- "Resonance Technician": [
-  "ability: Copy target instant or sorcery spell you control with mana value X. You may choose new targets for the copy."
- ],
  "Restless Cottage": [
   "trigger: create a Food token and exile up to one target card from a graveyard."
  ],
@@ -7816,9 +7643,6 @@
  "Return of the Nightstalkers": [
   "spell: Return all Nightstalker permanent cards from your graveyard to the battlefield. Then destroy all Swamps you control."
  ],
- "Return the Favor": [
-  "spell-mode: Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may choose new targets for the copy."
- ],
  "Return to the Sewers": [
   "spell: Target creature's owner puts it on their choice of the top or bottom of their library. You create a Mutagen token. "
  ],
@@ -7833,9 +7657,6 @@
  ],
  "Revenge of the Drowned": [
   "spell: Target creature's owner puts it on their choice of the top or bottom of their library. You create a 2/2 black Zombie creature token with decayed. "
- ],
- "Reverberate": [
-  "spell: Copy target instant or sorcery spell. You may choose new targets for the copy."
  ],
  "Reverberation": [
   "spell: All damage that would be dealt this turn by target sorcery spell is dealt to that spell's controller instead."
@@ -7921,12 +7742,6 @@
  ],
  "Riku of Many Paths": [
   "trigger: choose up to X, where X is the number of times you chose a mode for that spell —\n• Exile the top card of your library. Until the end of your next turn, you may "
- ],
- "Riku of Two Reflections": [
-  "trigger: you may pay {U}{R}. If you do, copy that spell. You may choose new targets for the copy."
- ],
- "Rimefire Torque": [
-  "ability: When you next cast an instant or sorcery spell this turn, copy it. You may choose new targets for the copy."
  ],
  "Ring of Ma'rûf": [
   "ability: The next time you would draw a card this turn, instead put a card you own from outside the game into your hand."
@@ -8027,9 +7842,6 @@
  ],
  "Rootcast Apprenticeship": [
   "spell: Choose three. You may choose the same mode more than once.\n• Put two +1/+1 counters on target creature.\n• Create a token that's a copy of target token you contr"
- ],
- "Rootha, Mercurial Artist": [
-  "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
  ],
  "Rooting Kavu": [
   "trigger: you may exile it. If you do, shuffle all creature cards from your graveyard into your library."
@@ -8403,9 +8215,6 @@
  "Second Sight": [
   "spell-mode: Look at the top five cards of target opponent's library, then put them back in any order."
  ],
- "See Double": [
-  "spell-mode: Copy target spell. You may choose new targets for the copy."
- ],
  "See the Unwritten": [
   "spell: Reveal the top eight cards of your library. You may put a creature card from among them onto the battlefield. Put the rest into your graveyard.\nIf you control a"
  ],
@@ -8490,9 +8299,6 @@
  "Seven of Nine, Unassimilated": [
   "trigger: draw a card. Then discard a card unless you control five or more differently named lands.",
   "ability: ~'s base power and toughness become 7/9. Activate only if you control seven or more differently named lands."
- ],
- "Sevinne, the Chronoclasm": [
-  "trigger: copy that spell. You may choose new targets for the copy."
  ],
  "Sewer Rats": [
   "ability: ~ gets +1/+0 until end of turn. Activate no more than three times each turn."
@@ -8705,9 +8511,6 @@
  ],
  "Sigarda, Champion of Light": [
   "trigger: if you control three or more creatures with different powers, look at the top five cards of your library. You may reveal a Human creature card from among them a"
- ],
- "Sigil Tracer": [
-  "ability: Copy target instant or sorcery spell. You may choose new targets for the copy."
  ],
  "Sigil of the New Dawn": [
   "trigger: you may pay {1}{W}. If you do, return that card to your hand."
@@ -9099,9 +8902,6 @@
  "Spider-Slayer, Hatred Honed": [
   "missing-trigger: Whenever Spider-Slayer deals damage to a Spider, destroy that creature."
  ],
- "Spider-Verse": [
-  "trigger: you may copy it. If you do, you may choose new targets for the copy. If the copy is a permanent spell, it gains haste."
- ],
  "Spider-Woman, Secret Agent": [
   "trigger: tap target creature an opponent controls. That creature can't become untapped for as long as you control ~."
  ],
@@ -9255,9 +9055,6 @@
  "Steamcore Scholar": [
   "trigger: draw two cards. Then discard two cards unless you discard an instant or sorcery card or a creature card with flying."
  ],
- "Stella Lee, Wild Card": [
-  "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy. Activate only if you've cast three or more spells this turn."
- ],
  "Stensia Uprising": [
   "trigger: create a 1/1 red Human creature token. Then if you control exactly thirteen permanents, you may sacrifice ~. When you do, it deals 7 damage to any target."
  ],
@@ -9300,17 +9097,11 @@
  "Stonesplitter Bolt": [
   "spell: ~ deals X damage to target creature or planeswalker. If ~ was bargained, it deals twice X damage to that permanent instead."
  ],
- "Storm King's Thunder": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell X times. You may choose new targets for the copies."
- ],
  "Storm of Forms": [
   "trigger: copy it for each kind of counter among permanents you control. You may choose new targets for the copies."
  ],
  "Storm of Memories": [
   "spell: Exile an instant or sorcery card with mana value 3 or less from your graveyard at random. You may cast it without paying its mana cost. If that spell would be p"
- ],
- "Storm of Saruman": [
-  "trigger: copy it, except the copy isn't legendary. You may choose new targets for the copy."
  ],
  "Storm, Force of Nature": [
   "trigger: the next instant or sorcery spell you cast this turn has storm."
@@ -9419,10 +9210,6 @@
   "trigger: Crescent Fang — Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
   "trigger: Ecliptic Growl — Draw a card if you control the creature with the greatest power or tied for the greatest power."
  ],
- "Summon: G.F. Cerberus": [
-  "trigger: Double — When you next cast an instant or sorcery spell this turn, copy it. You may choose new targets for the copy.",
-  "trigger: Triple — When you next cast an instant or sorcery spell this turn, copy it twice. You may choose new targets for the copies."
- ],
  "Summon: Ixion": [
   "trigger: Aerospark — Exile target creature an opponent controls until ~ leaves the battlefield."
  ],
@@ -9520,9 +9307,6 @@
  "Suspend Aggression": [
   "spell: Exile target nonland permanent and the top card of your library. For each of those cards, its owner may play it until the end of their next turn."
  ],
- "Swarm Intelligence": [
-  "trigger: you may copy that spell. You may choose new targets for the copy."
- ],
  "Swarm Shambler": [
   "missing-trigger: Whenever a creature you control with a +1/+1 counter on it becomes the target of a spell an opponent controls, create a 1/1 green Insect creature token."
  ],
@@ -9555,9 +9339,6 @@
  ],
  "Sword of Kaldra": [
   "missing-trigger: Whenever equipped creature deals damage to a creature, exile that creature. (Exile it only if it's still on the battlefield.)"
- ],
- "Sword of Wealth and Power": [
-  "trigger: create a Treasure token. When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
  ],
  "Sword of the Meek": [
   "missing-trigger: Whenever a 1/1 creature you control enters, you may return this card from your graveyard to the battlefield, then attach it to that creature."
@@ -9714,9 +9495,6 @@
  ],
  "Tazri, Stalwart Survivor": [
   "ability: Mill five cards. Put all creature cards with activated abilities that aren't mana abilities from among the milled cards into your hand."
- ],
- "Teach by Example": [
-  "spell: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
  ],
  "Teferi's Imp": [
   "missing-trigger: Whenever this creature phases out, discard a card. | Whenever this creature phases in, draw a card."
@@ -9928,9 +9706,6 @@
  ],
  "The Millennium Calendar": [
   "missing-trigger: Whenever you untap one or more permanents during your untap step, put that many time counters on The Millennium Calendar. | When there are 1,000 or more time co"
- ],
- "The Mirari Conjecture": [
-  "trigger: Until end of turn, whenever you cast an instant or sorcery spell, copy it. You may choose new targets for the copy."
  ],
  "The Misty Mountains Cold": [
   "trigger: Create a Treasure token. Then if you control four or more Treasures, sacrifice ~. If you do, create a 6/6 red Dragon creature token with flying."
@@ -10405,14 +10180,8 @@
  "Twilight Shepherd": [
   "trigger: return to your hand all cards in your graveyard that were put there from the battlefield this turn."
  ],
- "Twincast": [
-  "spell: Copy target instant or sorcery spell. You may choose new targets for the copy."
- ],
  "Twinning Glass": [
   "ability: You may cast a spell from your hand without paying its mana cost if it has the same name as a spell that was cast this turn."
- ],
- "Twinning Staff": [
-  "ability: Copy target instant or sorcery spell you control. You may choose new targets for the copy."
  ],
  "Two-Headed Giant": [
   "trigger: flip two coins. If both coins come up heads, ~ gains double strike until end of turn. If both coins come up tails, ~ gains menace until end of turn."
@@ -10431,9 +10200,6 @@
  ],
  "Tyrant of Discord": [
   "trigger: target opponent chooses a permanent they control at random and sacrifices it. If a nonland permanent is sacrificed this way, repeat this process."
- ],
- "Tzaangor Shaman": [
-  "trigger: copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy."
  ],
  "Ugin's Binding": [
   "trigger: you may exile ~ from your graveyard. When you do, return each nonland permanent you don't control to its owner's hand."
@@ -10567,9 +10333,6 @@
  "Urza's Tome": [
   "ability: Draw a card. Then discard a card unless you exile a historic card from your graveyard."
  ],
- "Uyo, Silent Prophet": [
-  "ability: Copy target instant or sorcery spell. You may choose new targets for the copy."
- ],
  "V'Ger, the Intruder": [
   "trigger-mode: Look at target opponent's hand, then draw a card.",
   "trigger-mode: Look at target opponent's hand, then draw a card."
@@ -10681,12 +10444,6 @@
  ],
  "Venomous Fangs": [
   "missing-trigger: Whenever enchanted creature deals damage to a creature, destroy the other creature."
- ],
- "Venser, Fervent Forger": [
-  "trigger-mode: Copy target instant or sorcery spell an opponent controls twice. You may choose new targets for the copies."
- ],
- "Verazol, the Split Current": [
-  "trigger: you may remove two +1/+1 counters from ~. If you do, copy that spell. You may choose new targets for the copy."
  ],
  "Verdant Command": [
   "spell-mode: Counter target loyalty ability of a planeswalker."
@@ -10873,9 +10630,6 @@
  ],
  "Wand of Vertebrae": [
   "ability: Shuffle up to five target cards from your graveyard into your library."
- ],
- "Wandering Archaic // Explore the Vastlands": [
-  "trigger: they may pay {2}. If they don't, you may copy that spell. You may choose new targets for the copy."
  ],
  "Wandering Graybeard": [
   "trigger: you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, you gain 4 life."

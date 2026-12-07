@@ -24286,3 +24286,5 @@ on(/^reveal cards from the top of your library until you reveal an? ([a-z, ]+?) 
   if (/then put all/.test(m[0])) { seen.forEach((i) => move(i, 'hand')); env.did.push(`puts ${seen.length} cards into ${possOf(env.me)} hand`); }
   else { if (hit) move(hit, 'hand'); env.did.push(hit ? `puts ${nameTag(card(hit))} into ${possOf(env.me)} hand` : 'finds nothing'); }
 }, { first: true, multi: true });
+// "You may choose new targets for the copy/copies." — the copy effect in the sentence before already offers new targets
+on(/^(?:you may )?choose new targets for (?:the|that|each) cop(?:y|ies)$/, async () => {}, { first: true });
