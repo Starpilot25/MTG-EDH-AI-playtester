@@ -516,6 +516,12 @@ async function endStepThings(pid) {
       continue;
     }
     // Memory Jar: "each player discards their hand and returns to their hand each card they exiled this way"
+    // Golden Argosy: crew members come back tapped
+    if (d.kind === 'returnTapped') {
+      const x = card(d.iid);
+      if (x && x.zone === 'exile') { toBattlefield(d.iid, x.owner, { tapped: true }); log(x.owner, `${nameTag(x)} returns to the battlefield tapped.`); }
+      continue;
+    }
     if (d.kind === 'memoryJar') {
       for (const [pid, ids] of Object.entries(d.byPlayer || {})) {
         if (!s.players[pid]) continue;

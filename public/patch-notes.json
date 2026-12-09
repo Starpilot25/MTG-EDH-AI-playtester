@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.390",
+    "title": "Artifacts and Vehicles",
+    "notes": [
+      "The game remembers which creatures crewed a Vehicle this turn: Golden Argosy blinks its crew and Subterranean Schooner makes one of them explore.",
+      "RMS Titanic sacrifices itself for that many Treasures; Guidelight Matrix makes a Vehicle a creature (or saddles a Mount); Cryptek brings back a dying artifact creature.",
+      "Eternity Vessel, Gerrard's Hourglass Pendant and Canoptek Scarab Swarm work."
+    ]
+  },
+  {
     "version": "1.3.389",
     "title": "Kotori and Chaos Control",
     "notes": [

@@ -185,3 +185,20 @@ test('Kotori gives Vehicles crew 2; Padeem gives artifacts hexproof and draws wi
   await T.resolve('If you control the artifact with the greatest mana value or tied for the greatest mana value, draw a card.', p);
   assert.equal(T.count('ai', 'hand'), h + 1);
 });
+
+test('Golden Argosy blinks its crew; Cryptek returns a dying artifact creature', async () => {
+  T.fresh({ active: 'ai' });
+  const g = T.put('Golden Argosy', 'ai');
+  const b = T.put('Grizzly Bears', 'ai');
+  const ab = T.E.activatedAbilities(g).find((a) => a.kind === 'crew');
+  await T.withTimeout(T.C.activateAbility('ai', g, ab, T.env('ai')));
+  await T.resolve("Exile each creature that crewed it this turn. Return them to the battlefield tapped under their owner's control at the beginning of the next end step.", g);
+  assert.equal(T.card(b.iid).zone, 'exile');
+  T.fresh({ active: 'ai' });
+  const c = T.put('Cryptek', 'ai');
+  const o = T.put('Ornithopter', 'ai');
+  await T.resolve('Choose another target artifact creature you control. When that creature dies this turn, return it to the battlefield tapped under your control.', c);
+  T.S.destroy(o.iid);
+  await T.settle();
+  assert.equal(T.card(o.iid).zone, 'battlefield');
+});

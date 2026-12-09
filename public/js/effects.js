@@ -24733,3 +24733,69 @@ on(/^untap (?:it|~) and put an? (\+1\/\+1|[a-z]+) counter on (?:it|~)$/, async (
   addCounters(t, m[1], 1, { by: env.me });
   env.did.push(`untaps ${nameTag(t)} and puts a ${m[1]} counter on it`);
 }, { first: true });
+// ---- artifacts and Vehicles ----
+const crewersOf = (env) => { const v = env.src && card(env.src.iid); return v && v.crewedBy && v.crewedBy.turn === G.s.turn ? v.crewedBy.ids.map(card).filter((x) => x && x.zone === 'battlefield') : []; };
+// Golden Argosy
+on(/^exile each creature that crewed it this turn\. return them to the battlefield tapped under their owner's control at the beginning of the next end step$/, async (m, env) => {
+  const cs = crewersOf(env);
+  for (const c of cs) { move(c.iid, 'exile'); G.s.delayed.push({ at: 'endStep', kind: 'returnTapped', iid: c.iid, pid: c.owner }); }
+  env.did.push(cs.length ? `blinks ${cs.map(nameTag).join(', ')} until the end step` : 'nothing crewed it this turn');
+}, { first: true, multi: true });
+// Subterranean Schooner
+on(/^target creature that crewed it this turn explores$/, async (m, env) => {
+  const cs = crewersOf(env);
+  if (!cs.length) return env.did.push('nothing crewed it this turn');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Which creature that crewed it explores?', cards: cs.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'explore', src: env.src, aiScore: (c) => cardValue(c) });
+  await runSentence('it explores', { ...env, it: card(p), them_: [p] });
+}, { first: true });
+// RMS Titanic: "sacrifice it and create that many Treasure tokens"
+on(/^sacrifice (?:it|~) and create that many treasure tokens$/, async (m, env) => {
+  const k = env.thatMuch || env.lastAmount || env.x || 0;
+  const c = env.src && card(env.src.iid);
+  if (c && c.zone === 'battlefield') sacrifice(c.iid);
+  if (k) createToken(genericTokenDef(0, 0, 'Treasure'), env.me, k);
+  env.did.push(`sacrifices it and creates ${k} Treasure${k === 1 ? '' : 's'}`);
+}, { first: true });
+// Eternity Vessel
+on(/^(?:you may )?have your life total become the number of charge counters on ~$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  const k = ((c && c.counters) || {}).charge || 0;
+  const cur = G.s.players[env.me].life;
+  const yes = isAI(env.me) ? k > cur : await env.choosers[env.me].confirm(cardName(env.src), `Set your life total to ${k}?`);
+  if (!yes) return;
+  changeLife(env.me, k - cur);
+  env.did.push(`life total becomes ${k}`);
+}, { first: true });
+// Gerrard's Hourglass Pendant
+on(/^return to the battlefield tapped all artifact, creature, enchantment, and land cards in your graveyard that were put there from the battlefield this turn$/, async (m, env) => {
+  const cs = cardsIn(env.me, 'graveyard').filter((c) => c.fromBfTurn === G.s.turn && /\b(?:Artifact|Creature|Enchantment|Land)\b/.test(DB[c.def].typeLine || ''));
+  cs.forEach((c) => toBattlefield(c.iid, env.me, { tapped: true }));
+  env.did.push(`returns ${cs.length} card${cs.length === 1 ? '' : 's'} to the battlefield tapped`);
+}, { first: true });
+// Canoptek Scarab Swarm
+on(/^exile target player's graveyard\. for each artifact or land card exiled this way, create a 1\/1 colorless insect artifact creature token with flying$/, async (m, env) => {
+  const [p] = await playerTarget(env, 'target player', true);
+  if (!p) return;
+  const cs = cardsIn(p, 'graveyard');
+  const k = cs.filter((c) => /\b(?:Artifact|Land)\b/.test(DB[c.def].typeLine || '')).length;
+  cs.forEach((c) => move(c.iid, 'exile'));
+  if (k) createToken(genericTokenDef(1, 1, 'Insect', [], { keywords: ['flying'], types: 'Artifact' }), env.me, k);
+  env.did.push(`exiles ${seatPoss(p)} graveyard and creates ${k} Insect${k === 1 ? '' : 's'}`);
+}, { first: true, multi: true });
+// Guidelight Matrix: "Target Vehicle you control becomes an artifact creature until end of turn." / "Target Mount you control becomes saddled until end of turn."
+on(/^target (vehicle|mount) you control becomes (an artifact creature|saddled) until end of turn$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'battlefield').filter((c) => hasSubtype(c, m[1] === 'vehicle' ? 'Vehicle' : 'Mount'));
+  const [p] = pool.length ? await env.choosers[env.me].pickCards({ prompt: `Choose a ${m[1]}`, cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'buff', src: env.src, aiScore: (c) => cardValue(c) }) : [];
+  if (!p) return env.did.push(`has no ${m[1]}`);
+  const c = card(p);
+  if (m[1] === 'vehicle') c.crewedTurn = G.s.turn; else c.saddledTurn = G.s.turn;
+  env.did.push(`${nameTag(c)} ${m[1] === 'vehicle' ? 'becomes an artifact creature' : 'becomes saddled'} until end of turn`);
+}, { first: true });
+// Cryptek: "Choose another target artifact creature you control. When that creature dies this turn, return it to the battlefield tapped under your control."
+on(/^choose another target artifact creature you control\. when that creature dies this turn, return it to the battlefield tapped under your control$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'battlefield').filter((c) => isCreature(c) && isType(c, 'Artifact') && c.iid !== (env.src && env.src.iid));
+  const [p] = pool.length ? await env.choosers[env.me].pickCards({ prompt: 'Choose an artifact creature', cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'protect', src: env.src, aiScore: (c) => cardValue(c) }) : [];
+  if (!p) return env.did.push('has no artifact creature');
+  card(p).diesReturnTappedTurn = { turn: G.s.turn, to: env.me };
+  env.did.push(`${nameTag(card(p))} will return if it dies this turn`);
+}, { first: true, multi: true });

@@ -2344,7 +2344,7 @@ export async function activateAbility(pid, c, ab, env) {
       // the ability goes on the stack; triggers from paying its cost (Kilo: "Whenever Kilo becomes tapped") go above it and resolve first
       await settle();
       if (G.s !== s) return true;
-      if (ab.kind === 'crew') c.crewedTurn = s.turn;
+      if (ab.kind === 'crew') { c.crewedTurn = s.turn; c.crewedBy = { turn: s.turn, ids: [...((c.crewedBy && c.crewedBy.turn === s.turn && c.crewedBy.ids) || []), ...picks] }; }
       else if (ab.kind === 'saddle') c.saddledTurn = s.turn;
       else {
         addCounters(c, 'charge', total);

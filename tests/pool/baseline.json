@@ -1021,9 +1021,6 @@
  "Cannibalize": [
   "spell: Choose two target creatures controlled by the same player. Exile one of those creatures and put two +1/+1 counters on the other."
  ],
- "Canoptek Scarab Swarm": [
-  "trigger: exile target player's graveyard. For each artifact or land card exiled this way, create a 1/1 colorless Insect artifact creature token with flying."
- ],
  "Canoptek Wraith": [
   "trigger: you may pay {3} and sacrifice it. If you do, choose a land you control. Then search your library for up to two basic land cards which have the same name as the "
  ],
@@ -1594,9 +1591,6 @@
  ],
  "Cryoshatter": [
   "missing-trigger: When enchanted creature becomes tapped or is dealt damage, destroy it."
- ],
- "Cryptek": [
-  "ability: Choose another target artifact creature you control. When that creature dies this turn, return it to the battlefield tapped under your control."
  ],
  "Cryptic Gateway": [
   "ability: You may put a creature card from your hand that shares a creature type with each creature tapped this way onto the battlefield."
@@ -2334,9 +2328,6 @@
  "Eternal Dominion": [
   "spell: Search target opponent's library for an artifact, creature, enchantment, or land card. Put that card onto the battlefield under your control. Then that player s"
  ],
- "Eternity Vessel": [
-  "trigger: you may have your life total become the number of charge counters on ~."
- ],
  "Etrata, the Silencer": [
   "trigger: exile target creature that player controls and put a hit counter on that card. That player loses the game if they own three or more exiled cards with hit counte"
  ],
@@ -2960,9 +2951,6 @@
  "Genku, Future Shaper": [
   "trigger: choose one that hasn't been chosen this turn. Create a creature token with those characteristics.\n• 2/2 white Fox with vigilance.\n• 1/2 blue Moonfolk with flyin"
  ],
- "Gerrard's Hourglass Pendant": [
-  "ability: Return to the battlefield tapped all artifact, creature, enchantment, and land cards in your graveyard that were put there from the battlefield this turn."
- ],
  "Gerrard, Weatherlight Hero": [
   "trigger: exile it and return to the battlefield all artifact and creature cards in your graveyard that were put there from the battlefield this turn."
  ],
@@ -3159,9 +3147,6 @@
   "ability: Move a counter of each kind not on ~ from another target permanent you control onto ~.",
   "ability: Move one or more counters from ~ onto another target permanent you control. If you do, draw a card."
  ],
- "Golden Argosy": [
-  "trigger: exile each creature that crewed it this turn. Return them to the battlefield tapped under their owner's control at the beginning of the next end step."
- ],
  "Golden Wish": [
   "spell: You may reveal an artifact or enchantment card you own from outside the game and put it into your hand. Exile ~."
  ],
@@ -3316,10 +3301,6 @@
  ],
  "Guided Passage": [
   "spell: Reveal the cards in your library. An opponent chooses from among them a creature card, a land card, and a noncreature, nonland card. You put the chosen cards in"
- ],
- "Guidelight Matrix": [
-  "ability: Target Mount you control becomes saddled until end of turn. Activate only as a sorcery.",
-  "ability: Target Vehicle you control becomes an artifact creature until end of turn."
  ],
  "Guidelight Pathmaker": [
   "trigger: you may search your library for an artifact card and reveal it. Put it onto the battlefield if its mana value is 2 or less. Otherwise, put it into your hand. If"
@@ -6085,9 +6066,6 @@
  "Quintorius, Loremaster": [
   "ability: Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. If that spell would be put into a graveyard, put it on the bott"
  ],
- "RMS Titanic": [
-  "trigger: sacrifice it and create that many Treasure tokens."
- ],
  "Rabble Rousing": [
   "trigger: create that many 1/1 green and white Citizen creature tokens. Then if you control ten or more creatures, you may play the exiled card without paying its mana co"
  ],
@@ -7649,9 +7627,6 @@
  ],
  "Stunning Reversal": [
   "spell: The next time you would lose the game this turn, instead draw seven cards and your life total becomes 1.\nExile ~."
- ],
- "Subterranean Schooner": [
-  "trigger: target creature that crewed it this turn explores."
  ],
  "Sudden Substitution": [
   "spell: Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it."
