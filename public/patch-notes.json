@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.391",
+    "title": "Knowledge Pool, Unstable Amulet, Mr. House",
+    "notes": [
+      "Knowledge Pool works: each player exiles three cards when it enters, and every spell cast from a hand is exiled into the pool while its caster may cast another pooled spell for free.",
+      "Unstable Amulet's exiled card stays playable until it exiles the next one.",
+      "Mr. House rolls an extra die for each Treasure mana spent on his ability."
+    ]
+  },
+  {
     "version": "1.3.390",
     "title": "Artifacts and Vehicles",
     "notes": [

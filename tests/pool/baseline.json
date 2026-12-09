@@ -4183,9 +4183,6 @@
  "Knowledge Exploitation": [
   "spell: Search target opponent's library for an instant or sorcery card. You may cast that card without paying its mana cost. Then that player shuffles."
  ],
- "Knowledge Pool": [
-  "trigger: that player exiles it. If the player does, they may cast a spell from among other cards exiled with ~ without paying its mana cost."
- ],
  "Knowledge Vault": [
   "trigger: put all cards exiled with it into their owner's graveyard."
  ],
@@ -8574,9 +8571,6 @@
  ],
  "Unsettled Mariner": [
   "missing-trigger: Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays "
- ],
- "Unstable Amulet": [
-  "ability: Exile the top card of your library. You may play it until you exile another card with ~."
  ],
  "Unstable Glyphbridge // Sandswirl Wanderglyph": [
   "trigger: if you cast it, for each player, choose a creature with power 2 or less that player controls. Then destroy all creatures except creatures chosen this way."

@@ -24799,3 +24799,51 @@ on(/^choose another target artifact creature you control\. when that creature di
   card(p).diesReturnTappedTurn = { turn: G.s.turn, to: env.me };
   env.did.push(`${nameTag(card(p))} will return if it dies this turn`);
 }, { first: true, multi: true });
+// Mr. House: "Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability."
+on(/^roll a six-sided die plus an additional six-sided die for each mana from treasures spent to activate this ability$/, async (m, env) => {
+  const lp = G.s.lastPayTreasures;
+  const extra = lp && lp.pid === env.me ? lp.n || 0 : 0;
+  G.s.lastPayTreasures = null;
+  const rolls = Array.from({ length: 1 + extra }, () => rollD(6, env.me));
+  env.roll = rolls[rolls.length - 1];
+  env.did.push(`rolls ${rolls.length} d6: ${rolls.join(', ')}`);
+}, { first: true });
+// Unstable Amulet: "Exile the top card of your library. You may play it until you exile another card with ~."
+on(/^exile the top card of your library\. you may play it until you exile another card with ~$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  const [top] = libTop(env.me, 1);
+  if (!top) return env.did.push('has no library');
+  // the previous card stops being playable
+  if (src && src.amuletCard && card(src.amuletCard) && card(src.amuletCard).zone === 'exile') { const old = card(src.amuletCard); delete old.mayPlay; delete old.mayPlayUntil; }
+  move(top, 'exile');
+  grantPlay([top], env.me, {});
+  if (src) src.amuletCard = top;
+  env.did.push(`exiles ${nameTag(card(top))}; ${seatName(env.me)} may play it`);
+}, { first: true, multi: true });
+// Knowledge Pool
+on(/^each player exiles the top three cards of their library$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  const got = [];
+  for (const p of seats().filter(inGame)) for (const i of libTop(p, 3)) { move(i, 'exile'); got.push(i); }
+  if (src) src.kpool = [...(src.kpool || []), ...got];
+  env.did.push(`each player exiles the top three cards of their library (${got.length} cards)`);
+}, { first: true });
+on(/^that player exiles it\. if the player does, they may cast a spell from among other cards exiled with ~ without paying its mana cost$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  const sp = env.it && card(env.it.iid);
+  const p = env.thatPlayer;
+  if (!src || !sp || !p) return;
+  const slot = G.s.stack && G.s.stack.iid === sp.iid ? G.s.stack : G.s.pstack && G.s.pstack.iid === sp.iid ? G.s.pstack : null;
+  if (!slot) return env.did.push(`${nameTag(sp)} is no longer on the stack`);
+  slot.countered = true;
+  slot.exileCountered = true;
+  src.kpool = [...(src.kpool || []), sp.iid];
+  env.did.push(`${who(p)} ${s_(p, 'exile')} ${nameTag(sp)}`);
+  const pool = (src.kpool || []).map(card).filter((c) => c && c.zone === 'exile' && c.iid !== sp.iid && !isLand(c));
+  if (!pool.length) return env.did.push('no other spell to cast from the pool');
+  const [pick] = await env.choosers[p].pickCards({ prompt: 'Knowledge Pool: cast a spell from among the exiled cards for free?', cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'castFree', src: env.src, aiScore: (c) => cardValue(c) });
+  if (!pick) return;
+  card(pick).kpoolFree = true;
+  await castOneFree({ ...env, me: p }, [pick], { prompt: `Cast ${cardName(card(pick))} for free?` });
+  if (card(pick)) delete card(pick).kpoolFree;
+}, { first: true, multi: true });

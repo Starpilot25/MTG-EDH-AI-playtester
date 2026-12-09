@@ -202,3 +202,30 @@ test('Golden Argosy blinks its crew; Cryptek returns a dying artifact creature',
   await T.settle();
   assert.equal(T.card(o.iid).zone, 'battlefield');
 });
+
+test('Knowledge Pool swaps a spell cast from hand for a free pooled spell; Unstable Amulet; Mr. House', async () => {
+  T.fresh({ active: 'ai', library: 0 });
+  for (const n of ['Lightning Bolt', 'Shock', 'Island']) T.put(n, 'ai', 'library');
+  for (const n of ['Shock', 'Opt', 'Forest']) T.put(n, 'p', 'library');
+  for (let i = 0; i < 6; i++) T.put('Island', 'ai', 'library');
+  const k = T.put('Knowledge Pool', 'ai', 'hand');
+  for (const n of ['Lightning Bolt', 'Shock', 'Island']) T.put(n, 'ai', 'library');
+  await T.castFree('ai', k);
+  assert.equal(T.card(k.iid).kpool.length, 6);
+  const g = T.put('Grizzly Bears', 'ai', 'hand');
+  await T.withTimeout(T.C.castSpell('ai', g.iid, {}, T.env('ai')));
+  await T.settle();
+  assert.equal(T.card(g.iid).zone, 'exile');
+  T.fresh({ active: 'ai', library: 4 });
+  const a = T.put('Unstable Amulet', 'ai');
+  await T.resolve('Exile the top card of your library. You may play it until you exile another card with ~.', a);
+  const first = a.amuletCard;
+  await T.resolve('Exile the top card of your library. You may play it until you exile another card with ~.', a);
+  assert.equal(T.card(first).mayPlay, undefined);
+  assert.equal(T.card(a.amuletCard).mayPlay, 'ai');
+  T.fresh({ active: 'ai' });
+  const h = T.put('Mr. House, President and CEO', 'ai');
+  T.G.s.lastPayTreasures = { pid: 'ai', n: 2 };
+  const r = await T.resolve('Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability.', h);
+  assert.match(r.did.join(' '), /rolls 3 d6/);
+});
