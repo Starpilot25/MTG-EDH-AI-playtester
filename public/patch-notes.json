@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.395",
+    "title": "Amy Rose fix",
+    "notes": [
+      "Amy Rose can now take any player's Equipment when she attacks, not just yours. It stays under its controller's control, so they can equip it back on their turn."
+    ]
+  },
+  {
     "version": "1.3.394",
     "title": "Library search fixes",
     "notes": [

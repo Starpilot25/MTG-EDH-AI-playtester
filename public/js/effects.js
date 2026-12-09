@@ -24593,12 +24593,13 @@ on(/^target land becomes an? (plains|island|swamp|mountain|forest) until end of 
   env.did.push(`${nameTag(t)} becomes an ${ty}`);
 }, { first: true });
 // Amy Rose: "attach up to one target Equipment to her/him/it" (the source creature)
-on(/^attach (up to one )?target equipment (?:you control )?to (?:her|him|it|~|this creature)$/, async (m, env) => {
+// Without "you control" any player's Equipment can be targeted (it stays under its controller's control).
+on(/^attach (up to one )?target equipment (you control )?to (?:her|him|it|~|this creature)$/, async (m, env) => {
   const src = env.src && card(env.src.iid);
   if (!src || src.zone !== 'battlefield') return;
-  const pool = cardsIn(env.me, 'battlefield').filter((c) => hasSubtype(c, 'Equipment') && c.attachedTo !== src.iid);
+  const pool = (m[2] ? [env.me] : seats()).flatMap((pid) => cardsIn(pid, 'battlefield')).filter((c) => hasSubtype(c, 'Equipment') && c.attachedTo !== src.iid && canTarget(c, env.me, env.src));
   if (!pool.length) return env.did.push('has no Equipment to attach');
-  const [p] = await env.choosers[env.me].pickCards({ prompt: `Attach an Equipment to ${cardName(src)}?`, cards: pool.map((c) => c.iid), min: m[1] ? 0 : 1, max: 1, purpose: 'attach', src: env.src, aiScore: (c) => (c.attachedTo ? 0 : 2) + cardValue(c) });
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Attach an Equipment to ${cardName(src)}?`, cards: pool.map((c) => c.iid), min: m[1] ? 0 : 1, max: 1, purpose: 'attach', src: env.src, aiScore: (c) => (c.controller !== env.me ? 3 : 0) + (c.attachedTo ? 0 : 2) + cardValue(c) });
   if (!p) return;
   attachTo(card(p), src);
   env.did.push(`attaches ${nameTag(card(p))} to ${nameTag(src)}`);

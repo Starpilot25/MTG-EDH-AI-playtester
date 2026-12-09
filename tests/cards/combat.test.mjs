@@ -141,6 +141,21 @@ test('Amy Rose attaches Equipment then pumps another attacker; Tails gives Vehic
   await T.resolve("Attach up to one target Equipment to her. Then up to one other target attacking creature gets +X/+0 until end of turn, where X is ~'s power.", a);
   assert.equal(e.attachedTo, a.iid);
   assert.equal(T.R.power(b), 2 + T.R.power(a));
+  // any player's Equipment: it moves onto Amy and stays under its owner's control until they re-equip it
+  T.fresh({ active: 'ai', library: 4 });
+  const a2 = T.put('Amy Rose', 'ai');
+  const ob = T.put('Grizzly Bears', 'p');
+  const oe = T.put('Bonesplitter', 'p');
+  T.S.attachTo ? T.S.attachTo(oe, ob) : (oe.attachedTo = ob.iid);
+  a2.attacking = true;
+  T.G.s.combat = { attackers: [a2.iid], targets: {} };
+  const base = T.R.power(a2);
+  await T.resolve("Attach up to one target Equipment to her. Then up to one other target attacking creature gets +X/+0 until end of turn, where X is ~'s power.", a2);
+  await T.settle();
+  assert.equal(oe.attachedTo, a2.iid);
+  assert.equal(oe.controller, 'p');
+  assert.equal(T.R.power(a2), base + 2);
+  assert.equal(T.R.power(ob), 2);
   T.fresh({ active: 'ai', library: 4 });
   T.put('Miles "Tails" Prower', 'ai');
   const v = T.put('Fleetwheel Cruiser', 'ai', 'hand');
