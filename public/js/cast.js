@@ -218,6 +218,7 @@ export function applyPayment(pid, pay) {
   if ((pay.sacs || []).some((iid) => card(iid) && hasSubtype(card(iid), 'Treasure'))) G.s.treasureSpent = { pid, turn: G.s.turn };
   // Mr. House: "an additional six-sided die for each mana from Treasures spent to activate this ability"
   G.s.lastPayTreasures = { pid, n: (pay.sacs || []).filter((iid) => card(iid) && hasSubtype(card(iid), 'Treasure')).length + (usedPool.length && tp && tp.pid === pid && tp.turn === G.s.turn ? Math.min(usedPool.length, tp.n || 1) : 0) };
+  if (usedPool.length && tp && tp.pid === pid && tp.turn === G.s.turn && tp.n) tp.n = Math.max(0, tp.n - usedPool.length);
   for (const iid of pay.sacs || []) if (card(iid) && card(iid).zone === 'battlefield') sacrifice(iid);
   // Aether Hub / Servant of the Conduit: the energy their colored mana cost
   const eUsed = new Map();

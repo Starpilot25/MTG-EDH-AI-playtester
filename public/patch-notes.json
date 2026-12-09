@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.392",
+    "title": "More artifacts",
+    "notes": [
+      "Mr. House counts every Treasure mana floated in your pool, not just one.",
+      "Sentinel Tower, Blinkmoth Urn, Esoteric Duplicator, Phyrexian Processor (pay life as it enters, then make Minions that size) and Guidelight Pathmaker work."
+    ]
+  },
+  {
     "version": "1.3.391",
     "title": "Knowledge Pool, Unstable Amulet, Mr. House",
     "notes": [

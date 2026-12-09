@@ -229,3 +229,28 @@ test('Knowledge Pool swaps a spell cast from hand for a free pooled spell; Unsta
   const r = await T.resolve('Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability.', h);
   assert.match(r.did.join(' '), /rolls 3 d6/);
 });
+
+test('Sentinel Tower, Blinkmoth Urn, Esoteric Duplicator, Phyrexian Processor', async () => {
+  T.fresh({ active: 'ai', library: 5 });
+  T.put('Sentinel Tower', 'ai');
+  const L = T.logMark();
+  for (const n of ['Opt', 'Opt']) await T.castFree('ai', T.put(n, 'ai', 'hand'));
+  await T.settle();
+  assert.equal(T.logs(L).filter((l) => /Sentinel Tower triggers: deals [12] damage/.test(l)).length, 2);
+  T.fresh({ active: 'ai' });
+  T.put('Blinkmoth Urn', 'ai'); T.put('Sol Ring', 'ai');
+  T.S.queueEvent({ type: 'mainPhase', active: 'ai', pid: 'ai' });
+  await T.settle();
+  assert.equal(T.G.s.pool.ai.length, 2);
+  T.fresh({ active: 'ai' });
+  T.put('Esoteric Duplicator', 'ai'); T.put('Island', 'ai'); T.put('Island', 'ai');
+  const s = T.put('Sol Ring', 'ai');
+  T.S.sacrifice(s.iid);
+  await T.settle();
+  assert.ok(T.G.s.delayed.some((d) => d.kind === 'tokenCopyDef'));
+  T.fresh({ active: 'ai', library: 3 });
+  const p = T.put('Phyrexian Processor', 'ai', 'hand');
+  await T.castFree('ai', p);
+  await T.settle();
+  assert.ok(T.card(p.iid).lifePaidOnEnter > 0);
+});

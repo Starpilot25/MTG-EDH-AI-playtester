@@ -24847,3 +24847,39 @@ on(/^that player exiles it\. if the player does, they may cast a spell from amon
   await castOneFree({ ...env, me: p }, [pick], { prompt: `Cast ${cardName(card(pick))} for free?` });
   if (card(pick)) delete card(pick).kpoolFree;
 }, { first: true, multi: true });
+// Esoteric Duplicator: "you may pay {2}. If you do, at the beginning of the next end step, create a token that's a copy of that artifact."
+on(/^at the beginning of the next end step, create a token that's a copy of that artifact$/, async (m, env) => {
+  const it = env.it && (card(env.it.iid) || env.it);
+  const def = (it && it.def) || (env.event && env.event.def);
+  if (!def) return env.did.push('has nothing to copy');
+  G.s.delayed.push({ at: 'endStep', kind: 'tokenCopyDef', def, pid: env.me, why: cardName(env.src) });
+  env.did.push(`will copy ${DB[def].name} at the next end step`);
+}, { first: true });
+// Phyrexian Processor: "{4}, {T}: Create an X/X black Phyrexian Minion creature token, where X is the life paid as this artifact entered."
+on(/^create an x\/x black phyrexian minion creature token, where x is the life paid as (?:~|this artifact) entered$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  const x = (src && src.lifePaidOnEnter) || 0;
+  createToken(genericTokenDef(x, x, 'Phyrexian Minion', ['B']), env.me, 1);
+  env.did.push(`creates a ${x}/${x} Minion`);
+}, { first: true });
+// Guidelight Pathmaker
+on(/^(?:you may )?search your library for an? ([a-z]+) card and reveal it\. put it onto the battlefield if its mana value is (\d+) or less\. otherwise, put it into your hand\.(?: if you search your library this way, shuffle)?$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'library').filter((c) => matchesAny(c, m[1]));
+  const [p] = pool.length ? await env.choosers[env.me].pickCards({ prompt: `Search for an ${m[1]} card`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'tutor', src: env.src, aiScore: (c) => cardValue(c) }) : [];
+  if (p) {
+    if ((DB[card(p).def].cmc || 0) <= +m[2]) toBattlefield(p, env.me); else move(p, 'hand');
+    env.did.push(`finds ${nameTag(card(p))} and puts it ${card(p).zone === 'battlefield' ? 'onto the battlefield' : 'into ' + possOf(env.me) + ' hand'}`);
+  }
+  shuffle(env.me);
+}, { first: true, multi: true });
+on(/^pay any amount of life as ~ enters$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  if (!src) return;
+  const life = G.s.players[env.me].life;
+  let k;
+  if (isAI(env.me)) k = Math.max(0, Math.min(life - 15, Math.floor(life / 3)));
+  else { const opts = [0, 2, 4, 6, 8, 10, 15, 20].filter((x) => x < life); const i = await env.choosers[env.me].choose({ prompt: `${cardName(src)}: pay how much life?`, options: opts.map((x) => ({ label: String(x) })) }); k = opts[i] || 0; }
+  if (k) changeLife(env.me, -k);
+  src.lifePaidOnEnter = k;
+  env.did.push(`pays ${k} life`);
+}, { first: true });

@@ -714,9 +714,6 @@
  "Blinding Beam": [
   "spell-mode: Creatures don't untap during target player's next untap step."
  ],
- "Blinkmoth Urn": [
-  "missing-trigger: At the beginning of each player's first main phase, if this artifact is untapped, that player adds {C} for each artifact they control."
- ],
  "Blitz Leech": [
   "trigger: target creature an opponent controls gets -2/-2 until end of turn. Remove all counters from that creature."
  ],
@@ -2307,9 +2304,6 @@
  "Ertha Jo, Frontier Mentor": [
   "missing-trigger: When Ertha Jo enters, create a 1/1 red Mercenary creature token with \"{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
  ],
- "Esoteric Duplicator": [
-  "trigger: you may pay {2}. If you do, at the beginning of the next end step, create a token that's a copy of that artifact."
- ],
  "Esper Sojourners": [
   "missing-trigger: When you cycle this card and when this creature dies, you may tap or untap target permanent."
  ],
@@ -3301,9 +3295,6 @@
  ],
  "Guided Passage": [
   "spell: Reveal the cards in your library. An opponent chooses from among them a creature card, a land card, and a noncreature, nonland card. You put the chosen cards in"
- ],
- "Guidelight Pathmaker": [
-  "trigger: you may search your library for an artifact card and reveal it. Put it onto the battlefield if its mana value is 2 or less. Otherwise, put it into your hand. If"
  ],
  "Guiding Spirit": [
   "ability: If the top card of target player's graveyard is a creature card, put that card on top of that player's library."
@@ -5655,9 +5646,6 @@
  "Phyrexian Portal": [
   "ability: If your library has ten or more cards in it, target opponent looks at the top ten cards of your library and separates them into two face-down piles. Exile one o"
  ],
- "Phyrexian Processor": [
-  "ability: Create an X/X black Phyrexian Minion creature token, where X is the life paid as ~ entered."
- ],
  "Phytotitan": [
   "trigger: return it to the battlefield tapped under its owner's control at the beginning of their next upkeep."
  ],
@@ -6839,9 +6827,6 @@
  ],
  "Sentinel": [
   "ability: ~'s base toughness becomes equal to 1 plus the power of target creature blocking or blocked by ~."
- ],
- "Sentinel Tower": [
-  "missing-trigger: Whenever an instant or sorcery spell is cast during your turn, this artifact deals damage to any target equal to 1 plus the number of instant and sorcery spells"
  ],
  "Sentinel of Lost Lore": [
   "trigger-mode: Return target card you own in exile that has an Adventure to your hand."

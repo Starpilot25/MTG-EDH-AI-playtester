@@ -516,6 +516,8 @@ async function endStepThings(pid) {
       continue;
     }
     // Memory Jar: "each player discards their hand and returns to their hand each card they exiled this way"
+    // Esoteric Duplicator: a token copy of the sacrificed artifact
+    if (d.kind === 'tokenCopyDef') { if (DB[d.def]) { createToken(d.def, d.pid, 1); log(d.pid, `${d.why}: ${seatName(d.pid)} creates a copy of ${DB[d.def].name}.`); } continue; }
     // Golden Argosy: crew members come back tapped
     if (d.kind === 'returnTapped') {
       const x = card(d.iid);

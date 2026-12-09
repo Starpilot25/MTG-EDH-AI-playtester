@@ -2506,7 +2506,7 @@ async function floatMana(c, m0) {
     tapPerm(c);
     c.floated = { syms, step: G.s.step, turn: G.s.turn, ...(m.exhaustKey ? { exhaustKey: m.exhaustKey, refund: actPaid } : {}), ...(drumPick ? { other: drumPick } : {}) };
     log('p', `You tap ${nameTag(c)} for ${manaSymbols(syms.map((x) => `{${poolSym(x).col}}`).join(''))}${m.onlyFor ? ` (only for ${m.onlyFor === 'abilities' ? 'abilities' : m.onlyFor === 'artifactOrAbility' ? 'artifact spells and abilities' : m.onlyFor === 'fromExile' ? 'spells cast from exile' : m.onlyFor + ' spells' + (m.abilitiesOf ? ' or abilities' : '')})` : ''}.`);
-    if (m.sac && hasSubtype(c, 'Treasure')) G.s.treasurePool = { pid: 'p', turn: G.s.turn }; // Rain of Riches
+    if (m.sac && hasSubtype(c, 'Treasure')) { const tp0 = G.s.treasurePool && G.s.treasurePool.pid === 'p' && G.s.treasurePool.turn === G.s.turn ? G.s.treasurePool.n || 1 : 0; G.s.treasurePool = { pid: 'p', turn: G.s.turn, n: tp0 + syms.length }; } // Rain of Riches, Mr. House: how much Treasure mana floats
     queueEvent({ type: 'manaTapped', iid: c.iid, pid: 'p', land: isLand(c), artifact: isType(c, 'Artifact') });
     { const rm = oracle(c).match(/\{T\}: Add [^.\n]+\. You get (two|three|one|a|\d+) rad counters?\./i); if (rm) { const k = { a: 1, one: 1, two: 2, three: 3 }[rm[1].toLowerCase()] || +rm[1] || 1; G.s.players.p.counters.rad = (G.s.players.p.counters.rad || 0) + k; log('p', `You get ${k} rad counters.`); } } // Harold and Bob
     { const hm = oracle(c).match(/\{T\}(?:, [^:\n]+)?: Add [^.\n]+\. Put an? ([a-z-]+) counter on (?:~|this land|this artifact|this permanent)\./i); if (hm && c.zone === 'battlefield') addCounters(c, hm[1].toLowerCase(), 1); } // Eumidian Hatchery
