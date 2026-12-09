@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.385",
+    "title": "Evin fix",
+    "notes": [
+      "Evin, Waterdeep Opportunist's Treasure on sacrifice works."
+    ]
+  },
+  {
     "version": "1.3.384",
     "title": "Secret Lair originals",
     "notes": [
