@@ -56,7 +56,7 @@ export function bottomCount(pid) {
 
 export function aiMulligans() {
   for (const k of seats().filter(isAI)) asSeat(k, () => {
-    while (!aiKeepHand() && G.s.players[k].mulligans < 3) mulligan(k);
+    while (!aiKeepHand() && G.s.players[k].mulligans < 4) mulligan(k);
     const b = bottomCount(k);
     if (b) aiBottom(b);
     const m = G.s.players[k].mulligans;

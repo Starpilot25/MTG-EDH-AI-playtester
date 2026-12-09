@@ -105,8 +105,13 @@ export function aiKeepHand() {
   const lands = hand.filter(isLand).length;
   const rocks = hand.filter((c) => !isLand(c) && DB[c.def].produced.length && DB[c.def].cmc <= 2).length;
   const mulls = G.s.players[AI].mulligans;
-  if (mulls >= 2) return true;
-  return lands + Math.min(rocks, 1) >= 3 && lands <= 5 && lands >= 2;
+  // never keep a hand with no lands (or one land and nothing that makes mana) while a mulligan is still reasonable;
+  // the bar drops as the hand shrinks
+  if (mulls === 0) return lands + Math.min(rocks, 1) >= 3 && lands >= 2 && lands <= 5;
+  if (mulls === 1) return lands >= 2 && lands <= 5;
+  if (mulls === 2) return (lands >= 2 || (lands === 1 && rocks >= 1)) && lands <= 6;
+  if (mulls === 3) return lands >= 1;
+  return true;
 }
 
 export function aiBottom(count) {
