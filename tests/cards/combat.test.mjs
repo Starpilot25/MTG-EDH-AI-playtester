@@ -130,3 +130,21 @@ test('Increment and nonbasic landwalk keywords work', async () => {
   const b = T.put('Grizzly Bears', 'p');
   assert.equal(T.R.canBlock(b, h), true);
 });
+
+test('Amy Rose attaches Equipment then pumps another attacker; Tails gives Vehicles flying', async () => {
+  T.fresh({ active: 'ai', library: 4 });
+  const a = T.put('Amy Rose', 'ai');
+  const e = T.put('Bonesplitter', 'ai');
+  const b = T.put('Grizzly Bears', 'ai');
+  a.attacking = b.attacking = true;
+  T.G.s.combat = { attackers: [a.iid, b.iid], targets: {} };
+  await T.resolve("Attach up to one target Equipment to her. Then up to one other target attacking creature gets +X/+0 until end of turn, where X is ~'s power.", a);
+  assert.equal(e.attachedTo, a.iid);
+  assert.equal(T.R.power(b), 2 + T.R.power(a));
+  T.fresh({ active: 'ai', library: 4 });
+  T.put('Miles "Tails" Prower', 'ai');
+  const v = T.put('Fleetwheel Cruiser', 'ai', 'hand');
+  T.S.toBattlefield(v.iid, 'ai');
+  await T.settle();
+  assert.ok(T.R.hasKw(T.card(v.iid), 'flying'));
+});

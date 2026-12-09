@@ -212,9 +212,6 @@
  "Amulet of Safekeeping": [
   "missing-trigger: Whenever you become the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}."
  ],
- "Amy Rose": [
-  "trigger: attach up to one target Equipment to her. Then up to one other target attacking creature gets +X/+0 until end of turn, where X is ~'s power."
- ],
  "Analyze the Pollen": [
   "spell: Search your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into you"
  ],
@@ -4913,9 +4910,6 @@
  "Mild-Mannered Librarian": [
   "ability: ~ becomes a Werewolf. Put two +1/+1 counters on it and you draw a card. Activate only once."
  ],
- "Miles \"Tails\" Prower": [
-  "trigger: draw a card if it has flying. Otherwise, put a flying counter on it."
- ],
  "Mimeofacture": [
   "spell: Choose target permanent an opponent controls. Search that player's library for a card with the same name and put it onto the battlefield under your control. The"
  ],
@@ -6988,9 +6982,6 @@
  ],
  "Shadrix Silverquill": [
   "trigger: you may choose two. Each mode must target a different player.\n• Target player creates a 2/1 white and black Inkling creature token with flying.\n• Target player "
- ],
- "Shagrat, Loot Bearer": [
-  "trigger: attach up to one target Equipment to it. Then amass Orcs X, where X is the number of Equipment attached to ~."
  ],
  "Shah of Naar Isle": [
   "missing-trigger: When this creature's echo cost is paid, each opponent may draw up to three cards."

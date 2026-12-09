@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.383",
+    "title": "Amy Rose and Tails",
+    "notes": [
+      "Amy Rose attaches an Equipment to herself when she attacks (before, that part was left to do by hand), then pumps another attacker by her new power.",
+      "Miles \"Tails\" Prower draws a card when a flying Vehicle enters, or gives a non-flying Vehicle a flying counter.",
+      "\"Attach target Equipment to it\" works for other attack triggers too."
+    ]
+  },
+  {
     "version": "1.3.382",
     "title": "90% of cards",
     "notes": [

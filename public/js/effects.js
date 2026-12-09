@@ -24506,3 +24506,21 @@ on(/^target land becomes an? (plains|island|swamp|mountain|forest) until end of 
   addLayerFx(t, { until: 'eot', types: { subSet: ty } });
   env.did.push(`${nameTag(t)} becomes an ${ty}`);
 }, { first: true });
+// Amy Rose: "attach up to one target Equipment to her/him/it" (the source creature)
+on(/^attach (up to one )?target equipment (?:you control )?to (?:her|him|it|~|this creature)$/, async (m, env) => {
+  const src = env.src && card(env.src.iid);
+  if (!src || src.zone !== 'battlefield') return;
+  const pool = cardsIn(env.me, 'battlefield').filter((c) => hasSubtype(c, 'Equipment') && c.attachedTo !== src.iid);
+  if (!pool.length) return env.did.push('has no Equipment to attach');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Attach an Equipment to ${cardName(src)}?`, cards: pool.map((c) => c.iid), min: m[1] ? 0 : 1, max: 1, purpose: 'attach', src: env.src, aiScore: (c) => (c.attachedTo ? 0 : 2) + cardValue(c) });
+  if (!p) return;
+  attachTo(card(p), src);
+  env.did.push(`attaches ${nameTag(card(p))} to ${nameTag(src)}`);
+}, { first: true });
+// Miles "Tails" Prower: "draw a card if it has flying. Otherwise, put a flying counter on it."
+on(/^draw a card if it has (flying|[a-z ]+)\. otherwise, put an? \1 counter on it$/, async (m, env) => {
+  const t = env.it && card(env.it.iid);
+  if (!t) return;
+  if (hasKw(t, m[1])) { draw(env.me, 1); env.did.push(`${nameTag(t)} has ${m[1]}: draws a card`); }
+  else { addCounters(t, m[1], 1); env.did.push(`puts a ${m[1]} counter on ${nameTag(t)}`); }
+}, { first: true, multi: true });
