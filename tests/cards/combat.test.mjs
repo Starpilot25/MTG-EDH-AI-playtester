@@ -148,3 +148,24 @@ test('Amy Rose attaches Equipment then pumps another attacker; Tails gives Vehic
   await T.settle();
   assert.ok(T.R.hasKw(T.card(v.iid), 'flying'));
 });
+
+test('Interface Ace crews with toughness and untaps once on your turn; Dionus gives Elves the same', async () => {
+  T.fresh({ active: 'ai' });
+  const a = T.put('Interface Ace', 'ai');
+  const v = T.put("Smuggler's Copter", 'ai');
+  const ab = T.E.activatedAbilities(v).find((x) => x.kind === 'crew');
+  assert.ok(await T.withTimeout(T.C.activateAbility('ai', v, ab, T.env('ai'))));
+  await T.settle();
+  assert.equal(v.crewedTurn, T.G.s.turn);
+  assert.equal(a.tapped, false, 'untapped by its own trigger');
+  T.S.tapPerm(a);
+  await T.settle();
+  assert.equal(a.tapped, true, 'only once each turn');
+  T.fresh({ active: 'ai' });
+  T.put('Dionus, Elvish Archdruid', 'ai');
+  const e = T.put('Llanowar Elves', 'ai');
+  T.S.tapPerm(e);
+  await T.settle();
+  assert.equal(e.tapped, false);
+  assert.equal(e.counters['+1/+1'], 1);
+});

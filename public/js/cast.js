@@ -65,6 +65,8 @@ export function tagPoolSym(col, m) {
   return m && m.onlyFor ? `${col}@${m.onlyFor}${m.abilitiesOf ? '+' : ''}` : col;
 }
 
+// Interface Ace, Giant Ox, Dionus: "crews Vehicles / saddles Mounts using its toughness rather than its power"
+const crewPow = (x) => (x && /(?:crews? Vehicles|saddles Mounts)(?: and (?:crews? Vehicles|saddles Mounts))? using its toughness rather than its power|creatures? you control crews? Vehicles using (?:its|their) toughness/i.test(oracle(x)) ? toughness(x) : power(x));
 export function manaSources(pid, opts = {}) {
   const out = [];
   const pool = (G.s.pool && G.s.pool[pid]) || [];
@@ -1096,6 +1098,7 @@ async function castSpellInner(pid, iid, opt, env) {
       creature: payers.filter((i) => { const x = kindOf(i); return x && isCreature(x); }).length,
       treasure: payers.filter((i) => { const x = kindOf(i); return x && hasSubtype(x, 'Treasure'); }).length,
     };
+    c.artifactManaSpent = payers.filter((i) => { const x = kindOf(i); return x && isType(x, 'Artifact'); }).length;
   }
   // Forger's Foundry: "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that spell … as it resolves"
   if (!opt.copy && /\b(?:Instant|Sorcery)\b/.test((d.faces[fIdx] || d.faces[0]).typeLine || '') && (DB[c.def].cmc || 0) <= 3) {
@@ -1259,7 +1262,10 @@ async function castSpellInner(pid, iid, opt, env) {
     s[stackSlot].countered = true;
     countered = true;
   }
-  const splitSecond = hasKw(c, 'split second');
+  // Shadow the Hedgehog, Chaos Control: "Each spell you cast has split second if mana from an artifact was spent to cast it."
+  const chaosControl = !opt.copy && c.artifactManaSpent > 0 && s.players[pid].zones.battlefield.some((i) => s.cards[i] && /Each spell you cast has split second if mana from an artifact was spent to cast it/.test(oracle(s.cards[i])));
+  if (chaosControl) log(pid, `${nameTag(c)} has split second (mana from an artifact was spent).`);
+  const splitSecond = hasKw(c, 'split second') || chaosControl;
   if (!countered && !splitSecond && !cantBeCountered(c)) {
     if (isAI(pid) && env.respond && !aiSlaved()) {
       // announce the targets so you can see them while deciding whether to respond
@@ -2292,23 +2298,23 @@ export async function activateAbility(pid, c, ab, env) {
       const aiPicks = () => {
         const order = [...pool].sort((x, y) => {
           const bad = (z) => (z.sick && !hasKw(z, 'haste') ? 0 : 1);
-          return bad(x) - bad(y) || cardValue(x) - cardValue(y) || power(y) - power(x);
+          return bad(x) - bad(y) || cardValue(x) - cardValue(y) || crewPow(y) - crewPow(x);
         });
         const out = [];
         let sum = 0;
         // station: every creature that can't attack this turn anyway (each one is its own station activation); else the best one
         if (ab.kind === 'station') {
-          const idle = order.filter((z) => z.sick && !hasKw(z, 'haste') && power(z) > 0);
-          return idle.length ? idle.map((z) => z.iid) : order.length ? [order.sort((x, y) => power(y) - power(x))[0].iid] : [];
+          const idle = order.filter((z) => z.sick && !hasKw(z, 'haste') && crewPow(z) > 0);
+          return idle.length ? idle.map((z) => z.iid) : order.length ? [order.sort((x, y) => crewPow(y) - crewPow(x))[0].iid] : [];
         }
         for (const z of order) {
           if (sum >= need) break;
           out.push(z.iid);
-          sum += Math.max(0, power(z));
+          sum += Math.max(0, crewPow(z));
         }
         // drop any creature that isn't actually needed
         for (const i of [...out].reverse()) {
-          const rest = sum - Math.max(0, power(card(i)));
+          const rest = sum - Math.max(0, crewPow(card(i)));
           if (rest >= need && out.length > 1) {
             out.splice(out.indexOf(i), 1);
             sum = rest;
@@ -2319,15 +2325,15 @@ export async function activateAbility(pid, c, ab, env) {
       const picks = isAI(pid) ? aiPicks() : await ch.pickCards({
         // station any number of creatures at once: each one is a separate station activation (charge counters equal to its power)
         prompt: ab.kind === 'station' ? `Station: tap any number of creatures — ${name} gets charge counters equal to their total power` : `${ab.kind === 'crew' ? 'Crew' : 'Saddle'} ${need}: tap creatures with total power ${need} or more`,
-        cards: pool.map((x) => x.iid), min: 1, max: pool.length, purpose: 'crew', src: c, aiScore: (x) => power(x) - cardValue(x) / 2,
+        cards: pool.map((x) => x.iid), min: 1, max: pool.length, purpose: 'crew', src: c, aiScore: (x) => crewPow(x) - cardValue(x) / 2,
         summary: (ids) => {
-          const sum = ids.reduce((a, i) => a + Math.max(0, power(card(i))), 0);
+          const sum = ids.reduce((a, i) => a + Math.max(0, crewPow(card(i))), 0);
           if (ab.kind !== 'station') return `Total power: ${sum} of ${need}.`;
           const now = (c.counters || {}).charge || 0;
           return ids.length ? `+${sum} charge (${now} → ${now + sum}).` : `${name} has ${now} charge counters.`;
         },
       });
-      const total = picks.reduce((a, i) => a + Math.max(0, power(card(i))), 0);
+      const total = picks.reduce((a, i) => a + Math.max(0, crewPow(card(i))), 0);
       if (ab.kind !== 'station' && total < need) return env.say(`Not enough power (${total}/${need}).`);
       picks.forEach((i) => tapPerm(card(i)));
       // the ability goes on the stack; triggers from paying its cost (Kilo: "Whenever Kilo becomes tapped") go above it and resolve first

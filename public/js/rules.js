@@ -532,7 +532,7 @@ function oracleRaw(inst) {
         if (cls === 'creatures') ok = true;
         else if (cls === 'creature tokens') ok = !!inst.token;
         else if (/ creatures$/.test(cls)) { const w = cls.replace(/ creatures$/, ''); ok = w === 'artifact' ? /\bArtifact\b/.test(typeLine(inst).split('—')[0]) : w === 'legendary' ? /Legendary/.test(typeLine(inst)) : w === 'token' ? !!inst.token : hasSubtype(inst, w[0].toUpperCase() + w.slice(1)); }
-        else ok = hasSubtype(inst, m[2].replace(/s$/, ''));
+        else ok = hasSubtype(inst, m[2].replace(/s$/, '')) || hasSubtype(inst, m[2].replace(/ves$/, 'f')) || hasSubtype(inst, m[2].replace(/(?:ch|sh|x)es$/, (e) => e.slice(0, -2)));
         if (ok) text += '\n' + m[3].replace(/\bthis creature\b/gi, '~');
       }
     }

@@ -88,3 +88,16 @@ test('Kratos, Stoic Father gets experience when any God dies', async () => {
   await T.settle();
   assert.ok(T.logs(L).some((l) => /experience/.test(l)));
 });
+
+test('Shadow the Hedgehog: spells paid with artifact mana have split second', async () => {
+  T.fresh({ active: 'ai', library: 5 });
+  T.put('Shadow the Hedgehog', 'ai');
+  const sr = T.put('Sol Ring', 'ai');
+  const isl = T.put('Island', 'ai');
+  const d = T.put('Divination', 'ai', 'hand');
+  const e = T.env('ai');
+  e.pay = async () => ({ payers: [sr.iid, isl.iid], x: 0, sacs: [], special: [], pains: [], energies: [], unitsUsed: [], genericUnits: [], leftover: [] });
+  const L = T.logMark();
+  await T.withTimeout(T.C.castSpell('ai', d.iid, {}, e));
+  assert.ok(T.logs(L).some((l) => /split second/.test(l)));
+});

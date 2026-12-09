@@ -24725,3 +24725,11 @@ on(/^look at the top card of target player's library\. (?:you may )?put (?:it|th
   if (mill) move(top, 'graveyard');
   env.did.push(`looks at the top card of ${seatPoss(p)} library${mill ? ` and mills ${nameTag(c)}` : ''}`);
 }, { first: true, multi: true });
+// Dionus's Elves: "untap it and put a +1/+1 counter on it"
+on(/^untap (?:it|~) and put an? (\+1\/\+1|[a-z]+) counter on (?:it|~)$/, async (m, env) => {
+  const t = (env.it && card(env.it.iid)) || (env.src && card(env.src.iid));
+  if (!t || t.zone !== 'battlefield') return;
+  t.tapped = false;
+  addCounters(t, m[1], 1, { by: env.me });
+  env.did.push(`untaps ${nameTag(t)} and puts a ${m[1]} counter on it`);
+}, { first: true });

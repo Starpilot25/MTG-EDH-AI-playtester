@@ -1135,7 +1135,10 @@ function parseTriggerText(text, speed) {
       add('exploited', m[1], { self: true });
     else if ((m = line.match(/^When (?:this Class|~) becomes level (\d+), (.+)$/i)))
       add('classLevel', m[2], { self: true, level: +m[1] });
-    else if ((m = line.match(/^When(?:ever)? ~ (?:transforms into|becomes) (?!tapped,)[^,]+, (.+)$/i)))
+    // Interface Ace, Dionus's Elves: "Whenever this creature becomes tapped during your turn, untap it[ and …]." (once each turn: handled generically)
+    else if ((m = line.match(/^Whenever ~ becomes tapped during your turn, (.+?)(?: This ability triggers only once each turn\.)?$/i)))
+      add('p:tapped', m[1], { pred: (c, ev) => { if (ev.iid !== c.iid || G.s.active !== c.controller) return false; if (/only once each turn/i.test(line)) { if (c.tapUntapTurn === G.s.turn) return false; c.tapUntapTurn = G.s.turn; } return { it: { iid: c.iid } }; } });
+    else if ((m = line.match(/^When(?:ever)? ~ (?:transforms into|becomes) (?!tapped,|tapped during)[^,]+, (.+)$/i)))
       add('transformed', m[1], { self: true });
     // Ashling, Rekindled: "Whenever this creature enters or transforms into Ashling, Rekindled"
     else if ((m = line.match(/^Whenever ~ enters or transforms into [^,]+, (.+)$/i))) {

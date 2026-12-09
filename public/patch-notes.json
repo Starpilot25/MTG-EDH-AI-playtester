@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.388",
+    "title": "Interface Ace, Shadow's Chaos Control",
+    "notes": [
+      "Interface Ace and Giant Ox crew Vehicles (and saddle Mounts) with their toughness. Interface Ace untaps itself once on your turn.",
+      "Dionus, Elvish Archdruid's Elves untap and get a +1/+1 counter the first time they tap each turn. Abilities given to \"Elves\", \"Wolves\", \"Dwarves\" and similar plural types reach those creatures now.",
+      "Shadow the Hedgehog's Chaos Control: spells you cast with mana from an artifact have split second."
+    ]
+  },
+  {
     "version": "1.3.387",
     "title": "Smarter AI mulligans",
     "notes": [
