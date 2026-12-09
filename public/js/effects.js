@@ -11,7 +11,7 @@ import {
   stateBased, shuffle, cardName, opp, addCounters, loseAllAbilities, nextStamp, destroy, sacrifice, discard as discardCard, mill as millCards,
   libTop, inkshieldFlush, queueEvent, winGame, loseGame, esc, makeCard, ringLevel, RING_TEXT, aiSlaved,
 } from './state.js';
-import { parseFilter as e2Filter, parseObjects as e2Objects, matches as e2Matches } from './e2/filter.js';
+import { parseFilter as e2Filter, parseObjects as e2Objects, matches as e2Matches, singular } from './e2/filter.js';
 import { tapPerm } from './state.js';
 // A spell being cast stays in its zone until it resolves; effects must not see it in the hand
 // (Brainsurge can't put itself back, Windfall doesn't shuffle itself away, "cards in hand" counts exclude it).
@@ -10097,7 +10097,11 @@ on.first = false;
 // --- library searches & graveyard returns
 on(/^search (?:your|its controller's|their) library (?:and(?:\/or)? graveyard )?for ([^.]+?)(?:(?:,| and) [^.]*)?$/, async (m, env) => {
   const t = env.sentence + ' ' + (env.next || '');
-  if (/land card|basic|forest|island|swamp|mountain|plains/.test(m[1] || '') && !/creature|artifact|enchantment|instant|sorcery/.test(m[1] || '')) await fetchLands(t, env.me, env.choosers[env.me], env.src, env.did, env);
+  // the land-fetch path only when the description is nothing but land words ("a basic Forest or Island card",
+  // "up to two basic land cards"); "a Treefolk or Forest card", "a basic land card or a Desert card" go to the general search
+  const LANDWORDS = /^(?:a|an|up|to|one|two|three|four|five|x|that|many|basic|snow|land|lands|card|cards|forest|island|swamp|mountain|plains|or|and\/or|and)$/;
+  const words = (m[1] || '').replace(/,/g, ' ').split(/\s+/).filter(Boolean);
+  if (words.some((w) => /^(?:land|lands|basic|forest|island|swamp|mountain|plains)$/.test(w)) && words.every((w) => LANDWORDS.test(w))) await fetchLands(t, env.me, env.choosers[env.me], env.src, env.did, env);
   else await tutor(t, env.me, env.choosers[env.me], env.src, env.did, env);
 });
 on(/^return (.+?) from (your|a|target player's|an opponent's|each player's|all) graveyards? (?:to|onto) (the battlefield|your hand|its owner's hand|the top of your library)(?: under your control)?( tapped)?/, async (m, env) => {
@@ -18506,6 +18510,7 @@ async function fetchLands(t, me, choose, src, did, env) {
   const cands = lib.map(card).filter((c) => {
     if (!isLand(c)) return false;
     if (basic && !/Basic/.test(DB[c.def].typeLine)) return false;
+    if (/search your library for [^.]*?\bsnow\b[^.]*?card/.test(t) && !/\bSnow\b/.test(DB[c.def].typeLine)) return false;
     if (types.length && !types.some((ty) => new RegExp(ty, 'i').test(DB[c.def].typeLine))) return false;
     return true;
   });
@@ -18562,23 +18567,41 @@ async function fetchLands(t, me, choose, src, did, env) {
 export const aiHelpers = { landScore: () => 0 };
 
 async function tutor(t, me, choose, src, did, env) {
-  const m = t.match(/search your library (?:and graveyard )?for (?:a|an|up to (that many|\w+)|two|three) ([^.,]*?)cards?(?: with ([^,.]+))?/);
+  const m = t.match(/search your library (?:and graveyard )?for (?:a|an|up to (that many|\w+)|two|three) ((?:[^.,]|,(?= (?:or )?[\w-]+(?:,| or| cards?\b)))*?)cards?(?: with ([^,.]+))?/);
   // The Earth King: "up to that many" = the number the trigger counted
   const count = m && m[1] ? (m[1] === 'that many' ? (env && (env.thatMuch || env.lastAmount)) || 0 : n(m[1])) : /for two /.test(t) ? 2 : /for three /.test(t) ? 3 : 1;
   let phrase = m ? (m[2] + ' ' + (m[3] || '')).trim() : '';
   // "a basic Plains card or a creature card with mana value 1 or less" (Starfield Shepherd): either description fits
   const desc = (t.match(/search your library (?:and graveyard )?for (?:a|an) ([^.]+?)(?:, reveal|, put|, exile|\.|$)/) || [])[1] || '';
-  const alts = /\bcards? or an? /.test(desc) ? desc.split(/(?<=\bcards?(?: with [^,]+?)?) or an? /) : null;
+  // alternatives: "a basic land card or a Desert card", "a snow permanent card, a legendary card, or a Saga card",
+  // "an instant card or a card with flash", "a card named Halvar, God of Battle or an Equipment card"
+  let alts = null;
+  {
+    const named = desc.match(/^card named (.+?) or an? ([^,]*cards?(?: with [^,]+)?)$/);
+    if (named) alts = ['card named ' + named[1], named[2]];
+    else {
+      const parts = desc.replace(/ and (?:cast|put|exile|reveal) .*$/, '').split(/(?<=\bcards?(?: with [^,]+?)?)(?:,? or (?:an? )?|, (?:an? )?)(?=(?:(?!(?:and|that|it|cast|put|less|greater|more)\b)[\w-]+ )*?cards?\b)/);
+      if (parts.length > 1) alts = parts;
+    }
+  }
   const altOk = (c, a) => {
     const tl = DB[c.def].typeLine || '';
+    a = a.replace(/^an? /, '');
+    const nm = a.match(/^card named (.+)$/);
+    if (nm) return DB[c.def].name.toLowerCase() === nm[1].trim() || DB[c.def].name.split(' // ')[0].toLowerCase() === nm[1].trim();
     const am = a.match(/^(.*?)\s*cards?(?: with (.+))?$/);
     const words = (am ? am[1] : a).trim().split(/\s+/).filter(Boolean);
+    const COLORS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     for (const w of words) {
       if (w === 'basic') { if (!/\bBasic\b/.test(tl)) return false; continue; }
+      if (w === 'permanent') { if (/\b(?:Instant|Sorcery)\b/.test(tl)) return false; continue; }
+      if (COLORS[w]) { if (!(DB[c.def].colors || []).includes(COLORS[w])) return false; continue; }
       if (/^non/.test(w)) { if (new RegExp('\\b' + w.slice(3), 'i').test(tl)) return false; continue; }
-      if (!new RegExp('\\b' + w.replace(/s$/, ''), 'i').test(tl)) return false;
+      if (!new RegExp('\\b(?:' + w + '|' + singular(w) + ')\\b', 'i').test(tl)) return false;
     }
     const w2 = am && am[2] ? am[2] : '';
+    if (/^an? mana ability$/.test(w2) && !(DB[c.def].produced || []).length) return false;
+    if (/^[a-z]+(?: [a-z]+)?$/.test(w2) && !/mana|power|toughness/.test(w2) && !(DB[c.def].keywords || []).includes(w2)) return false;
     const mv = w2.match(/mana value (\d+|x) or less/);
     if (mv && DB[c.def].cmc > (mv[1] === 'x' ? (env && env.x) || 0 : +mv[1])) return false;
     const mvG = w2.match(/mana value (\d+) or greater/);
@@ -18586,8 +18609,29 @@ async function tutor(t, me, choose, src, did, env) {
     return true;
   };
   if (alts) phrase = desc.replace(/\s*cards?\b/g, '').trim();
+  // a type/color disjunction ("Aura or Equipment", "artifact or enchantment", "creature, instant, or sorcery",
+  // "red or white instant", "basic, Sphere, or Locus land"): the card needs any one of the listed words, and
+  // the rest of the description still applies to it
+  let disj = null, rest = phrase;
+  {
+    const head = m ? m[2].trim() : ''; // the words before "card" (not the "with …" part)
+    const dm = !alts && head.match(/^((?:[\w-]+ )*?)((?:[\w-]+, )*[\w-]+,? or [\w-]+)\b(.*)$/);
+    const COLORS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+    if (dm && !/\b(?:card|cards|with|named|mana|value|cost|than|equal|less|greater|power|toughness)\b/.test(dm[2])) {
+      disj = dm[2].split(/,? or |, /).map((w) => w.trim()).filter(Boolean);
+      rest = (dm[1] + dm[3] + ' ' + (m[3] || '')).replace(/\s+/g, ' ').trim();
+      disj.test = (c) => disj.some((w) => {
+        if (COLORS[w]) return (DB[c.def].colors || []).includes(COLORS[w]);
+        if (w === 'basic') return /\bBasic\b/.test(DB[c.def].typeLine || '');
+        if (w === 'colorless') return !(DB[c.def].colors || []).length;
+        return new RegExp('\\b(?:' + w + '|' + singular(w) + ')\\b', 'i').test(DB[c.def].typeLine || '');
+      });
+    }
+  }
   const lib = [...zoneOf(me, 'library'), ...(/and graveyard/.test(t) ? zoneOf(me, 'graveyard') : [])].map(card).filter((c) => {
     if (alts) return alts.some((a) => altOk(c, a.trim()));
+    if (disj && !disj.test(c)) return false;
+    const phrase = rest;
     if (/\bbasic\b/.test(phrase) && !/\bBasic\b/.test(DB[c.def].typeLine)) return false;
     { const lt = phrase.match(/\b(plains|island|swamp|mountain|forest)\b/); if (lt && !new RegExp('\\b' + lt[1], 'i').test(DB[c.def].typeLine)) return false; }
     if (/creature/.test(phrase) && !/Creature/.test(DB[c.def].typeLine)) return false;
@@ -18602,6 +18646,10 @@ async function tutor(t, me, choose, src, did, env) {
     if (/aura/.test(phrase) && !/Aura/.test(DB[c.def].typeLine)) return false;
     const mv = phrase.match(/mana value (\d+|x) or less/);
     if (mv && DB[c.def].cmc > (mv[1] === 'x' ? (env && env.x) || 0 : +mv[1])) return false;
+    const mvLe = phrase.match(/mana value less than or equal to (.+)$/);
+    if (mvLe && DB[c.def].cmc > amountOf(mvLe[1].trim(), env)) return false;
+    const mvGe = phrase.match(/mana value (\d+) or greater/);
+    if (mvGe && DB[c.def].cmc < +mvGe[1]) return false;
     const mvEq = phrase.match(/mana value (?:equal to|of) (\d+|x)\b/);
     if (mvEq && DB[c.def].cmc !== (mvEq[1] === 'x' ? (env && env.x) || 0 : +mvEq[1])) return false;
     const mcost = phrase.match(/mana cost ((?:\{[^}]+\})(?: or \{[^}]+\})*)/);
@@ -18611,15 +18659,27 @@ async function tutor(t, me, choose, src, did, env) {
     return true;
   });
   const picks = await choose.pickCards({
-    prompt: alts ? `Search your library for a ${desc.replace(/\b(plains|island|swamp|mountain|forest)\b/g, (w) => w[0].toUpperCase() + w.slice(1))}` : `Search your library for ${count > 1 ? count : 'a'} ${phrase ? phrase.trim() : ''} card${count > 1 ? 's' : ''}`, cards: lib.map((c) => c.iid),
+    prompt: alts ? `Search your library for a ${desc.replace(/\b(plains|island|swamp|mountain|forest)\b/g, (w) => w[0].toUpperCase() + w.slice(1))}` : (() => { const hd = (m ? m[2] : phrase).trim(); const w = m && m[3] ? ' with ' + m[3].replace(/ and (?:cast|put|exile|reveal)\b.*$/, '').replace(/ then .*$/i, '').trim() : ''; return `Search your library for ${count > 1 ? count : /^[aeiou]/.test(hd) ? 'an' : 'a'} ${hd ? hd + ' ' : ''}card${count > 1 ? 's' : ''}${w}`; })(), cards: lib.map((c) => c.iid),
     min: 0, max: count, purpose: 'tutor', src, aiScore: (c) => (isLand(c) ? -5 : DB[c.def].cmc),
   });
-  const dest = /onto the battlefield/.test(t) ? 'battlefield' : /on top of your library|on top\b/.test(t) ? 'top' : /into your graveyard/.test(t) ? 'graveyard' : 'hand';
+  const dest = /^[^.]*search your library[^.]*? and cast (?:that card|it) without paying its mana cost/.test(t) ? 'cast' : /onto the battlefield/.test(t) ? 'battlefield' : /on top of your library|on top\b/.test(t) ? 'top' : /into your graveyard/.test(t) ? 'graveyard' : /^[^.]*search your library[^.]*?, exile (?:that card|it)\b/.test(t) ? 'exile' : 'hand';
+  // Sunforger: "… and cast that card without paying its mana cost. Then shuffle." (cast straight from the library)
+  if (dest === 'cast') {
+    const cf = (env && env.castFree) || T.castFree;
+    for (const iid of picks) {
+      did.push(`casts ${nameTag(card(iid))} from their library without paying its mana cost`);
+      if (cf) await cf(me, iid, {});
+    }
+    shuffle(me);
+    if (env) env.it = picks[0] ? { iid: picks[0] } : null;
+    return;
+  }
   shuffle(me);
   for (const iid of picks) {
     if (dest === 'battlefield') toBattlefield(iid, me, { tapped: /battlefield tapped/.test(t) });
     else if (dest === 'top') move(iid, 'library');
     else if (dest === 'graveyard') move(iid, 'graveyard');
+    else if (dest === 'exile') move(iid, 'exile');
     else move(iid, 'hand');
     did.push(me === 'p' || dest !== 'hand' ? `tutors ${nameTag(card(iid))}` : 'tutors a card');
   }
@@ -18755,6 +18815,8 @@ export function attachTo(src, t) {
   }
   const buff = o.match(/(?:^|\n)(?:Enchanted|Equipped) (?:creature|permanent) gets ([+-]\d+)\/([+-]\d+)/i);
   let fe = o.match(/(?:^|\n)(?:Enchanted|Equipped) creature gets ([+-]\d+)\/([+-]\d+) for each ([^.]+)/i);
+  // Machinist's Arsenal: "… for each artifact you control and is an Artificer in addition to its other types." (the type is handled above)
+  if (fe) fe = [fe[0], fe[1], fe[2], fe[3].replace(/ and (?:is|has|have|gains|loses|can|can't|cannot|doesn't|attacks|blocks|must)\b.*$/, '')];
   // Tangleweave Armor: "Equipped creature gets +X/+X, where X is the greatest mana value among your commanders."
   const xb = !fe && o.match(/(?:^|\n)(?:Enchanted|Equipped) creature gets \+X\/\+(X|0), where X is (?:the )?([^.]+)/i);
   if (xb) fe = [xb[0], '+1', xb[1] === 'X' ? '+1' : '+0', xb[2]];
