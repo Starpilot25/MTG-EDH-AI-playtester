@@ -1200,7 +1200,10 @@ async function castSpellInner(pid, iid, opt, env) {
     return true;
   }
   // storm / gravestorm / replicate / casualty copies, cascade
-  let copies = (hasKw(c, 'storm') ? ts.spells - 1 + seats().filter((k) => k !== pid).reduce((a, k) => a + ((s.ts[k] || {}).spells || 0), 0) : 0) + info.replicate + (info.casualty ? 1 : 0);
+  // Storm, Force of Nature: "the next instant or sorcery spell you cast this turn has storm"
+  const nextStorm = !opt.copy && s.nextStorm && s.nextStorm.pid === pid && s.nextStorm.turn === s.turn && /\b(?:Instant|Sorcery)\b/.test(DB[c.def].typeLine || '');
+  if (nextStorm) delete s.nextStorm;
+  let copies = (hasKw(c, 'storm') || nextStorm ? ts.spells - 1 + seats().filter((k) => k !== pid).reduce((a, k) => a + ((s.ts[k] || {}).spells || 0), 0) : 0) + info.replicate + (info.casualty ? 1 : 0);
   // Finale of Promise: "If X is 10 or more, copy each of those spells twice."
   if (s.copyCast && s.copyCast[iid] && !opt.copy) {
     copies += s.copyCast[iid];

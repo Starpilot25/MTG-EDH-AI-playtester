@@ -5,6 +5,7 @@
 import { DB } from './data.js';
 import {
   isCreature, isType, isLand, oracle, hasKw, power, toughness, canBlock, canAttack, mustAttack, manaAbility, kwNum, cardValue,
+  mustBeBlockedNow,
 } from './rules.js';
 import { G, card, cardsIn, opp, casualAI, readCache, cacheTwin } from './state.js';
 import { opponents, isAI, multiplayer } from './state.js';
@@ -210,7 +211,7 @@ export function planBlocks(defender, attackerIds, opts = {}) {
   }
   // Anzrag / Neyith: an attacker that "must be blocked if able" gets the cheapest blocker that can
   for (const a of atk) {
-    if (a.mustBeBlockedTurn !== s.turn || (blocks[a.iid] || []).length) continue;
+    if (!(a.mustBeBlockedTurn === s.turn || mustBeBlockedNow(a)) || (blocks[a.iid] || []).length) continue;
     const b = pool.filter((x) => !used.has(x.iid) && ok(x, a)).sort((x, y) => cardValue(x) - cardValue(y))[0];
     if (!b) continue;
     blocks[a.iid] = [b.iid];

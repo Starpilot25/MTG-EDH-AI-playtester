@@ -1902,7 +1902,7 @@ export function namedTokenDef(label) {
 export function genericTokenDef(p, t, label, color, extra = {}) {
   const art = ARTIFACT_TOKENS[label];
   const role = ROLE_TOKENS[label.replace(/ Role$/, '')];
-  const id = art ? `gen-${label}` : role ? `gen-role-${label}` : `gen-${p}-${t}-${label}-${(extra.keywords || []).join('_')}-${extra.types || ''}`.replace(/\s+/g, '_');
+  const id = art ? `gen-${label}` : role ? `gen-role-${label}` : `gen-${p}-${t}-${label}-${(extra.keywords || []).join('_')}-${extra.types || ''}${extra.name ? '-' + extra.name : ''}`.replace(/\s+/g, '_');
   if (!DB[id]) {
     let typeLine;
     let oracleText = '';
@@ -1916,7 +1916,7 @@ export function genericTokenDef(p, t, label, color, extra = {}) {
       typeLine = `Token ${extra.types ? extra.types + ' ' : ''}Creature — ${label}`;
       oracleText = (extra.keywords || []).map((k) => k[0].toUpperCase() + k.slice(1)).join(', ');
     }
-    const name = role ? `${label.replace(/ Role$/, '')} Role` : label;
+    const name = extra.name || (role ? `${label.replace(/ Role$/, '')} Role` : label);
     DB[id] = {
       id, name, layout: 'token', cmc: 0, manaCost: '', typeLine,
       colors: color ? [].concat(color) : [], ci: [], keywords: (extra.keywords || []).map((k) => k.toLowerCase()),

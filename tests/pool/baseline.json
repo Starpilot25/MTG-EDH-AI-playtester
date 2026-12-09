@@ -310,9 +310,6 @@
  "Arcum's Whistle": [
   "ability: Choose target non-Wall creature the active player has controlled continuously since the beginning of the turn. That player may pay {X}, where X is that creature"
  ],
- "Arden Angel": [
-  "trigger: if ~ is in your graveyard, roll a four-sided die. If the result is 1, return ~ from your graveyard to the battlefield."
- ],
  "Ardent Dustspeaker": [
   "trigger: you may put an instant or sorcery card from your graveyard on the bottom of your library. If you do, exile the top two cards of your library. You may play those"
  ],
@@ -354,9 +351,6 @@
  ],
  "Artificial Evolution": [
   "spell: Change the text of target spell or permanent by replacing all instances of one creature type with another. The new creature type can't be Wall. "
- ],
- "Arvinox, the Mind Flail": [
-  "trigger: exile the bottom card of each opponent's library face down. For as long as those cards remain exiled, you may look at them, you may cast permanent spells from a"
  ],
  "Ascendant Spirit": [
   "ability: If ~ is a Warrior, put a flying counter on it and it becomes a Spirit Warrior Angel with base power and toughness 4/4.",
@@ -670,9 +664,6 @@
  ],
  "Bitter Ordeal": [
   "spell: Search target player's library for a card and exile it. Then that player shuffles."
- ],
- "Black Panther, Wakandan King": [
-  "ability: Move all +1/+1 counters from target land you control onto target creature. If one or more +1/+1 counters are moved this way, you gain that much life and draw a "
  ],
  "Black Vise": [
   "missing-trigger: At the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is the number of cards in their hand minus 4."
@@ -1093,9 +1084,6 @@
  ],
  "Carry Away": [
   "trigger: unattach enchanted Equipment."
- ],
- "Casal, Lurkwood Pathfinder // Casal, Pathbreaker Owlbear": [
-  "trigger: you may pay {1}{G}. If you do, transform her."
  ],
  "Case of the Burning Masks": [
   "ability: Exile the top three cards of your library. Choose one of them. You may play that card this turn."
@@ -1546,9 +1534,6 @@
  ],
  "Cracked Earth Technique": [
   "spell: Earthbend 3, then earthbend 3. You gain 3 life. "
- ],
- "Crackling Spellslinger": [
-  "trigger: if you cast it, the next instant or sorcery spell you cast this turn has storm."
  ],
  "Crag Saurian": [
   "trigger: that source's controller gains control of ~."
@@ -2073,9 +2058,6 @@
  "Dramatist's Puppet": [
   "trigger: for each kind of counter on target permanent, put another counter of that kind on it or remove one from it."
  ],
- "Draugr Thought-Thief": [
-  "trigger: look at the top card of target player's library. You may put that card into their graveyard."
- ],
  "Dread Wight": [
   "trigger: put a paralyzation counter on each creature blocking or blocked by ~ and tap those creatures. Each of those creatures doesn't untap during its controller's unta"
  ],
@@ -2208,9 +2190,6 @@
  "Elkin Lair": [
   "trigger: that player exiles a card at random from their hand. The player may play that card this turn. At the beginning of the next end step, if the player hasn't played"
  ],
- "Ellie, Brick Master": [
-  "trigger: that attacking player creates a tapped 1/1 black Fungus Zombie creature token named Cordyceps Infected that's attacking that opponent."
- ],
  "Elminster": [
   "trigger: the next instant or sorcery spell you cast this turn costs {X} less to cast, where X is the number of cards looked at while scrying this way."
  ],
@@ -2285,9 +2264,6 @@
  ],
  "Enigma Sphinx": [
   "trigger: put it into your library third from the top."
- ],
- "Enkira, Hostile Scavenger": [
-  "missing-trigger: When Enkira, Hostile Scavenger enters, create two Walker tokens. (They're 2/2 black Zombie creatures.) | Whenever Enkira and at least two Zombies attack, Enkira"
  ],
  "Ensign Pavel Chekov": [
   "trigger: each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that "
@@ -2383,9 +2359,6 @@
   "trigger: you may collect evidence 4.",
   "missing-trigger: At the beginning of combat on your turn, you may collect evidence 4. (Exile cards with total mana value 4 or greater from your graveyard.) | Whenever you collec"
  ],
- "Evin, Waterdeep Opportunist": [
-  "missing-trigger: Whenever one or more players sacrifice one or more creatures, you create a tapped Treasure token. This ability triggers only once each turn."
- ],
  "Evolved Sleeper": [
   "ability: If ~ is a Cleric, put a deathtouch counter on it and it becomes a Phyrexian Human Cleric with base power and toughness 3/3.",
   "ability: If ~ is a Phyrexian, put a +1/+1 counter on it, then you draw a card and you lose 1 life."
@@ -2458,9 +2431,6 @@
  ],
  "Exuberant Wolfbear": [
   "trigger: you may have the base power and toughness of target Human you control become equal to ~'s power and toughness until end of turn."
- ],
- "Eye Spy": [
-  "spell: Look at the top card of target player's library. You may put that card into their graveyard."
  ],
  "Eye for an Eye": [
   "spell: The next time a source of your choice would deal damage to you this turn, instead that source deals that much damage to you and ~ deals that much damage to that"
@@ -3409,9 +3379,6 @@
  "Hans Eriksson": [
   "trigger: reveal the top card of your library. If it's a creature card, put it onto the battlefield tapped and attacking defending player or a planeswalker they control. "
  ],
- "Hansk, Slayer Zealot": [
-  "missing-trigger: At the beginning of your upkeep, target opponent creates three Walker tokens. (They're 2/2 black Zombie creatures.) | Whenever a Zombie an opponent controls die"
- ],
  "Hapatra, the Desert Fang": [
   "trigger: for each opponent, put X -1/-1 counters on up to one target creature that player controls, where X is the greatest mana value among cards in your graveyard."
  ],
@@ -4269,9 +4236,6 @@
  "Koya, Death from Above": [
   "trigger: exile up to one other target creature. At the beginning of the next end step, you may pay {3}{B}. If you don't, return that card to the battlefield under its ow"
  ],
- "Kratos, Stoic Father": [
-  "trigger: put a number of +1/+1 counters on target creature equal to the number of experience counters you have."
- ],
  "Kraul Harpooner": [
   "trigger: choose up to one target creature you don't control with flying. ~ gets +X/+0 until end of turn, where X is the number of creature cards in your graveyard, then "
  ],
@@ -4364,9 +4328,6 @@
  ],
  "Lantern Flare": [
   "spell: ~ deals X damage to target creature or planeswalker and you gain X life. [X is the number of creatures you control.]"
- ],
- "Lara Croft, Tomb Raider": [
-  "trigger: exile up to one target legendary artifact card or legendary land card from a graveyard and put a discovery counter on it. You may play a card from exile with a "
  ],
  "Last Laugh": [
   "missing-trigger: Whenever a permanent other than this enchantment is put into a graveyard from the battlefield, this enchantment deals 1 damage to each creature and each player."
@@ -4573,9 +4534,6 @@
  "Loxodon Peacekeeper": [
   "trigger: the player with the lowest life total gains control of ~. If two or more players are tied for lowest life total, you choose one of them, and that player gains c"
  ],
- "Lucy MacLean, Positively Armed": [
-  "trigger: you may have target player other than its controller create a token that's a copy of it, then you draw a card if an opponent created a token this way."
- ],
  "Ludevic's Test Subject // Ludevic's Abomination": [
   "ability: Put a hatchling counter on ~. Then if there are five or more hatchling counters on it, remove all of them and transform it."
  ],
@@ -4596,9 +4554,6 @@
  ],
  "Lunar Force": [
   "trigger: sacrifice ~ and counter that spell."
- ],
- "Lurking Informant": [
-  "ability: Look at the top card of target player's library. You may put that card into that player's graveyard."
  ],
  "Lurking Jackals": [
   "missing-trigger: When an opponent has 10 or less life, if this permanent is an enchantment, it becomes a 3/2 Jackal creature."
@@ -4696,9 +4651,6 @@
  ],
  "Malicious Affliction": [
   "spell: When you cast ~, if a creature died this turn, you may copy ~ and may choose a new target for the copy.\nDestroy target nonblack creature."
- ],
- "Malik, Grim Manipulator": [
-  "trigger: you and target opponent each secretly choose a creature that player controls. Then those choices are revealed, and that player sacrifices those creatures."
  ],
  "Mammoth Harness": [
   "missing-trigger: Whenever enchanted creature blocks or becomes blocked by a creature, the other creature gains first strike until end of turn."
@@ -5018,10 +4970,6 @@
  ],
  "Mogg Bombers": [
   "trigger: sacrifice ~ and it deals 3 damage to target player or planeswalker."
- ],
- "Mohiam, Imperial Truthsayer": [
-  "trigger: you may pay {2}. When you do, exile the top card of two target players' libraries. For each nonland card exiled this way, its owner loses life equal to its mana",
-  "ability: Look at the top card of target player's library. You may put it into their graveyard."
  ],
  "Moldgraf Monstrosity": [
   "trigger: exile it, then return two creature cards at random from your graveyard to the battlefield."
@@ -5581,9 +5529,6 @@
  ],
  "Pack Guardian": [
   "trigger: you may discard a land card. If you do, create a 2/2 green Wolf creature token."
- ],
- "Padishah Emperor Shaddam IV": [
-  "missing-trigger: When Padishah Emperor Shaddam IV enters, you become the monarch. | Whenever another nontoken creature dies while you're the monarch, you may pay 1 life. If you "
  ],
  "Pain Magnification": [
   "missing-trigger: Whenever an opponent is dealt 3 or more damage by a single source, that player discards a card."
@@ -6411,9 +6356,6 @@
  "Reverberation": [
   "spell: All damage that would be dealt this turn by target sorcery spell is dealt to that spell's controller instead."
  ],
- "Reverend Mother Jessica": [
-  "trigger: for each opponent, tap up to one target creature that player controls with lesser power and goad it."
- ],
  "Reverent Hunter": [
   "trigger: put a number of +1/+1 counters on it equal to your devotion to green."
  ],
@@ -6985,9 +6927,6 @@
  ],
  "Shah of Naar Isle": [
   "missing-trigger: When this creature's echo cost is paid, each opponent may draw up to three cards."
- ],
- "Shai-Hulud": [
-  "trigger: destroy all artifacts and enchantments. For each player who controlled a permanent destroyed this way, search your library for a basic land card or a Desert car"
  ],
  "Shaman en-Kor": [
   "ability: The next 1 damage that would be dealt to ~ this turn is dealt to target creature you control instead.",
@@ -7660,9 +7599,6 @@
  "Storm of Memories": [
   "spell: Exile an instant or sorcery card with mana value 3 or less from your graveyard at random. You may cast it without paying its mana cost. If that spell would be p"
  ],
- "Storm, Force of Nature": [
-  "trigger: the next instant or sorcery spell you cast this turn has storm."
- ],
  "Stormfront Riders": [
   "missing-trigger: When this creature enters, return two creatures you control to their owner's hand. | Whenever this creature or another creature is returned to your hand from th"
  ],
@@ -8137,18 +8073,11 @@
   "trigger: choose one that hasn't been chosen this turn.\n• Create a 0/4 colorless Wall creature token with defender.\n• ~ deal 3 damage to each opponent.\n• Put two +1/+1 co",
   "trigger: choose one that hasn't been chosen this turn.\n• Create a 0/4 colorless Wall creature token with defender.\n• ~ deal 3 damage to each opponent.\n• Put two +1/+1 co"
  ],
- "The Fifteenth Doctor": [
-  "trigger: mill three cards. You may put an artifact card with mana value 2 or 3 from among them into your hand.",
-  "trigger: mill three cards. You may put an artifact card with mana value 2 or 3 from among them into your hand."
- ],
  "The Final Days": [
   "spell: Create two tapped 2/2 black Horror creature tokens. If ~ was cast from a graveyard, instead create X of those tokens, where X is the number of creature cards in"
  ],
  "The Flame of Keld": [
   "trigger: If a red source you control would deal damage to a permanent or player this turn, it deals that much damage plus 2 to that permanent or player instead."
- ],
- "The Fourteenth Doctor": [
-  "trigger: reveal the top fourteen cards of your library. Put all Doctor cards revealed this way into your graveyard and the rest on the bottom of your library in a random"
  ],
  "The Great Henge": [
   "trigger: put a +1/+1 counter on it and draw a card."
@@ -9328,10 +9257,6 @@
  ],
  "Zero, Incorporeal Sensate": [
   "trigger: look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way cost"
- ],
- "Zethi, Arcane Blademaster": [
-  "trigger: exile up to X target instant cards from your graveyard, where X is the number of times ~ was kicked. Put a kick counter on each of them.",
-  "trigger: copy each exiled card you own with a kick counter on it. You may cast the copies."
  ],
  "Zhalfirin Crusader": [
   "ability: The next 1 damage that would be dealt to ~ this turn is dealt to any target instead."

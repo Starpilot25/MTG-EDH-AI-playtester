@@ -18,7 +18,7 @@ import {
   aiInstantWindow, asSeat,
 } from './ai.js';
 import { emptyPools, castFree, applyPayment } from './cast.js';
-import { combatDmgOf, cardValue } from './rules.js';
+import { combatDmgOf, cardValue, mustBeBlockedNow } from './rules.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, nextSeat, inGame, seatName } from './state.js';
 import { isGoaded, goadersOf, expireGoads, goadOk } from './state.js';
 
@@ -1640,7 +1640,7 @@ async function aiCombat(pid = 'ai') {
   // attackers that must be blocked if able (Anzrag, Neyith): if you left one unblocked, a creature that can block it does
   for (const a of atMe) {
     const ac = card(a);
-    if (!ac || ac.mustBeBlockedTurn !== s.turn || (cb.blocks[a] || []).length) continue;
+    if (!ac || !(ac.mustBeBlockedTurn === s.turn || mustBeBlockedNow(ac)) || (cb.blocks[a] || []).length) continue;
     const free = cardsIn('p', 'battlefield').filter((b) => isCreature(b) && !b.tapped && canBlock(b, ac) && !Object.values(cb.blocks).some((v) => v.includes(b.iid)));
     if (!free.length) continue;
     cb.blocks[a] = [free[0].iid];

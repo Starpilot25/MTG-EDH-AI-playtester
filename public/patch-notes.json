@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.3.384",
+    "title": "Secret Lair originals",
+    "notes": [
+      "Every card first printed in a Secret Lair drop now works (74 cards).",
+      "Walker tokens are 2/2 black Zombies (Enkira, Hansk); Hansk draws when an opponent's Zombie dies; Ellie, Brick Master makes attacking Cordyceps Infected.",
+      "Arden Angel rolls its d4 from the graveyard; Storm, Force of Nature gives your next spell storm; Shai-Hulud, Black Panther, Malik's secret choice, Reverend Mother Jessica, Lucy MacLean, Lara Croft, Mohiam, Padishah Emperor Shaddam IV, Kratos, Stoic Father, Evin, Zethi, Arvinox, The Fifteenth and Fourteenth Doctor and Casal work.",
+      "Immard removes a counter to deal 4 damage or protect itself; Jin Sakai's lone-attacker choice works.",
+      "Fixed: Archangel Avacyn's and Aang, Airbending Master's triggers from recent updates never fired.",
+      "Die rolls of any size work (d4, d8, d10, d12)."
+    ]
+  },
+  {
     "version": "1.3.383",
     "title": "Amy Rose and Tails",
     "notes": [

@@ -31,6 +31,7 @@ import { venture, takeInitiative } from './dungeon.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame } from './state.js';
 import { isGoaded, noteBend, noteExert } from './state.js';
 import { seatName } from './state.js';
+const tlOf = (def, face) => (DB[def] ? (DB[def].faces[face || 0] || DB[def].faces[0]).typeLine || '' : '');
 
 // Filled in by ui.js: choosers for both players, a yes/no prompt, render, and casting hooks.
 // The player an attacking creature is attacking (or who controls the planeswalker/battle it attacks).
@@ -281,7 +282,6 @@ function parseTriggerText(text, speed) {
       if ((q = line.match(/^Whenever a player taps a land for mana, if it's not that player's turn, destroy that land\.$/i))) { add('p:manaTapped', 'destroy it', { pred: (c, ev) => !!ev.land && ev.pid !== G.s.active && { it: { iid: ev.iid } } }); continue; }
       // ---- batch F triggers
       if ((q = line.match(/^Whenever a creature an opponent controls becomes the target of a spell or ability you control, (gain control of that creature for as long as you control ~\.)$/i))) { add('p:becomesTarget', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && isCreature(t) && opponents(c.controller).includes(t.controller) && ev.controller === c.controller && { it: { iid: t.iid } }; } }); continue; } // Willbreaker
-      const tlOf = (def, face) => (DB[def] ? (DB[def].faces[face || 0] || DB[def].faces[0]).typeLine || '' : '');
       // Ulvenwald Observer, Arnyn
       if ((q = line.match(/^Whenever a creature you control with (power|toughness|power or toughness) (\d+) or (greater|less) dies, (.+)$/i))) {
         const st = q[1].toLowerCase(), v = +q[2], gt = q[3].toLowerCase() === 'greater';
@@ -966,7 +966,7 @@ function parseTriggerText(text, speed) {
       add('youAttack', m[1], { enchanted: true });
     else if ((m = line.match(/^Whenever (?:a player|an opponent) attacks you(?: or a planeswalker you control)?[^,]*, (.+)$/i)))
       add('youAttack', m[1], { defend: true });
-    else if ((m = line.match(/^Whenever (?:you attack|one or more (?:other )?(?:[\w-]+ )*?(?:creatures|[A-Z][\w-]+s) you control attack)[^,]*, (.+)$/i)))
+    else if (!/^Whenever you attack with one or more [A-Z][\w-]+s and whenever /.test(line) && (m = line.match(/^Whenever (?:you attack|one or more (?:other )?(?:[\w-]+ )*?(?:creatures|[A-Z][\w-]+s) you control attack)[^,]*, (.+)$/i)))
       {
       const km = line.match(/one or more (?:other )?(.+?) you control attack/i) || line.match(/with one or more (.+?)(?:,| with power)/i) || line.match(/attack with (?:two|three|four|five|\d+) or more (.+?)(?:,| with power)/i);
       const mn = line.match(/attack with (two|three|four|five|\d+) or more /i);
@@ -1368,8 +1368,9 @@ function parseTriggerText(text, speed) {
       if ((q = line.match(/^Whenever (a player|an opponent) attacks (one|one or more|another one) of your opponents, (.+)$/i))) {
         const oppOnly = q[1] === 'an opponent';
         const t = q[3];
-        add('p:youAttack', t, { pred: (c, ev) => { if (oppOnly && ev.controller === c.controller) return false; const ds = P.defenders(ev).filter((d) => d !== c.controller && opponents(c.controller).includes(d) && d !== ev.controller); if (!ds.length) return false; return /^that attacking player creates a tapped 2\/1/i.test(t) ? ds.map((d) => ({ thatPlayer: d, attacker: ev.controller })) : { thatPlayer: ev.controller, attacker: ev.controller }; },
-          ...(/^that attacking player creates a tapped 2\/1/i.test(t) ? { fn: async (ctx, hit, ev) => { const [tk] = createToken(genericTokenDef(2, 1, 'Inkling', ['W', 'B'], { keywords: ['flying'] }), ev.controller, 1); P.joinAttack(tk, hit.thatPlayer); return [`${seatName(ev.controller)} creates an attacking Inkling`]; } }
+        add('p:youAttack', t, { pred: (c, ev) => { if (oppOnly && ev.controller === c.controller) return false; const ds = P.defenders(ev).filter((d) => d !== c.controller && opponents(c.controller).includes(d) && d !== ev.controller); if (!ds.length) return false; return /^that attacking player creates a tapped (?:2\/1|1\/1 black Fungus Zombie)/i.test(t) ? ds.map((d) => ({ thatPlayer: d, attacker: ev.controller })) : { thatPlayer: ev.controller, attacker: ev.controller }; },
+          ...(/^that attacking player creates a tapped 1\/1 black Fungus Zombie creature token named Cordyceps Infected/i.test(t) ? { fn: async (ctx, hit, ev) => { const [tk] = createToken(genericTokenDef(1, 1, 'Fungus Zombie', ['B'], { name: 'Cordyceps Infected' }), ev.controller, 1); P.joinAttack(tk, hit.thatPlayer); return [`${seatName(ev.controller)} creates an attacking Cordyceps Infected`]; } }
+            : /^that attacking player creates a tapped 2\/1/i.test(t) ? { fn: async (ctx, hit, ev) => { const [tk] = createToken(genericTokenDef(2, 1, 'Inkling', ['W', 'B'], { keywords: ['flying'] }), ev.controller, 1); P.joinAttack(tk, hit.thatPlayer); return [`${seatName(ev.controller)} creates an attacking Inkling`]; } }
             : /^that attacking player creates a Treasure token/i.test(t) ? { fn: async (ctx, hit, ev) => { createToken(genericTokenDef(0, 0, 'Treasure'), ev.controller, 1); return [`${seatName(ev.controller)} creates a Treasure`]; } }
             : /^you and the attacking player each draw a card and lose 1 life/i.test(t) ? { fn: async (ctx, hit, ev) => { for (const p of [ctx.me, ev.controller]) { drawCards(p, 1, true); changeLife(p, -1); } return ['you and the attacking player each draw a card and lose 1 life']; } } : {}) });
         continue;
@@ -1504,6 +1505,16 @@ function parseTriggerText(text, speed) {
         continue;
       }
       if ((q = line.match(/^Whenever another nontoken ([A-Z]\w+) is put into your graveyard from the battlefield, (.+)$/))) { const ty = q[1]; add('p:leaves', q[2], { pred: (c, ev) => ev.to === 'graveyard' && ev.owner === c.controller && !ev.token && ev.iid !== c.iid && new RegExp('\\b' + ty + '\\b').test(P.tl(ev)) }); continue; }
+      // Padishah Emperor Shaddam IV: "Whenever another nontoken creature dies while you're the monarch, …"
+      if ((q = line.match(/^Whenever another nontoken creature dies while you're the monarch, (.+)$/i))) { add('p:dies', q[1], { pred: (c, ev) => ev.iid !== c.iid && !ev.token && G.s.monarch === c.controller }); continue; }
+      // Enkira, Hostile Scavenger: "Whenever ~ and at least two Zombies attack, …"
+      if ((q = line.match(/^Whenever ~ and at least (\w+) ([A-Z][\w-]+)s attack, (.+)$/i))) { const k = q[2], need = ({ one: 1, two: 2, three: 3, four: 4 })[q[1].toLowerCase()] || +q[1]; add('p:youAttack', q[3], { pred: (c) => { const at = ((G.s.combat && G.s.combat.attackers) || []).map(card).filter(Boolean); return at.some((x) => x.iid === c.iid) && at.filter((x) => x.iid !== c.iid && hasSubtype(x, k)).length >= need; } }); continue; }
+      // Hansk, Slayer Zealot: "Whenever a Zombie an opponent controls dies, …"
+      if ((q = line.match(/^Whenever an? ([A-Z][\w-]+|creature|nontoken creature) an opponent controls dies, (.+)$/))) { const k = q[1]; add('p:dies', q[2], { pred: (c, ev) => ev.controller !== c.controller && (k === 'creature' || (k === 'nontoken creature' ? !ev.token : new RegExp('\\b' + k + '\\b').test(tlOf(ev.def, ev.face)))) }); continue; }
+      // Evin, Waterdeep Opportunist: "Whenever one or more players sacrifice one or more creatures, …" (once each turn is handled generically)
+      if ((q = line.match(/^Whenever one or more players sacrifice one or more creatures, (.+?)(?: This ability triggers only once each turn\.)?$/i))) { add('p:sacrificed', q[1], { pred: (c, ev) => /\bCreature\b/.test(ev.types || tlOf(ev.def, ev.face)) && onceKey(c, 'sacBatch') }); continue; }
+      // Kratos, Stoic Father: "Whenever you attack with one or more Gods and whenever a God dies, …"
+      if ((q = line.match(/^Whenever you attack with one or more ([A-Z][\w-]+)s and whenever an? \1 dies, (.+)$/))) { const k = q[1]; add('youAttack', q[2], { kindCount: k + 's' }); add('p:dies', q[2], { pred: (c, ev) => new RegExp('\\b' + k + '\\b').test(tlOf(ev.def, ev.face)) }); continue; }
       if ((q = line.match(/^Whenever a commander an opponent controls dies, (.+)$/i))) { add('p:dies', q[1], { pred: (c, ev) => ev.isCommander && ev.controller !== c.controller }); continue; }
       if ((q = line.match(/^Whenever a creature dealt damage by ~ this turn dies, (.+)$/i))) { add('p:dies', q[1], { pred: (c, ev) => (ev.dmgBy || []).includes(c.iid) && { it: { iid: ev.iid } } }); continue; }
       if ((q = line.match(/^When you sacrifice ~, (.+)$/i))) { add('p:sacrificed', q[1], { selfGone: true, pred: (c, ev) => ev.iid === c.iid }); continue; }

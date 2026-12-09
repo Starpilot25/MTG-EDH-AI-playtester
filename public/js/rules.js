@@ -275,12 +275,22 @@ export function hasSubtype(inst, t) {
 }
 export const isLand = (i) => isType(i, 'Land');
 
+// Enkira, Hostile Scavenger: "As long as ~ is equipped, it must be blocked if able." (and "~ must be blocked if able")
+export function mustBeBlockedNow(c) {
+  if (!c || !G.s) return false;
+  const o = oracle(c);
+  if (!/must be blocked if able/i.test(o)) return false;
+  if (/As long as [^,]+ is equipped, it must be blocked if able/i.test(o)) return Object.values(G.s.cards).some((x) => x.zone === 'battlefield' && x.attachedTo === c.iid && /\bEquipment\b/.test(typeLine(x)));
+  return /(?:^|\n)(?:~|[A-Z][^.\n]*?) must be blocked if able\./.test(o) && !/ each combat/.test(o);
+}
 export function isCreature(i) {
   if (!i) return false;
   if (i.faceDown) return !i.faceDownTypes || /\bCreature\b/.test(i.faceDownTypes); // morph / manifest / disguise / cloak: a 2/2 creature (Yedora's face-down Forests aren't)
   if (i.bestowed && i.zone === 'battlefield') return false; // bestowed: an Aura until what it enchants leaves
   if (i.becameLand && i.zone === 'battlefield') return false; // Princess Yue as Moon
   if (i.becomeAs && i.zone === 'battlefield' && !/\bCreature\b/.test(i.becomeAs.type)) return false; // a Licid that became an Aura
+  // Arvinox: "isn't a creature unless you control three or more permanents you don't own"
+  if (i.zone === 'battlefield' && G.s && /isn't a creature unless you control three or more permanents you don't own/.test((DB[i.def].faces[i.face || 0] || DB[i.def].faces[0]).oracle || '') && G.s.players[i.controller] && G.s.players[i.controller].zones.battlefield.filter((x) => G.s.cards[x] && G.s.cards[x].owner !== i.controller).length < 3) return false;
   if (i.zone === 'battlefield' && treasured(i)) return false; // Vraska / Minimus Containment: a Treasure artifact, nothing else
   if (i.impending && (i.counters || {}).time > 0) return false;
   // layer 4: Opalescence, March of the Machines, Song of the Dryads, Darksteel Mutation… can make it a creature or stop it being one

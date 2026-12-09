@@ -881,6 +881,15 @@ function turnHistoryCond(c, env) {
 
 export function evalCond(cond, env) {
   { const lc = String(cond).trim().toLowerCase(); let q;
+    // die results: "if the result is 1", "if the result is 4 or higher"
+    if ((q = lc.match(/^the result is (\d+)(?: or (higher|greater|less|lower))?$/))) { const r = env.roll || 0; return q[2] ? (/higher|greater/.test(q[2]) ? r >= +q[1] : r <= +q[1]) : r === +q[1]; }
+    // Jin Sakai: "if no other creatures are attacking that player"
+    if (/^no other creatures are attacking (?:that player|that opponent)$/.test(lc)) {
+      const it = env.it && card(env.it.iid);
+      const cb = G.s.combat || {};
+      const def = it && (cb.targets || {})[it.iid];
+      return !!it && !(cb.attackers || []).some((i) => i !== it.iid && (cb.targets || {})[i] === def);
+    }
     // mana spent on a spell (recorded as it was cast): Alchemist's Talent, Inga and Esika, Roiling Vortex, Emperor of Palamecia
     if ((q = lc.match(/^(?:mana from an? (treasure|creature) was spent|(three|two|four|five|\w+) or more mana from (creatures|treasures) was spent|no mana was spent|at least (\w+) mana was spent) to cast (?:it|that spell|this spell)$/))) {
       const sp = env.it && card(env.it.iid);
@@ -1728,6 +1737,8 @@ function amountOf(word, env) {
   if (/^(?:life equal to )?(?:equal to )?the damage dealt this way$/.test(w) && env.dmgDealt != null) return env.dmgDealt; // Corrupt
   if (/^x$/.test(w)) return env.x || 0;
   if (/^\d+$/.test(w) || WORDNUM[w]) return n(w, env.x);
+  // Zethi: "the number of times ~ was kicked"
+  if (/^(?:equal to )?the number of times (?:~|this spell|it) was kicked$/.test(w)) { const sc = env.src && (card(env.src.iid) || env.src); return env.kicked || (sc && sc.kicked) || 0; }
   // Converge: "the number of colors of mana spent to cast ~ / this spell / it"
   if (/^(?:equal to )?the number of colors of mana spent to cast (?:~|this spell|it|that spell)$/.test(w)) { const sc = env.src && (card(env.src.iid) || env.src); return (sc && sc.colorsSpent) || 0; }
   // "the number of attacking creatures [you control]"
@@ -7897,6 +7908,8 @@ async function makeTokens(env, desc, attachPhrase) {
     defId = genericTokenDef(pw, tg, label, colors, { keywords: kws, types: mm[4].trim().replace(/\b\w/g, (x) => x.toUpperCase()) });
   }
   if (!defId && (mm = d.match(/\b(gingerbrute)\b/))) defId = namedTokenDef('Gingerbrute');
+  // The Walking Dead Secret Lair: "Walker tokens" are 2/2 black Zombie creatures named Walker
+  if (!defId && /\bwalkers?(?: tokens?)?$/.test(d)) defId = genericTokenDef(2, 2, 'Zombie', ['B'], { name: 'Walker' });
   if (!defId) defId = genericTokenDef(1, 1, 'Token');
   const made = createToken(defId, me, count, { tapped });
   // a made-up token gets the quoted ability the card gives it (Teferi, Temporal Pilgrim's Spirit:
@@ -8920,8 +8933,8 @@ on(/^regenerate (.+)$/, async (m, env) => {
   objs.forEach((c) => (c.regen = (c.regen || 0) + 1));
   env.did.push(`regeneration shield on ${objs.map(nameTag).join(', ')}`);
 });
-on(/^transform (~|it|target [^.]+)/, async (m, env) => {
-  const objs = await objects(env, m[1], { harm: false });
+on(/^transform (~|it|her|him|target [^.]+)/, async (m, env) => {
+  const objs = /^(?:her|him)$/.test(m[1]) ? [env.src && card(env.src.iid)].filter(Boolean) : await objects(env, m[1], { harm: false });
   for (const c of objs) {
     if (DB[c.def].faces.length < 2) continue;
     const before = nameTag(c);
@@ -10412,8 +10425,8 @@ on(/^flip a coin/, async (m, env) => {
   env.wonFlip = flipC(env.me);
   env.did.push(`flips a coin and ${env.wonFlip ? 'wins' : 'loses'}`);
 });
-on(/^roll (?:a|an) (d\d+|six-sided die|twenty-sided die)/, async (m, env) => {
-  const sides = /20|twenty/.test(m[1]) ? 20 : /6|six/.test(m[1]) ? 6 : +(m[1].match(/\d+/) || [6])[0];
+on(/^roll (?:a|an) (d\d+|(?:four|six|eight|ten|twelve|twenty)-sided die)/, async (m, env) => {
+  const sides = /20|twenty/.test(m[1]) ? 20 : /twelve/.test(m[1]) ? 12 : /ten/.test(m[1]) ? 10 : /eight/.test(m[1]) ? 8 : /four/.test(m[1]) ? 4 : /6|six/.test(m[1]) ? 6 : +(m[1].match(/\d+/) || [6])[0];
   const r = rollD(sides, env.me);
   env.roll = r;
   env.lastAmount = r;
@@ -17640,6 +17653,16 @@ async function runText(text, env) {
       const pre = mm[1].slice(0, ifm.index + ifm[1].length);
       if (pre.trim()) await runText(pre, env);
       if (!evalCond(ifm[2], env)) return;
+    } else if (/^\s*put an? ([a-z]+) counter on (?:it|~) or remove one from it\.\s*When you remove a counter this way,\s*$/i.test(mm[1])) {
+      // Immard: put a counter, or remove one and choose a mode
+      const k = mm[1].match(/put an? ([a-z]+) counter/i)[1].toLowerCase();
+      const c = env.src && card(env.src.iid);
+      if (!c || c.zone !== 'battlefield') return;
+      const have = (c.counters || {})[k] || 0;
+      const remove = have > 0 && (isAI(env.me) ? true : (await env.choosers[env.me].choose({ prompt: `${cardName(c)}: put or remove a ${k} counter?`, options: [{ label: `Put a ${k} counter` }, { label: `Remove a ${k} counter and choose a mode` }] })) === 1);
+      if (!remove) { addCounters(c, k, 1); return env.did.push(`puts a ${k} counter on ${nameTag(c)}`); }
+      addCounters(c, k, -1);
+      env.did.push(`removes a ${k} counter from ${nameTag(c)}`);
     } else if (/(^|[.\n]\s*)When you do,\s*$/i.test(mm[1])) {
       // Caesar: "you may sacrifice another creature. When you do, choose two —" (a reflexive trigger)
       const pre = mm[1].replace(/When you do,\s*$/i, '');
@@ -24523,4 +24546,173 @@ on(/^draw a card if it has (flying|[a-z ]+)\. otherwise, put an? \1 counter on i
   if (!t) return;
   if (hasKw(t, m[1])) { draw(env.me, 1); env.did.push(`${nameTag(t)} has ${m[1]}: draws a card`); }
   else { addCounters(t, m[1], 1); env.did.push(`puts a ${m[1]} counter on ${nameTag(t)}`); }
+}, { first: true, multi: true });
+// Kratos, Stoic Father: "Put a number of +1/+1 counters on target creature equal to the number of experience counters you have."
+on(/^put a number of \+1\/\+1 counters on target creature equal to the number of (experience|energy|rad|poison) counters you have$/, async (m, env) => {
+  const k = G.s.players[env.me][m[1]] || 0;
+  const [t] = await objects(env, 'target creature', { harm: false });
+  if (!t) return env.did.push('has no target');
+  if (k) addCounters(t, '+1/+1', k, { by: env.me });
+  env.did.push(`puts ${k} +1/+1 counter${k === 1 ? '' : 's'} on ${nameTag(t)}`);
+}, { first: true });
+// ---- Secret Lair originals ----
+// Storm, Force of Nature
+on(/^the next instant or sorcery spell you cast this turn has storm$/, async (m, env) => {
+  G.s.nextStorm = { pid: env.me, turn: G.s.turn };
+  env.did.push('the next instant or sorcery spell this turn has storm');
+}, { first: true });
+// Black Panther, Wakandan King: "Move all +1/+1 counters from target land you control onto target creature. If one or more … are moved this way, you gain that much life and draw a card."
+on(/^move all \+1\/\+1 counters from target land you control onto target creature\. if one or more \+1\/\+1 counters are moved this way, you gain that much life and draw a card$/, async (m, env) => {
+  const lands = cardsIn(env.me, 'battlefield').filter((c) => isLand(c) && ((c.counters || {})['+1/+1'] || 0) > 0);
+  const [l] = lands.length ? await env.choosers[env.me].pickCards({ prompt: 'Move counters from which land?', cards: lands.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'source', src: env.src, aiScore: (c) => c.counters['+1/+1'] }) : [];
+  const [t] = await objects(env, 'target creature', { harm: false });
+  if (!l || !t) return env.did.push('moves no counters');
+  const k = card(l).counters['+1/+1'];
+  addCounters(card(l), '+1/+1', -k);
+  addCounters(t, '+1/+1', k, { by: env.me });
+  changeLife(env.me, k);
+  draw(env.me, 1);
+  env.did.push(`moves ${k} +1/+1 counters onto ${nameTag(t)}, gains ${k} life and draws a card`);
+}, { first: true, multi: true });
+// Shai-Hulud
+on(/^destroy all artifacts and enchantments\. for each player who controlled a permanent destroyed this way, search your library for a basic land card or a desert card\. put those cards onto the battlefield tapped, then shuffle$/, async (m, env) => {
+  const victims = allBf().filter((c) => /\b(?:Artifact|Enchantment)\b/.test(typeLine(c)));
+  const ctl = new Set();
+  for (const c of victims) { const who0 = c.controller; if (destroy(c.iid)) ctl.add(who0); }
+  let got = 0;
+  for (let i = 0; i < ctl.size; i++) {
+    const pool = cardsIn(env.me, 'library').filter((c) => (isLand(c) && /\bBasic\b/.test(DB[c.def].typeLine || '')) || hasSubtype(c, 'Desert'));
+    if (!pool.length) break;
+    const [p] = await env.choosers[env.me].pickCards({ prompt: 'Search for a basic land or Desert card', cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'tutor', src: env.src, aiScore: () => 1 });
+    if (!p) break;
+    toBattlefield(p, env.me, { tapped: true });
+    got++;
+  }
+  shuffle(env.me);
+  env.did.push(`destroys ${victims.length} artifacts and enchantments and fetches ${got} land${got === 1 ? '' : 's'}`);
+}, { first: true, multi: true });
+// Reverend Mother Jessica: "for each opponent, tap up to one target creature that player controls with lesser power and goad it"
+on(/^for each opponent, tap up to one target creature that player controls with lesser power and goad it$/, async (m, env) => {
+  const me = env.src && card(env.src.iid);
+  const pw = me ? power(me) : 0;
+  for (const o of opponents(env.me).filter(inGame)) {
+    const pool = cardsIn(o, 'battlefield').filter((c) => isCreature(c) && power(c) < pw);
+    if (!pool.length) continue;
+    const [p] = await env.choosers[env.me].pickCards({ prompt: `Tap and goad a creature ${seatName(o)} controls`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'goad', src: env.src, aiScore: (c) => cardValue(c) });
+    if (!p) continue;
+    tapPerm(card(p));
+    await runSentence('goad it', { ...env, it: card(p), them_: [p] });
+    env.did.push(`taps and goads ${nameTag(card(p))}`);
+  }
+}, { first: true });
+// The Fifteenth Doctor: "mill three cards. You may put an artifact card with mana value 2 or 3 from among them into your hand."
+on(/^mill (\w+) cards\. you may put an? ([a-z]+) card with mana value (\d+) or (\d+) from among them into your hand$/, async (m, env) => {
+  const ids = libTop(env.me, n(m[1]));
+  ids.forEach((i) => move(i, 'graveyard'));
+  const pool = ids.filter((i) => card(i).zone === 'graveyard' && matchesAny(card(i), m[2]) && [+m[3], +m[4]].includes(DB[card(i).def].cmc || 0));
+  const [p] = pool.length ? await env.choosers[env.me].pickCards({ prompt: `Put a ${m[2]} card into your hand?`, cards: pool, min: 0, max: 1, purpose: 'hand', src: env.src, aiScore: (c) => cardValue(c) }) : [];
+  if (p) move(p, 'hand');
+  env.did.push(`mills ${ids.length}${p ? ` and takes ${nameTag(card(p))}` : ''}`);
+}, { first: true, multi: true });
+// Lara Croft, Tomb Raider
+on(/^exile up to one target legendary artifact card or legendary land card from a graveyard and put a discovery counter on it\. you may play a card from exile with a discovery counter on it this turn$/, async (m, env) => {
+  const pool = seats().flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => /\bLegendary\b/.test(DB[c.def].typeLine || '') && /\b(?:Artifact|Land)\b/.test(DB[c.def].typeLine || ''));
+  const [p] = pool.length ? await env.choosers[env.me].pickCards({ prompt: 'Exile a legendary artifact or land card', cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'exile', src: env.src, aiScore: (c) => cardValue(c) }) : [];
+  if (p) { move(p, 'exile'); addCounters(card(p), 'discovery', 1); }
+  const ids = Object.values(G.s.cards).filter((c) => c.zone === 'exile' && ((c.counters || {}).discovery || 0) > 0).map((c) => c.iid);
+  if (ids.length) grantPlay(ids, env.me, { until: G.s.turn });
+  env.did.push(`${p ? `exiles ${nameTag(card(p))}; ` : ''}may play ${ids.length} card${ids.length === 1 ? '' : 's'} with discovery counters this turn`);
+}, { first: true, multi: true });
+// Mohiam, Imperial Truthsayer end step (after "you may pay {2}. When you do,")
+on(/^(?:when you do, )?exile the top card of two target players' libraries\. for each nonland card exiled this way, its owner loses life equal to its mana value and it becomes plotted$/, async (m, env) => {
+  const ps = opponents(env.me).filter(inGame).slice(0, 2);
+  while (ps.length < 2 && inGame(env.me) && !ps.includes(env.me)) ps.push(env.me);
+  for (const p of ps) {
+    const [top] = libTop(p, 1);
+    if (!top) continue;
+    move(top, 'exile');
+    const c = card(top);
+    if (isLand(c)) continue;
+    changeLife(p, -(DB[c.def].cmc || 0));
+    c.plotted = true; c.plottedTurn = G.s.turn;
+    env.did.push(`${who(p)} ${s_(p, 'exile')} ${nameTag(c)} and ${s_(p, 'lose')} ${DB[c.def].cmc || 0} life; it's plotted`);
+  }
+}, { first: true, multi: true });
+// Lucy MacLean: "you may have target player other than its controller create a token that's a copy of it, then you draw a card if an opponent created a token this way"
+on(/^(?:you may )?have target player other than its controller create a token that's a copy of it, then you draw a card if an opponent created a token this way$/, async (m, env) => {
+  const t = env.it && card(env.it.iid);
+  if (!t || t.zone !== 'battlefield') return;
+  const cands = seats().filter((p) => inGame(p) && p !== t.controller);
+  if (!cands.length) return;
+  // the AI hands a copy to an opponent only when the token is harmless (a Treasure, Food, Clue…) to draw the card
+  const safe = !isCreature(t) || power(t) <= 1;
+  let who0;
+  if (isAI(env.me)) { who0 = safe ? cands.find((p) => p !== env.me) : cands.includes(env.me) ? env.me : null; if (!who0) return; }
+  else { const k = await env.choosers[env.me].choose({ prompt: `Lucy MacLean: who creates a copy of ${cardName(t)}?`, options: [...cands.map((p) => ({ label: seatName(p) })), { label: 'No one' }] }); who0 = cands[k]; if (!who0) return; }
+  createToken(t.def, who0, 1);
+  env.did.push(`${seatName(who0)} creates a copy of ${nameTag(t)}`);
+  if (opponents(env.me).includes(who0)) draw(env.me, 1);
+}, { first: true });
+// Malik, Grim Manipulator: "you and target opponent each secretly choose a creature that player controls. Then those choices are revealed, and that player sacrifices those creatures."
+on(/^you and target opponent each secretly choose a creature that player controls\. then those choices are revealed, and that player sacrifices those creatures$/, async (m, env) => {
+  const [o] = await playerTarget(env, 'target opponent', true);
+  if (!o) return;
+  const pool = cardsIn(o, 'battlefield').filter(isCreature);
+  if (!pool.length) return env.did.push(`${seatName(o)} has no creatures`);
+  const ids = pool.map((c) => c.iid);
+  const [mine] = await env.choosers[env.me].pickCards({ prompt: `Secretly choose a creature ${seatName(o)} controls`, cards: ids, min: 1, max: 1, forced: true, purpose: 'sacrifice', src: env.src, aiScore: (c) => cardValue(c) });
+  const [theirs] = await env.choosers[o].pickCards({ prompt: 'Secretly choose a creature you control (you sacrifice it)', cards: ids, min: 1, max: 1, forced: true, purpose: 'sacrifice', src: env.src, aiScore: (c) => -cardValue(c) });
+  const both = [...new Set([mine, theirs].filter(Boolean))];
+  both.forEach((i) => sacrifice(i));
+  env.did.push(`${who(o)} ${s_(o, "sacrifice")} ${both.map((i) => nameTag(card(i))).join(' and ')}`);
+}, { first: true, multi: true });
+// Zethi, Arcane Blademaster
+on(/^exile up to x target instant cards from your graveyard\. put a kick counter on each of them$/, async (m, env) => {
+  const k = env.x || 0;
+  const pool = cardsIn(env.me, 'graveyard').filter((c) => /\bInstant\b/.test(DB[c.def].typeLine || ''));
+  const picks = k && pool.length ? await env.choosers[env.me].pickCards({ prompt: `Exile up to ${k} instant cards`, cards: pool.map((c) => c.iid), min: 0, max: Math.min(k, pool.length), purpose: 'exile', src: env.src, aiScore: (c) => cardValue(c) }) : [];
+  for (const i of picks) { move(i, 'exile'); addCounters(card(i), 'kick', 1); }
+  env.did.push(`exiles ${picks.length} instant${picks.length === 1 ? '' : 's'} with kick counters`);
+}, { first: true, multi: true });
+on(/^(?:you may )?cast the copies$/, async (m, env) => {
+  const ids = (env.copyCards || []).filter((i) => card(i));
+  if (!ids.length) return env.did.push('has no copies to cast');
+  await castFromPool(env, ids, { free: false, max: ids.length });
+  for (const cid of ids) if (card(cid) && card(cid).zone === 'exile') { delete G.s.cards[cid]; const z = zoneOf(env.me, 'exile'); const i = z.indexOf(cid); if (i >= 0) z.splice(i, 1); }
+  env.copyCards = null;
+}, { first: true });
+// Arvinox, the Mind Flail end step
+on(/^exile the bottom card of each opponent's library face down\. for as long as those cards remain exiled, you may look at them, you may cast permanent spells from among them, and you may spend mana as though it were mana of any color to cast those spells$/, async (m, env) => {
+  const got = [];
+  for (const o of opponents(env.me).filter(inGame)) {
+    const lib = zoneOf(o, 'library');
+    if (!lib.length) continue;
+    const i = lib[0];
+    move(i, 'exile');
+    const c = card(i);
+    c.faceDown = true; c.hiddenExile = true; c.seenBy = env.me;
+    if (isPermanentCard(DB[c.def])) grantPlay([i], env.me, { castOnly: true, anyMana: true });
+    got.push(i);
+  }
+  env.did.push(`exiles the bottom card of ${got.length} opponent${got.length === 1 ? "'s" : "s'"} librar${got.length === 1 ? 'y' : 'ies'} face down`);
+}, { first: true, multi: true });
+// The Fourteenth Doctor cast trigger
+on(/^reveal the top (\w+) cards of your library\. put all ([A-Z]?[a-z]+) cards revealed this way into your graveyard and the rest on the bottom of your library in a random order$/i, async (m, env) => {
+  const ids = libTop(env.me, n(m[1].toLowerCase()));
+  const sub = m[2][0].toUpperCase() + m[2].slice(1).toLowerCase();
+  const hit = ids.filter((i) => hasSubtype(card(i), sub));
+  hit.forEach((i) => move(i, 'graveyard'));
+  ids.filter((i) => !hit.includes(i)).sort(() => Math.random() - 0.5).forEach((i) => move(i, 'library', { to: 'bottom' }));
+  env.did.push(`reveals ${ids.length}; ${hit.length} ${sub} card${hit.length === 1 ? '' : 's'} go to the graveyard`);
+}, { first: true, multi: true });
+// Mohiam, Draugr Thought-Thief, Eye Spy: "Look at the top card of target player's library. You may put it/that card into their graveyard."
+on(/^look at the top card of target player's library\. (?:you may )?put (?:it|that card) into (?:their|that player's) graveyard$/, async (m, env) => {
+  const [p] = await playerTarget(env, 'target player', true);
+  if (!p) return;
+  const [top] = libTop(p, 1);
+  if (!top) return env.did.push(`${seatName(p)} has no library`);
+  const c = card(top);
+  const mill = isAI(env.me) ? (p === env.me ? isLand(c) && cardsIn(env.me, 'battlefield').filter(isLand).length >= 6 : cardValue(c) >= 3) : await env.choosers[env.me].confirm(cardName(env.src), `${seatName(p)}'s top card is ${cardName(c)}. Put it into their graveyard?`);
+  if (mill) move(top, 'graveyard');
+  env.did.push(`looks at the top card of ${seatPoss(p)} library${mill ? ` and mills ${nameTag(c)}` : ''}`);
 }, { first: true, multi: true });
