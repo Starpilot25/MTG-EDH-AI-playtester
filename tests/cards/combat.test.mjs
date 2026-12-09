@@ -237,6 +237,16 @@ test('Sentinel Tower, Blinkmoth Urn, Esoteric Duplicator, Phyrexian Processor', 
   for (const n of ['Opt', 'Opt']) await T.castFree('ai', T.put(n, 'ai', 'hand'));
   await T.settle();
   assert.equal(T.logs(L).filter((l) => /Sentinel Tower triggers: deals [12] damage/.test(l)).length, 2);
+  // spells cast before the Tower entered (by any player) still count; two Towers each count independently
+  T.fresh({ active: 'ai', library: 5 });
+  await T.castFree('p', T.put('Opt', 'p', 'hand'));
+  await T.castFree('ai', T.put('Opt', 'ai', 'hand'));
+  await T.settle();
+  T.put('Sentinel Tower', 'ai'); T.put('Sentinel Tower', 'ai');
+  const L2 = T.logMark();
+  await T.castFree('ai', T.put('Opt', 'ai', 'hand'));
+  await T.settle();
+  assert.equal(T.logs(L2).filter((l) => /Sentinel Tower triggers: deals 3 damage/.test(l)).length, 2);
   T.fresh({ active: 'ai' });
   T.put('Blinkmoth Urn', 'ai'); T.put('Sol Ring', 'ai');
   T.S.queueEvent({ type: 'mainPhase', active: 'ai', pid: 'ai' });

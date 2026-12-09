@@ -494,6 +494,7 @@ async function maybeCounterOne(spell, h, caster) {
     log(AI, `${aiName(AI)} responds with ${nameTag(c)}, targeting ${yourOr(caster)} ${nameTag(spell)}.`);
     move(c.iid, 'graveyard');
     G.s.ts[AI].spells++;
+    G.s.ts[AI].castSpells = [...(G.s.ts[AI].castSpells || []), { mv: (DB[c.def] && DB[c.def].cmc) || 0, tl: (DB[c.def] && DB[c.def].faces[0].typeLine) || '' }];
     G.s.ts[AI].castIids = [...(G.s.ts[AI].castIids || []), c.iid];
     fire({ type: 'cast', iid: c.iid, def: c.def, controller: AI, from: 'hand' });
     h.render();
@@ -564,6 +565,7 @@ async function maybeCounterTriggerOne(src, text, h, owner) {
     log(AI, `${aiName(AI)} responds with ${nameTag(c)}, countering ${src ? `${yourOr(owner)} ${nameTag(src)}'s` : yourOr(owner)} triggered ability.`);
     move(c.iid, 'graveyard');
     G.s.ts[AI].spells++;
+    G.s.ts[AI].castSpells = [...(G.s.ts[AI].castSpells || []), { mv: (DB[c.def] && DB[c.def].cmc) || 0, tl: (DB[c.def] && DB[c.def].faces[0].typeLine) || '' }];
     G.s.ts[AI].castIids = [...(G.s.ts[AI].castIids || []), c.iid];
     fire({ type: 'cast', iid: c.iid, def: c.def, controller: AI, from: 'hand' });
     h.render();

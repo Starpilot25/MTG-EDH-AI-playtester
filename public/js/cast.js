@@ -2186,6 +2186,7 @@ export async function activateAbility(pid, c, ab, env) {
       c.prepared = false;
       const ts = s.ts[pid];
       ts.spells++;
+      ts.castSpells = [...(ts.castSpells || []), { mv: DB[c.def].cmc || 0, tl: f1.typeLine || '' }];
       ts.castIids = [...(ts.castIids || []), c.iid];
       ts.spellsNotHand = (ts.spellsNotHand || 0) + 1;
       if (!/Creature/.test(f1.typeLine || '')) ts.noncreatureSpells++;

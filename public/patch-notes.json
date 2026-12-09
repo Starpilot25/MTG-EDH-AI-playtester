@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.393",
+    "title": "Sentinel Tower fix",
+    "notes": [
+      "Sentinel Tower now counts every instant and sorcery spell cast this turn by any player, including ones cast before it entered, and multiple Towers each count correctly.",
+      "Instant counterspells the AI casts in response, and spells cast from prepared creatures, now count as spells cast this turn for cards that care."
+    ]
+  },
+  {
     "version": "1.3.392",
     "title": "More artifacts",
     "notes": [
