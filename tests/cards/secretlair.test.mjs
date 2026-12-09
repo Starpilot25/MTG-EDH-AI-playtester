@@ -101,3 +101,16 @@ test('Shadow the Hedgehog: spells paid with artifact mana have split second', as
   await T.withTimeout(T.C.castSpell('ai', d.iid, {}, e));
   assert.ok(T.logs(L).some((l) => /split second/.test(l)));
 });
+
+test('Chaos Control also counts artifact mana floated in the pool first', async () => {
+  T.fresh({ active: 'ai', library: 5 });
+  T.put('Shadow the Hedgehog', 'ai');
+  const d = T.put('Divination', 'ai', 'hand');
+  T.G.s.pool.ai = ['C', 'C', 'U'];
+  T.G.s.artPool = { ai: 2 };
+  const e = T.env('ai');
+  e.pay = async () => ({ payers: [], x: 0, sacs: [], special: [{ iid: 'pool:0', kind: 'pool' }, { iid: 'pool:1', kind: 'pool' }, { iid: 'pool:2', kind: 'pool' }], pains: [], energies: [], unitsUsed: [], genericUnits: [], leftover: [] });
+  const L = T.logMark();
+  await T.withTimeout(T.C.castSpell('ai', d.iid, {}, e));
+  assert.ok(T.logs(L).some((l) => /split second/.test(l)));
+});

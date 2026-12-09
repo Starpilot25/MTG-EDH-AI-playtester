@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.389",
+    "title": "Kotori and Chaos Control",
+    "notes": [
+      "Kotori, Pilot Prodigy gives your Vehicles crew 2 (an extra crew option next to their own).",
+      "Shadow the Hedgehog's Chaos Control now also counts artifact mana you tapped into your pool before casting.",
+      "Padeem, Consul of Innovation checked: hexproof for your artifacts and its upkeep draw both work."
+    ]
+  },
+  {
     "version": "1.3.388",
     "title": "Interface Ace, Shadow's Chaos Control",
     "notes": [

@@ -245,6 +245,7 @@ export { anyColorCost };
 export function emptyPools(endOfTurn = false) {
   if (!G.s || !G.s.pool) return;
   if (G.s.opalPool) G.s.opalPool = {};
+  G.s.artPool = {}; // Chaos Control: mana an artifact put in the pool is gone with the pool
   const next = Object.fromEntries(seats().map((k) => [k, []]));
   for (const pid of seats()) {
     const left = G.s.pool[pid] || [];
@@ -1099,6 +1100,10 @@ async function castSpellInner(pid, iid, opt, env) {
       treasure: payers.filter((i) => { const x = kindOf(i); return x && hasSubtype(x, 'Treasure'); }).length,
     };
     c.artifactManaSpent = payers.filter((i) => { const x = kindOf(i); return x && isType(x, 'Artifact'); }).length;
+    // mana that an artifact put into the pool earlier (tapping Sol Ring first, then casting)
+    const poolUsed = ((pay && pay.special) || []).filter((x) => x.kind === 'pool').length;
+    const fromArt = Math.min(poolUsed, (s.artPool && s.artPool[pid]) || 0);
+    if (fromArt) { c.artifactManaSpent += fromArt; s.artPool[pid] -= fromArt; }
   }
   // Forger's Foundry: "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that spell … as it resolves"
   if (!opt.copy && /\b(?:Instant|Sorcery)\b/.test((d.faces[fIdx] || d.faces[0]).typeLine || '') && (DB[c.def].cmc || 0) <= 3) {

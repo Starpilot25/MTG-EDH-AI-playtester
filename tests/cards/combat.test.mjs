@@ -169,3 +169,19 @@ test('Interface Ace crews with toughness and untaps once on your turn; Dionus gi
   assert.equal(e.tapped, false);
   assert.equal(e.counters['+1/+1'], 1);
 });
+
+test('Kotori gives Vehicles crew 2; Padeem gives artifacts hexproof and draws with the biggest artifact', async () => {
+  T.fresh({ active: 'ai', library: 4 });
+  T.put('Kotori, Pilot Prodigy', 'ai');
+  const v = T.put('Skysovereign, Consul Flagship', 'ai');
+  T.put('Grizzly Bears', 'ai');
+  const ab = T.E.activatedAbilities(v).find((a) => a.kind === 'crew' && a.n === 2);
+  assert.ok(ab);
+  assert.ok(await T.withTimeout(T.C.activateAbility('ai', v, ab, T.env('ai'))));
+  assert.equal(v.crewedTurn, T.G.s.turn);
+  const p = T.put('Padeem, Consul of Innovation', 'ai');
+  assert.ok(T.R.hasKw(v, 'hexproof'));
+  const h = T.count('ai', 'hand');
+  await T.resolve('If you control the artifact with the greatest mana value or tied for the greatest mana value, draw a card.', p);
+  assert.equal(T.count('ai', 'hand'), h + 1);
+});

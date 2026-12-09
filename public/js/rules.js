@@ -518,6 +518,17 @@ function oracleRaw(inst) {
       for (const m of (face(src).oracle || '').matchAll(/(?:^|\n)Lands you control have "([^"]+)"/g)) if (/:/.test(m[1]) && !/: Add /.test(m[1])) text += '\n' + m[1].replace(/\bthis land\b/gi, '~');
     }
   }
+  // Kotori, Pilot Prodigy: "Vehicles you control have crew 2." (an extra crew ability)
+  if (inst.zone === 'battlefield' && G.s && /\bVehicle\b/.test(DB[inst.def].typeLine || '') && G.s.players[inst.controller]) {
+    for (const iid of G.s.players[inst.controller].zones.battlefield) {
+      const src = G.s.cards[iid];
+      if (!src || src.phasedOut || src.faceDown || src.iid === inst.iid) continue;
+      const fo = (DB[src.def].faces[src.face || 0] || DB[src.def].faces[0]).oracle || '';
+      if (!/Vehicles you control have crew/.test(fo) || abilitiesGone(src)) continue;
+      const mm = fo.match(/Vehicles you control have crew (\d+)/);
+      if (mm) text += `\nCrew ${mm[1]}`;
+    }
+  }
   // Locutus of Borg, Co-Option Adjutant: 'Artifact creatures you control have "Whenever this creature deals combat damage to a player, …"'
   // (granted triggered abilities; keyword and mana grants are handled elsewhere)
   if (inst.zone === 'battlefield' && G.s && isCreature(inst)) {

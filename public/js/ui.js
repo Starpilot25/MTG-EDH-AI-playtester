@@ -2502,6 +2502,7 @@ async function floatMana(c, m0) {
     // Springleaf Drum: tap another creature too
     if (drumPick && card(drumPick)) { tapPerm(card(drumPick)); log('p', `You tap ${nameTag(card(drumPick))} for ${nameTag(c)}.`); }
     G.s.pool.p.push(...syms);
+    if (isType(c, 'Artifact')) { G.s.artPool = G.s.artPool || {}; G.s.artPool.p = (G.s.artPool.p || 0) + syms.length; } // Chaos Control
     tapPerm(c);
     c.floated = { syms, step: G.s.step, turn: G.s.turn, ...(m.exhaustKey ? { exhaustKey: m.exhaustKey, refund: actPaid } : {}), ...(drumPick ? { other: drumPick } : {}) };
     log('p', `You tap ${nameTag(c)} for ${manaSymbols(syms.map((x) => `{${poolSym(x).col}}`).join(''))}${m.onlyFor ? ` (only for ${m.onlyFor === 'abilities' ? 'abilities' : m.onlyFor === 'artifactOrAbility' ? 'artifact spells and abilities' : m.onlyFor === 'fromExile' ? 'spells cast from exile' : m.onlyFor + ' spells' + (m.abilitiesOf ? ' or abilities' : '')})` : ''}.`);
