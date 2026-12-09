@@ -38,6 +38,7 @@ const instantFace = (f) => /\bInstant\b/.test((f.typeLine || '').split('—')[0]
 function restrictedOk(onlyFor, abilitiesOf, spell, opts) {
   if (!onlyFor || onlyFor === 'nogeneric') return true;
   if (onlyFor === 'abilities') return !!opts.ability; // The Enigma Jewel
+  if (onlyFor === 'equipSpellOrAbility') return opts.ability ? !!opts.equip : !!spell && spell.zone !== 'battlefield' && /\bEquipment\b/.test((DB[spell.def].faces[spell.face || 0] || {}).typeLine || DB[spell.def].typeLine || ''); // Freya Crescent, Ronin
   if (onlyFor === 'spells') return !opts.ability && !!spell && spell.zone !== 'battlefield'; // Klauth: "Spend this mana only to cast spells."
   if (onlyFor === 'notHand') return !!opts.ability || !spell || spell.zone !== 'hand'; // Karolina Dean: "can't be spent to cast spells from your hand"
   // (no spell being cast — ward, "unless you pay", abilities — is fine too)
@@ -743,9 +744,10 @@ function exileInstead(iid) {
 // filled: that slot is what blocks land drops and sorcery-speed actions ("Lands can only be played in your main phase")
 // Power Artifact, Training Grounds, Heartstone, Zirda: "…activated abilities … cost {N} less to activate. This effect can't
 // reduce the mana in that cost to less than one mana." Returns the cost with the generic part lowered.
-export function reducedAbilityCost(pid, c, ab, cost) {
+export function reducedAbilityCost(pid, c, ab, cost, equipTarget) {
   if (!cost || !c || !ab || ab.kind === 'mana' || ab.kind === 'loyalty' || c.zone !== 'battlefield') return cost;
   let n = 0;
+  if (ab.kind === 'equip') n += equipReduction(pid, c, equipTarget);
   let floor = false;
   const note = (x, k) => { n += k; if (/can't reduce the mana in that cost to less than one mana/i.test(oracle(x))) floor = true; };
   const ofType = (phrase) => phrase.split(/,\s*(?:and |or )?|\s+(?:and|or)\s+/).some((w) => {
@@ -764,11 +766,63 @@ export function reducedAbilityCost(pid, c, ab, cost) {
   }
   if (!n) return cost;
   const before = (cost.match(/\{[^}]+\}/g) || []).filter((y) => y !== '{X}').length;
+  if (n < 0) return cost;
   let left = n;
   let out = cost.replace(/\{(\d+)\}/, (mm, d) => { const k = Math.max(0, +d - left); left -= +d - k; return k ? `{${k}}` : ''; });
   const after = (out.match(/\{[^}]+\}/g) || []).filter((y) => y !== '{X}').length;
   if (floor && before > 0 && after === 0 && !/\{X\}/.test(out)) out = '{1}' + out;
   return out;
+}
+
+// Equip cost reductions (generic mana only):
+//   Fighter Class, Bureau Headmaster, Éowyn: "Equip abilities you activate cost {N} less to activate."
+//   Nahiri, Storm of Stone: "During your turn, … equip abilities you activate cost {1} less to activate."
+//   Bladehold War-Whip: "Equip abilities you activate of other Equipment cost {1} less to activate."
+//   Strong Back: "… that target enchanted creature …"; Cloud, Helitrooper: "… that target Cloud / this creature …"
+//   Auriok Steelshaper: "Equip costs you pay cost {1} less."
+//   Ghostfire Blade: "This Equipment's equip ability costs {2} less to activate if it targets a colorless creature."
+//   Firion's token copies: 'This Equipment's equip abilities cost {2} less to activate.'
+export function equipReduction(pid, c, target) {
+  let n = 0;
+  for (const x of cardsIn(pid, 'battlefield')) {
+    if (x.phasedOut || x.faceDown || abilitiesGone(x)) continue;
+    const nm = DB[x.def].name.split(' // ')[0];
+    const short = nm.split(/,| of | the /)[0].trim();
+    const o = oracle(x);
+    for (const m of o.matchAll(/(?:^|\n|, and |and )(During your turn, [^\n]*?)?[Ee]quip abilities you activate( of other Equipment)?(?: that target (enchanted creature|this creature|[A-Z][^\n]*?))? cost \{(\d+)\} less to activate/g)) {
+      if (m[1] && G.s.active !== pid) continue;
+      if (m[2] && x.iid === c.iid) continue;
+      if (m[3]) {
+        if (!target) continue;
+        const ok = m[3] === 'enchanted creature' ? x.attachedTo === target.iid : (m[3] === 'this creature' || m[3] === nm || m[3] === short) ? x.iid === target.iid : false;
+        if (!ok) continue;
+      }
+      n += +m[4];
+    }
+    const sm = o.match(/(?:^|\n)Equip costs you pay cost \{(\d+)\} less/);
+    if (sm) n += +sm[1];
+  }
+  const own = (oracle(c) + '\n' + (c.extraText || '')).match(/This Equipment's equip abilit(?:y|ies) costs? \{(\d+)\} less to activate(?: if it targets an? ([a-z]+) creature)?/);
+  if (own) {
+    const col = own[2];
+    const ok = !col || (target && (col === 'colorless' ? !(colorsOf(target) || []).length : (colorsOf(target) || []).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[col])));
+    if (ok) n += +own[1];
+  }
+  return n;
+}
+// Bruenor Battlehammer, Forge Anew, Kíli: "You may pay {0} rather than pay the equip cost of the first equip ability you
+// activate each turn" (Forge Anew: "during each of your turns"; Kíli: "As long as you have an enduring story")
+export function freeFirstEquip(pid) {
+  const ts0 = (G.s.ts && G.s.ts[pid]) || {};
+  if (ts0.equipActivated) return false;
+  return cardsIn(pid, 'battlefield').some((x) => {
+    if (x.phasedOut || x.faceDown || abilitiesGone(x)) return false;
+    const m = oracle(x).match(/(?:^|\n)(As long as you have an enduring story, )?you may pay \{0\} rather than pay the equip cost of the first equip ability you activate (each turn|during each of your turns)/i);
+    if (!m) return false;
+    if (m[1] && !(G.s.players[pid] && G.s.players[pid].enduringStory)) return false;
+    if (/your turns/.test(m[2]) && G.s.active !== pid) return false;
+    return true;
+  });
 }
 
 export async function castSpell(pid, iid, opt, env) {
@@ -2156,13 +2210,14 @@ export async function activateAbility(pid, c, ab, env) {
     return cardsIn(pid, 'battlefield').reduce((a, x) => { const mm = oracle(x).match(/The first activated ability of an artifact you activate each turn costs \{(\d+)\} less to activate/i); return a + (mm ? +mm[1] : 0); }, 0);
   };
   const payM = async (cost, opts = {}) => {
-    cost = reducedAbilityCost(pid, c, ab, cost);
+    cost = reducedAbilityCost(pid, c, ab, cost, opts.equipTarget);
     const less = artLess();
     if (less && cost) {
       let left = less;
       cost = cost.replace(/\{(\d+)\}/, (mm, d) => { const k = Math.max(0, +d - left); left -= +d - k; return k ? `{${k}}` : ''; });
     }
     if (c && c.zone === 'battlefield' && isType(c, 'Artifact') && ab.kind !== 'mana' && ab.kind !== 'loyalty') { s.ts = s.ts || {}; s.ts[pid] = s.ts[pid] || {}; s.ts[pid].firstArtAbility = true; }
+    if (cost) cost = cost.replace(/\{0\}/g, ''); // "equip {0}"
     if (!cost) return { payers: [], x: 0 };
     const p = await env.pay(pid, cost, name, { ability: true, ...opts });
     if (!p) return null;
@@ -2291,7 +2346,9 @@ export async function activateAbility(pid, c, ab, env) {
       if (!pool.length) return env.say('No creature to attach to.');
       const pick = await ch.target({ prompt: `Attach ${name} to which creature?`, candidates: pool.map((x) => x.iid), harm: false, src: c });
       if (!pick || !pick.iid) throw new Cancelled();
-      if (!(await payM(ab.mana))) throw new Cancelled();
+      if (ab.kind === 'equip' && freeFirstEquip(pid)) log(pid, `${seatNameCap(pid)} pay${isAI(pid) ? 's' : ''} {0} rather than the equip cost (first equip ability this turn).`);
+      else if (!(await payM(ab.mana, ab.kind === 'equip' ? { equipTarget: card(pick.iid), equip: true } : {}))) throw new Cancelled();
+      if (ab.kind === 'equip') { s.ts = s.ts || {}; s.ts[pid] = s.ts[pid] || {}; s.ts[pid].equipActivated = (s.ts[pid].equipActivated || 0) + 1; }
       attachTo(c, card(pick.iid));
       if (ab.kind === 'reconfigure') c.reconfigured = true;
       log(pid, `${seatNameCap(pid)} ${ab.kind === 'equip' ? 'equip' : 'attach'}${isAI(pid) ? 's' : ''} ${nameTag(c)} to ${nameTag(card(pick.iid))}.`);
@@ -2563,6 +2620,16 @@ export async function activateAbility(pid, c, ab, env) {
   if (ab.maxPerTurn) { c.usedCounts = c.usedCounts || {}; const u = c.usedCounts[ab.raw]; c.usedCounts[ab.raw] = { turn: s.turn, n: u && u.turn === s.turn ? u.n + 1 : 1 }; }
   log(pid, `${pid === 'p' ? 'You activate' : 'AI activates'} ${nameTag(c)}: <i>${esc(ab.costText.replace(/~/g, name.split(',')[0]))}</i>.`);
   const srcSnap = c;
+  // a mana ability that isn't a plain "{T}: Add …" (Ronin, Shadow Stalker: "Pay 2 life: Add two mana of any one color. Spend this
+  // mana only to …"): rule 605.1a — no target, adds mana. It doesn't use the stack, so nobody can respond and it can't be copied.
+  const manaAb = /^Add\b[^.]*\bmana\b|^Add (?:\{[^}]+\})+/i.test(ab.text.trim()) && !/\btarget\b/i.test(ab.text) && !ab.loyalty;
+  if (manaAb) {
+    if (ab.sac) sacrifice(c.iid);
+    const did0 = await resolveEffects(ab.text.replace(/Activate only (?:as a sorcery|once each turn|during your upkeep)[^.]*\.?/gi, '').trim(), srcSnap, ctx({ x }));
+    log(pid, `${nameTag(srcSnap)}: ${did0.join('; ') || 'adds mana'}.`);
+    await settle();
+    return true;
+  }
   queueEvent({ type: 'activated', iid: c.iid, controller: pid, def: c.def, powerUp: /^Power-up\b/i.test(ab.raw || '') }); // Harsh Mentor, Avalanche of Sector 7, Marvel Boy
   if (ab.sac) sacrifice(c.iid);
   if (ab.returnToHand) move(c.iid, 'hand');

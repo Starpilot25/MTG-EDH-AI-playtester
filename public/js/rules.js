@@ -1541,6 +1541,11 @@ function manaAbilityRaw(inst) {
     const r = manaAbilityPlain(inst, o, produced);
     return r ? { ...r, onlyFor: 'artifactOrAbility' } : r;
   }
+  // Freya Crescent: "{T}: Add {R}. Spend this mana only to cast an Equipment spell or activate an equip ability."
+  if (/\{T\}: Add [^.]+\. Spend this mana only to cast (?:an )?Equipment spells? or activate (?:an )?equip abilit(?:y|ies)/.test(o)) {
+    const r = manaAbilityPlain(inst, o, produced);
+    return r ? { ...r, onlyFor: 'equipSpellOrAbility' } : r;
+  }
   // Giada: "Spend this mana only to cast an Angel spell."
   // Vedalken Engineer: "Spend this mana only to cast artifact spells or activate abilities of artifacts."
   const only = o.match(/\{T\}: Add [^.]+\. Spend this mana only to cast (?:an? )?([A-Z][\w-]+|creature|artifact|instant or sorcery|noncreature) (?:creature )?spells?( or activate abilities of (?:artifacts|\1s))?/);

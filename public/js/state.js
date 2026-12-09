@@ -1487,6 +1487,15 @@ export function stateBased() {
     const t = s.cards[c.copyWhileTapped];
     if (!t || t.zone !== 'battlefield' || !t.tapped) { endCopy(c); delete c.copyWhileTapped; }
   }
+  // Storied: "If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game."
+  for (const pid of Object.keys(s.players)) {
+    const P = s.players[pid];
+    if (!P || P.enduringStory || !P.zones) continue;
+    const perms = P.zones.battlefield.map((i) => s.cards[i]).filter((c) => c && !c.phasedOut);
+    if (!perms.some((c) => !c.faceDown && /(?:^|\n)Storied\b/.test(DB[c.def].faces[c.face || 0].oracle || ''))) continue;
+    const n = perms.filter((c) => { const tl = DB[c.def].faces[c.face || 0].typeLine || DB[c.def].typeLine || ''; return /\b(?:Artifact|Legendary|Saga)\b/.test(tl); }).length;
+    if (n >= 3) { P.enduringStory = true; log(pid, `${pid === 'p' ? 'You have' : seatName(pid) + ' has'} an enduring story.`); }
+  }
   // rule 704.5q: +1/+1 and -1/-1 counters on the same permanent cancel out, however they got there
   // (wither/infect damage, counters added by hand, delayed returns…)
   for (const c of Object.values(s.cards)) {

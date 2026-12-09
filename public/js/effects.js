@@ -205,6 +205,17 @@ export function activatedAbilities(c) {
       if (!c.unlocked[k]) out.push({ kind: 'unlock', door: k, mana: f.manaCost || '', text: `Unlock ${f.name}`, raw: `Unlock ${f.name}`, costText: f.manaCost || "{0}", sorcery: true });
     });
   }
+  // Puresteel Paladin, Astor, Syr Gwyn: "Equipment you control have equip {N}" / "equip Knight {0}" (extra equip abilities,
+  // optionally "as long as …")
+  if (c.zone === 'battlefield' && G.s && c.controller && hasSubtype(c, 'Equipment')) {
+    for (const x of cardsIn(c.controller, 'battlefield')) {
+      if (x.phasedOut || x.faceDown || abilitiesGone(x)) continue;
+      for (const gm of oracle(x).matchAll(/(?:^|\n)(?:[A-Z][\w' -]+ — )?Equipment you control have equip(?: ([A-Z][\w-]+))? ((?:\{[^}]+\})+)(?: as long as ([^.\n]+))?\./g)) {
+        if (gm[3] && !evalCond(gm[3].toLowerCase(), { me: c.controller, src: { iid: x.iid }, did: [], choosers: {} })) continue;
+        out.push({ kind: 'equip', mana: gm[2], filter: gm[1] || '', text: '', raw: `Equip${gm[1] ? ' ' + gm[1] : ''} ${gm[2]}`, sorcery: !equipAtInstantSpeed(c.controller), grantedBy: x.iid });
+      }
+    }
+  }
   for (const raw of t.split('\n')) {
     // "Exhaust — {4}: …" (activate only once): parse the ability after the label
     let line = raw.trim().replace(/^Exhaust\s*[—-]\s*/i, '');
@@ -222,7 +233,7 @@ export function activatedAbilities(c) {
     }
     let m;
     if ((m = line.match(/^Equip(?: ([^{—]+?))?(?: |—)((?:\{[^}]+\})+)/))) {
-      out.push({ kind: 'equip', mana: m[2], filter: (m[1] || '').trim(), text: '', raw: line, sorcery: true });
+      out.push({ kind: 'equip', mana: m[2], filter: (m[1] || '').trim(), text: '', raw: line, sorcery: !equipAtInstantSpeed(c.controller) });
       continue;
     }
     if ((m = line.match(/^Craft with (.+?) ((?:\{[^}]+\})+)/))) {
@@ -1086,6 +1097,7 @@ export function evalCond(cond, env) {
   if (/^a creature died under your control this turn$/.test(c)) return !!((ts[me] || {}).diedTypes || []).length;
   // Alpharael (Void): "if a nonland permanent left the battlefield this turn or a spell was warped this turn"
   if (/^a nonland permanent left the battlefield this turn or a spell was warped this turn$/.test(c)) return !!(s.ts.nonlandLeft || s.ts.warped);
+  if (/^you have an enduring story$/.test(c)) return !!(G.s.players[me] && G.s.players[me].enduringStory);
   if (/you attacked (?:with a creature )?this turn/.test(c)) return !!ts[me].attacked;
   if (/you(?:'ve| have) scried or surveilled this turn/.test(c)) return !!ts[me].scried;
   if (/you(?:'ve| have) surveilled this turn/.test(c)) return !!(ts[me].surveilledCards || []).length || !!ts[me].scried;
@@ -21086,6 +21098,17 @@ on(/^after this main phase, there are two additional combat phases\. at the begi
   G.s.untapEachCombat = { pid: env.me, turn: G.s.turn };
   env.did.push('two additional combat phases');
 }, { first: true, multi: true });
+// Ronin, Shadow Stalker: "Add two mana of any one color. Spend this mana only to cast Equipment spells or activate equip abilities."
+on(/^add (ten|five|three|two|one|\d+) mana of any one color\. spend this mana only to cast equipment spells or activate equip abilities$/, async (m, env) => {
+  const k = n(m[1]);
+  const cols = ['W', 'U', 'B', 'R', 'G'];
+  const need = {};
+  for (const c of cardsIn(env.me, 'hand')) if (/\bEquipment\b/.test(DB[c.def].typeLine || '')) for (const sym of (DB[c.def].manaCost || '').match(/\{([WUBRG])\}/g) || []) need[sym[1]] = (need[sym[1]] || 0) + 1;
+  const best = cols.slice().sort((a, b) => (need[b] || 0) - (need[a] || 0))[0];
+  const ci = await env.choosers[env.me].choose({ prompt: `Add ${k} mana of which color? (only for Equipment spells and equip abilities)`, options: cols.map((x) => ({ label: `{${x}}` })), aiPick: () => cols.indexOf(best) });
+  addMana(env.me, Array(k).fill(`${cols[ci]}@equipSpellOrAbility`));
+  env.did.push(`adds ${k} {${cols[ci]}} (only for Equipment spells and equip abilities)`);
+}, { first: true, multi: true });
 // The Aetherspark −10
 on(/^add (ten|five|three|two|\d+) mana of any one color$/, async (m, env) => {
   const k = n(m[1]);
@@ -24946,3 +24969,23 @@ on(/^pay any amount of life as ~ enters$/, async (m, env) => {
   src.lifePaidOnEnter = k;
   env.did.push(`pays ${k} life`);
 }, { first: true });
+// Blazing Sunsteel: "Whenever equipped creature is dealt damage, it deals that much damage to any target."
+// The creature is the source (its deathtouch/lifelink apply), even if the damage killed it (last known information).
+on(/^it deals that much damage to (any target|target creature|target player|target opponent|each opponent|target creature or planeswalker)$/, async (m, env) => {
+  const it = env.it && card(env.it.iid || env.it);
+  if (!it) return;
+  const k = env.thatMuch ?? env.lastAmount ?? 0;
+  if (!k) return env.did.push('deals no damage');
+  await dealDamage(env, it, k, m[1]);
+}, { first: true });
+
+// Leonin Shikari: "You may activate equip abilities any time you could cast an instant."
+// Forge Anew: "During your turn, you may activate equip abilities any time you could cast an instant."
+export function equipAtInstantSpeed(pid) {
+  if (!G.s || !pid || !G.s.players[pid]) return false;
+  return cardsIn(pid, 'battlefield').some((x) => {
+    if (x.phasedOut || x.faceDown || abilitiesGone(x)) return false;
+    const mm = oracle(x).match(/(?:^|\n)(During your turn, )?you may activate equip abilities any time you could cast an instant/i);
+    return !!mm && (!mm[1] || G.s.active === pid);
+  });
+}

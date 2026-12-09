@@ -18,7 +18,7 @@ import { maxHandSize } from './statics.js';
 import { threat, planBlocks, planAttack, scoreAttack, fight, pumpOf, evasive, lifeWeight } from './aicombat.js';
 import {
   manaSources, castOptions, castSpell as castThrough, effectiveCost, landOptions, playLand as playLandThrough, landsAllowed,
-  activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk,
+  activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk, reducedAbilityCost, freeFirstEquip,
 } from './cast.js';
 import { seats, opponents, isAI, multiplayer, inGame, seatName, seatHooks } from './state.js';
 import { nextSeat } from './state.js';
@@ -1151,8 +1151,14 @@ async function equipGear(h) {
   if (!creatures().length) return;
   for (const eq of cardsIn(AI, 'battlefield').filter((c) => hasSubtype(c, 'Equipment') && !isCreature(c))) {
     if (eq.attachedTo && card(eq.attachedTo) && card(eq.attachedTo).zone === 'battlefield') continue;
-    const ab = activatedAbilities(eq).find((x) => x.kind === 'equip');
-    if (!ab || !payCost(ab.mana, sources(AI))) continue;
+    // the cheapest equip ability after reductions (Puresteel Paladin's granted equip {0}, Fighter Class, Auriok Steelshaper …)
+    const free = freeFirstEquip(AI);
+    const best = creatures().find((x) => x.iid !== eq.iid);
+    const abs = activatedAbilities(eq).filter((x) => x.kind === 'equip' && (!x.filter || creatures().some((y) => matchesFilter(y, x.filter))));
+    const cost = (x) => (free ? '' : reducedAbilityCost(AI, eq, x, x.mana, best));
+    const mv = (x) => { const pc = parseCost(cost(x)); return pc.generic + pc.pips.length; };
+    const ab = abs.sort((a, b) => mv(a) - mv(b))[0];
+    if (!ab || (cost(ab) && !payCost(cost(ab), sources(AI, { ability: true, equip: true })))) continue;
     await safely(h, () => activateAbility(AI, eq, ab, aiEnv(h)));
     h.render();
   }
