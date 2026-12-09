@@ -498,6 +498,7 @@ export function move(iid, zone, opts = {}) {
   let requested = zone;
   // Samwise the Stouthearted: "a permanent card in your graveyard that was put there from the battlefield this turn"
   if (fromZone === 'battlefield' && zone === 'graveyard') c.fromBfTurn = s.turn;
+  const libToGy = fromZone === 'library' && zone === 'graveyard'; // The Fourteenth Doctor: "put there from your library this turn"
   if (zone === 'graveyard') c.gyTurn = s.turn; // Garna: "put there from anywhere this turn"
   // Lynde, Cheerful Tormentor: a Curse put into your graveyard from the battlefield returns attached to you at the next end step
   if (fromZone === 'battlefield' && zone === 'graveyard' && /\bCurse\b/.test(DB[c.def].typeLine || '') && Object.values(s.cards).some((x) => x.zone === 'battlefield' && x.controller === c.owner && /Whenever a Curse is put into your graveyard from the battlefield, return it to the battlefield attached to you/i.test(DB[x.def].faces[0].oracle || ''))) (s.delayed = s.delayed || []).push({ at: 'endStep', kind: 'returnAura', iid: c.iid, pid: c.owner, player: c.owner });
@@ -662,6 +663,7 @@ export function move(iid, zone, opts = {}) {
   if (leavingField || (zone !== 'battlefield' && fromZone !== 'battlefield')) {
     if (c.becameLand) delete c.nameOverride;
     for (const k of RESET) delete c[k];
+    if (libToGy) c.fromLibTurn = s.turn;
     c.counters = {};
     c.grants = [];
     c.ptMod = null;

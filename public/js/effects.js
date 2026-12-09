@@ -10036,7 +10036,7 @@ function exceptTypes(c, except, eot = false) {
 }
 export async function enterAsCopy(pid, c, choosers) {
   const o = stripName(DB[c.def].faces[c.face || 0].oracle || DB[c.def].faces[0].oracle || '', c);
-  const m = o.match(/You may have (?:~|this (?:creature|permanent|artifact|enchantment|land)) enter(?: the battlefield)?( tapped)? as a copy of (?:any|a|an) ([a-z ]+?) (on the battlefield|you control|card in a graveyard|card in your graveyard that was put there from the battlefield this turn)(?: with (power|toughness|mana value) (\d+) or (greater|less))?(?:, except ([^\n]+?))?\.?(?:\n|$)/i);
+  const m = o.match(/You may have (?:~|this (?:creature|permanent|artifact|enchantment|land)) enter(?: the battlefield)?( tapped)? as a copy of (?:any|a|an) ([a-z ]+?) (on the battlefield|you control|card in a graveyard|card in your graveyard that was put there from the battlefield this turn|card in your graveyard that was put there from your library this turn)(?: with (power|toughness|mana value) (\d+) or (greater|less))?(?:, except ([^\n]+?))?\.?(?:\n|$|\s+If you do, it gains (haste) until end of turn\.)/i);
   if (!m) return null;
   const kinds = m[2].toLowerCase().split(/ or /).map((k) => k.trim());
   // Deceptive Frostkite: "a creature you control with power 4 or greater"
@@ -10047,12 +10047,12 @@ export async function enterAsCopy(pid, c, choosers) {
   };
   const gyMode = /graveyard/i.test(m[3]);
   const pool = (gyMode
-    ? (/your graveyard/i.test(m[3]) ? cardsIn(pid, 'graveyard').filter((x) => x.fromBfTurn === G.s.turn) : seats().flatMap((k) => cardsIn(k, 'graveyard'))).filter((x) => x.iid !== c.iid && kinds.some((k) => new RegExp('\\b' + k + '\\b', 'i').test(DB[x.def].faces[0].typeLine || '')))
+    ? (/your graveyard/i.test(m[3]) ? cardsIn(pid, 'graveyard').filter((x) => (/from your library/i.test(m[3]) ? x.fromLibTurn : x.fromBfTurn) === G.s.turn) : seats().flatMap((k) => cardsIn(k, 'graveyard'))).filter((x) => x.iid !== c.iid && kinds.some((k) => new RegExp('\\b' + k + '\\b', 'i').test(DB[x.def].faces[0].typeLine || '')))
     : [...(/you control/i.test(m[3]) ? [] : opponents(pid).flatMap((o2) => cardsIn(o2, 'battlefield'))), ...cardsIn(pid, 'battlefield')])
     // (Clever Impersonator, Phantasmal Image's cousins: "any nonland permanent" / "any permanent")
-    .filter((x) => x.iid !== c.iid && !x.phasedOut && !x.faceDown && kinds.some((k) => (k === 'creature' ? isCreature(x) : k === 'permanent' ? true : k === 'nonland permanent' ? !isLand(x) : k === 'noncreature permanent' ? !isCreature(x) : isType(x, k[0].toUpperCase() + k.slice(1)))) && statOk(x));
+    .filter((x) => x.iid !== c.iid && !x.phasedOut && !x.faceDown && kinds.some((k) => (k === 'creature' ? isCreature(x) : k === 'permanent' ? true : k === 'nonland permanent' ? !isLand(x) : k === 'noncreature permanent' ? !isCreature(x) : isType(x, k[0].toUpperCase() + k.slice(1)) || hasSubtype(x, k[0].toUpperCase() + k.slice(1)))) && statOk(x));
   if (!pool.length) return null;
-  const [pick] = await choosers[pid].pickCards({ prompt: `${cardName(c)}: enter as a copy of… (or choose none)`, cards: pool.map((x) => x.iid), min: 0, max: 1, purpose: 'copy', src: c, aiScore: (x) => cardValue(x) + (x.controller === pid ? 0.5 : 0) + (((manaAbility({ ...x, tapped: false, sick: false }) || {}).amount || 0) * 3) - (/Legendary/.test(typeLine(x)) && !/isn't legendary|not legendary/i.test(m[7] || '') && x.controller === pid ? 100 : 0) });
+  const [pick] = await choosers[pid].pickCards({ prompt: `${cardName(c)}: enter as a copy of… (or choose none)`, cards: pool.map((x) => x.iid), min: 0, max: 1, purpose: 'copy', src: c, aiScore: (x) => cardValue(x) + (x.controller === pid ? 0.5 : 0) + (((manaAbility({ ...x, tapped: false, sick: false }) || {}).amount || 0) * 3) - (/Legendary/.test(typeLine(x)) && !/isn't legendary|not legendary/i.test(m[7] || '') && x.controller === pid && x.zone === 'battlefield' ? 100 : 0) });
   if (!pick || !card(pick)) return null;
   const model = card(pick);
   const except = (m[7] || '').toLowerCase();
@@ -10061,6 +10061,7 @@ export async function enterAsCopy(pid, c, choosers) {
   c.def = model.def;
   c.face = model.face || 0;
   if (m[1]) c.tapped = true;
+  if (m[8]) c.eotGrants = [...(c.eotGrants || []), m[8]];
   if (/isn't legendary|not legendary/.test(except)) c.notLegendary = true;
   // Chameleon, Master of Disguise: "except his name is Chameleon, Master of Disguise"
   if (/\b(?:his|her|its|their) name is ~/.test(except)) c.nameOverride = DB[c.origDef].name;
@@ -24647,7 +24648,15 @@ on(/^(?:you may )?have target player other than its controller create a token th
   // the AI hands a copy to an opponent only when the token is harmless (a Treasure, Food, Clue…) to draw the card
   const safe = !isCreature(t) || power(t) <= 1;
   let who0;
-  if (isAI(env.me)) { who0 = safe ? cands.find((p) => p !== env.me) : cands.includes(env.me) ? env.me : null; if (!who0) return; }
+  if (isAI(env.me)) {
+    // an opponent's token: copy it for itself if it's worth having; its own token: hand a harmless copy to an opponent to draw a card
+    // (the weakest opponent gets it); a strong token of its own stays unique
+    const oppsIn = cands.filter((p) => p !== env.me);
+    const weakest = oppsIn.slice().sort((a, b) => cardsIn(a, 'battlefield').length - cardsIn(b, 'battlefield').length)[0];
+    if (t.controller !== env.me) who0 = cardValue(t) >= 1 ? env.me : safe ? weakest : null;
+    else who0 = safe || cardValue(t) <= 2 ? weakest : null;
+    if (!who0) return;
+  }
   else { const k = await env.choosers[env.me].choose({ prompt: `Lucy MacLean: who creates a copy of ${cardName(t)}?`, options: [...cands.map((p) => ({ label: seatName(p) })), { label: 'No one' }] }); who0 = cands[k]; if (!who0) return; }
   createToken(t.def, who0, 1);
   env.did.push(`${seatName(who0)} creates a copy of ${nameTag(t)}`);

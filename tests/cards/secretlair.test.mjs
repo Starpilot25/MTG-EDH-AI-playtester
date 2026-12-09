@@ -67,3 +67,24 @@ test('Arvinox is only a creature with three permanents you don\'t own; Immard mo
   await T.resolve(T.TR.triggersOf(j).find((t) => /choose/.test(t.text)).text, j, 'ai', { it: b });
   assert.ok(T.R.hasKw(b, 'double strike') || b.unblockableTurn === T.G.s.turn || b.unblockableUntil);
 });
+
+test('The Fourteenth Doctor enters as a copy of a Doctor milled this turn, with haste', async () => {
+  T.fresh({ active: 'ai', library: 0 });
+  T.put('The Tenth Doctor', 'ai', 'library');
+  for (let i = 0; i < 5; i++) T.put('Forest', 'ai', 'library');
+  const d = T.put('The Fourteenth Doctor', 'ai', 'hand');
+  await T.castFree('ai', d);
+  await T.settle();
+  assert.equal(T.S.cardName(T.card(d.iid)), 'The Tenth Doctor');
+  assert.ok(T.R.hasKw(T.card(d.iid), 'haste'));
+});
+
+test('Kratos, Stoic Father gets experience when any God dies', async () => {
+  T.fresh({ active: 'ai' });
+  T.put('Kratos, Stoic Father', 'ai');
+  const g = T.put('Kratos, God of War', 'p');
+  const L = T.logMark();
+  T.S.destroy(g.iid);
+  await T.settle();
+  assert.ok(T.logs(L).some((l) => /experience/.test(l)));
+});

@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.386",
+    "title": "Fourteenth Doctor and Lucy",
+    "notes": [
+      "The Fourteenth Doctor can enter as a copy of a Doctor put into your graveyard from your library this turn, with haste.",
+      "Clones that copy a card from a graveyard can copy a creature type (like Doctor) and no longer skip legendary cards in the graveyard.",
+      "Lucy MacLean: the AI now copies opponents' good tokens for itself and hands small or harmless copies of its own tokens to the weakest opponent to draw a card."
+    ]
+  },
+  {
     "version": "1.3.385",
     "title": "Evin fix",
     "notes": [
