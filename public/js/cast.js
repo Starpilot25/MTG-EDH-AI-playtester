@@ -415,7 +415,9 @@ function castOptionsRaw(pid, c) {
     const noCost = !(f0.manaCost || d.manaCost) && /(?:^|\n)Suspend\b/.test(o0);
     if (!isLandFace(f0) && !noCost) add({ mode: 'normal', label: zone === 'command' ? `Cast commander (tax +${commanderTax(pid, c.iid)})` : d.faces[1] && (d.layout === 'split' || d.layout === 'modal_dfc') ? `Cast ${f0.name}` : 'Cast', cost: f0.manaCost || d.manaCost || '' });
     // Dracogenesis, Omniscience: "You may cast Dragon spells without paying their mana costs."
-    if (!isLandFace(f0)) {
+    // Yusri, Fortune's Flame (five flips won): "you may cast spells from your hand this turn without paying their mana costs"
+    if (!isLandFace(f0) && zone === 'hand' && G.s.freeFromHand && G.s.freeFromHand[pid] === G.s.turn) add({ mode: 'normal', label: 'Cast without paying its mana cost (this turn)', cost: '', free: true });
+    else if (!isLandFace(f0)) {
       for (const src of cardsIn(pid, 'battlefield')) {
         const fm = stripName(oracle(src), src).match(/You may cast ((?:[\w-]+ )*?)spells(?: from your hand)? without paying their mana costs/i);
         if (fm && topFilterOk((fm[1] || '').trim().toLowerCase(), d)) {

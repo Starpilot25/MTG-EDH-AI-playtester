@@ -1206,9 +1206,6 @@
  "Chandra's Triumph": [
   "spell: ~ deals 3 damage to target creature or planeswalker an opponent controls. ~ deals 5 damage instead if you control a Chandra planeswalker."
  ],
- "Chandra, Dressed to Kill": [
-  "ability: Exile the top five cards of your library. You may cast red spells from among them this turn. You get an emblem with \"Whenever you cast a red spell, this emblem "
- ],
  "Chandra, Fire Artisan": [
   "missing-trigger: Whenever one or more loyalty counters are removed from Chandra, she deals that much damage to target opponent or planeswalker."
  ],
@@ -1217,9 +1214,6 @@
  ],
  "Chandra, Heart of Fire": [
   "ability: Search your graveyard and library for any number of red instant and/or sorcery cards, exile them, then shuffle. You may cast them this turn. Add six {R}."
- ],
- "Chandra, Legacy of Fire": [
-  "ability: Remove a loyalty counter from each of any number of permanents you control. Exile that many cards from the top of your library. You may play them this turn."
  ],
  "Chandra, Pyromaster": [
   "ability: Exile the top ten cards of your library. Choose an instant or sorcery card exiled this way and copy it three times. You may cast the copies without paying their"
@@ -1274,9 +1268,6 @@
  ],
  "Chisei, Heart of Oceans": [
   "trigger: sacrifice ~ unless you remove a counter from a permanent you control."
- ],
- "Choco, Seeker of Paradise": [
-  "trigger: look at that many cards from the top of your library. You may put one of them into your hand. Then put any number of land cards from among them onto the battlef"
  ],
  "Choking Vines": [
   "spell: X target attacking creatures become blocked. ~ deals 1 damage to each of those creatures. "
@@ -1492,9 +1483,6 @@
  ],
  "Cosmos Elixir": [
   "trigger: draw a card if your life total is greater than your starting life total. Otherwise, you gain 2 life."
- ],
- "Council's Deliberation": [
-  "trigger: if you control an Island, you may exile ~ from your graveyard. If you do, draw a card."
  ],
  "Counterbore": [
   "spell: Counter target spell. Search its controller's graveyard, hand, and library for all cards with the same name as that spell and exile them. Then that player shuff"
@@ -2543,9 +2531,6 @@
  "Fiend of the Shadows": [
   "trigger: that player exiles a card from their hand. You may play that card for as long as it remains exiled."
  ],
- "Fiery Gambit": [
-  "spell: Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, ~ has no effect. If you win one or more flips, ~ deals 3 damage to target crea"
- ],
  "Fiery Impulse": [
   "spell: ~ deals 2 damage to target creature.\nIf there are two or more instant and/or sorcery cards in your graveyard, ~ deals 3 damage instead."
  ],
@@ -3137,10 +3122,6 @@
  "Godsire": [
   "ability: Create an 8/8 Beast creature token that's red, green, and white."
  ],
- "Goldberry, River-Daughter": [
-  "ability: Move a counter of each kind not on ~ from another target permanent you control onto ~.",
-  "ability: Move one or more counters from ~ onto another target permanent you control. If you do, draw a card."
- ],
  "Golden Wish": [
   "spell: You may reveal an artifact or enchantment card you own from outside the game and put it into your hand. Exile ~."
  ],
@@ -3193,9 +3174,6 @@
  "Gravelighter": [
   "trigger: draw a card if a creature died this turn. Otherwise, each player sacrifices a creature of their choice."
  ],
- "Graven Abomination": [
-  "trigger: exile target card from defending player's graveyard."
- ],
  "Graven Dominator": [
   "missing-trigger: When this creature enters or the creature it haunts dies, each other creature has base power and toughness 1/1 until end of turn."
  ],
@@ -3245,12 +3223,6 @@
   "trigger: exile the top three cards of target opponent's library face down.",
   "ability: Turn all cards exiled with ~ face up. Counter all spells with those names."
  ],
- "Grimoire of the Dead": [
-  "ability: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types."
- ],
- "Grindstone": [
-  "ability: Target player mills two cards. If two cards that share a color were milled this way, repeat this process."
- ],
  "Grinning Totem": [
   "ability: Search target opponent's library for a card and exile it. Then that player shuffles. Until the beginning of your next upkeep, you may play that card. At the beg"
  ],
@@ -3277,9 +3249,6 @@
  ],
  "Gruesome Menagerie": [
   "spell: Choose a creature card with mana value 1 in your graveyard, then do the same for creature cards with mana value 2 and 3. Return those cards to the battlefield."
- ],
- "Gruff Triplets": [
-  "trigger: put a number of +1/+1 counters equal to its power on each creature you control named ~."
  ],
  "Guan Yu, Sainted Warrior": [
   "trigger: you may shuffle ~ into your library."
@@ -3867,9 +3836,6 @@
  "Iridescent Drake": [
   "trigger: put target Aura card from a graveyard onto the battlefield under your control attached to ~."
  ],
- "Iroh, Dragon of the West": [
-  "trigger: each creature you control with a counter on it gains firebending 2 until end of turn."
- ],
  "Isengard Unleashed": [
   "spell: Damage can't be prevented this turn. If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple tha"
  ],
@@ -4195,9 +4161,6 @@
  ],
  "Korvold, Gleeful Glutton": [
   "trigger: put X +1/+1 counters on ~ and draw X cards, where X is the number of permanent types among cards in your graveyard."
- ],
- "Kotis, the Fangkeeper": [
-  "trigger: exile the top X cards of their library, where X is the amount of damage dealt. You may cast any number of spells with mana value X or less from among them witho"
  ],
  "Kotose, the Silent Spider": [
   "trigger: exile target card other than a basic land card from an opponent's graveyard. Search that player's graveyard, hand, and library for any number of cards with the "
@@ -5055,9 +5018,6 @@
  "Muse Vessel": [
   "ability: Choose a card exiled with ~. You may play that card this turn."
  ],
- "Mutinous Massacre": [
-  "spell: Choose odd or even. Destroy each creature with mana value of the chosen quality. Then gain control of all creatures until end of turn. Untap them. They gain has"
- ],
  "Mutiny": [
   "spell: Target creature an opponent controls deals damage equal to its power to another target creature that player controls."
  ],
@@ -5124,9 +5084,6 @@
  ],
  "Narcomoeba": [
   "missing-trigger: When this card is put into your graveyard from your library, you may put it onto the battlefield."
- ],
- "Narset, Enlightened Exile": [
-  "trigger: exile target noncreature, nonland card with mana value less than ~'s power from a graveyard and copy it. You may cast the copy without paying its mana cost."
  ],
  "Nashi, Moon's Legacy": [
   "trigger: exile up to one target legendary or Rat card from your graveyard and copy it. You may cast the copy."
@@ -5392,9 +5349,6 @@
  ],
  "Omen of the Sun": [
   "trigger: create two 1/1 white Human Soldier creature tokens and you gain 2 life."
- ],
- "Omenpath Journey": [
-  "trigger: choose a card at random exiled with ~ and put it onto the battlefield tapped."
  ],
  "Omnath, Locus of All": [
   "trigger: look at the top card of your library. You may reveal that card if it has three or more colored mana symbols in its mana cost. If you do, add three mana in any c"
@@ -6548,9 +6502,6 @@
  "Rust": [
   "spell: Counter target activated ability from an artifact source. "
  ],
- "Rysorian Badger": [
-  "trigger: you may exile up to two target creature cards from defending player's graveyard. If you do, you gain 1 life for each card exiled this way and ~ assigns no comba"
- ],
  "SOLDIER Military Program": [
   "trigger: choose one. If you control a commander, you may choose both instead.\n• Create a 1/1 white Soldier creature token.\n• Put a +1/+1 counter on each of up to two Sol"
  ],
@@ -6642,9 +6593,6 @@
  "Sarkhan the Mad": [
   "ability: Reveal the top card of your library and put it into your hand. ~ deals damage to himself equal to that card's mana value.",
   "ability: Target creature's controller sacrifices it, then that player creates a 5/5 red Dragon creature token with flying."
- ],
- "Sarkhan's Unsealing": [
-  "trigger: 5, or 6, ~ deals 4 damage to any target."
  ],
  "Sarkhan's Whelp": [
   "missing-trigger: Whenever you activate an ability of a Sarkhan planeswalker, this creature deals 1 damage to any target."
@@ -6866,9 +6814,6 @@
  ],
  "Shackle Slinger": [
   "trigger: choose target creature an opponent controls. If it's tapped, put a stun counter on it. Otherwise, tap it."
- ],
- "Shadow Urchin": [
-  "trigger: exile that many cards from the top of your library. Until your next end step, you may play those cards."
  ],
  "Shadow of Doubt": [
   "spell: Players can't search libraries this turn.\nDraw a card."
@@ -7138,9 +7083,6 @@
  ],
  "Skullslither Worm": [
   "trigger: each opponent discards a card. For each opponent who can't, put two +1/+1 counters on ~."
- ],
- "Skullsnatcher": [
-  "trigger: exile up to two target cards from that player's graveyard."
  ],
  "Skyclave Shade": [
   "trigger: if ~ is in your graveyard and it's your turn, you may cast it from your graveyard this turn."
@@ -7468,9 +7410,6 @@
  ],
  "Spy Network": [
   "spell: Look at target player's hand, the top card of that player's library, and any face-down creatures they control. Look at the top four cards of your library, then "
- ],
- "Squandered Resources": [
-  "ability: Add one mana of any type the sacrificed land could produce."
  ],
  "Squee's Revenge": [
   "spell: Choose a number. Flip a coin that many times or until you lose a flip, whichever comes first. If you win all the flips, draw two cards for each flip."
@@ -8077,9 +8016,6 @@
  "The Raven's Warning": [
   "trigger: You may put a card you own from outside the game on top of your library."
  ],
- "The Ring Goes South": [
-  "spell: The Ring tempts you. Then reveal cards from the top of your library until you reveal X land cards, where X is the number of legendary creatures you control. Put"
- ],
  "The Rise of Sozin // Fire Lord Sozin": [
   "trigger: Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. Then that player shuffles."
  ],
@@ -8470,17 +8406,11 @@
  "Tyrant of Discord": [
   "trigger: target opponent chooses a permanent they control at random and sacrifices it. If a nonland permanent is sacrificed this way, repeat this process."
  ],
- "Ugin's Binding": [
-  "trigger: you may exile ~ from your graveyard. When you do, return each nonland permanent you don't control to its owner's hand."
- ],
  "Ulamog's Reclaimer": [
   "trigger: you may put a card an opponent owns from exile into that player's graveyard. If you do, return target instant or sorcery card from your graveyard to your hand."
  ],
  "Uldaros Theorix": [
   "trigger: if you cast him, exile up to one target nonland card of each card type from your graveyard. Copy those cards. You may cast any number of spells with total mana "
- ],
- "Ultima, Origin of Oblivion": [
-  "missing-trigger: Whenever Ultima attacks, put a blight counter on target land. For as long as that land has a blight counter on it, it loses all land types and abilities and has"
  ],
  "Ultimate Magic: Meteor": [
   "spell: ~ deals 7 damage to each creature. If ~ was cast from exile, for each opponent, choose an artifact or land that player controls. Destroy the chosen permanents."
@@ -9053,9 +8983,6 @@
  "Wine of Blood and Iron": [
   "ability: Target creature gets +X/+0 until end of turn, where X is its power. Sacrifice ~ at the beginning of the next end step."
  ],
- "Winnowing": [
-  "spell: For each player, you choose a creature that player controls. Then each player sacrifices all other creatures they control that don't share a creature type with "
- ],
  "Winter Soldier, Icy Assassin": [
   "ability: Return ~ from your graveyard to the battlefield with a finality counter on him. Then you may attach an Equipment you control to him."
  ],
@@ -9191,9 +9118,6 @@
  "Yukora, the Prisoner": [
   "trigger: sacrifice all non-Ogre creatures you control."
  ],
- "Yusri, Fortune's Flame": [
-  "trigger: choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card. For each flip you lose, ~ deals 2 damage to you. If you won five flip"
- ],
  "Zagras, Thief of Heartbeats": [
   "missing-trigger: Whenever a creature you control deals combat damage to a planeswalker, destroy that planeswalker."
  ],
@@ -9229,9 +9153,6 @@
  ],
  "Zimone, Mystery Unraveler": [
   "trigger: manifest dread if this is the first time this ability has resolved this turn. Otherwise, you may turn a permanent you control face up."
- ],
- "Zombie Cannibal": [
-  "trigger: you may exile target card from that player's graveyard."
  ],
  "Zuko, Conflicted": [
   "trigger: choose one that hasn't been chosen and you lose 2 life —\n• Draw a card.\n• Put a +1/+1 counter on ~.\n• Add {R}.\n• Exile ~, then return him to the battlefield und"

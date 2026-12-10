@@ -168,6 +168,12 @@ function parseTriggerText(text, speed) {
       if ((q = line.match(/^Whenever you put one or more counters on ~, (.+)$/i))) { add('counterPut', q[1], { self: true, anyKindSelf: true }); continue; }
       // Invisible Woman, Sue Storm: "Whenever you put one or more +1/+1 counters on one or more other Heroes you control"
       if ((q = line.match(/^Whenever you put one or more ([+\-\d\/]+) counters on one or more other ([A-Z][\w-]+) you control, (.+)$/))) { add('counterPut', q[3], { anyKind: true, other: true, counterKindOnly: q[1], kindF: kindWords(q[2]), oncePerEvent: true }); continue; }
+      // Sarkhan's Unsealing: "Whenever you cast a creature spell with power 4, 5, or 6, this enchantment deals 4 damage to any target."
+      if ((q = line.match(/^Whenever you cast a creature spell with power ((?:\d+, )+)or (\d+), (.+)$/i))) {
+        const ps = [...q[1].split(/,\s*/).filter(Boolean), q[2]].map(Number);
+        add('p:cast', q[3], { pred: (c, ev) => { if (ev.controller !== c.controller || !/\bCreature\b/.test(tlOf(ev.def))) return false; const sp = card(ev.iid); let pw; try { pw = sp ? power(sp) : null; } catch { pw = null; } if (pw == null || isNaN(pw)) pw = +(DB[ev.def].faces[0].power || 0); return ps.includes(pw) && { it: { iid: ev.iid } }; } });
+        continue;
+      }
       if ((q = line.match(/^When ~ enters? and whenever you cast a spell with power, toughness, or mana value (\d+), (.+)$/))) {
         const k = +q[1];
         add('enters', q[2], { self: true });
@@ -1181,7 +1187,7 @@ function parseTriggerText(text, speed) {
         continue;
       }
       // static mana abilities written as triggers (rules.js manaAbility applies them)
-      if (/^Whenever you tap a permanent for \{C\}, add an additional \{C\}/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; } // Forsaken Monument (rules.js manaAbility)
+      if (/^Whenever you tap a (?:permanent|land) for \{C\}, add an additional \{C\}/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; } // Forsaken Monument (rules.js manaAbility)
       if (/^Whenever (?:you tap an? (?:Plains|Island|Swamp|Mountain|Forest) for mana, add an additional|a player taps a (?:basic )?land for mana, that player adds one mana|you tap a land for mana, add one mana of any type|a land's ability causes you to add one or more mana of the chosen color|enchanted (?:land|Forest|[A-Z][a-z]+) is tapped for mana, its controller adds an additional|a basic land is tapped for mana of the chosen color|you tap a land for mana while you're the monarch, add an additional|a land with the same name as the exiled card is tapped for mana)/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; }
       // ability copiers (cast.js activationCopies), Grafted Exoskeleton (state.js), Selfless Squire (state.inkshieldFlush)
       if (/^Whenever (?:you activate an ability|an ability of equipped creature is activated)\b[^,]*, if (?:it isn't a mana ability|one or more permanents were sacrificed to activate it|life was paid to activate it), you may (?:pay|copy)/i.test(line)
