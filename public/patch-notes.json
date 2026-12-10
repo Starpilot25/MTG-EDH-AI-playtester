@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.397",
+    "title": "Counting fix",
+    "notes": [
+      "Wingmantle Chaplain and Blight Pile now count \"creatures with defender you control\" correctly (they were counting zero). Any card worded \"for each [thing] with [ability] you control\" benefits."
+    ]
+  },
+  {
     "version": "1.3.396",
     "title": "Equip overhaul",
     "notes": [

@@ -1,5 +1,5 @@
 {
-  "version": "1.3.396",
+  "version": "1.3.397",
   "minAppVersion": "1.0.0",
   "files": {
     "public/css/pizza/cheese.png": "30daee868d430963f364d0ae10ab40a7fdee7d2ccd899d1b9433e96027634925",
@@ -24,11 +24,11 @@
     "public/js/main.js": "baddf5d60133777bfdf673b90eac6f7346ba0167980e1df76cc792350836834a",
     "public/js/rules.js": "50dbab46ab4998c724ffcc95b880815537ec7a9e15861edb584e0317bd442f39",
     "public/js/state.js": "e9013e68169fa8dcec96760fc654f0db609f034b881786bbeda879f609b60630",
-    "public/js/statics.js": "bc013c616b0395e66130ade53bda50795ca52ce7e8f2462afcfeaabe1247d385",
+    "public/js/statics.js": "aa0b94a01f972026cfa3503b5fe39a198781c9f878b18f4338bc09933ded2369",
     "public/js/theme.js": "9b054c70ca931457889e47bd91d753cc0fe879f1541d100ce22946cf976cb956",
     "public/js/triggers.js": "0ffa6fee8f2008f7a0d9c49c3ff5b5d911ef0659c6cd986861672281f05a342f",
     "public/js/ui.js": "c5d8d3ba905137205d39a03cdec4518ed9285d0079672868f13c5eef6bb2318f",
     "public/js/voice.js": "4622a40593b7db7f8997e96207d0412fcbaa4fa4fe658247c91b3345de1dabe6",
-    "public/patch-notes.json": "466481d0aa2d78b8b74256688ea0b967ebc9ff45bcfbad746b2e21ba55d727e6"
+    "public/patch-notes.json": "4b083de1a2f2311af490c254f8dec30db6c1beec5da6a8b1cb487b2b2176993e"
   }
 }

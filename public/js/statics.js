@@ -716,7 +716,17 @@ export function playerFlag(pid, flag) {
 // ------------------------------------------------------------ counting phrases
 // "the number of creatures you control", "cards in your hand", "your devotion to black"…
 queueMicrotask(() => { G.countPhraseHook = (pid, phrase, srcIid) => countPhrase(pid, phrase, rulesHelpersObj, srcIid); });
+// "creature with defender you control" (Wingmantle Chaplain) reads the same as "creature you control with defender"
 export function countPhrase(pid, phrase, helpers, srcIid) {
+  const r = countPhraseRaw(pid, phrase, helpers, srcIid);
+  if (r) return r;
+  const p = String(phrase || '').trim();
+  const m = p.match(/^((?:the )?(?:total )?(?:number of )?(?:other )?[a-z -]+?) ((?:with|without) (?:(?!number of|equal to|greatest|you control|controls?\b).)+?) (you control|your opponents control|an opponent controls|you don't control|you own)$/i);
+  if (!m) return r;
+  const r2 = countPhraseRaw(pid, `${m[1]} ${m[3]} ${m[2]}`, helpers, srcIid);
+  return r2 == null ? r : r2;
+}
+function countPhraseRaw(pid, phrase, helpers, srcIid) {
   let p = String(phrase || '').toLowerCase().replace(/^(?:the )?(?:total )?number of /, '').replace(/\.$/, '').trim()
     .replace(/\b(?:defending player|that player|the defending player) controls$/, 'an opponent controls'); // two players: the only one it can be
   // Jeleva: "the amount of mana spent to cast ~" (0 when it was put onto the battlefield or cast for free)

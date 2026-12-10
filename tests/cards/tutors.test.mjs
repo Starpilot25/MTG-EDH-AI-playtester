@@ -45,3 +45,12 @@ test('Sunforger casts the found instant straight from the library', async () => 
   assert.deepEqual(T.names('p', 'graveyard'), ['Lightning Bolt']);
   assert.equal(T.life('ai'), 37);
 });
+
+test('"for each creature with defender you control" (Wingmantle Chaplain): either word order counts', async () => {
+  T.fresh({ active: 'ai', library: 5 });
+  T.put('Wall of Omens', 'ai');
+  T.put('Grizzly Bears', 'ai');
+  await T.castFree('ai', T.put('Wingmantle Chaplain', 'ai', 'hand'));
+  await T.settle();
+  assert.equal(T.S.cardsIn('ai', 'battlefield').filter((c) => c.token).length, 2);
+});
