@@ -1,10 +1,4 @@
 {
- "Ultima, Origin of Oblivion": {
-  "rank": 2739,
-  "gaps": [
-   "missing-trigger: Whenever Ultima attacks, put a blight counter on target land. For as long as that land has a blight counter on it, it loses all land types and abilities and has"
-  ]
- },
  "Tishana's Tidebinder": {
   "rank": 2863,
   "gaps": [
@@ -83,13 +77,6 @@
    "missing-trigger: Whenever a creature or planeswalker an opponent controls is dealt excess noncombat damage, Toralf deals damage equal to the excess to any target other than that"
   ]
  },
- "Goldberry, River-Daughter": {
-  "rank": 5031,
-  "gaps": [
-   "ability: Move a counter of each kind not on ~ from another target permanent you control onto ~. → by hand: Move a counter of each kind not on ~ from another target permanent you control onto ~.",
-   "ability: Move one or more counters from ~ onto another target permanent you control. If you do, draw a card. → by hand: Move one or more counters from ~ onto another target permanent you control."
-  ]
- },
  "Sauron's Ransom": {
   "rank": 5053,
   "gaps": [
@@ -120,28 +107,10 @@
    "ability: Choose left or right. Until your next turn, each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that o → by hand: Choose left or right. | attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent until your next turn"
   ]
  },
- "Kotis, the Fangkeeper": {
-  "rank": 5232,
-  "gaps": [
-   "trigger: exile the top X cards of their library, where X is the amount of damage dealt. You may cast any number of spells with mana value X or less from among them witho → by hand: exile the top X cards of their library, where X is the amount of damage dealt. | cast any number of spells with mana value X or less from among them without pay"
-  ]
- },
- "Ugin's Binding": {
-  "rank": 5272,
-  "gaps": [
-   "trigger: you may exile ~ from your graveyard. When you do, return each nonland permanent you don't control to its owner's hand. → by hand: exile ~ from your graveyard"
-  ]
- },
  "Elemental Teachings": {
   "rank": 5317,
   "gaps": [
    "spell: Search your library for up to four land cards with different names and reveal them. An opponent chooses two of those cards. Put the chosen cards into your grave → by hand: An opponent chooses two of those cards. | Put the chosen cards into your graveyard and the rest onto the battlefield tapped"
-  ]
- },
- "Squandered Resources": {
-  "rank": 5355,
-  "gaps": [
-   "ability: Add one mana of any type the sacrificed land could produce. → by hand: Add one mana of any type the sacrificed land could produce."
   ]
  },
  "The Master, Transcendent": {
@@ -168,40 +137,16 @@
    "spell: Return target spell or nonland permanent an opponent controls to its owner's hand. You may cast an instant or sorcery spell with equal or lesser mana value from → by hand: cast an instant or sorcery spell with equal or lesser mana value from your hand without paying its mana cost"
   ]
  },
- "Jace, the Perfected Mind": {
-  "rank": 5468,
-  "gaps": [
-   "ability: Target player mills three cards. Then if a graveyard has twenty or more cards in it, you draw three cards. Otherwise, you draw a card. → by hand: Then if a graveyard has twenty or more cards in it, you draw three cards."
-  ]
- },
  "Case of the Uneaten Feast": {
   "rank": 5497,
   "gaps": [
    "ability: Creature cards in your graveyard gain \"You may cast ~ from your graveyard\" until end of turn. → by hand: Creature cards in your graveyard gain \"You may cast ~ from your graveyard\" until end of turn."
   ]
  },
- "Gruff Triplets": {
-  "rank": 5507,
-  "gaps": [
-   "trigger: put a number of +1/+1 counters equal to its power on each creature you control named ~. → by hand: put a number of +1/+1 counters equal to its power on each creature you control named ~."
-  ]
- },
  "Chef's Kiss": {
   "rank": 5517,
   "gaps": [
    "spell: Gain control of target spell that targets only a single permanent or player. Copy it, then reselect the targets at random for the spell and the copy. The new ta → by hand: reselect the targets at random for the spell and the copy | The new targets can't be you or a permanent you control."
-  ]
- },
- "Narset, Enlightened Exile": {
-  "rank": 5524,
-  "gaps": [
-   "trigger: exile target noncreature, nonland card with mana value less than ~'s power from a graveyard and copy it. You may cast the copy without paying its mana cost. → by hand: exile target noncreature, nonland card with mana value less than ~'s power from a graveyard and copy it."
-  ]
- },
- "Grimoire of the Dead": {
-  "rank": 5542,
-  "gaps": [
-   "ability: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types. → by hand: They're black Zombies in addition to their other colors and types."
   ]
  },
  "Omnath, Locus of All": {
@@ -360,40 +305,10 @@
    "ability: Reveal target face-down permanent. If it's a creature card, you may turn it face up. → by hand: Reveal target face-down permanent."
   ]
  },
- "Chandra, Legacy of Fire": {
-  "rank": 6082,
-  "gaps": [
-   "ability: Remove a loyalty counter from each of any number of permanents you control. Exile that many cards from the top of your library. You may play them this turn. → by hand: Exile that many cards from the top of your library."
-  ]
- },
- "Choco, Seeker of Paradise": {
-  "rank": 6109,
-  "gaps": [
-   "trigger: look at that many cards from the top of your library. You may put one of them into your hand. Then put any number of land cards from among them onto the battlef → by hand: look at that many cards from the top of your library. | put one of them into your hand | Then put any number of land cards from among them onto the battlefield "
-  ]
- },
- "Sarkhan's Unsealing": {
-  "rank": 6113,
-  "gaps": [
-   "trigger: 5, or 6, ~ deals 4 damage to any target. → by hand: 5, or 6, ~ deals 4 damage to any target."
-  ]
- },
  "Ivy, Gleeful Spellthief": {
   "rank": 6158,
   "gaps": [
    "trigger: you may copy that spell. The copy targets ~. → by hand: The copy targets ~."
-  ]
- },
- "Winnowing": {
-  "rank": 6172,
-  "gaps": [
-   "spell: For each player, you choose a creature that player controls. Then each player sacrifices all other creatures they control that don't share a creature type with  → by hand: For each player, you choose a creature that player controls."
-  ]
- },
- "Omenpath Journey": {
-  "rank": 6184,
-  "gaps": [
-   "trigger: choose a card at random exiled with ~ and put it onto the battlefield tapped. → by hand: choose a card at random exiled with ~ and put it onto the battlefield tapped."
   ]
  },
  "Emrakul, the Exigent Doom": {
@@ -432,12 +347,6 @@
    "spell: Counter target activated or triggered ability. If a permanent's ability is countered this way, activated abilities of that permanent can't be activated this tur → by hand: If a permanent's ability is countered this way, activated abilities of that permanent can't be activated this turn."
   ]
  },
- "Grindstone": {
-  "rank": 6433,
-  "gaps": [
-   "ability: Target player mills two cards. If two cards that share a color were milled this way, repeat this process. → by hand: If two cards that share a color were milled this way, repeat this process."
-  ]
- },
  "Whirlwind Denial": {
   "rank": 6451,
   "gaps": [
@@ -450,40 +359,10 @@
    "missing-trigger: Whenever a creature you control with deathtouch attacks, each opponent loses 1 life and you gain 1 life. | Whenever a creature you control with deathtouch deals"
   ]
  },
- "Mutinous Massacre": {
-  "rank": 6544,
-  "gaps": [
-   "spell: Choose odd or even. Destroy each creature with mana value of the chosen quality. Then gain control of all creatures until end of turn. Untap them. They gain has → by hand: Choose odd or even."
-  ]
- },
- "Fiery Gambit": {
-  "rank": 6549,
-  "gaps": [
-   "spell: Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, ~ has no effect. If you win one or more flips, ~ deals 3 damage to target crea → by hand: If you lose a flip, ~ has no effect. | If you win one or more flips, ~ deals 3 damage to target creature. | If you win two or more flips, ~ deals 6 damage to ea"
-  ]
- },
  "Calamity, Galloping Inferno": {
   "rank": 6588,
   "gaps": [
    "trigger: choose a nonlegendary creature that saddled it this turn and create a tapped and attacking token that's a copy of it. Sacrifice that token at the beginning of t → by hand: choose a nonlegendary creature that saddled it this turn and create a tapped and attacking token that's a copy of it. | Repeat this process once."
-  ]
- },
- "Chandra, Dressed to Kill": {
-  "rank": 6600,
-  "gaps": [
-   "ability: Exile the top five cards of your library. You may cast red spells from among them this turn. You get an emblem with \"Whenever you cast a red spell, this emblem  → by hand: cast red spells from among them this turn"
-  ]
- },
- "Skullsnatcher": {
-  "rank": 6636,
-  "gaps": [
-   "trigger: exile up to two target cards from that player's graveyard. → by hand: exile up to two target cards from that player's graveyard."
-  ]
- },
- "Yusri, Fortune's Flame": {
-  "rank": 6686,
-  "gaps": [
-   "trigger: choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card. For each flip you lose, ~ deals 2 damage to you. If you won five flip → by hand: choose a number between 1 and 5. | Flip that many coins. | For each flip you win, draw a card. | For each flip you lose, ~ deals 2 damage to you. | If you won f"
   ]
  },
  "Tranquil Frillback": {
@@ -492,22 +371,10 @@
    "trigger: you may pay {G} up to three times. When you pay this cost one or more times, choose up to that many —\n• Destroy target artifact or enchantment.\n• Exile target p → by hand: pay {G} up to three times | When you pay this cost one or more times, choose up to that many — | • Destroy target artifact or enchantment. | • Exile target play"
   ]
  },
- "Kaervek, the Punisher": {
-  "rank": 6699,
-  "gaps": [
-   "trigger: exile up to one target black card from your graveyard and copy it. You may cast the copy. If you do, you lose 2 life. → by hand: cast the copy"
-  ]
- },
  "Glen Elendra's Answer": {
   "rank": 6731,
   "gaps": [
    "spell: Counter all spells your opponents control and all abilities your opponents control. Create a 1/1 blue and black Faerie creature token with flying for each spell → by hand: Counter all spells your opponents control and all abilities your opponents control."
-  ]
- },
- "The Ring Goes South": {
-  "rank": 6736,
-  "gaps": [
-   "spell: The Ring tempts you. Then reveal cards from the top of your library until you reveal X land cards, where X is the number of legendary creatures you control. Put → by hand: Then reveal cards from the top of your library until you reveal X land cards, where X is the number of legendary creatures you control."
   ]
  },
  "Ochre Jelly": {
@@ -520,12 +387,6 @@
   "rank": 6764,
   "gaps": [
    "missing-trigger: Whenever a +1/+1 counter is removed from this creature, put two +1/+1 counters on it at the beginning of the next end step."
-  ]
- },
- "Iroh, Dragon of the West": {
-  "rank": 6769,
-  "gaps": [
-   "trigger: each creature you control with a counter on it gains firebending 2 until end of turn. → by hand: each creature you control with a counter on it gains firebending 2 until end of turn."
   ]
  },
  "Sudden Substitution": {
@@ -1008,6 +869,12 @@
   "rank": 8064,
   "gaps": [
    "missing-trigger: When Zidane enters, gain control of target creature an opponent controls until end of turn. Untap it. It gains lifelink and haste until end of turn. | Whenever "
+  ]
+ },
+ "Thunderwave": {
+  "rank": 8071,
+  "gaps": [
+   "spell: Roll a d20.\n1—9 | ~ deals 3 damage to each creature.\n10—19 | You may choose a creature. ~ deals 3 damage to each creature not chosen this way.\n20 | ~ deals 6 da → by hand: choose a creature"
   ]
  },
  "Mana Clash": {
@@ -2606,12 +2473,6 @@
    "missing-trigger: Whenever Tui and La become tapped, draw a card. | Whenever Tui and La become untapped, put a +1/+1 counter on them."
   ]
  },
- "Council's Deliberation": {
-  "rank": 11903,
-  "gaps": [
-   "trigger: if you control an Island, you may exile ~ from your graveyard. If you do, draw a card. → by hand: exile ~ from your graveyard"
-  ]
- },
  "Chaotic Transformation": {
   "rank": 11906,
   "gaps": [
@@ -4182,12 +4043,6 @@
    "spell: Target opponent puts the cards from their hand on top of their library. Search that player's library for that many cards. The player puts those cards into their → by hand: Search that player's library for that many cards. | The player puts those cards into their hand"
   ]
  },
- "Shadow Urchin": {
-  "rank": 14373,
-  "gaps": [
-   "trigger: exile that many cards from the top of your library. Until your next end step, you may play those cards. → by hand: exile that many cards from the top of your library."
-  ]
- },
  "Boldwyr Intimidator": {
   "rank": 14374,
   "gaps": [
@@ -4366,12 +4221,6 @@
   "gaps": [
    "trigger: mill six cards. You may put a card with {X} in its mana cost from among them into your hand. → by hand: put a card with {X} in its mana cost from among them into your hand",
    "ability: Reveal any number of cards with {X} in their mana cost in your hand. Add {C}{C} for each card revealed this way. Spend this mana only on costs that contain {X}. → by hand: Reveal any number of cards with {X} in their mana cost in your hand."
-  ]
- },
- "Boing!": {
-  "rank": 14653,
-  "gaps": [
-   "spell: Return target creature to its owner's hand, then roll a six-sided die. If the result is 3 or less, scry a number of cards equal to the result. → by hand: scry a number of cards equal to the result"
   ]
  },
  "Aeon Engine": {
@@ -4642,12 +4491,6 @@
   "rank": 15110,
   "gaps": [
    "ability: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead. → by hand: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead."
-  ]
- },
- "Power of Persuasion": {
-  "rank": 15115,
-  "gaps": [
-   "spell: Choose target creature an opponent controls, then roll a d20.\n1—9 | Return it to its owner's hand.\n10—19 | Its owner puts it on their choice of the top or botto → by hand: Its owner puts it on their choice of the top or bottom of their library."
   ]
  },
  "Curse of Inertia": {
@@ -5578,7 +5421,7 @@
  "Hama, the Bloodbender": {
   "rank": 16917,
   "gaps": [
-   "trigger: target opponent mills three cards. Exile up to one noncreature, nonland card from that player's graveyard. For as long as you control ~, you may cast the exiled → by hand: Exile up to one noncreature, nonland card from that player's graveyard. | For as long as you control ~, you may cast the exiled card during your turn by waterbe"
+   "trigger: target opponent mills three cards. Exile up to one noncreature, nonland card from that player's graveyard. For as long as you control ~, you may cast the exiled → by hand: For as long as you control ~, you may cast the exiled card during your turn by waterbending {X} rather than paying its mana cost, where X is its mana value."
   ]
  },
  "Toluz, Clever Conductor": {
@@ -6030,7 +5873,7 @@
  "Feldon, Ronom Excavator": {
   "rank": 17799,
   "gaps": [
-   "trigger: exile that many cards from the top of your library. Choose one of them. Until the end of your next turn, you may play that card. → by hand: exile that many cards from the top of your library. | Choose one of them."
+   "trigger: exile that many cards from the top of your library. Choose one of them. Until the end of your next turn, you may play that card. → by hand: Choose one of them."
   ]
  },
  "Yukora, the Prisoner": {
@@ -6352,12 +6195,6 @@
   "rank": 18393,
   "gaps": [
    "ability: Remove a doom counter from ~. Any player may activate this ability but only during any upkeep step. → by hand: Any player may activate this ability but only during any upkeep step."
-  ]
- },
- "Goblin Festival": {
-  "rank": 18403,
-  "gaps": [
-   "ability: ~ deals 1 damage to any target. Flip a coin. If you lose the flip, choose one of your opponents. That player gains control of ~. → by hand: choose one of your opponents"
   ]
  },
  "Combine Guildmage": {
@@ -7745,7 +7582,7 @@
  "Phyrexian Portal": {
   "rank": 20785,
   "gaps": [
-   "ability: If your library has ten or more cards in it, target opponent looks at the top ten cards of your library and separates them into two face-down piles. Exile one o → by hand: If your library has ten or more cards in it, target opponent looks at the top ten cards of your library and separates them into two face-down piles. | Search th"
+   "ability: If your library has ten or more cards in it, target opponent looks at the top ten cards of your library and separates them into two face-down piles. Exile one o → by hand: Search the other pile for a card, put it into your hand, then shuffle the rest of that pile into your library."
   ]
  },
  "Covenant of Minds": {
@@ -8126,12 +7963,6 @@
   "rank": 21541,
   "gaps": [
    "spell: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have ~ → by hand: If damage is prevented this way, you may have ~ deal that much damage to target creature."
-  ]
- },
- "Mijae Djinn": {
-  "rank": 21575,
-  "gaps": [
-   "trigger: flip a coin. If you lose the flip, remove ~ from combat and tap it. → by hand: remove ~ from combat and tap it"
   ]
  },
  "Alluring Suitor // Deadly Dancer": {
@@ -10032,12 +9863,6 @@
    "missing-trigger: At the beginning of your upkeep, move a +1/+1 counter from this enchantment onto target creature. | When this enchantment has no +1/+1 counters on it, sacrifice"
   ]
  },
- "Graven Abomination": {
-  "rank": 25153,
-  "gaps": [
-   "trigger: exile target card from defending player's graveyard. → by hand: exile target card from defending player's graveyard."
-  ]
- },
  "Park Bleater": {
   "rank": 25175,
   "gaps": [
@@ -10850,12 +10675,6 @@
   "rank": 26487,
   "gaps": [
    "ability: If ~ is a Warrior, it becomes a Human Spirit Warrior with trample and lifelink. → by hand: If ~ is a Warrior, it becomes a Human Spirit Warrior with trample and lifelink."
-  ]
- },
- "Zombie Cannibal": {
-  "rank": 26518,
-  "gaps": [
-   "trigger: you may exile target card from that player's graveyard. → by hand: exile target card from that player's graveyard"
   ]
  },
  "Mindblaze": {
@@ -13401,12 +13220,6 @@
   "rank": 30842,
   "gaps": [
    "ability: The next 1 damage that would be dealt to ~ this turn is dealt to its owner instead. Only ~'s owner may activate this ability. → by hand: The next 1 damage that would be dealt to ~ this turn is dealt to its owner instead. | Only ~'s owner may activate this ability."
-  ]
- },
- "Rysorian Badger": {
-  "rank": 30857,
-  "gaps": [
-   "trigger: you may exile up to two target creature cards from defending player's graveyard. If you do, you gain 1 life for each card exiled this way and ~ assigns no comba → by hand: exile up to two target creature cards from defending player's graveyard"
   ]
  },
  "Kjeldoran Home Guard": {

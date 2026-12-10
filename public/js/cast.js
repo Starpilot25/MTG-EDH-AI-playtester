@@ -715,6 +715,8 @@ export function timingOk(pid, c, opt) {
   if (s.flashNext && s.flashNext[pid] === s.turn && !opt.sorcery) return true; // Ride the Avalanche
   if (s.flashNextType && s.flashNextType[pid] && s.flashNextType[pid].turn === s.turn && !opt.sorcery && ((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '').split('—')[1] && ((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '').split('—')[1].includes(s.flashNextType[pid].type)) return true; // Progenitor's Icon
   if (s.flashTurn && s.flashTurn[pid] === s.turn && !opt.sorcery) return true; // Emergence Zone, Alchemist's Refuge, Borne Upon a Wind
+  // Winding Canyons: "You may cast creature spells this turn as though they had flash."
+  if (s.flashTurnKind && !opt.sorcery && s.flashTurnKind.some((x) => x.pid === pid && x.turn === s.turn && (() => { const tl = ((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || ''); const k = x.kind; return k === 'noncreature' ? !/\bCreature\b/.test(tl) : k === 'instant and sorcery' ? /\b(?:Instant|Sorcery)\b/.test(tl) : k === 'green' ? (DB[c.def].colors || []).includes('G') : new RegExp('\\b' + k + '\\b', 'i').test(tl); })())) return true;
   if (s.sorceryFlash && (s.sorceryFlash[pid] || 0) >= s.turn && /\bSorcery\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return true; // Teferi, Time Raveler +1
   const d = DB[c.def];
   const f = d.faces[opt.face || 0] || d.faces[0];

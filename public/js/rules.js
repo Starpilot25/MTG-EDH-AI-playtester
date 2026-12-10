@@ -1,6 +1,6 @@
 // Rules helpers: card faces, types, keywords, power/toughness, mana, evasion, combat damage.
 import { DB } from './data.js';
-import { G, readCache, cacheTwin, queueEvent, nextStamp, ringLevel } from './state.js';
+import { G, readCache, cacheTwin, queueEvent, nextStamp, ringLevel, addCounters as addCountersFn } from './state.js';
 import { staticMods, setTextFn, countPhrase, playerFlag } from './statics.js';
 import { seats, opponents, isPlayer } from './state.js';
 
@@ -2164,6 +2164,37 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   return a;
 }
 
+// Creatures that prevent damage dealt to themselves (rule 615): Protean Hydra, Polukranos, Anti-Venom, Jared Carthalion, Sekki,
+// Khârn, the Phantoms, Phyrexian Hydra, Phyrexian Vindicator. Returns true when the damage is prevented (and applies what replaces it).
+// `real` is false for the AI's combat simulations (copies of cards): only the counters on the copy change then.
+export function selfPreventDamage(t, amount, real) {
+  if (!t || amount <= 0 || !isCreature(t) || abilitiesGone(t)) return false;
+  const nm = (DB[t.def] && DB[t.def].name.split(' // ')[0]) || '';
+  const short = nm.split(',')[0];
+  let o = oracle(t);
+  if (!/If damage would be dealt to/.test(o)) return false;
+  if (nm) o = o.split(nm).join('~');
+  if (short && short !== nm) o = o.split(short).join('~');
+  const m = o.match(/(?:^|\n)(?:[^\n—]{1,40} — )?If damage would be dealt to (?:~|this creature)( while it has a \+1\/\+1 counter on it| while you're the monarch)?, prevent that damage(| and remove that many \+1\/\+1 counters from it| and put that many \+1\/\+1 counters on (?:it|him|her)|, remove that many \+1\/\+1 counters from ~, and create that many 1\/1 colorless Spirit creature tokens| and an opponent of your choice gains control of it)\.([^\n]*)/);
+  if (!m) return false;
+  if (m[1] && /counter/.test(m[1]) && !((t.counters || {})['+1/+1'] > 0)) return false;
+  if (m[1] && /monarch/.test(m[1]) && !(G.s && G.s.monarch === t.controller)) return false;
+  const ctr = (kind, k) => {
+    if (real) return addCountersFn(t, kind, k);
+    t.counters = { ...(t.counters || {}) };
+    t.counters[kind] = Math.max(0, (t.counters[kind] || 0) + k);
+  };
+  const r = m[2];
+  if (/remove that many/.test(r)) ctr('+1/+1', -Math.min(amount, (t.counters || {})['+1/+1'] || 0));
+  if (/put that many/.test(r)) ctr('+1/+1', amount);
+  if (real && /Spirit creature tokens/.test(r)) queueEvent({ type: 'selfPrevented', iid: t.iid, amount, kind: 'spirits', controller: t.controller });
+  if (real && /gains control of it/.test(r)) queueEvent({ type: 'selfPrevented', iid: t.iid, amount, kind: 'kharn', controller: t.controller });
+  const next = m[3].trim();
+  if (/^Remove a \+1\/\+1 counter from (?:it|~|this creature)\./.test(next)) ctr('+1/+1', -Math.min(1, (t.counters || {})['+1/+1'] || 0));
+  if (/^Put a -1\/-1 counter on (?:it|~|this creature) for each 1 damage prevented this way\./.test(next)) ctr('-1/-1', amount);
+  if (real && /^When damage is prevented this way, (?:~|this creature) deals that much damage to any other target\./.test(next)) queueEvent({ type: 'selfPrevented', iid: t.iid, amount, kind: 'reflect', controller: t.controller });
+  return true;
+}
 export function combatDamage(cards, attackers, blocks, defender, ownerOf, targets = {}) {
   const events = [];
   const fs = (i) => hasKw(i, 'first strike') || hasKw(i, 'double strike');
@@ -2264,6 +2295,7 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
           if (!t.counters.shield) delete t.counters.shield;
           continue;
         }
+        if (!noPrevent && selfPreventDamage(t, ev.amount, cards === G.s.cards)) continue;
         if (G.s.dmgShield && t === G.s.cards[t.iid]) { for (const sh of G.s.dmgShield) if (sh.turn === G.s.turn && sh.iid === t.iid && sh.n > 0 && ev.amount > 0) { const k = Math.min(sh.n, ev.amount); sh.n -= k; ev.amount -= k; } if (ev.amount <= 0) continue; }
         if (t.dmgToCounters === G.s.turn) { // Gatta and Luzzu
           t.counters = t.counters || {};

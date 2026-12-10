@@ -212,9 +212,6 @@
  "Amulet of Safekeeping": [
   "missing-trigger: Whenever you become the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}."
  ],
- "Analyze the Pollen": [
-  "spell: Search your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into you"
- ],
  "Anax, Hardened in the Forge": [
   "trigger: create a 1/1 red Satyr creature token with \"This token can't block.\" If the creature had power 4 or greater, create two of those tokens instead.",
   "trigger: create a 1/1 red Satyr creature token with \"This token can't block.\" If the creature had power 4 or greater, create two of those tokens instead."
@@ -248,9 +245,6 @@
  ],
  "Anurid Swarmsnapper": [
   "ability: ~ can block an additional creature this turn."
- ],
- "Anzrag's Rampage": [
-  "spell: Destroy all artifacts you don't control, then exile the top X cards of your library, where X is the number of artifacts that were put into graveyards from the b"
  ],
  "Aphetto Runecaster": [
   "missing-trigger: Whenever a permanent is turned face up, you may draw a card."
@@ -396,9 +390,6 @@
  "Atris, Oracle of Half-Truths": [
   "trigger: target opponent looks at the top three cards of your library and separates them into a face-down pile and a face-up pile. Put one pile into your hand and the ot"
  ],
- "Attempted Murder": [
-  "spell: Choose target creature. Roll X six-sided dice. For each even result, put two -1/-1 counters on that creature. For each odd result, create a 1/2 blue Bird creatu"
- ],
  "Attentive Skywarden": [
   "trigger: transform up to one target Incubator token you control."
  ],
@@ -543,9 +534,6 @@
  ],
  "Barrin's Spite": [
   "spell: Choose two target creatures controlled by the same player. Their controller chooses and sacrifices one of them. Return the other to its owner's hand."
- ],
- "Barrow-Blade": [
-  "missing-trigger: Whenever equipped creature blocks or becomes blocked by a creature, that creature loses all abilities until end of turn."
  ],
  "Bartered Cow": [
   "missing-trigger: When this creature dies and when you discard this card, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")"
@@ -1415,9 +1403,6 @@
  "Complaints Clerk": [
   "trigger: open an Attraction."
  ],
- "Complete the Circuit": [
-  "spell: You may cast sorcery spells this turn as though they had flash.\nWhen you next cast an instant or sorcery spell this turn, copy that spell twice. You may choose "
- ],
  "Component Collector": [
   "missing-trigger: Whenever day becomes night or night becomes day, you may tap or untap target nonland permanent."
  ],
@@ -1748,9 +1733,6 @@
  "Dazzling Reflection": [
   "spell: You gain life equal to target creature's power. The next time that creature would deal damage this turn, prevent that damage."
  ],
- "Dead-Iron Sledge": [
-  "missing-trigger: Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures."
- ],
  "Deadbeat Attendant": [
   "trigger: open an Attraction."
  ],
@@ -1908,9 +1890,6 @@
  "Discerning Financier": [
   "ability: Choose another player. That player gains control of target Treasure you control. You draw a card."
  ],
- "Disciple of Deceit": [
-  "trigger: you may discard a nonland card. If you do, search your library for a card with the same mana value as that card, reveal it, put it into your hand, then shuffle."
- ],
  "Disciple of Perdition": [
   "trigger: choose one. If you have exactly 13 life, you may choose both instead.\n• You draw a card and you lose 1 life.\n• Exile target opponent's graveyard. That player lo"
  ],
@@ -1964,9 +1943,6 @@
  ],
  "Doctor Jane Foster": [
   "trigger: return target creature card with mana value 3 or less from your graveyard to your hand. If you gained life this turn, return that card to the battlefield instea"
- ],
- "Dokuchi Silencer": [
-  "trigger: you may discard a creature card. When you do, destroy target creature or planeswalker that player controls."
  ],
  "Dominion Infiltration": [
   "spell: Choose X target creatures your opponents control. For each of them, create a token that's a copy of that creature, except it has changeling. Those tokens gain h"
@@ -2048,9 +2024,6 @@
  ],
  "Dreamshaper Shaman": [
   "trigger: you may pay {2}{R} and sacrifice a nonland permanent. If you do, reveal cards from the top of your library until you reveal a nonland permanent card. Put that c"
- ],
- "Dredger's Insight": [
-  "trigger: mill four cards. You may put an artifact, creature, or land card from among the milled cards into your hand."
  ],
  "Dredging Claw": [
   "missing-trigger: Whenever a creature enters from your graveyard, you may attach this Equipment to it."
@@ -3116,9 +3089,6 @@
   "trigger: you may put her into her owner's library third from the top.",
   "trigger: you may put her into her owner's library third from the top."
  ],
- "Godsend": [
-  "missing-trigger: Whenever equipped creature blocks or becomes blocked by one or more creatures, you may exile one of those creatures."
- ],
  "Godsire": [
   "ability: Create an 8/8 Beast creature token that's red, green, and white."
  ],
@@ -3526,14 +3496,8 @@
  "Honorbound Page // Forum's Favor": [
   "ability: Cast a copy of Forum's Favor"
  ],
- "Hooded Blightfang": [
-  "missing-trigger: Whenever a creature you control with deathtouch attacks, each opponent loses 1 life and you gain 1 life. | Whenever a creature you control with deathtouch deals"
- ],
  "Horn of Plenty": [
   "trigger: they may pay {1}. If the player does, they draw a card at the beginning of the next end step."
- ],
- "Horrid Shadowspinner": [
-  "trigger: you may draw cards equal to its power. If you do, discard that many cards."
  ],
  "Hostage Taker": [
   "trigger: exile another target creature or artifact until ~ leaves the battlefield. You may cast that card for as long as it remains exiled, and mana of any type can be s"
@@ -3580,9 +3544,6 @@
  ],
  "Hypergenesis": [
   "spell: Starting with you, each player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield. Repeat this process until no one p"
- ],
- "Hypothesizzle": [
-  "spell: Draw two cards. Then you may discard a nonland card. When you do, ~ deals 4 damage to target creature."
  ],
  "Ice Cage": [
   "missing-trigger: When enchanted creature becomes the target of a spell or ability, destroy this Aura."
@@ -3881,9 +3842,6 @@
  ],
  "Jadzi, Steward of Fate // Oracle's Gift": [
   "ability: Cast a copy of Oracle's Gift"
- ],
- "Jagged Poppet": [
-  "trigger: discard that many cards."
  ],
  "Jailbreak Scheme": [
   "spell-mode: Target artifact or creature's owner puts it on their choice of the top or bottom of their library."
@@ -4383,9 +4341,6 @@
  "Lingering Death": [
   "missing-trigger: At the beginning of the end step of enchanted creature's controller, that player sacrifices that creature."
  ],
- "Linvala, Shield of Sea Gate": [
-  "ability: Choose hexproof or indestructible. Creatures you control gain that ability until end of turn."
- ],
  "Lita, Little Orphan Amphibian": [
   "trigger: choose one that hasn't been chosen this turn.\n• Put a +1/+1 counter on ~.\n• Create a Food token. \n• Scry 1."
  ],
@@ -4636,9 +4591,6 @@
   "trigger: reveal the top seven cards of your library. Put all enchantment cards from among them into your hand and the rest on the bottom of your library in a random orde",
   "ability: Lock or unlock a door of target Room you control. Activate only as a sorcery."
  ],
- "Marina Vendrell's Grimoire": [
-  "trigger: discard that many cards. Then if you have no cards in hand, you lose the game."
- ],
  "Mark for Death": [
   "spell: Target creature an opponent controls blocks this turn if able. Untap that creature. Other creatures that player controls can't block this turn."
  ],
@@ -4763,9 +4715,6 @@
  ],
  "Metamorphose": [
   "spell: Put target permanent an opponent controls on top of its owner's library. That opponent may put an artifact, creature, enchantment, or land card from their hand "
- ],
- "Meteor Crater": [
-  "ability: Choose a color of a permanent you control. Add one mana of that color."
  ],
  "Meteor Shower": [
   "spell: ~ deals X plus 1 damage divided as you choose among any number of targets."
@@ -4914,9 +4863,6 @@
  ],
  "Molten Note": [
   "spell: ~ deals damage to target creature equal to the amount of mana spent to cast ~. Untap all creatures you control."
- ],
- "Molten-Core Maestro": [
-  "trigger: put a +1/+1 counter on ~. If five or more mana was spent to cast that spell, add an amount of {R} equal to ~'s power."
  ],
  "Moment of Glory": [
   "spell: Put a +1/+1 counter on target creature you control. If ~ was cast from a graveyard, also put a +1/+1 counter on each other creature you control."
@@ -5296,9 +5242,6 @@
  "Ocelot Pride": [
   "trigger: if you gained life this turn, create a 1/1 white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, cr"
  ],
- "Ochre Jelly": [
-  "trigger: if it had two or more +1/+1 counters on it, create a token that's a copy of it at the beginning of the next end step. The token enters with half that many +1/+1"
- ],
  "Odric, Blood-Cursed": [
   "trigger: create X Blood tokens, where X is the number of abilities from among flying, first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink,"
  ],
@@ -5449,9 +5392,6 @@
  ],
  "Owen Grady, Raptor Trainer": [
   "ability: Put your choice of a reach, menace, trample, or haste counter on target Dinosaur. Activate only as a sorcery."
- ],
- "Pack Guardian": [
-  "trigger: you may discard a land card. If you do, create a 2/2 green Wolf creature token."
  ],
  "Pain Magnification": [
   "missing-trigger: Whenever an opponent is dealt 3 or more damage by a single source, that player discards a card."
@@ -5845,9 +5785,6 @@
  ],
  "Prophetic Titan": [
   "trigger: choose one. If there are four or more card types among cards in your graveyard, choose both instead.\n• ~ deals 4 damage to any target.\n• Look at the top four ca"
- ],
- "Protean Hydra": [
-  "missing-trigger: Whenever a +1/+1 counter is removed from this creature, put two +1/+1 counters on it at the beginning of the next end step."
  ],
  "Providence": [
   "spell: You may reveal ~ from your opening hand. If you do, at the beginning of the first upkeep, your life total becomes 26.\nYour life total becomes 26."
@@ -6409,10 +6346,6 @@
  "Robot Domination": [
   "trigger: sacrifice it and create three 2/2 colorless Robot Villain artifact creature tokens."
  ],
- "Rocco, Street Chef": [
-  "trigger: each player exiles the top card of their library. Until your next end step, each player may play the card they exiled this way.",
-  "missing-trigger: At the beginning of your end step, each player exiles the top card of their library. Until your next end step, each player may play the card they exiled this wa"
- ],
  "Rocketeer Boostbuggy": [
   "ability: ~ becomes an artifact creature. Put a +1/+1 counter on it."
  ],
@@ -6803,9 +6736,6 @@
  "Serene Remembrance": [
   "spell: Shuffle ~ and up to three target cards from a single graveyard into their owners' libraries."
  ],
- "Serum-Core Chimera": [
-  "ability: Draw a card. Then you may discard a nonland card. When you discard a card this way, ~ deals 3 damage to target creature or planeswalker. Activate only as a sorc"
- ],
  "Seven of Nine": [
   "missing-trigger: Whenever you face a dilemma, draw a card. (You face a dilemma as you choose one or more modes for a spell or ability.)"
  ],
@@ -6861,9 +6791,6 @@
  ],
  "Shapeshifter": [
   "trigger: you may choose a number between 0 and 7."
- ],
- "Sharae of Numbing Depths": [
-  "missing-trigger: When Sharae enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one"
  ],
  "Shard Convergence": [
   "spell: Search your library for a Plains card, an Island card, a Swamp card, and a Mountain card. Reveal those cards, put them into your hand, then shuffle."
@@ -6981,9 +6908,6 @@
  ],
  "Sierra, Nuka's Biggest Fan": [
   "trigger: put a quest counter on ~ and create a Food token."
- ],
- "Sigarda's Splendor": [
-  "trigger: draw a card if your life total is greater than or equal to the last noted life total for ~. Then note your life total."
  ],
  "Sigarda, Champion of Light": [
   "trigger: if you control three or more creatures with different powers, look at the top five cards of your library. You may reveal a Human creature card from among them a"
@@ -7459,9 +7383,6 @@
  "Startled Awake // Persistent Nightmare": [
   "ability: Put ~ from your graveyard onto the battlefield transformed. Activate only as a sorcery."
  ],
- "Starving Revenant": [
-  "trigger: surveil 2. Then for each card you put on top of your library, you draw a card and you lose 3 life."
- ],
  "Step Right Up": [
   "spell: Open two Attractions. "
  ],
@@ -7692,9 +7613,6 @@
  ],
  "Sword of Kaldra": [
   "missing-trigger: Whenever equipped creature deals damage to a creature, exile that creature. (Exile it only if it's still on the battlefield.)"
- ],
- "Sword of the Meek": [
-  "missing-trigger: Whenever a 1/1 creature you control enters, you may return this card from your graveyard to the battlefield, then attach it to that creature."
  ],
  "Sword-Point Diplomacy": [
   "spell: Reveal the top three cards of your library. For each of those cards, put that card into your hand unless any opponent pays 3 life. Then exile the rest."
@@ -8973,9 +8891,6 @@
  ],
  "Windbrisk Heights": [
   "ability: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."
- ],
- "Winding Canyons": [
-  "ability: You may cast creature spells this turn as though they had flash."
  ],
  "Winds of Qal Sisma": [
   "spell: Prevent all combat damage that would be dealt this turn.\nIf you control a creature with power 4 or greater, instead prevent all combat damage that would be deal"

@@ -168,6 +168,39 @@ function parseTriggerText(text, speed) {
       if ((q = line.match(/^Whenever you put one or more counters on ~, (.+)$/i))) { add('counterPut', q[1], { self: true, anyKindSelf: true }); continue; }
       // Invisible Woman, Sue Storm: "Whenever you put one or more +1/+1 counters on one or more other Heroes you control"
       if ((q = line.match(/^Whenever you put one or more ([+\-\d\/]+) counters on one or more other ([A-Z][\w-]+) you control, (.+)$/))) { add('counterPut', q[3], { anyKind: true, other: true, counterKindOnly: q[1], kindF: kindWords(q[2]), oncePerEvent: true }); continue; }
+      // the follow-ups of a creature preventing damage to itself (rules.js selfPreventDamage): Sekki's Spirits, Khârn's control change,
+      // Phyrexian Vindicator's reflected damage
+      if (/^(?:[^—]{1,40} — )?If damage would be dealt to (?:~|this creature)[^.]*, prevent that damage/i.test(line)) {
+        if (/create that many 1\/1 colorless Spirit creature tokens/.test(line)) add('p:selfPrevented', 'Create X 1/1 colorless Spirit creature tokens.', { pred: (c, ev) => ev.iid === c.iid && ev.kind === 'spirits' && { x: ev.amount } });
+        if (/an opponent of your choice gains control of it/.test(line)) add('p:selfPrevented', 'An opponent of your choice gains control of ~.', { pred: (c, ev) => ev.iid === c.iid && ev.kind === 'kharn' && {} });
+        if (/When damage is prevented this way, (?:~|this creature) deals that much damage to any other target/.test(line)) add('p:selfPrevented', '~ deals X damage to any other target.', { pred: (c, ev) => ev.iid === c.iid && ev.kind === 'reflect' && { x: ev.amount } });
+        continue;
+      }
+      // Protean Hydra: "Whenever a +1/+1 counter is removed from this creature, put two +1/+1 counters on it at the beginning of the next end step."
+      if (/^Whenever a \+1\/\+1 counter is removed from (?:~|this creature), put two \+1\/\+1 counters on it at the beginning of the next end step\.$/i.test(line)) {
+        add('p:counterRemoved', 'Put X +1/+1 counters on ~ at the beginning of the next end step.', { pred: (c, ev) => ev.iid === c.iid && ev.kind === '+1/+1' && { x: 2 * ev.n } });
+        continue;
+      }
+      // Hooded Blightfang: "Whenever a creature you control with deathtouch attacks, …"
+      if ((q = line.match(/^Whenever a creature you control with (deathtouch|flying|lifelink|trample|menace|vigilance|first strike|double strike|haste|reach|defender|indestructible|hexproof|infect|wither) attacks, (.+)$/i))) { const kw = q[1].toLowerCase(); add('p:attacks', q[2], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && hasKw(t, kw) && { it: { iid: t.iid }, thatPlayer: ev.defender }; } }); continue; }
+      // Hooded Blightfang: "Whenever a creature you control with deathtouch deals damage to a planeswalker, destroy that planeswalker."
+      if ((q = line.match(/^Whenever a creature you control with (deathtouch|flying|lifelink|trample|menace|infect) deals damage to a planeswalker, (.+)$/i))) { const kw = q[1].toLowerCase(); add('p:dealsDamage', q[2], { pred: (c, ev) => { const t = card(ev.iid); const pw = ev.other && card(ev.other); return !!t && t.controller === c.controller && isCreature(t) && hasKw(t, kw) && !!pw && /Planeswalker/.test(tlOf(pw.def)) && { it: { iid: pw.iid } }; } }); continue; }
+      // Barrow-Blade, Godsend: "Whenever equipped creature blocks or becomes blocked by a creature / one or more creatures, …"
+      if ((q = line.match(/^Whenever equipped creature blocks or becomes blocked by (?:a creature|one or more creatures), (.+)$/i))) {
+        add('p:blocks', q[1], { pred: (c, ev) => c.attachedTo && ev.iid === c.attachedTo && { it: { iid: ev.attacker }, them: [ev.attacker] } });
+        add('p:blocked', q[1], { pred: (c, ev) => c.attachedTo && ev.iid === c.attachedTo && (ev.blockers || []).length > 0 && { it: { iid: ev.blockers[0] }, them: ev.blockers.slice() } });
+        continue;
+      }
+      // Sword of the Meek: "Whenever a 1/1 creature you control enters, you may return this card from your graveyard to the battlefield, then attach it to that creature."
+      if ((q = line.match(/^Whenever a (\d+)\/(\d+) creature you control enters, (.+)$/i))) { const [pp, tt] = [+q[1], +q[2]]; add('p:enters', q[3], { fromGy: /from your graveyard/i.test(q[3]), pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === (c.controller || c.owner) && isCreature(t) && power(t) === pp && toughness(t) === tt && { it: { iid: t.iid } }; } }); continue; }
+      // Sharae of Numbing Depths: "Whenever you tap one or more untapped creatures your opponents control, draw a card. This ability triggers only once each turn."
+      if ((q = line.match(/^Whenever you tap one or more untapped creatures your opponents control, (.+?)(?: This ability triggers only once each turn\.)?$/i))) { add('p:tapped', q[1], { pred: (c, ev) => { const t = card(ev.iid); if (!t || !isCreature(t) || ev.by !== c.controller || t.controller === c.controller) return false; if (/only once each turn/i.test(line)) { if (c.tapTrigTurn === G.s.turn) return false; c.tapTrigTurn = G.s.turn; } return { it: { iid: t.iid } }; } }); continue; }
+      // Rocco, Street Chef: "Whenever a player plays a land from exile or casts a spell from exile, …"
+      if ((q = line.match(/^Whenever a player plays a land from exile or casts a spell from exile, (.+)$/i))) {
+        add('p:cast', q[1], { pred: (c, ev) => { const sp = card(ev.iid); return !!sp && sp.castFrom === 'exile' && { thatPlayer: ev.controller }; } });
+        add('p:enters', q[1], { pred: (c, ev) => { const ll = G.s.lastLandPlay; return !!ll && ll.iid === ev.iid && ll.from === 'exile' && { thatPlayer: ll.pid }; } });
+        continue;
+      }
       // Sarkhan's Unsealing: "Whenever you cast a creature spell with power 4, 5, or 6, this enchantment deals 4 damage to any target."
       if ((q = line.match(/^Whenever you cast a creature spell with power ((?:\d+, )+)or (\d+), (.+)$/i))) {
         const ps = [...q[1].split(/,\s*/).filter(Boolean), q[2]].map(Number);

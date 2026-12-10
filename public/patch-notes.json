@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.399",
+    "title": "More cards work (batch 2)",
+    "notes": [
+      "Creatures that prevent damage to themselves now do: Protean Hydra, Polukranos (Unchained), Sekki, Phyrexian Hydra, Phyrexian Vindicator, Khârn, Anti-Venom, Jared Carthalion and the Phantom creatures (spells and combat).",
+      "Die tables with a single-number row (a natural 20) now only apply the row you rolled: Cone of Cold, Wand of Wonder, The Deck of Many Things and others were applying extra rows.",
+      "\"Tap target creature … and put a stun counter on it\" (and similar \"tap/untap X and …\" wording) now does both halves.",
+      "Newly working: Hooded Blightfang, Barrow-Blade, Godsend, Sword of the Meek, Sharae, Rocco, Dokuchi Silencer, Meteor Crater, Sigarda's Splendor, Linvala (Shield of Sea Gate), Winding Canyons, Starving Revenant, Marina Vendrell's Grimoire, Anzrag's Rampage, Attempted Murder, Ochre Jelly, Dredger's Insight, Analyze the Pollen and Molten-Core Maestro."
+    ]
+  },
+  {
     "version": "1.3.398",
     "title": "More cards work (batch 1)",
     "notes": [

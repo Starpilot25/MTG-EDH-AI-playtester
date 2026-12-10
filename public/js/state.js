@@ -453,7 +453,7 @@ export function esc(s) {
 export function tapPerm(c) {
   if (!c || c.tapped) return;
   c.tapped = true;
-  if (c.zone === 'battlefield') queueEvent({ type: 'tapped', iid: c.iid, controller: c.controller });
+  if (c.zone === 'battlefield') queueEvent({ type: 'tapped', iid: c.iid, controller: c.controller, by: (G.s && G.s.effectCtl) || null }); // by: whose spell or ability tapped it (Sharae)
   tappedHook(c); // Captain America
 }
 export function tappedHook(c) {
@@ -871,6 +871,8 @@ function entering(c, opts) {
     queueEvent({ type: 'payToUntap', iid: c.iid, controller: c.controller, life: et.life });
   }
   if (isCreature(c) && repl('oppEnterTapped', c.controller)) c.tapped = true;
+  // Cone of Cold (20): "Until your next turn, creatures your opponents control enter tapped."
+  if (isCreature(c) && (G.s.oppCreaturesEnterTapped || []).some((x) => x.pid !== c.controller && G.s.turn < x.until)) c.tapped = true;
   if (repl('oppPermsTapped', c.controller)) c.tapped = true;
   if (/^Living weapon|\bLiving weapon\b/m.test(o) || /\bFor Mirrodin!/m.test(o) || /\bJob select\b/i.test(o)) queueEvent({ type: 'germ', iid: c.iid, controller: c.controller });
   queueEvent({ type: 'enters', iid: c.iid, controller: c.controller, creature: isCreature(c), token: c.token, land: isLand(c), def: c.def });
@@ -936,6 +938,7 @@ export function addCounters(c, kind, n, opts = {}) {
     for (let k = 0; k < dbl; k++) n *= 2;
   }
   const loreBefore = kind === 'lore' ? c.counters.lore || 0 : 0;
+  const plusBefore = c.counters['+1/+1'] || 0;
   // +1/+1 and -1/-1 counters annihilate each other
   c.counters[kind] = Math.max(0, (c.counters[kind] || 0) + n);
   if (kind === '+1/+1' || kind === '-1/-1') {
@@ -952,6 +955,8 @@ export function addCounters(c, kind, n, opts = {}) {
   if (n > 0) c.counterTurn = G.s.turn; // "if you put a counter on ~ this turn" 
   if (n > 0 && by && G.s.ts && G.s.ts[by] && c.zone === 'battlefield' && isCreature(c)) G.s.ts[by].counterOnCreature = true;
   if (n > 0 && !opts.silent) queueEvent({ type: 'counterPut', iid: c.iid, kind, n, controller: c.controller, by });
+  // Protean Hydra: "Whenever a +1/+1 counter is removed from this creature" (taken off, or cancelled by a -1/-1 counter)
+  { const gone = plusBefore - (c.counters['+1/+1'] || 0); if (gone > 0 && c.zone === 'battlefield' && !opts.silent) queueEvent({ type: 'counterRemoved', iid: c.iid, kind: '+1/+1', n: gone, controller: c.controller }); }
   // adding lore counters to a Saga triggers each chapter it reaches, whatever put them there (Satsuki, Clash of the Eikons, Sigurd, Doubling Season)
   if (kind === 'lore' && n > 0 && c.zone === 'battlefield' && /^[IVX]+(?:, [IVX]+)* — /m.test(oracle(c))) {
     for (let v = loreBefore + 1; v <= c.counters.lore; v++) queueEvent({ type: 'chapter', iid: c.iid, chapter: v, controller: c.controller });
