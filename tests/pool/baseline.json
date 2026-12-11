@@ -225,9 +225,6 @@
  "Angrath, Minotaur Pirate": [
   "ability: Destroy all creatures target opponent controls. ~ deals damage to that player equal to their total power."
  ],
- "Angrath, the Flame-Chained": [
-  "ability: Gain control of target creature until end of turn. Untap it. It gains haste until end of turn. Sacrifice it at the beginning of the next end step if it has mana"
- ],
  "Anointer of Valor": [
   "missing-trigger: Whenever a creature attacks, you may pay {3}. When you do, put a +1/+1 counter on that creature."
  ],
@@ -1134,9 +1131,6 @@
  "Chainer's Torment": [
   "trigger: Create an X/X black Nightmare Horror creature token, where X is half your life total, rounded up. It deals X damage to you."
  ],
- "Champion of Stray Souls": [
-  "ability: Put ~ from your graveyard on top of your library."
- ],
  "Champions of Minas Tirith": [
   "trigger: if you're the monarch, that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."
  ],
@@ -1157,9 +1151,6 @@
  ],
  "Chandra's Triumph": [
   "spell: ~ deals 3 damage to target creature or planeswalker an opponent controls. ~ deals 5 damage instead if you control a Chandra planeswalker."
- ],
- "Chandra, Fire Artisan": [
-  "missing-trigger: Whenever one or more loyalty counters are removed from Chandra, she deals that much damage to target opponent or planeswalker."
  ],
  "Chandra, Flameshaper": [
   "ability: Add {R}{R}{R}. Exile the top three cards of your library. Choose one. You may play that card this turn."
@@ -1331,7 +1322,6 @@
   "ability: Put a +1/+1 counter on target creature you control. Then if you control three or more creatures with different powers, you may play the exiled card without payi"
  ],
  "Combine Guildmage": [
-  "ability: This turn, each creature you control enters with an additional +1/+1 counter on it.",
   "ability: Move a +1/+1 counter from target creature you control onto another target creature you control."
  ],
  "Combo Attack": [
@@ -2163,9 +2153,6 @@
  "Energy Vortex": [
   "missing-trigger: At the beginning of your upkeep, remove all vortex counters from this enchantment. | At the beginning of the chosen player's upkeep, this enchantment deals 3 da"
  ],
- "Enigma Sphinx": [
-  "trigger: put it into your library third from the top."
- ],
  "Ensign Pavel Chekov": [
   "trigger: each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that "
  ],
@@ -2758,9 +2745,6 @@
  "Gastal Thrillroller": [
   "trigger: it becomes an artifact creature until end of turn."
  ],
- "Gate Colossus": [
-  "trigger: you may put ~ from your graveyard on top of your library."
- ],
  "Gather Specimens": [
   "spell: If a creature would enter the battlefield under an opponent's control this turn, it enters under your control instead."
  ],
@@ -2855,9 +2839,6 @@
  "Ghosthelm Courier": [
   "ability: Target Wizard creature gets +2/+2 and has shroud for as long as ~ remains tapped."
  ],
- "Ghostly Keybearer": [
-  "trigger: unlock a locked door of up to one target Room you control."
- ],
  "Giant Albatross": [
   "trigger: you may pay {1}{U}. If you do, for each creature that dealt damage to ~ this turn, destroy that creature unless its controller pays 2 life. A creature destroyed"
  ],
@@ -2932,12 +2913,6 @@
  ],
  "Glorfindel, Dauntless Rescuer": [
   "trigger: choose one and ~ gets +1/+1 until end of turn.\n• ~ must be blocked this turn if able.\n• ~ can't be blocked by more than one creature each combat this turn."
- ],
- "Glorious End": [
-  "spell: End the turn. \nAt the beginning of your next end step, you lose the game."
- ],
- "Glowspore Shaman": [
-  "trigger: mill three cards. You may put a land card from your graveyard on top of your library."
  ],
  "Glyph Keeper": [
   "trigger: counter that spell or ability."
@@ -3933,9 +3908,6 @@
  "Kestia, the Cultivator": [
   "missing-trigger: Whenever an enchanted creature or enchantment creature you control attacks, draw a card."
  ],
- "Keys to the House": [
-  "ability: Lock or unlock a door of target Room you control. Activate only as a sorcery."
- ],
  "Khaaaaaaaaaaaannn!": [
   "spell: ~ deals twice X damage to target creature. If that creature would die this turn, exile it instead."
  ],
@@ -4047,9 +4019,6 @@
  ],
  "Kuroki, Thief of Talents": [
   "trigger: target opponent may draw four cards. If they do, look at that player's hand and you may cast a spell from their hand without paying its mana cost. If they don't"
- ],
- "Kusari-Gama": [
-  "missing-trigger: Whenever equipped creature deals damage to a blocking creature, this Equipment deals that much damage to each other creature defending player controls."
  ],
  "Kylox's Voltstrider": [
   "trigger: you may cast an instant or sorcery spell from among cards exiled with it. If that spell would be put into a graveyard, put it on the bottom of its owner's libra"
@@ -4289,9 +4258,6 @@
  "Long River's Pull": [
   "spell: Counter target creature spell. If the gift was promised, instead counter target spell."
  ],
- "Loot, the Nexus": [
-  "ability: Choose a color. Add one mana of that color for each different power among creatures you control."
- ],
  "Lorehold Excavation": [
   "trigger: mill a card. If a land card was milled this way, you gain 1 life. Otherwise, ~ deals 1 damage to each opponent."
  ],
@@ -4469,9 +4435,6 @@
  ],
  "Mardu Siegebreaker": [
   "trigger: for each opponent, create a tapped token that's a copy of the exiled card attacking that opponent. At the beginning of your next end step, sacrifice those token"
- ],
- "Marina Vendrell": [
-  "ability: Lock or unlock a door of target Room you control. Activate only as a sorcery."
  ],
  "Mark for Death": [
   "spell: Target creature an opponent controls blocks this turn if able. Untap that creature. Other creatures that player controls can't block this turn."
@@ -5043,9 +5006,6 @@
  "North Wind Avatar": [
   "trigger: if you cast it, you may put a card you own from outside the game into your hand."
  ],
- "Northampton Farm": [
-  "ability: Return a creature card exiled with ~ to the battlefield under your control. Return each other card exiled with ~ to its owner's hand."
- ],
  "Not Forgotten": [
   "spell: Put target card from a graveyard on your choice of the top or bottom of its owner's library. Create a 1/1 white Spirit creature token with flying."
  ],
@@ -5394,9 +5354,6 @@
  ],
  "Phyrexian Furnace": [
   "ability: Exile the bottom card of target player's graveyard."
- ],
- "Phyrexian Negator": [
-  "trigger: sacrifice that many permanents."
  ],
  "Phyrexian Portal": [
   "ability: If your library has ten or more cards in it, target opponent looks at the top ten cards of your library and separates them into two face-down piles. Exile one o"
@@ -5789,9 +5746,6 @@
  ],
  "Radiant Grace // Radiant Restraints": [
   "trigger: return ~ to the battlefield transformed under your control attached to target opponent."
- ],
- "Radiant Scrollwielder": [
-  "trigger: exile an instant or sorcery card at random from your graveyard. You may cast it this turn. If a spell cast this way would be put into your graveyard, exile it i"
  ],
  "Radiate": [
   "spell: Choose target instant or sorcery spell that targets only a single permanent or player. Copy that spell for each other permanent or player the spell could target"
@@ -6514,9 +6468,6 @@
  "Selvala's Enforcer": [
   "trigger: each player reveals the top card of their library. For each nonland card revealed this way, put a +1/+1 counter on ~. Then each player draws a card."
  ],
- "Selvala, Eager Trailblazer": [
-  "ability: Choose a color. Add one mana of that color for each different power among creatures you control."
- ],
  "Semester Foreseer // Peer Review": [
   "ability: Cast a copy of Peer Review"
  ],
@@ -6534,9 +6485,6 @@
  ],
  "Sequence Engine": [
   "ability: Exile target creature card with mana value X from a graveyard. Create a 0/0 green and blue Fractal creature token. Put X +1/+1 counters on it. Activate only as "
- ],
- "Sequestered Stash": [
-  "ability: Mill five cards. Then you may put an artifact card from your graveyard on top of your library."
  ],
  "Seraph": [
   "trigger: put that card onto the battlefield under your control at the beginning of the next end step. Sacrifice the creature when you lose control of ~."
@@ -7854,9 +7802,6 @@
  "Thurid, Mare of Destiny": [
   "trigger: or Horse creature spell, copy it."
  ],
- "Tiana, Ship's Caretaker": [
-  "missing-trigger: Whenever an Aura or Equipment you control is put into a graveyard from the battlefield, you may return that card to its owner's hand at the beginning of the nex"
- ],
  "Tidal Flats": [
   "ability: For each attacking creature without flying, its controller may pay {1}. If that player doesn't, creatures you control blocking that creature gain first strike u"
  ],
@@ -8807,12 +8752,6 @@
  ],
  "Yukora, the Prisoner": [
   "trigger: sacrifice all non-Ogre creatures you control."
- ],
- "Zagras, Thief of Heartbeats": [
-  "missing-trigger: Whenever a creature you control deals combat damage to a planeswalker, destroy that planeswalker."
- ],
- "Zameck Guildmage": [
-  "ability: This turn, each creature you control enters with an additional +1/+1 counter on it."
  ],
  "Zareth San, the Trickster": [
   "ability: Put ~ from your hand onto the battlefield tapped and attacking."

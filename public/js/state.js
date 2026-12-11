@@ -885,6 +885,8 @@ function entering(c, opts) {
 // the effects that care about that creature type (Adaptive Automaton's chosen type, picked as it enters: Giada sees it).
 export function enterCounterBonus(c, onlySub = null) {
   const s = G.s;
+  // Zameck Guildmage: "This turn, each creature you control enters with an additional +1/+1 counter on it."
+  if (!onlySub && isCreature(c) && (s.enterPlusTurn || []).some((x) => x.pid === c.controller && x.turn === s.turn)) addCounters(c, '+1/+1', (s.enterPlusTurn || []).filter((x) => x.pid === c.controller && x.turn === s.turn).length, { silent: true });
   for (const iid of s.players[c.controller].zones.battlefield) {
     const src = s.cards[iid];
     if (!src || src.phasedOut || src.faceDown) continue;
@@ -960,6 +962,7 @@ export function addCounters(c, kind, n, opts = {}) {
   if (n > 0 && !opts.silent) queueEvent({ type: 'counterPut', iid: c.iid, kind, n, controller: c.controller, by, firstThisTurn: firstPlus });
   // Protean Hydra: "Whenever a +1/+1 counter is removed from this creature" (taken off, or cancelled by a -1/-1 counter)
   { const gone = plusBefore - (c.counters['+1/+1'] || 0); if (gone > 0 && c.zone === 'battlefield' && !opts.silent) queueEvent({ type: 'counterRemoved', iid: c.iid, kind: '+1/+1', n: gone, controller: c.controller }); }
+  if (kind !== '+1/+1' && n < 0 && c.zone === 'battlefield' && !opts.silent) queueEvent({ type: 'counterRemoved', iid: c.iid, kind, n: -n, controller: c.controller }); // Chandra, Fire Artisan
   // adding lore counters to a Saga triggers each chapter it reaches, whatever put them there (Satsuki, Clash of the Eikons, Sigurd, Doubling Season)
   if (kind === 'lore' && n > 0 && c.zone === 'battlefield' && /^[IVX]+(?:, [IVX]+)* — /m.test(oracle(c))) {
     for (let v = loreBefore + 1; v <= c.counters.lore; v++) queueEvent({ type: 'chapter', iid: c.iid, chapter: v, controller: c.controller });

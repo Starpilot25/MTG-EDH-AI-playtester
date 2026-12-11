@@ -631,6 +631,11 @@ async function endStepThings(pid) {
       continue;
     }
     // Necropotence: the face-down exiled card goes to its owner's hand
+    // Tiana, Ship's Caretaker
+    if (d.kind === 'toHandFromGy') {
+      if (c.zone === 'graveyard') { move(d.iid, 'hand'); log(c.owner, `${nameTag(c)} returns to its owner's hand.`); }
+      continue;
+    }
     if (d.kind === 'toHandFromExile') {
       if (c.zone === 'exile') { c.faceDown = false; delete c.hiddenExile; move(d.iid, 'hand'); log(d.pid, `${d.pid === 'p' ? 'You put' : seatName(d.pid) + ' puts'} a card exiled with Necropotence into ${d.pid === 'p' ? 'your' : 'its'} hand.`); }
       continue;

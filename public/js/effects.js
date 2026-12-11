@@ -26144,3 +26144,150 @@ on(/^if that creature is an? ([a-z]+), it deals damage equal to its power to eac
   const k = Math.max(0, power(c));
   for (const o of opponents(env.me).filter(inGame)) damagePlayer(env, c, o, k);
 }, { first: true });
+// Rooms: "Lock or unlock a door of target Room you control." / "unlock a locked door of up to one target Room you control" /
+// "… or unlock a locked door of a Room you control". Unlocking this way is not paying for it; it still counts as unlocking (triggers).
+async function lockOrUnlock(env, phrase, mode) {
+  const pool = cardsIn(env.me, 'battlefield').filter((c) => c.unlocked && DB[c.def].faces.length === 2 && (mode !== 'unlock' || c.unlocked.some((u) => !u)));
+  if (!pool.length) { env.lastMay = false; return env.did.push('has no Room to change'); }
+  const upTo = /up to one/.test(phrase);
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Choose a Room you control`, cards: pool.map((c) => c.iid), min: upTo ? 0 : 1, max: 1, purpose: 'target', src: env.src, aiScore: (c) => (c.unlocked.some((u) => !u) ? 2 : 0) + cardValue(c) / 10 });
+  if (!p) return;
+  const room = card(p.iid || p);
+  const doors = [0, 1].filter((k) => mode !== 'unlock' || !room.unlocked[k]);
+  let door = doors[0];
+  if (doors.length > 1) {
+    const k = await env.choosers[env.me].choose({ prompt: `Which door of ${cardName(room)}?`, options: doors.map((d) => ({ label: `${room.unlocked[d] ? 'Lock' : 'Unlock'} ${DB[room.def].faces[d].name}` })), aiPick: () => Math.max(0, doors.findIndex((d) => !room.unlocked[d])) });
+    door = doors[k] ?? doors[0];
+  }
+  const unlocking = !room.unlocked[door];
+  room.unlocked = room.unlocked.map((u, k) => (k === door ? unlocking : u));
+  if (unlocking) queueEvent({ type: 'unlock', iid: room.iid, door, controller: room.controller });
+  G.s.bfv = (G.s.bfv || 0) + 1;
+  env.lastMay = true;
+  env.did.push(`${unlocking ? 'unlocks' : 'locks'} ${DB[room.def].faces[door].name}`);
+}
+on(/^lock or unlock a door of target room you control$/, async (m, env) => lockOrUnlock(env, m[0], 'either'), { first: true });
+on(/^unlock a locked door of (up to one target room|target room|a room) you control$/, async (m, env) => lockOrUnlock(env, m[0], 'unlock'), { first: true });
+on(/^return an enchantment card from your graveyard to your hand or unlock a locked door of a room you control$/, async (m, env) => {
+  const gy = cardsIn(env.me, 'graveyard').filter((c) => isType(c, 'Enchantment') || /\bEnchantment\b/.test(DB[c.def].typeLine || ''));
+  const rooms = cardsIn(env.me, 'battlefield').filter((c) => c.unlocked && c.unlocked.some((u) => !u));
+  const opts = [...(gy.length ? [{ label: 'Return an enchantment card to your hand' }] : []), ...(rooms.length ? [{ label: 'Unlock a locked door of a Room you control' }] : [])];
+  if (!opts.length) return env.did.push('has nothing to do');
+  const k = opts.length === 1 ? 0 : await env.choosers[env.me].choose({ prompt: 'Choose one', options: opts, aiPick: () => (rooms.length ? opts.length - 1 : 0) });
+  if (/^Return/.test(opts[k].label)) return runSentence('return target enchantment card from your graveyard to your hand', env);
+  return lockOrUnlock(env, 'a room', 'unlock');
+}, { first: true });
+// ============================================================ batch 7
+// Enigma Sphinx: "put it into your library third from the top"
+on(/^put (?:it|~) into (?:your|its owner's) library (second|third|fourth|fifth) from the top$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || c.zone !== 'graveyard') return;
+  move(c.iid, 'library');
+  const z = zoneOf(c.owner, 'library');
+  z.splice(z.indexOf(c.iid), 1);
+  const pos = { second: 2, third: 3, fourth: 4, fifth: 5 }[m[1]];
+  z.splice(Math.max(0, z.length - (pos - 1)), 0, c.iid);
+  env.did.push(`puts ${nameTag(c)} into the library ${m[1]} from the top`);
+}, { first: true });
+// Glowspore Shaman, Sequestered Stash: "you may put a land card from your graveyard on top of your library"
+on(/^(?:then )?(?:you may )?put an? (land|artifact|creature|instant or sorcery) card from your graveyard on top of your library$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'graveyard').filter((c) => matchesAny(c, m[1]));
+  if (!pool.length) return env.did.push(`no ${m[1]} card in the graveyard`);
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Put a ${m[1]} card from your graveyard on top of your library?`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'top', src: env.src, aiScore: (c) => cardValue(c) });
+  if (!p) return;
+  move(p.iid || p, 'library');
+  env.did.push(`puts ${nameTag(card(p.iid || p))} on top of the library`);
+}, { first: true });
+// Gate Colossus: "you may put this card from your graveyard on top of your library"
+on(/^put ~ from your graveyard on top of your library$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || c.zone !== 'graveyard') return;
+  move(c.iid, 'library');
+  env.did.push(`puts ${nameTag(c)} on top of the library`);
+}, { first: true });
+// Zameck Guildmage: "This turn, each creature you control enters with an additional +1/+1 counter on it." (state.js enterCounterBonus)
+on(/^this turn, each creature you control enters with an additional \+1\/\+1 counter on it$/, async (m, env) => {
+  G.s.enterPlusTurn = [...(G.s.enterPlusTurn || []).filter((x) => x.turn === G.s.turn), { pid: env.me, turn: G.s.turn }];
+  env.did.push('creatures you control enter with an extra +1/+1 counter this turn');
+}, { first: true });
+// Angrath −3: "Sacrifice it at the beginning of the next end step if it has mana value 3 or less."
+on(/^sacrifice it at the beginning of the next end step if it has mana value (\d+) or less$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || (DB[c.def].cmc || 0) > +m[1]) return;
+  G.s.delayed.push({ at: 'endStep', kind: 'sacrifice', iid: c.iid });
+  env.did.push(`${nameTag(c)} will be sacrificed at the next end step`);
+}, { first: true });
+// Radiant Scrollwielder: "exile an instant or sorcery card at random from your graveyard. You may cast it this turn. If a spell cast this way
+// would be put into your graveyard, exile it instead."
+on(/^exile an instant or sorcery card at random from your graveyard\. you may cast it this turn\. if a spell cast this way would be put into your graveyard, exile it instead$/, async (m, env) => {
+  const pool = cardsIn(env.me, 'graveyard').filter((c) => /\b(?:Instant|Sorcery)\b/.test(DB[c.def].faces[0].typeLine || ''));
+  if (!pool.length) return env.did.push('no instant or sorcery in the graveyard');
+  const c = pool[Math.floor(Math.random() * pool.length)];
+  move(c.iid, 'exile');
+  grantPlay([c.iid], env.me, { until: G.s.turn, castOnly: true });
+  G.s.exileOnResolve = { ...(G.s.exileOnResolve || {}), [c.iid]: true };
+  env.did.push(`exiles ${nameTag(c)} at random; may cast it this turn`);
+}, { first: true, multi: true });
+// Phyrexian Negator: "sacrifice that many permanents"
+on(/^sacrifice that many permanents$/, async (m, env) => {
+  const k = env.thatMuch ?? env.x ?? 0;
+  const perms = cardsIn(env.me, 'battlefield');
+  const n_ = Math.min(k, perms.length);
+  if (!n_) return;
+  const picks = n_ === perms.length ? perms.map((c) => c.iid) : (await env.choosers[env.me].pickCards({ prompt: `Sacrifice ${n_} permanent${n_ > 1 ? 's' : ''}`, cards: perms.map((c) => c.iid), min: n_, max: n_, purpose: 'sacrifice', src: env.src, aiScore: (c) => -cardValue(c) })).map((p) => p.iid || p);
+  for (const i of picks) sacrifice(i);
+  env.did.push(`sacrifices ${picks.length} permanent${picks.length === 1 ? '' : 's'}`);
+}, { first: true });
+// Glorious End: "At the beginning of your next end step, you lose the game."
+on(/^at the beginning of your next end step, you lose the game$/, async (m, env) => {
+  G.s.delayed.push({ at: 'endStep', kind: 'loseGame', pid: env.me, src: env.src && env.src.iid, whoseEnd: env.me, afterTurn: G.s.turn, why: env.src ? cardName(env.src) : 'a delayed trigger' });
+  env.did.push(`${who(env.me)} will lose the game at ${possOf(env.me)} next end step`);
+}, { first: true });
+// Selvala, Eager Trailblazer: "Choose a color. Add one mana of that color for each different power among creatures you control."
+on(/^choose a color\. add one mana of that color for each different power among creatures you control$/, async (m, env) => {
+  const k = new Set(cardsIn(env.me, 'battlefield').filter(isCreature).map((c) => power(c))).size;
+  const cols = ['W', 'U', 'B', 'R', 'G'];
+  const want = (col) => cardsIn(env.me, 'hand').reduce((a, c) => a + ((DB[c.def].manaCost || '').match(new RegExp(`\\{${col}\\}`, 'g')) || []).length, 0);
+  const ci = await env.choosers[env.me].choose({ prompt: 'Choose a color', options: cols.map((x) => ({ label: `{${x}}` })), aiPick: () => cols.indexOf(cols.slice().sort((a, b) => want(b) - want(a))[0]) });
+  if (k) addMana(env.me, Array(k).fill(cols[ci] || 'G'));
+  env.did.push(`adds ${k} {${cols[ci] || 'G'}}`);
+}, { first: true, multi: true });
+// Kusari-Gama: "this Equipment deals that much damage to each other creature defending player controls"
+on(/^~ deals that much damage to each other creature defending player controls$/, async (m, env) => {
+  const k = env.thatMuch ?? env.x ?? 0;
+  const pid = env.thatPlayer;
+  const not = env.it && env.it.iid;
+  if (!k || !pid) return;
+  const src = env.src && card(env.src.iid);
+  const objs = cardsIn(pid, 'battlefield').filter((c) => isCreature(c) && c.iid !== not);
+  for (const c of objs) damagePermanent(env, src, c, k);
+  env.did.push(`deals ${k} damage to ${objs.length} other creature${objs.length === 1 ? '' : 's'}`);
+}, { first: true });
+// Chandra, Fire Artisan: "she deals that much damage to target opponent or planeswalker"
+on(/^(?:she|he|it|~) deals that much damage to target opponent or planeswalker$/, async (m, env) => {
+  const k = env.thatMuch ?? env.x ?? 0;
+  if (!k) return;
+  const src = env.src && card(env.src.iid);
+  await dealDamage(env, src, k, 'target opponent or planeswalker');
+}, { first: true });
+// Tiana: "you may return that card to its owner's hand at the beginning of the next end step"
+on(/^(?:you may )?return that card to its owner's hand at the beginning of the next end step$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'graveyard') return;
+  G.s.delayed.push({ at: 'endStep', kind: 'toHandFromGy', iid: c.iid });
+  env.did.push(`${nameTag(c)} returns to its owner's hand at the next end step`);
+}, { first: true });
+// Northampton Farm: "Return a creature card exiled with ~ to the battlefield under your control. Return each other card exiled with ~ to its owner's hand."
+on(/^return a creature card exiled with ~ to the battlefield under your control\. return each other card exiled with ~ to its owner's hand$/, async (m, env) => {
+  const sid = env.src && env.src.iid;
+  const ex = Object.values(G.s.cards).filter((c) => c.zone === 'exile' && sid && c.exiledWith === sid);
+  const cre = ex.filter((c) => /\bCreature\b/.test(DB[c.def].faces[0].typeLine || ''));
+  let back = null;
+  if (cre.length) {
+    const [p] = await env.choosers[env.me].pickCards({ prompt: 'Return which creature to the battlefield?', cards: cre.map((c) => c.iid), min: 1, max: 1, purpose: 'reanimate', src: env.src, aiScore: (c) => cardValue(c) });
+    back = (p && (p.iid || p)) || cre[0].iid;
+    toBattlefield(back, env.me);
+  }
+  for (const c of ex) if (c.iid !== back && c.zone === 'exile') move(c.iid, 'hand');
+  env.did.push(`${back ? 'returns ' + nameTag(card(back)) + '; ' : ''}${ex.length - (back ? 1 : 0)} other card(s) to hand`);
+}, { first: true, multi: true });

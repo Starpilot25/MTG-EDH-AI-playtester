@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.404",
+    "title": "More cards work (batch 7)",
+    "notes": [
+      "Effects that lock or unlock Room doors now work: Ghostly Keybearer, Keys to the House, Ghostly Dancers and Marina Vendrell.",
+      "Newly working: Enigma Sphinx, Glowspore Shaman, Sequestered Stash, Gate Colossus, Zameck Guildmage, Angrath (the Flame-Chained), Radiant Scrollwielder, Zagras, Phyrexian Negator, Glorious End, Selvala (Eager Trailblazer), Kusari-Gama, Chandra (Fire Artisan), Tiana (Ship's Caretaker) and Northampton Farm."
+    ]
+  },
+  {
     "version": "1.3.403",
     "title": "More cards work (batch 6)",
     "notes": [
