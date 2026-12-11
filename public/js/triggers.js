@@ -241,6 +241,16 @@ function parseTriggerText(text, speed) {
         add('p:toGraveyard', q[1], { pred: (c, ev) => { if (ev.owner !== c.controller || ev.token || !((c.counters || {})['-1/-1'] > 0)) return false; if (/\b(?:Instant|Sorcery)\b/.test(tlOf(ev.def))) return false; const k = `${G.s.turn}:${G.s.step}:${G.s.evBatch || 0}`; c.batchKeys = c.batchKeys || {}; if (c.batchKeys.moon === k) return false; c.batchKeys.moon = k; return true; } });
         continue;
       }
+      // Sword of Kaldra: "Whenever equipped creature deals damage to a creature, exile that creature."
+      if ((q = line.match(/^Whenever equipped creature deals damage to a creature, (exile that creature\..*)$/i))) { add('p:dealsDamage', q[1], { pred: (c, ev) => c.attachedTo && ev.iid === c.attachedTo && ev.other && card(ev.other) && isCreature(card(ev.other)) && { it: { iid: ev.other } } }); continue; }
+      // Market Gnome: "When this creature is exiled from the battlefield while you're activating a craft ability, …"
+      if ((q = line.match(/^When (?:~|this creature) is exiled from the battlefield while you're activating a craft ability, (.+)$/i))) { add('p:leaves', q[1], { selfGone: true, pred: (c, ev) => ev.iid === c.iid && ev.craft && ev.to === 'exile' }); continue; }
+      // Norn's Inquisitor: "Whenever a permanent you control transforms into a Phyrexian, put a +1/+1 counter on it."
+      if ((q = line.match(/^Whenever a permanent you control transforms into an? ([A-Z]\w+), (.+)$/i))) { const k = q[1]; add('p:transformed', q[2], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && hasSubtype(t, k) && { it: { iid: t.iid } }; } }); continue; }
+      // Karplusan Minotaur
+      if ((q = line.match(/^Whenever you (win|lose) a coin flip, (.+)$/i))) { const ty = q[1].toLowerCase() === 'win' ? 'coinFlipWon' : 'coinFlipLost'; add('p:' + ty, q[2], { pred: (c, ev) => ev.pid === c.controller }); continue; }
+      // Archfiend of Spite: "Whenever a source an opponent controls deals damage to this creature, that source's controller loses that much life unless they sacrifice that many permanents of their choice."
+      if ((q = line.match(/^Whenever a source an opponent controls deals damage to (?:~|this creature), (.+)$/i))) { add('p:dealtDamage', q[1], { pred: (c, ev) => { if (ev.iid !== c.iid) return false; const so = ev.other && card(ev.other); const ctl = so && (so.controller || so.owner); return !!ctl && opponents(c.controller).includes(ctl) && { thatPlayer: ctl, amount: ev.amount, x: ev.amount }; } }); continue; }
       // Sarkhan's Unsealing: "Whenever you cast a creature spell with power 4, 5, or 6, this enchantment deals 4 damage to any target."
       if ((q = line.match(/^Whenever you cast a creature spell with power ((?:\d+, )+)or (\d+), (.+)$/i))) {
         const ps = [...q[1].split(/,\s*/).filter(Boolean), q[2]].map(Number);

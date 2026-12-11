@@ -288,9 +288,6 @@
  "Archdruid's Charm": [
   "spell-mode: Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then sh"
  ],
- "Archfiend of Spite": [
-  "missing-trigger: Whenever a source an opponent controls deals damage to this creature, that source's controller loses that much life unless they sacrifice that many permanents o"
- ],
  "Archmage's Newt": [
   "trigger: target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. That card gains flashback {0} "
  ],
@@ -893,9 +890,6 @@
  "Brood of Cockroaches": [
   "trigger: at the beginning of the next end step, you lose 1 life and return ~ to your hand."
  ],
- "Browbeat": [
-  "spell: Any player may have ~ deal 5 damage to them. If no one does, target player draws three cards."
- ],
  "Brown Ouphe": [
   "ability: Counter target activated ability from an artifact source."
  ],
@@ -937,9 +931,6 @@
  "Bushi Tenderfoot // Kenzo the Hardhearted": [
   "missing-trigger: When a creature dealt damage by this creature this turn dies, flip this creature."
  ],
- "By Invitation Only": [
-  "spell: Choose a number between 0 and 13. Each player sacrifices that many creatures of their choice."
- ],
  "Cabal Conditioning": [
   "spell: Any number of target players each discard a number of cards equal to the greatest mana value among permanents you control."
  ],
@@ -954,9 +945,6 @@
  ],
  "Caesar, Legion's Emperor": [
   "trigger: you may sacrifice another creature. When you do,"
- ],
- "Calamity's Wake": [
-  "spell: Exile all graveyards. Players can't cast noncreature spells this turn. Exile ~."
  ],
  "Calamity, Galloping Inferno": [
   "trigger: choose a nonlegendary creature that saddled it this turn and create a tapped and attacking token that's a copy of it. Sacrifice that token at the beginning of t"
@@ -2100,9 +2088,6 @@
  "Elite Interceptor // Rejoinder": [
   "ability: Cast a copy of Rejoinder"
  ],
- "Elite Spellbinder": [
-  "trigger: look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way cost"
- ],
  "Elkin Bottle": [
   "ability: Exile the top card of your library. Until the beginning of your next upkeep, you may play that card."
  ],
@@ -2312,9 +2297,6 @@
  "Exsanguinator Cavalry": [
   "trigger: put a +1/+1 counter on that creature and create a Blood token."
  ],
- "Extinction Event": [
-  "spell: Choose odd or even. Exile each creature with mana value of the chosen quality. "
- ],
  "Extirpate": [
   "spell: Choose target card in a graveyard other than a basic land card. Search its owner's graveyard, hand, and library for all cards with the same name as that card an"
  ],
@@ -2500,9 +2482,6 @@
  ],
  "Finale of Revelation": [
   "spell: Draw X cards. If X is 10 or more, instead shuffle your graveyard into your library, draw X cards, untap up to five lands, and you have no maximum hand size for "
- ],
- "Fire Lord Ozai": [
-  "trigger: you may sacrifice another creature. If you do, add an amount of {R} equal to the sacrificed creature's power. Until end of combat, you don't lose this mana as s"
  ],
  "Firecannon Blast": [
   "spell: ~ deals 3 damage to target creature.\n~ deals 6 damage instead if you attacked this turn."
@@ -3224,9 +3203,6 @@
  "Hammer of Bogardan": [
   "spell: ~ deals 3 damage to any target.\n{2}{R}{R}{R}: Return ~ from your graveyard to your hand. Activate only during your upkeep."
  ],
- "Hammerheim": [
-  "ability: Target creature loses all landwalk abilities until end of turn."
- ],
  "Hammers of Moradin": [
   "trigger: for each opponent, tap up to one target creature that player controls."
  ],
@@ -3697,9 +3673,6 @@
  "Invasion of Arcavios // Invocation of the Founders": [
   "trigger: search your library, graveyard, and/or outside the game for an instant or sorcery card you own, reveal it, and put it into your hand. If you search your library"
  ],
- "Invasion of Gobakhan // Lightshield Array": [
-  "trigger: look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way cost"
- ],
  "Invasion of Kaldheim // Pyre of the World Tree": [
   "trigger: exile all cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way."
  ],
@@ -3909,9 +3882,6 @@
  ],
  "Karona's Zealot": [
   "trigger: all damage that would be dealt to it this turn is dealt to target creature instead."
- ],
- "Karplusan Minotaur": [
-  "missing-trigger: Whenever you win a coin flip, this creature deals 1 damage to any target. | Whenever you lose a coin flip, this creature deals 1 damage to any target of an oppo"
  ],
  "Kasmina, Enigma Sage": [
   "ability: Search your library for an instant or sorcery card that shares a color with ~, exile that card, then shuffle. You may cast that card without paying its mana cos"
@@ -4382,9 +4352,6 @@
  "Mabel, Bitter Recluse": [
   "trigger: remove up to three counters from another target creature or planeswalker."
  ],
- "Madame Null, Power Broker": [
-  "trigger: you may pay life equal to its power. If you do, put that many +1/+1 counters on it."
- ],
  "Maddening Imp": [
   "ability: Non-Wall creatures the active player controls attack this turn if able. At the beginning of the next end step, destroy each of those creatures that didn't attac"
  ],
@@ -4504,7 +4471,6 @@
   "trigger: for each opponent, create a tapped token that's a copy of the exiled card attacking that opponent. At the beginning of your next end step, sacrifice those token"
  ],
  "Marina Vendrell": [
-  "trigger: reveal the top seven cards of your library. Put all enchantment cards from among them into your hand and the rest on the bottom of your library in a random orde",
   "ability: Lock or unlock a door of target Room you control. Activate only as a sorcery."
  ],
  "Mark for Death": [
@@ -4512,9 +4478,6 @@
  ],
  "Mark of Mutiny": [
   "spell: Gain control of target creature until end of turn. Put a +1/+1 counter on it and untap it. That creature gains haste until end of turn. "
- ],
- "Market Gnome": [
-  "missing-trigger: When this creature dies, you gain 1 life and draw a card. | When this creature is exiled from the battlefield while you're activating a craft ability, you gain "
  ],
  "Marshals' Pathcruiser": [
   "ability: ~ becomes an artifact creature. Put two +1/+1 counters on it."
@@ -5074,9 +5037,6 @@
  "Norin, Swift Survivalist": [
   "trigger: you may exile it. You may play that card from exile this turn."
  ],
- "Norn's Inquisitor": [
-  "missing-trigger: When this creature enters, incubate 2. (Create an Incubator token with two +1/+1 counters on it and \"{2}: Transform this token.\" It transforms into a 0/0 Phyrex"
- ],
  "North Star": [
   "ability: For one spell this turn, you may spend mana as though it were mana of any type to pay that spell's mana cost."
  ],
@@ -5440,9 +5400,6 @@
  ],
  "Phyrexian Portal": [
   "ability: If your library has ten or more cards in it, target opponent looks at the top ten cards of your library and separates them into two face-down piles. Exile one o"
- ],
- "Phytotitan": [
-  "trigger: return it to the battlefield tapped under its owner's control at the beginning of their next upkeep."
  ],
  "Pigment Wrangler // Striking Palette": [
   "ability: Cast a copy of Striking Palette"
@@ -6107,9 +6064,6 @@
  "Reweave": [
   "spell: Target permanent's controller sacrifices it. If the player does, they reveal cards from the top of their library until they reveal a permanent card that shares "
  ],
- "Rex, Cyber-Hound": [
-  "trigger: they mill two cards and you get {E}{E} ."
- ],
  "Rhovanion Rampager": [
   "trigger: you may sacrifice another creature. If you do, put a number of +1/+1 counters on ~ equal to the sacrificed creature's power."
  ],
@@ -6346,9 +6300,6 @@
  ],
  "Saheeli's Silverwing": [
   "trigger: look at the top card of target opponent's library."
- ],
- "Saheeli, the Gifted": [
-  "ability: For each artifact you control, create a token that's a copy of it. Those tokens gain haste. Exile those tokens at the beginning of the next end step."
  ],
  "Sahir, Visitor in Darkness": [
   "trigger: ~ deals 1 damage to you. This ability triggers only if ~ is in the command zone or on the battlefield."
@@ -6610,9 +6561,6 @@
  ],
  "Shadow of Doubt": [
   "spell: Players can't search libraries this turn.\nDraw a card."
- ],
- "Shadow of the Grave": [
-  "spell: Return to your hand all cards in your graveyard that you cycled or discarded this turn."
  ],
  "Shadowbane": [
   "spell: The next time a source of your choice would deal damage to you and/or creatures you control this turn, prevent that damage. If damage from a black source is pre"
@@ -7459,9 +7407,6 @@
  "Swooping Pteranodon": [
   "missing-trigger: Whenever this creature or another Dinosaur you control with flying enters, gain control of target creature an opponent controls until end of turn. Untap that cr"
  ],
- "Sword of Kaldra": [
-  "missing-trigger: Whenever equipped creature deals damage to a creature, exile that creature. (Exile it only if it's still on the battlefield.)"
- ],
  "Sword-Point Diplomacy": [
   "spell: Reveal the top three cards of your library. For each of those cards, put that card into your hand unless any opponent pays 3 life. Then exile the rest."
  ],
@@ -7574,9 +7519,6 @@
  ],
  "Tandem Takedown": [
   "spell: Up to two target creatures you control each get +1/+0 until end of turn. They each deal damage equal to their power to another target creature, planeswalker, or"
- ],
- "Tarnation Vista": [
-  "ability: For each color among monocolored permanents you control, add one mana of that color."
  ],
  "Task Mage Assembly": [
   "ability: ~ deals 1 damage to target creature. Any player may activate this ability but only as a sorcery.",
@@ -7946,9 +7888,6 @@
  "Titania, Voice of Gaea": [
   "trigger: if there are four or more land cards in your graveyard and you both own and control ~ and a land named Argoth, Sanctum of Nature, exile them, then meld them int"
  ],
- "Tithe": [
-  "spell: Search your library for a Plains card. If target opponent controls more lands than you, you may search your library for an additional Plains card. Reveal those "
- ],
  "Tivit, Seller of Secrets": [
   "trigger: starting with you, each player votes for evidence or bribery. For each evidence vote, investigate. For each bribery vote, create a Treasure token.",
   "trigger: starting with you, each player votes for evidence or bribery. For each evidence vote, investigate. For each bribery vote, create a Treasure token."
@@ -8249,9 +8188,6 @@
  ],
  "Unyielding Gatekeeper": [
   "trigger: exile another target nonland permanent. If you controlled it, return it to the battlefield tapped. Otherwise, its controller creates a 2/2 white and blue Detect"
- ],
- "Urborg": [
-  "ability: Target creature loses first strike or swampwalk until end of turn."
  ],
  "Urborg Stalker": [
   "trigger: if that player controls a nonblack, nonland permanent, ~ deals 1 damage to that player."
@@ -8886,9 +8822,6 @@
  ],
  "Zelyon Sword": [
   "ability: Target creature gets +2/+0 for as long as ~ remains tapped."
- ],
- "Zero, Incorporeal Sensate": [
-  "trigger: look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way cost"
  ],
  "Zhalfirin Crusader": [
   "ability: The next 1 damage that would be dealt to ~ this turn is dealt to any target instead."

@@ -12742,6 +12742,7 @@ function rollD(sides, pid) {
 function flipC(pid) {
   const w = Math.random() < 0.5;
   if (pid && w) queueEvent({ type: 'coinFlipWon', pid });
+  if (pid && !w) queueEvent({ type: 'coinFlipLost', pid }); // Karplusan Minotaur
   return w;
 }
 // Crafty Cutpurse
@@ -25985,3 +25986,161 @@ on(/^two target players each reveal the top card of their library\. they each lo
   if (ta) move(ta, 'hand');
   if (tb) move(tb, 'hand');
 }, { first: true, multi: true });
+// ============================================================ coverage burst (Dec 2026), batch 6
+// Archfiend of Spite: "that source's controller loses that much life unless they sacrifice that many permanents of their choice"
+on(/^that source's controller loses that much life unless they sacrifice that many permanents of their choice$/, async (m, env) => {
+  const pid = env.thatPlayer;
+  const k = env.thatMuch ?? env.x ?? 0;
+  if (!pid || !k) return;
+  const perms = cardsIn(pid, 'battlefield');
+  const sac = perms.length >= k && await env.choosers[pid].confirm(cardName(env.src), `Sacrifice ${k} permanent${k > 1 ? 's' : ''}? (Otherwise you lose ${k} life.)`, { aiPick: () => G.s.players[pid].life <= k + 5 && perms.filter((c) => c.token || cardValue(c) < 3).length >= k });
+  if (sac) {
+    const picks = await env.choosers[pid].pickCards({ prompt: `Sacrifice ${k} permanent${k > 1 ? 's' : ''}`, cards: perms.map((c) => c.iid), min: k, max: k, purpose: 'sacrifice', src: env.src, aiScore: (c) => -cardValue(c) });
+    for (const p of picks) sacrifice(p.iid || p);
+    return env.did.push(`${who(pid)} ${s_(pid, 'sacrifice')} ${k} permanent${k > 1 ? 's' : ''}`);
+  }
+  changeLife(pid, -k);
+  env.did.push(`${who(pid)} ${s_(pid, 'lose')} ${k} life`);
+}, { first: true });
+// Invasion of Gobakhan: "A spell cast this way costs {2} more to cast." (an opponent's exiled card that its owner may play)
+on(/^a spell cast this way costs \{(\d+)\} more to cast$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'exile') return;
+  c.costMoreFromExile = { by: c.owner === env.me ? opponents(env.me)[0] : env.me, n: +m[1] };
+  env.did.push(`casting ${nameTag(c)} this way costs {${m[1]}} more`);
+}, { first: true });
+// Marina Vendrell: "reveal the top seven cards of your library. Put all enchantment cards from among them into your hand and the rest on the bottom …"
+on(/^put all ([a-z]+) cards from among them into your hand and the rest on the bottom of your library in a random order$/, async (m, env) => {
+  const ids = (env.them_ || []).filter((i) => card(i) && card(i).zone === 'library');
+  const hits = ids.filter((i) => matchesAny(card(i), m[1]));
+  for (const i of hits) move(i, 'hand');
+  const rest = ids.filter((i) => !hits.includes(i)).sort(() => Math.random() - 0.5);
+  for (const i of rest) { const z = zoneOf(env.me, 'library'); const k = z.indexOf(i); if (k >= 0) { z.splice(k, 1); z.unshift(i); } }
+  env.did.push(`takes ${hits.length} ${m[1]} card${hits.length === 1 ? '' : 's'}`);
+}, { first: true });
+// Shadow of the Grave: "Return to your hand all cards in your graveyard that you cycled or discarded this turn."
+on(/^return to your hand all cards in your graveyard that you cycled or discarded this turn$/, async (m, env) => {
+  const ts = (G.s.ts || {})[env.me] || {};
+  const ids = (ts.discarded || []).filter((i) => card(i) && card(i).zone === 'graveyard' && card(i).owner === env.me);
+  for (const i of ids) move(i, 'hand');
+  env.did.push(`returns ${ids.length} card${ids.length === 1 ? '' : 's'}`);
+}, { first: true });
+// Tithe: "If target opponent controls more lands than you, you may search your library for an additional Plains card."
+on(/^search your library for an? (plains|island|swamp|mountain|forest) card\. if target opponent controls more lands than you, you may search your library for an additional \1 card\. reveal those cards, put them into your hand, then shuffle$/, async (m, env) => {
+  const [o] = await playerTarget(env, 'target opponent');
+  const more = o && cardsIn(o, 'battlefield').filter(isLand).length > cardsIn(env.me, 'battlefield').filter(isLand).length;
+  const k = more ? 2 : 1;
+  return runSentence(`search your library for up to ${k === 2 ? 'two' : 'one'} ${m[1]} card${k === 2 ? 's' : ''}, reveal ${k === 2 ? 'them' : 'it'}, put ${k === 2 ? 'them' : 'it'} into your hand, then shuffle`, env);
+}, { first: true, multi: true });
+// Extinction Event: "Choose odd or even. Exile each creature with mana value of the chosen quality."
+on(/^choose odd or even\. (destroy|exile) each creature with mana value of the chosen quality$/, async (m, env) => {
+  const cs = seats().flatMap((pid) => cardsIn(pid, 'battlefield')).filter(isCreature);
+  const mv = (c) => DB[c.def].cmc || 0;
+  const score = (odd) => cs.filter((c) => (mv(c) % 2 === 1) === odd).reduce((a, c) => a + (c.controller === env.me ? -1 : 1) * cardValue(c), 0);
+  const k = await env.choosers[env.me].choose({ prompt: 'Choose odd or even (zero is even)', options: [{ label: 'Odd' }, { label: 'Even' }], aiPick: () => (score(true) >= score(false) ? 0 : 1) });
+  const odd = k === 0;
+  const hit = cs.filter((c) => (mv(c) % 2 === 1) === odd);
+  for (const c of hit) (m[1] === 'exile' ? move(c.iid, 'exile') : destroy(c.iid));
+  env.did.push(`chooses ${odd ? 'odd' : 'even'}: ${m[1] === 'exile' ? 'exiles' : 'destroys'} ${hit.length} creature${hit.length === 1 ? '' : 's'}`);
+}, { first: true, multi: true });
+// Urborg / Hammerheim: "Target creature loses first strike or swampwalk until end of turn." / "loses all landwalk abilities until end of turn"
+on(/^target creature loses (first strike or swampwalk|all landwalk abilities) until end of turn$/, async (m, env) => {
+  const [c] = await objects(env, 'target creature', { harm: true });
+  if (!c) return;
+  let lose = [];
+  if (/landwalk/.test(m[1])) lose = ['swampwalk', 'islandwalk', 'forestwalk', 'mountainwalk', 'plainswalk', 'desertwalk', 'legendary landwalk', 'nonbasic landwalk', 'landwalk'];
+  else {
+    const opts = ['first strike', 'swampwalk'];
+    const k = await env.choosers[env.me].choose({ prompt: `${cardName(c)} loses which ability?`, options: opts.map((x) => ({ label: x })), aiPick: () => (hasKw(c, 'swampwalk') && !hasKw(c, 'first strike') ? 1 : 0) });
+    lose = [opts[k] || opts[0]];
+  }
+  c.eotLoses = { turn: G.s.turn, kws: [...(c.eotLoses && c.eotLoses.turn === G.s.turn ? c.eotLoses.kws : []), ...lose] };
+  env.did.push(`${nameTag(c)} loses ${lose.length > 2 ? 'landwalk' : lose[0]} until end of turn`);
+}, { first: true });
+// Madame Null: "you may pay life equal to its power. If you do, put that many +1/+1 counters on it."
+on(/^(?:you may )?pay life equal to its power\. if you do, put that many \+1\/\+1 counters on it$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'battlefield') return;
+  const k = Math.max(0, power(c));
+  if (!k) return env.did.push('its power is 0');
+  const life = G.s.players[env.me].life;
+  const ok = await env.choosers[env.me].confirm(cardName(env.src), `Pay ${k} life to put ${k} +1/+1 counters on ${cardName(c)}?`, { aiPick: () => life - k >= 15 });
+  if (!ok || life < k) return env.did.push("doesn't pay");
+  changeLife(env.me, -k);
+  addCounters(c, '+1/+1', k);
+  env.did.push(`pays ${k} life: ${k} +1/+1 counters on ${nameTag(c)}`);
+}, { first: true, multi: true });
+// By Invitation Only: "Choose a number between 0 and 13. Each player sacrifices that many creatures of their choice."
+on(/^choose a number between 0 and (\d+)\. each player sacrifices that many creatures of their choice$/, async (m, env) => {
+  // the AI picks the number that costs its opponents the most compared with what it loses (each player gives up their cheapest)
+  const loss = (pid, k) => cardsIn(pid, 'battlefield').filter(isCreature).map(cardValue).sort((a, b) => a - b).slice(0, k).reduce((a, v) => a + v, 0);
+  let aiK = 0, best = 0;
+  for (let k = 1; k <= +m[1]; k++) { const v = opponents(env.me).filter(inGame).reduce((a, o) => a + loss(o, k), 0) - loss(env.me, k) * 1.5; if (v > best) { best = v; aiK = k; } }
+  const k = await env.choosers[env.me].chooseNumber({ prompt: `Choose a number between 0 and ${m[1]} (each player sacrifices that many creatures)`, min: 0, max: +m[1], ai: aiK });
+  for (const pid of seats().filter(inGame)) {
+    const cs = cardsIn(pid, 'battlefield').filter(isCreature);
+    const n_ = Math.min(k, cs.length);
+    if (!n_) continue;
+    const picks = n_ === cs.length ? cs.map((c) => c.iid) : (await env.choosers[pid].pickCards({ prompt: `Sacrifice ${n_} creature${n_ > 1 ? 's' : ''}`, cards: cs.map((c) => c.iid), min: n_, max: n_, purpose: 'sacrifice', src: env.src, aiScore: (c) => -cardValue(c) })).map((p) => p.iid || p);
+    for (const i of picks) sacrifice(i);
+  }
+  env.did.push(`chooses ${k}: each player sacrifices ${k} creature${k === 1 ? '' : 's'}`);
+}, { first: true, multi: true });
+// Phytotitan: "return it to the battlefield tapped under its owner's control at the beginning of their next upkeep"
+on(/^return (?:it|~) to the battlefield tapped under its owner's control at the beginning of their next upkeep$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c) return;
+  G.s.delayed.push({ at: 'upkeep', kind: 'returnFromExile', iid: c.iid, pid: c.owner, turnOf: c.owner, after: G.s.turn, fromGy: true, tapped: true });
+  env.did.push(`${nameTag(c)} returns tapped at its owner's next upkeep`);
+}, { first: true });
+// Tarnation Vista: "For each color among monocolored permanents you control, add one mana of that color."
+on(/^for each color among monocolored permanents you control, add one mana of that color$/, async (m, env) => {
+  const cols = [...new Set(cardsIn(env.me, 'battlefield').map((c) => colorsOf(c) || []).filter((cs) => cs.length === 1).map((cs) => cs[0]))];
+  if (cols.length) addMana(env.me, cols);
+  env.did.push(cols.length ? `adds ${cols.map((x) => `{${x}}`).join('')}` : 'adds nothing');
+}, { first: true });
+// Browbeat: "Any player may have ~ deal 5 damage to them. If no one does, target player draws three cards."
+on(/^any player may have ~ deal (\d+) damage to them\. if no one does, target player draws (\w+) cards$/, async (m, env) => {
+  const k = +m[1];
+  const [tp] = await playerTarget(env, 'target player', false);
+  for (const pid of turnOrderFrom(env.me).filter(inGame)) {
+    if (pid === tp) continue;
+    const ok = await env.choosers[pid].confirm(cardName(env.src), `Take ${k} damage so ${tp === env.me ? 'they don\'t' : seatName(tp) + " doesn't"} draw ${m[2]} cards?`, { aiPick: () => G.s.players[pid].life > k + 10 });
+    if (ok) { damagePlayer(env, env.src && card(env.src.iid), pid, k); return; }
+  }
+  if (tp) await runSentence(`${tp === env.me ? 'you draw' : 'target player draws'} ${m[2]} cards`, { ...env, forcePickPlayer: tp });
+}, { first: true, multi: true });
+// Fire Lord Ozai: "add an amount of {R} equal to the sacrificed creature's power. Until end of combat, you don't lose this mana as steps end."
+on(/^add an amount of \{([wubrg])\} equal to the sacrificed creature's power(?:\. until end of combat, you don't lose this mana as steps end)?$/, async (m, env) => {
+  const sac = (env.it && card(env.it.iid)) || (G.s.lastSacCost && card(G.s.lastSacCost.iids[0]));
+  const k = sac ? Math.max(0, ((G.s.lki || {})[sac.iid] || { p: power(sac) }).p) : 0;
+  if (!k) return env.did.push('adds nothing');
+  const col = m[1].toUpperCase();
+  addMana(env.me, Array(k).fill(col));
+  if (/until end of combat/.test(m[0])) { const km = G.s.keepMana && G.s.keepMana[env.me]; G.s.keepMana = { ...(G.s.keepMana || {}), [env.me]: { turn: G.s.turn, list: [...(km && km.turn === G.s.turn ? km.list : []), ...Array(k).fill(col)] } }; }
+  env.did.push(`adds ${k} {${col}}`);
+}, { first: true, multi: true });
+// Calamity's Wake: "Players can't cast noncreature spells this turn."
+on(/^players can't cast noncreature spells this turn$/, async (m, env) => {
+  G.s.noNoncreatureTurn = { turn: G.s.turn, pids: seats().slice() };
+  env.did.push("players can't cast noncreature spells this turn");
+}, { first: true });
+// Rex, Cyber-Hound: "they mill two cards and you get {E}{E}"
+on(/^they mill (\w+) cards and you get ((?:\{e\})+)$/, async (m, env) => {
+  const pid = env.thatPlayer;
+  if (pid) await runSentence(`that player mills ${m[1]} cards`, env);
+  await runSentence(`you get ${m[2]}`, env);
+}, { first: true });
+// Saheeli, the Gifted: "For each artifact you control, create a token that's a copy of it."
+on(/^for each (artifact|creature|enchantment|land|nonland permanent) you control, create a token that's a copy of it(?:\. those tokens gain haste\. at the beginning of the next end step, exile those tokens)?$/, async (m, env) => {
+  const objs = cardsIn(env.me, 'battlefield').filter((c) => matchesAny(c, m[1]));
+  for (const c of objs) { env.it = { iid: c.iid }; await runSentence("create a token that's a copy of it", env); }
+  env.did.push(`copies ${objs.length} ${m[1]}${objs.length === 1 ? '' : 's'}`);
+}, { first: true });
+// Aspiring Champion: "If that creature is a Demon, it deals damage equal to its power to each opponent."
+on(/^if that creature is an? ([a-z]+), it deals damage equal to its power to each opponent$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'battlefield' || !hasSubtype(c, m[1].replace(/^\w/, (x) => x.toUpperCase()))) return;
+  const k = Math.max(0, power(c));
+  for (const o of opponents(env.me).filter(inGame)) damagePlayer(env, c, o, k);
+}, { first: true });

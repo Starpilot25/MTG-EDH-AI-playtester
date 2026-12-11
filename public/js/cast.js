@@ -2447,7 +2447,9 @@ export async function activateAbility(pid, c, ab, env) {
       if (!picks || picks.length < ab.min) return false;
       if (!(await payM(ab.mana))) return false;
       const used = picks.map((i) => ({ def: card(i).def, face: card(i).face || 0 }));
+      G.s.craftExileNow = true; // Market Gnome: "exiled from the battlefield while you're activating a craft ability"
       for (const i of picks) move(i, 'exile');
+      G.s.craftExileNow = false;
       move(c.iid, 'exile');
       toBattlefield(c.iid, c.owner);
       if (DB[c.def].faces.length > 1) c.face = 1;
