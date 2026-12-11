@@ -1935,6 +1935,13 @@ export async function payOtherCost(pid, text, src, env) {
       if (!cardsIn(pid, 'hand').some((x) => x.iid !== src.iid && matchesFilter(x, m[2]))) return false;
       continue;
     }
+    // Sage of Hours: "Remove all +1/+1 counters from this creature" (any number, even none)
+    if ((m = p.match(/^remove all ([+-]\d+\/[+-]\d+|[a-z]+) counters from (?:~|this creature|this permanent|this artifact)$/))) {
+      const k = (src.counters || {})[m[1]] || 0;
+      if (k) addCounters(src, m[1], -k);
+      G.s.lastCostRemoved = { iid: src.iid, kind: m[1], n: k, turn: G.s.turn };
+      continue;
+    }
     if ((m = p.match(/^remove (a|an|one|two|three|\d+|x) ([+-]\d+\/[+-]\d+|[a-z]+) counters? from (?:~|a creature you control|among permanents you control)$/))) {
       const k = { a: 1, an: 1, one: 1, two: 2, three: 3 }[m[1]] || +m[1] || 0;
       const tgt = /^~$/.test(p.split(' from ')[1]) ? src : cardsIn(pid, 'battlefield').find((x) => (x.counters || {})[m[2]] >= k);
@@ -2031,7 +2038,7 @@ async function announceAbility(pid, c, text, env) {
 export function loyaltyAllowed(pid) {
   const s = G.s;
   const all = cardsIn(pid, 'battlefield').map(oracle).join('\n');
-  let allowed = /activate (?:the )?loyalty abilities of [^.]+ twice/i.test(all) ? 2 : 1;
+  let allowed = /(?:^|\n)You may activate (?:the )?loyalty abilities of [^.]+ twice each turn/i.test(all) ? 2 : 1; // Oath of Teferi (not Kaito's conditional line)
   if (s.chainVeil && s.chainVeil.pid === pid && s.chainVeil.turn === s.turn) allowed += s.chainVeil.n;
   return allowed;
 }
@@ -2046,7 +2053,7 @@ export function instantLoyalty(c) {
 export function loyaltyUsesLeft(c) {
   const s = G.s;
   const used = c.loyaltyUses && c.loyaltyUses.turn === s.turn ? c.loyaltyUses.n : c.usedLoyaltyTurn === s.turn ? 1 : 0;
-  return Math.max(0, loyaltyAllowed(c.controller) - used);
+  return Math.max(0, loyaltyAllowed(c.controller) + (c.loyaltyTwiceTurn === s.turn ? 1 : 0) - used); // Kaito, Dancing Shadow
 }
 
 export async function useZoneAbility(pid, iid, ab, env) {
@@ -2561,6 +2568,13 @@ export async function activateAbility(pid, c, ab, env) {
       took.push(`${t} ${pl.k} from ${nameTag(pl.x)}`);
     }
     if (took.length) log(pid, `${nameTag(c)}: removes ${took.join(', ')}.`);
+  }
+  if (ab.removeAll) {
+    const kind = ab.removeAll[1].toLowerCase();
+    const k = (c.counters || {})[kind] || 0;
+    if (k) addCounters(c, kind, -k);
+    G.s.lastCostRemoved = { iid: c.iid, kind, n: k, turn: G.s.turn };
+    log(pid, `${nameTag(c)}: removes ${k} ${kind} counter${k === 1 ? '' : 's'}.`);
   }
   if (ab.removeCounters) {
     const k = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }[ab.removeCounters[1].toLowerCase()] || +ab.removeCounters[1] || 0;

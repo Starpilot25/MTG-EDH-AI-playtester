@@ -201,6 +201,23 @@ function parseTriggerText(text, speed) {
         add('p:enters', q[1], { pred: (c, ev) => { const ll = G.s.lastLandPlay; return !!ll && ll.iid === ev.iid && ll.from === 'exile' && { thatPlayer: ll.pid }; } });
         continue;
       }
+      // Primo, the Unbounded: "Whenever one or more creatures you control with base power 0 deal combat damage to a player, create a 0/0 … Fractal
+      // creature token. Put a number of +1/+1 counters on it equal to the damage dealt."
+      if ((q = line.match(/^Whenever one or more creatures you control with base power 0 deal combat damage to a player, (.+)$/i))) {
+        add('p:combatDamageOnce', q[1], { pred: (c, ev) => { if (ev.controller !== c.controller) return false; const sum = (ev.sources || []).filter((x) => { const t = card(x.iid); return t && basePT(t).p === 0; }).reduce((a, x) => a + x.amount, 0); return sum > 0 && { thatPlayer: ev.player, amount: sum }; } });
+        continue;
+      }
+      // Ketramose, the New Dawn: "Whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn, …"
+      if ((q = line.match(/^Whenever one or more cards are put into exile from graveyards and\/or the battlefield during your turn, (.+)$/i))) {
+        add('p:exiledBatch', q[1], { pred: (c, ev) => G.s.active === c.controller && (ev.items || []).some((x) => x.from === 'graveyard' || x.from === 'battlefield') });
+        continue;
+      }
+      // Botanical Brawler: "Whenever one or more +1/+1 counters are put on another permanent you control, if it's the first time +1/+1 counters
+      // have been put on that permanent this turn, …"
+      if ((q = line.match(/^Whenever one or more \+1\/\+1 counters are put on another permanent you control, if it's the first time \+1\/\+1 counters have been put on that permanent this turn, (.+)$/i))) {
+        add('p:counterPut', q[1], { pred: (c, ev) => { const t = card(ev.iid); return ev.kind === '+1/+1' && ev.firstThisTurn && !!t && t.iid !== c.iid && t.controller === c.controller; } });
+        continue;
+      }
       // Sarkhan's Unsealing: "Whenever you cast a creature spell with power 4, 5, or 6, this enchantment deals 4 damage to any target."
       if ((q = line.match(/^Whenever you cast a creature spell with power ((?:\d+, )+)or (\d+), (.+)$/i))) {
         const ps = [...q[1].split(/,\s*/).filter(Boolean), q[2]].map(Number);

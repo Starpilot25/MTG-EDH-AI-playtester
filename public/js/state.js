@@ -954,7 +954,10 @@ export function addCounters(c, kind, n, opts = {}) {
   const by = opts.by || G.curActor || null;
   if (n > 0) c.counterTurn = G.s.turn; // "if you put a counter on ~ this turn" 
   if (n > 0 && by && G.s.ts && G.s.ts[by] && c.zone === 'battlefield' && isCreature(c)) G.s.ts[by].counterOnCreature = true;
-  if (n > 0 && !opts.silent) queueEvent({ type: 'counterPut', iid: c.iid, kind, n, controller: c.controller, by });
+  // Botanical Brawler: "if it's the first time +1/+1 counters have been put on that permanent this turn"
+  const firstPlus = n > 0 && kind === '+1/+1' && c.plusPutTurn !== G.s.turn;
+  if (n > 0 && kind === '+1/+1') c.plusPutTurn = G.s.turn;
+  if (n > 0 && !opts.silent) queueEvent({ type: 'counterPut', iid: c.iid, kind, n, controller: c.controller, by, firstThisTurn: firstPlus });
   // Protean Hydra: "Whenever a +1/+1 counter is removed from this creature" (taken off, or cancelled by a -1/-1 counter)
   { const gone = plusBefore - (c.counters['+1/+1'] || 0); if (gone > 0 && c.zone === 'battlefield' && !opts.silent) queueEvent({ type: 'counterRemoved', iid: c.iid, kind: '+1/+1', n: gone, controller: c.controller }); }
   // adding lore counters to a Saga triggers each chapter it reaches, whatever put them there (Satsuki, Clash of the Eikons, Sigurd, Doubling Season)
@@ -1931,6 +1934,7 @@ export function genericTokenDef(p, t, label, color, extra = {}) {
     } else {
       typeLine = `Token ${extra.types ? extra.types + ' ' : ''}Creature — ${label}`;
       oracleText = (extra.keywords || []).map((k) => k[0].toUpperCase() + k.slice(1)).join(', ');
+      if (extra.oracle) oracleText = extra.oracle; // a token with its own ability text (Outlaws' Merriment's Rogue)
     }
     const name = extra.name || (role ? `${label.replace(/ Role$/, '')} Role` : label);
     DB[id] = {

@@ -626,9 +626,6 @@
  "Bilbo's Gambit": [
   "spell: Return target spell to its owner's hand. If the gift was promised, players can't cast spells this turn."
  ],
- "Bilbo, Thief in the Night": [
-  "trigger: you may cast an artifact, instant, or sorcery spell from your graveyard. If an instant or sorcery spell cast this way would be put into your graveyard, exile it"
- ],
  "Bill Ferny, Bree Swindler": [
   "trigger-mode: Target opponent gains control of target Horse you control. If they do, remove ~ from combat and create three Treasure tokens."
  ],
@@ -795,9 +792,6 @@
  ],
  "Bortuk Bonerattle": [
   "trigger: if you cast it, choose target creature card in your graveyard. Return that card to the battlefield if its mana value is less than or equal to the number of basi"
- ],
- "Botanical Brawler": [
-  "missing-trigger: Whenever one or more +1/+1 counters are put on another permanent you control, if it's the first time +1/+1 counters have been put on that permanent this turn, p"
  ],
  "Bottled Cloister": [
   "trigger: exile all cards from your hand face down.",
@@ -1886,9 +1880,6 @@
  ],
  "Disarm": [
   "spell: Unattach all Equipment from target creature."
- ],
- "Discerning Financier": [
-  "ability: Choose another player. That player gains control of target Treasure you control. You draw a card."
  ],
  "Disciple of Perdition": [
   "trigger: choose one. If you have exactly 13 life, you may choose both instead.\n• You draw a card and you lose 1 life.\n• Exile target opponent's graveyard. That player lo"
@@ -3558,9 +3549,6 @@
  "Ice Magic": [
   "spell-mode: +{5}{U} — Target creature's owner shuffles it into their library."
  ],
- "Icebreaker Kraken": [
-  "trigger: artifacts and creatures target opponent controls don't untap during that player's next untap step."
- ],
  "Icefall": [
   "spell: Destroy target artifact or land.\nRecover {R}{R} "
  ],
@@ -3642,9 +3630,6 @@
  ],
  "Incinerate": [
   "spell: ~ deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn."
- ],
- "Incinerator of the Guilty": [
-  "trigger: you may collect evidence X. When you do, ~ deals X damage to each creature and planeswalker that player controls."
  ],
  "Incite": [
   "spell: Target creature becomes red until end of turn and attacks this turn if able."
@@ -3937,9 +3922,6 @@
  "Kaho, Minamo Historian": [
   "ability: You may cast a spell with mana value X from among cards exiled with ~ without paying its mana cost."
  ],
- "Kaito, Dancing Shadow": [
-  "trigger: you may return one of them to its owner's hand. If you do, you may activate loyalty abilities of ~ twice this turn rather than only once."
- ],
  "Kalamax, the Stormsire": [
   "missing-trigger: Whenever you cast your first instant spell each turn, if Kalamax is tapped, copy that spell. You may choose new targets for the copy. | Whenever you copy an ins"
  ],
@@ -4034,9 +4016,6 @@
  ],
  "Kestia, the Cultivator": [
   "missing-trigger: Whenever an enchanted creature or enchantment creature you control attacks, draw a card."
- ],
- "Ketramose, the New Dawn": [
-  "missing-trigger: Whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn, you draw a card and lose 1 life."
  ],
  "Keys to the House": [
   "ability: Lock or unlock a door of target Room you control. Activate only as a sorcery."
@@ -4566,9 +4545,6 @@
  "Manabond": [
   "trigger: you may reveal your hand and put all land cards from it onto the battlefield. If you do, discard your hand."
  ],
- "Mandate of Peace": [
-  "spell: Your opponents can't cast spells this turn.\nEnd the combat phase. "
- ],
  "Mangara's Equity": [
   "missing-trigger: At the beginning of your upkeep, sacrifice this enchantment unless you pay {1}{W}. | Whenever a creature of the chosen color deals damage to you or a white crea"
  ],
@@ -4817,9 +4793,6 @@
  ],
  "Miss Highwater": [
   "trigger: they may discard their hand. If they do, they draw seven cards and get a contract counter. For as long as they have a contract counter, when they lose the game,"
- ],
- "Misstep": [
-  "spell: Creatures target player controls don't untap during that player's next untap step."
  ],
  "Mist Dragon": [
   "ability: ~ gains flying.",
@@ -5629,9 +5602,6 @@
  "Polukranos, World Eater": [
   "trigger: it deals X damage divided as you choose among any number of target creatures your opponents control. Each of those creatures deals damage equal to its power to "
  ],
- "Polymorph": [
-  "spell: Destroy target creature. It can't be regenerated. Its controller reveals cards from the top of their library until they reveal a creature card. The player puts "
- ],
  "Polymorphous Rush": [
   "spell: Choose a creature on the battlefield. Any number of target creatures you control each become a copy of that creature until end of turn."
  ],
@@ -5737,9 +5707,6 @@
  ],
  "Primitive Justice": [
   "spell: Destroy target artifact. For each additional {1}{R} you paid, destroy another target artifact. For each additional {1}{G} you paid, destroy another target artif"
- ],
- "Primo, the Unbounded": [
-  "missing-trigger: Whenever one or more creatures you control with base power 0 deal combat damage to a player, create a 0/0 green and blue Fractal creature token. Put a number of"
  ],
  "Prince of Thralls": [
   "missing-trigger: Whenever a permanent an opponent controls is put into a graveyard, put that card onto the battlefield under your control unless that opponent pays 3 life."
@@ -6367,9 +6334,6 @@
  "Rootwater Thief": [
   "trigger: you may pay {2}. If you do, search that player's library for a card and exile it, then the player shuffles."
  ],
- "Rootweaver Druid": [
-  "trigger: each opponent may search their library for up to three basic land cards. They each put one of those cards onto the battlefield tapped under your control and the"
- ],
  "Rootwire Amalgam": [
   "ability: Create an X/X colorless Golem artifact creature token, where X is three times ~'s power. It gains haste until end of turn. Activate only as a sorcery."
  ],
@@ -6467,9 +6431,6 @@
  ],
  "Safe Haven": [
   "trigger: you may sacrifice ~. If you do, return each card exiled with ~ to the battlefield under its owner's control."
- ],
- "Sage of Hours": [
-  "ability: For each five counters removed this way, take an extra turn after this one."
  ],
  "Saheeli's Directive": [
   "spell: Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all ca"
@@ -7150,9 +7111,6 @@
  "Soulblast": [
   "spell: ~ deals damage to any target equal to the total power of the sacrificed creatures."
  ],
- "Soulfire Eruption": [
-  "spell: Choose any number of target creatures, planeswalkers, and/or players. For each of them, exile the top card of your library, then ~ deals damage equal to that ca"
- ],
  "Soulfire Grand Master": [
   "ability: The next time you cast an instant or sorcery spell from your hand this turn, put that card into your hand instead of into your graveyard as it resolves."
  ],
@@ -7194,9 +7152,6 @@
  ],
  "Spectral Prison": [
   "missing-trigger: When enchanted creature becomes the target of a spell, sacrifice this Aura."
- ],
- "Spectral Searchlight": [
-  "ability: Choose a player. That player adds one mana of any color they choose."
  ],
  "Spectral Shift": [
   "spell-mode: Change the text of target spell or permanent by replacing all instances of one basic land type with another.",
@@ -8180,9 +8135,6 @@
  ],
  "Tourach's Chant": [
   "missing-trigger: At the beginning of your upkeep, sacrifice this enchantment unless you pay {B}. | Whenever a player puts a Forest onto the battlefield, this enchantment deals 3"
- ],
- "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge": [
-  "trigger: if you control three or more Wolves and/or Werewolves, it becomes night. Then transform any number of Human Werewolves you control."
  ],
  "Tower of Coireall": [
   "ability: Target creature can't be blocked by Walls this turn."

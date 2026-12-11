@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.400",
+    "title": "More cards work (batch 3)",
+    "notes": [
+      "Kaito, Dancing Shadow could always use two loyalty abilities a turn; now only after its combat-damage trigger lets it.",
+      "Newly working: Mandate of Peace, Rootweaver Druid, Jon Irenicus, Bilbo (Thief in the Night), Discerning Financier, Spectral Searchlight, Icebreaker Kraken, Sage of Hours, Primo, Incinerator of the Guilty, Polymorph, Outlaws' Merriment, Celebr-8000, Ketramose, Botanical Brawler, Split Decision, Soulfire Eruption and Tovolar."
+    ]
+  },
+  {
     "version": "1.3.399",
     "title": "More cards work (batch 2)",
     "notes": [
