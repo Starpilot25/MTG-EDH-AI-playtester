@@ -1183,6 +1183,8 @@ export function manaAbility(inst) {
       if (!land && mine && /Whenever you tap a nonland permanent for mana, add (?:one|an) (?:additional )?mana of any type that permanent produced/i.test(xo) && /\{T\}[^:\n]*: Add/.test(oracle(inst) + (r.text || ''))) r = same(r);
       let tm;
       if (land && mine && (tm = xo.match(/Whenever you tap an? (Plains|Island|Swamp|Mountain|Forest) for mana, add an additional \{([WUBRG])\}/i)) && hasSubtype(inst, tm[1])) r = addColor(r, tm[2].toUpperCase());
+      // Vernal Bloom, Gauntlet of Lethe-style: any player's land of a type
+      if (land && (tm = xo.match(/Whenever an? (Plains|Island|Swamp|Mountain|Forest) is tapped for mana, its controller adds an additional \{([WUBRG])\}/i)) && hasSubtype(inst, tm[1])) r = addColor(r, tm[2].toUpperCase());
       if (land && isBasic && x.chosenColor && /Whenever a basic land is tapped for mana of the chosen color, its controller adds an additional one mana of that color/i.test(xo) && (r.colors || []).includes(x.chosenColor)) r = addColor(r, x.chosenColor);
       if (land && mine && x.chosenColor && /Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color/i.test(xo) && (r.colors || []).includes(x.chosenColor)) r = addColor(r, x.chosenColor);
       if (mine && /If you tap a permanent for mana, it produces twice as much of that mana instead/i.test(xo)) doubles++;

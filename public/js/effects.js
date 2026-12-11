@@ -1764,6 +1764,8 @@ function amountOf(word, env) {
   if (/^(?:equal to )?(?:the number of )?cards discarded this way$/.test(w)) return (env.discarded || []).length; // Balin
   if (/^(?:life equal to )?(?:equal to )?the damage dealt this way$/.test(w) && env.dmgDealt != null) return env.dmgDealt; // Corrupt
   if (/^x$/.test(w)) return env.x || 0;
+  // Black Vise: "the number of cards in their hand minus 4" (never below 0)
+  { const hm = w.match(/^(?:equal to )?the number of cards in (their|that player's|your) hand minus (\d+)$/); if (hm) { const pid = hm[1] === 'your' ? env.me : env.thatPlayer || opp(env.me); return Math.max(0, cardsIn(pid, 'hand').length - +hm[2]); } }
   if (/^\d+$/.test(w) || WORDNUM[w]) return n(w, env.x);
   // Zethi: "the number of times ~ was kicked"
   if (/^(?:equal to )?the number of times (?:~|this spell|it) was kicked$/.test(w)) { const sc = env.src && (card(env.src.iid) || env.src); return env.kicked || (sc && sc.kicked) || 0; }
@@ -18495,6 +18497,8 @@ function whereX(env) {
   const src = env.src && card(env.src.iid) && card(env.src.iid).zone === env.src.zone ? card(env.src.iid) : env.src;
   let v = null;
   let km;
+  // Black Vise: "where X is the number of cards in their hand minus 4"
+  if ((km = ph.match(/^cards in (their|that player's|your) hand minus (\d+)$/))) { const pid = km[1] === 'your' ? me : env.thatPlayer || opp(me); env.x = Math.max(0, cardsIn(pid, 'hand').length - +km[2]); return; }
   // Doran, Besieged by Time: "where X is the difference between its power and toughness"
   if (/^(?:the )?difference between (?:its|that creature's) power and (?:its )?toughness$/.test(ph)) {
     const c = env.it && card(env.it.iid);
@@ -26291,3 +26295,137 @@ on(/^return a creature card exiled with ~ to the battlefield under your control\
   for (const c of ex) if (c.iid !== back && c.zone === 'exile') move(c.iid, 'hand');
   env.did.push(`${back ? 'returns ' + nameTag(card(back)) + '; ' : ''}${ex.length - (back ? 1 : 0)} other card(s) to hand`);
 }, { first: true, multi: true });
+// ============================================================ batch 8
+// Black Vise: "~ deals X damage to that player, where X is the number of cards in their hand minus 4"
+on(/^~ deals x damage to that player, where x is the number of cards in their hand minus (\d+)$/, async (m, env) => {
+  const pid = env.thatPlayer;
+  if (!pid || !G.s.players[pid]) return;
+  const k = Math.max(0, cardsIn(pid, 'hand').length - +m[1]);
+  if (!k) return env.did.push(`${who(pid)} ${pid === 'p' ? 'have' : 'has'} ${m[1]} or fewer cards in hand`);
+  damagePlayer(env, env.src && card(env.src.iid), pid, k);
+}, { first: true });
+// Martyr's Bond: "each opponent sacrifices a permanent of their choice that shares a card type with it"
+on(/^each opponent sacrifices a permanent of their choice that shares a card type with it$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  const TYPES = ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Land', 'Planeswalker'];
+  const tl = c ? (DB[c.def].faces[c.face || 0] || DB[c.def].faces[0]).typeLine.split('—')[0] : '';
+  const types = TYPES.filter((t) => tl.includes(t));
+  for (const o of opponents(env.me).filter(inGame)) {
+    const pool = cardsIn(o, 'battlefield').filter((x) => types.some((t) => isType(x, t)));
+    if (!pool.length) continue;
+    const [p] = await env.choosers[o].pickCards({ prompt: `Sacrifice a permanent that shares a card type with ${c ? cardName(c) : 'it'}`, cards: pool.map((x) => x.iid), min: 1, max: 1, purpose: 'sacrifice', src: env.src, aiScore: (x) => -cardValue(x) });
+    const i = (p && (p.iid || p)) || pool[0].iid;
+    sacrifice(i);
+    env.did.push(`${who(o)} ${s_(o, 'sacrifice')} ${nameTag(card(i))}`);
+  }
+}, { first: true });
+// Curse of Vengeance: "you gain X life and draw X cards, where X is the number of spite counters on this Aura"
+on(/^you gain x life and draw x cards(?:, where x is the number of (\w+) counters on (?:this aura|~))?$/, async (m, env) => {
+  const me = env.src && card(env.src.iid);
+  const k = me ? ((me.counters || {})[m[1] || 'spite'] || 0) : 0;
+  if (!k) return env.did.push('has no counters');
+  changeLife(env.me, k, false);
+  await runSentence(`draw ${k} cards`, env);
+  env.did.push(`gains ${k} life`);
+}, { first: true });
+// Axis of Mortality: "you may have two target players exchange life totals"
+on(/^(?:you may )?have two target players exchange life totals$/, async (m, env) => {
+  const ps = seats().filter(inGame);
+  if (ps.length < 2) return;
+  const pair = await pickTwoPlayers(env, 'Two players exchange life totals', (all) => [env.me, all.filter((p) => p !== env.me).sort((a, b) => G.s.players[b].life - G.s.players[a].life)[0]]);
+  const [a, b] = pair;
+  if (isAI(env.me) && G.s.players[b].life <= G.s.players[a].life) return env.did.push("doesn't exchange");
+  const la = G.s.players[a].life, lb = G.s.players[b].life;
+  changeLife(a, lb - la, false); changeLife(b, la - lb, false);
+  env.did.push(`${who(a)} and ${who(b)} exchange life totals (${la} ↔ ${lb})`);
+}, { first: true });
+// Evra, Halcyon Witness: "Exchange your life total with ~'s power."
+on(/^exchange your life total with ~'s power$/, async (m, env) => {
+  const me = env.src && card(env.src.iid);
+  if (!me || me.zone !== 'battlefield') return;
+  const life = G.s.players[env.me].life, pw = power(me);
+  changeLife(env.me, pw - life, false);
+  addLayerFx(me, { until: true, base: { p: life, t: basePT(me).t } }); // its power is set to your old life total (layer 7b)
+  env.did.push(`life becomes ${pw}; ${nameTag(me)}'s power becomes ${life}`);
+}, { first: true });
+// Manabond: "you may reveal your hand and put all land cards from it onto the battlefield. If you do, discard your hand."
+on(/^(?:you may )?reveal your hand and put all land cards from it onto the battlefield\. if you do, discard your hand$/, async (m, env) => {
+  const hand = cardsIn(env.me, 'hand');
+  const lands = hand.filter(isLand);
+  const ok = await env.choosers[env.me].confirm(cardName(env.src), `Put ${lands.length} land${lands.length === 1 ? '' : 's'} onto the battlefield and discard the other ${hand.length - lands.length} card${hand.length - lands.length === 1 ? '' : 's'}?`, { aiPick: () => lands.length >= 2 && hand.length - lands.length <= 1 });
+  if (!ok) return env.did.push("doesn't");
+  for (const c of lands) toBattlefield(c.iid, env.me);
+  for (const c of cardsIn(env.me, 'hand')) discardCard(env.me, c.iid);
+  env.did.push(`puts ${lands.length} land${lands.length === 1 ? '' : 's'} onto the battlefield and discards the rest`);
+}, { first: true, multi: true });
+// Read the Runes: "Draw X cards. For each card drawn this way, discard a card unless you sacrifice a permanent."
+on(/^for each card drawn this way, discard a card unless you sacrifice a permanent$/, async (m, env) => {
+  const k = (env.them_ || []).length || env.x || 0;
+  for (let i = 0; i < k; i++) {
+    const perms = cardsIn(env.me, 'battlefield');
+    const hand = cardsIn(env.me, 'hand');
+    const sac = perms.length && await env.choosers[env.me].confirm(cardName(env.src), `Sacrifice a permanent instead of discarding a card? (${k - i} left)`, { aiPick: () => !hand.length || perms.some((c) => c.token && !isCreature(c)) });
+    if (sac) {
+      const [p] = await env.choosers[env.me].pickCards({ prompt: 'Sacrifice a permanent', cards: perms.map((c) => c.iid), min: 1, max: 1, purpose: 'sacrifice', src: env.src, aiScore: (c) => -cardValue(c) });
+      sacrifice((p && (p.iid || p)) || perms[0].iid);
+    } else if (hand.length) {
+      const [p] = await env.choosers[env.me].pickCards({ prompt: 'Discard a card', cards: hand.map((c) => c.iid), min: 1, max: 1, purpose: 'discard', src: env.src, aiScore: (c) => -cardValue(c) });
+      discardCard(env.me, (p && (p.iid || p)) || hand[0].iid);
+    }
+  }
+}, { first: true });
+// Dakra Mystic: "Each player reveals the top card of their library. You may put the revealed cards into their owners' graveyards. If you don't, each player draws a card."
+on(/^each player reveals the top card of their library\. you may put the revealed cards into their owners' graveyards\. if you don't, each player draws a card$/, async (m, env) => {
+  const tops = seats().filter(inGame).map((p) => [p, libTop(p, 1)[0]]).filter(([, i]) => i);
+  env.did.push(`reveals ${tops.map(([p, i]) => `${seatName(p)}: ${nameTag(card(i))}`).join(', ')}`);
+  const mineV = tops.filter(([p]) => p === env.me).reduce((a, [, i]) => a + cardValue(card(i)), 0);
+  const theirV = tops.filter(([p]) => p !== env.me).reduce((a, [, i]) => a + cardValue(card(i)), 0);
+  const mill = await env.choosers[env.me].confirm(cardName(env.src), 'Put the revealed cards into their owners\' graveyards? (Otherwise each player draws a card.)', { aiPick: () => theirV > mineV });
+  if (mill) { for (const [, i] of tops) move(i, 'graveyard'); env.did.push('mills them'); }
+  else { for (const p of seats().filter(inGame)) draw(p, 1, true); env.did.push('each player draws a card'); }
+}, { first: true, multi: true });
+// Chorale of the Void: "put target creature card from defending player's graveyard onto the battlefield under your control tapped and attacking"
+on(/^put target creature card from defending player's graveyard onto the battlefield under your control tapped and attacking$/, async (m, env) => {
+  const dp = env.thatPlayer || env.defender || (env.event && env.event.defender);
+  const pool = dp && G.s.players[dp] ? cardsIn(dp, 'graveyard').filter((c) => /\bCreature\b/.test(DB[c.def].faces[0].typeLine || '') && canTarget(c, env.me, env.src)) : [];
+  if (!pool.length) return env.did.push('no creature card to take');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: "Put a creature card from defending player's graveyard onto the battlefield attacking", cards: pool.map((c) => c.iid), min: 1, max: 1, purpose: 'reanimate', src: env.src, aiScore: (c) => cardValue(c) });
+  const i = (p && (p.iid || p)) || pool[0].iid;
+  return runSentence('put it onto the battlefield under your control tapped and attacking', { ...env, it: { iid: i } });
+}, { first: true });
+// Expedited Inheritance: "its controller may exile that many cards from the top of their library. They may play those cards until the end of their next turn."
+on(/^its controller may exile that many cards from the top of their library\. they may play those cards until the end of their next turn$/, async (m, env) => {
+  const pid = env.thatPlayer;
+  const k = env.thatMuch ?? env.x ?? 0;
+  if (!pid || !k) return;
+  const ok = await env.choosers[pid].confirm(cardName(env.src), `Exile the top ${k} card${k > 1 ? 's' : ''} of your library? You may play them until the end of your next turn.`, { aiPick: () => cardsIn(pid, 'library').length > k + 10 });
+  if (!ok) return env.did.push(`${who(pid)} ${s_(pid, 'decline')}`);
+  const ids = exileTop(pid, k);
+  grantPlay(ids, pid, { until: nextTurnNumber(pid) });
+  env.did.push(`${who(pid)} ${s_(pid, 'exile')} ${ids.length} card${ids.length === 1 ? '' : 's'} to play`);
+}, { first: true, multi: true });
+// Chorale of the Void (Void): "sacrifice ~ unless a nonland permanent left the battlefield this turn or a spell was warped this turn"
+on(/^sacrifice ~ unless (.+)$/, async (m, env) => {
+  let ok = null;
+  try { ok = evalCond(m[1], env); } catch { ok = null; }
+  if (ok === null) return 'pass';
+  const me = env.src && card(env.src.iid);
+  if (ok || !me || me.zone !== 'battlefield') return env.did.push('stays');
+  sacrifice(me.iid);
+  env.did.push(`sacrifices ${nameTag(me)}`);
+}, { first: true });
+// Fblthp, Impossibly Lost: "~'s owner shuffles him into their library."
+on(/^~'s owner shuffles (?:him|her|it|them) into their library$/, async (m, env) => {
+  const me = env.src && card(env.src.iid);
+  if (!me || me.zone === 'library') return;
+  move(me.iid, 'library');
+  shuffle(me.owner);
+  env.did.push(`${nameTag(me)} is shuffled into its owner's library`);
+}, { first: true });
+// Essence Symbiote: "put a +1/+1 counter on that creature and you gain 2 life"
+on(/^put an? ([+-]\d+\/[+-]\d+) counter on (that creature|it) and you gain (\d+) life$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (c && c.zone === 'battlefield') { addCounters(c, m[1], 1); env.did.push(`puts a ${m[1]} counter on ${nameTag(c)}`); }
+  changeLife(env.me, +m[3], false);
+  env.did.push(`gains ${m[3]} life`);
+}, { first: true });

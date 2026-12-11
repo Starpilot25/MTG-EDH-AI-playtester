@@ -234,9 +234,6 @@
  "Anticognition": [
   "spell: Counter target creature or planeswalker spell unless its controller pays {2}. If an opponent has eight or more cards in their graveyard, instead counter that sp"
  ],
- "Anurid Scavenger": [
-  "trigger: sacrifice ~ unless you put a card from your graveyard on the bottom of your library."
- ],
  "Anurid Swarmsnapper": [
   "ability: ~ can block an additional creature this turn."
  ],
@@ -435,9 +432,6 @@
  "Awe Strike": [
   "spell: The next time target creature would deal damage this turn, prevent that damage. You gain life equal to the damage prevented this way."
  ],
- "Axis of Mortality": [
-  "trigger: you may have two target players exchange life totals."
- ],
  "Ayesha Tanaka": [
   "ability: Counter target activated ability from an artifact source unless that ability's controller pays {W}."
  ],
@@ -628,9 +622,6 @@
  ],
  "Bitter Ordeal": [
   "spell: Search target player's library for a card and exile it. Then that player shuffles."
- ],
- "Black Vise": [
-  "missing-trigger: At the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is the number of cards in their hand minus 4."
  ],
  "Black Widow, Super Spy": [
   "trigger: that player exiles cards from the top of their library until they exile a nonland card. You may put a +1/+1 counter on ~. If you don't, you may cast the exiled "
@@ -1209,15 +1200,8 @@
  "Chira, All In": [
   "missing-trigger: Whenever you discard one or more cards at random, select one or more targets at random, choose one or more modes at random, flip one or more coins, or roll one "
  ],
- "Chisei, Heart of Oceans": [
-  "trigger: sacrifice ~ unless you remove a counter from a permanent you control."
- ],
  "Choking Vines": [
   "spell: X target attacking creatures become blocked. ~ deals 1 damage to each of those creatures. "
- ],
- "Chorale of the Void": [
-  "trigger: put target creature card from defending player's graveyard onto the battlefield under your control tapped and attacking.",
-  "trigger: sacrifice ~ unless a nonland permanent left the battlefield this turn or a spell was warped this turn."
  ],
  "Choreographed Sparks": [
   "spell-mode: Copy target creature spell you control. The copy gains haste and \"At the beginning of the end step, sacrifice this token.\""
@@ -1571,9 +1555,6 @@
  "Curse of Surveillance": [
   "trigger: any number of target players other than that player each draw cards equal to the number of Curses attached to that player."
  ],
- "Curse of Vengeance": [
-  "missing-trigger: Whenever enchanted player casts a spell, put a spite counter on this Aura. | When enchanted player loses the game, you gain X life and draw X cards, where X is "
- ],
  "Curse of the Cabal": [
   "spell: Target player sacrifices half the permanents they control of their choice, rounded down.\nAt the beginning of each player's upkeep, if ~ is suspended, that playe"
  ],
@@ -1625,9 +1606,6 @@
  ],
  "Dai Li Agents": [
   "trigger: earthbend 1, then earthbend 1."
- ],
- "Dakra Mystic": [
-  "ability: Each player reveals the top card of their library. You may put the revealed cards into their owners' graveyards. If you don't, each player draws a card."
  ],
  "Dance of Many": [
   "missing-trigger: When this enchantment enters, create a token that's a copy of target nontoken creature. | When this enchantment leaves the battlefield, exile the token. | When "
@@ -1726,9 +1704,6 @@
  ],
  "Deep Space Scan": [
   "spell: Strange new worlds — Draw X cards, where X is the number of differently named lands you control. You have no maximum hand size until your next turn."
- ],
- "Deep Spawn": [
-  "trigger: sacrifice ~ unless you mill two cards."
  ],
  "Deepwood Elder": [
   "ability: X target lands become Forests until end of turn."
@@ -2150,9 +2125,6 @@
  "Energy Field": [
   "missing-trigger: When a card is put into your graveyard from anywhere, sacrifice this enchantment."
  ],
- "Energy Vortex": [
-  "missing-trigger: At the beginning of your upkeep, remove all vortex counters from this enchantment. | At the beginning of the chosen player's upkeep, this enchantment deals 3 da"
- ],
  "Ensign Pavel Chekov": [
   "trigger: each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that "
  ],
@@ -2204,9 +2176,6 @@
  "Esper Sojourners": [
   "missing-trigger: When you cycle this card and when this creature dies, you may tap or untap target permanent."
  ],
- "Essence Symbiote": [
-  "missing-trigger: Whenever a creature you control mutates, put a +1/+1 counter on that creature and you gain 2 life."
- ],
  "Estrid, the Masked": [
   "ability: Create a white Aura enchantment token named Mask attached to another target permanent. The token has enchant permanent and umbra armor."
  ],
@@ -2248,9 +2217,6 @@
  "Evolving Door": [
   "ability: Count the colors of the sacrificed creature, then search your library for a creature card that's exactly that many colors plus one. Exile that card, then shuffl"
  ],
- "Evra, Halcyon Witness": [
-  "ability: Exchange your life total with ~'s power."
- ],
  "Exchange of Words": [
   "trigger: choose two target creatures. For as long as ~ remains on the battlefield, exchange the text boxes of those creatures."
  ],
@@ -2268,9 +2234,6 @@
  ],
  "Exotic Pets": [
   "spell: Create two 1/1 blue Fish creature tokens with \"This token can't be blocked.\" Then for each kind of counter among creatures you control, put a counter of that ki"
- ],
- "Expedited Inheritance": [
-  "missing-trigger: Whenever a creature is dealt damage, its controller may exile that many cards from the top of their library. They may play those cards until the end of their ne"
  ],
  "Expert-Level Safe": [
   "ability: You and target opponent each secretly choose 1, 2, or 3. Then those choices are revealed. If they match, sacrifice ~ and put all cards exiled with it into their"
@@ -2304,9 +2267,6 @@
  ],
  "Extrapolate the Impossible": [
   "spell: You may reveal exactly two cards you own with different names from outside the game. An opponent chooses one of them. You put that card into your hand."
- ],
- "Extravagant Spirit": [
-  "trigger: sacrifice ~ unless you pay {1} for each card in your hand."
  ],
  "Exuberant Wolfbear": [
   "trigger: you may have the base power and toughness of target Human you control become equal to ~'s power and toughness until end of turn."
@@ -2386,9 +2346,6 @@
  "Fathom Trawl": [
   "spell: Reveal cards from the top of your library until you reveal three nonland cards. Put the nonland cards revealed this way into your hand, then put the rest of the"
  ],
- "Fblthp, Impossibly Lost": [
-  "missing-trigger: When one or more of your opponents are dealt combat damage during your turn, draw two cards. If your library has no cards in it, you win the game. Fblthp's owne"
- ],
  "Fear of Abduction": [
   "trigger: put each card exiled with it into its owner's hand."
  ],
@@ -2424,9 +2381,6 @@
  ],
  "Festival": [
   "spell: Creatures can't attack this turn."
- ],
- "Fettergeist": [
-  "trigger: sacrifice ~ unless you pay {1} for each other creature you control."
  ],
  "Fiend of the Shadows": [
   "trigger: that player exiles a card from their hand. You may play that card for as long as it remains exiled."
@@ -2753,9 +2707,6 @@
  ],
  "Gather the Townsfolk": [
   "spell: Create two 1/1 white Human creature tokens.\nIf you have 5 or less life, create five of those tokens instead."
- ],
- "Gauntlet of Might": [
-  "missing-trigger: Whenever a Mountain is tapped for mana, its controller adds an additional {R}."
  ],
  "Gavony Dawnguard": [
   "missing-trigger: Whenever day becomes night or night becomes day, look at the top four cards of your library. You may reveal a creature card with mana value 3 or less from among"
@@ -3136,7 +3087,6 @@
   "ability: If the top card of target player's graveyard is a creature card, put that card on top of that player's library."
  ],
  "Gurzigost": [
-  "trigger: sacrifice ~ unless you put two cards from your graveyard on the bottom of your library.",
   "ability: You may have ~ assign its combat damage this turn as though it weren't blocked."
  ],
  "Gustha's Scepter": [
@@ -3454,9 +3404,6 @@
  ],
  "Ichorid": [
   "trigger: if ~ is in your graveyard, you may exile a black creature card other than ~ from your graveyard. If you do, return ~ to the battlefield."
- ],
- "Icy Prison": [
-  "trigger: sacrifice ~ unless any player pays {3}."
  ],
  "Identity Crisis": [
   "spell: Exile all cards from target player's hand and graveyard."
@@ -3788,9 +3735,6 @@
  ],
  "Jund Sojourners": [
   "missing-trigger: When you cycle this card and when this creature dies, you may have it deal 1 damage to any target."
- ],
- "Junk Golem": [
-  "trigger: sacrifice ~ unless you remove a +1/+1 counter from it."
  ],
  "Justice": [
   "missing-trigger: At the beginning of your upkeep, sacrifice this enchantment unless you pay {W}{W}. | Whenever a red creature or spell deals damage, this enchantment deals that "
@@ -4415,9 +4359,6 @@
  "Mana Web": [
   "missing-trigger: Whenever a land an opponent controls is tapped for mana, tap all lands that player controls that could produce any type of mana that land could produce."
  ],
- "Manabond": [
-  "trigger: you may reveal your hand and put all land cards from it onto the battlefield. If you do, discard your hand."
- ],
  "Mangara's Equity": [
   "missing-trigger: At the beginning of your upkeep, sacrifice this enchantment unless you pay {1}{W}. | Whenever a creature of the chosen color deals damage to you or a white crea"
  ],
@@ -4444,9 +4385,6 @@
  ],
  "Marshals' Pathcruiser": [
   "ability: ~ becomes an artifact creature. Put two +1/+1 counters on it."
- ],
- "Martyr's Bond": [
-  "missing-trigger: Whenever this enchantment or another nonland permanent you control is put into a graveyard from the battlefield, each opponent sacrifices a permanent of their c"
  ],
  "Martyr's Cry": [
   "spell: Exile all white creatures. For each creature exiled this way, its controller draws a card."
@@ -5828,9 +5766,6 @@
  ],
  "Razia, Boros Archangel": [
   "ability: The next 3 damage that would be dealt to target creature you control this turn is dealt to another target creature instead."
- ],
- "Read the Runes": [
-  "spell: Draw X cards. For each card drawn this way, discard a card unless you sacrifice a permanent."
  ],
  "Reality Anchor": [
   "spell: Target creature loses shadow until end of turn.\nDraw a card."
@@ -7663,9 +7598,6 @@
  "The Phasing of Zhalfir": [
   "trigger: Another target nonland permanent phases out. It can't phase in for as long as you control ~."
  ],
- "The Rack": [
-  "missing-trigger: At the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is 3 minus the number of cards in their hand."
- ],
  "The Raven's Warning": [
   "trigger: You may put a card you own from outside the game on top of your library."
  ],
@@ -8263,9 +8195,6 @@
  ],
  "Verdant Outrider": [
   "ability: ~ can't be blocked by creatures with power 2 or less this turn."
- ],
- "Vernal Bloom": [
-  "missing-trigger: Whenever a Forest is tapped for mana, its controller adds an additional {G}."
  ],
  "Vertigo": [
   "spell: ~ deals 2 damage to target creature with flying. That creature loses flying until end of turn."

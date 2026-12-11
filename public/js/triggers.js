@@ -31,6 +31,7 @@ import { venture, takeInitiative } from './dungeon.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame } from './state.js';
 import { isGoaded, noteBend, noteExert } from './state.js';
 import { seatName } from './state.js';
+const onceKey0 = (c, k) => { const key = `${G.s.turn}:${G.s.step}:${G.s.evBatch || 0}`; c.batchKeys = c.batchKeys || {}; if (c.batchKeys[k] === key) return false; c.batchKeys[k] = key; return true; };
 const tlOf = (def, face) => (DB[def] ? (DB[def].faces[face || 0] || DB[def].faces[0]).typeLine || '' : '');
 
 // Filled in by ui.js: choosers for both players, a yes/no prompt, render, and casting hooks.
@@ -261,6 +262,35 @@ function parseTriggerText(text, speed) {
       if ((q = line.match(/^Whenever one or more loyalty counters are removed from ~, (.+)$/i))) { add('p:counterRemoved', q[1], { pred: (c, ev) => ev.iid === c.iid && ev.kind === 'loyalty' && { amount: ev.n, x: ev.n } }); continue; }
       // Tiana: "Whenever an Aura or Equipment you control is put into a graveyard from the battlefield, you may return that card to its owner's hand at the beginning of the next end step."
       if ((q = line.match(/^Whenever an Aura or Equipment you control is put into a graveyard from the battlefield, (.+)$/i))) { add('p:leaves', q[1], { pred: (c, ev) => ev.to === 'graveyard' && ev.controller === c.controller && !ev.token && /\b(?:Aura|Equipment)\b/.test(tlOf(ev.def)) && { it: { iid: ev.iid } } }); continue; }
+      // Black Vise: "As this artifact enters, choose an opponent." / "At the beginning of the chosen player's upkeep, …"
+      if (/^As (?:~|this artifact|this creature|this enchantment) enters, choose an opponent\.$/i.test(line)) {
+        add('enters', '', { self: true, fn: async (ctx, hit) => {
+          const me = card(hit.src.iid);
+          if (!me) return [];
+          const ps = opponents(ctx.me).filter((p) => G.s.players[p] && !G.s.players[p].lost);
+          if (!ps.length) return [];
+          let pick;
+          if (isAI(ctx.me)) pick = [...ps].sort((a2, b2) => cardsIn(b2, 'hand').length - cardsIn(a2, 'hand').length)[0];
+          else { const a = await T.choosers[ctx.me].choose({ prompt: `${cardName(me)}: choose an opponent`, options: ps.map((p) => ({ label: seatName(p) })), aiPick: () => 0 }); pick = ps[a] || ps[0]; }
+          me.chosenPlayers = [pick];
+          return [`chooses ${seatName(pick)}`];
+        } });
+        continue;
+      }
+      if ((q = line.match(/^At the beginning of the chosen player's upkeep, (.+)$/i))) { add('p:upkeep', q[1], { pred: (c, ev) => (c.chosenPlayers || [])[0] === (ev.pid || ev.active) && { thatPlayer: ev.pid || ev.active } }); continue; }
+      // Vernal Bloom (rules.js manaAbility adds the mana)
+      if (/^Whenever an? (?:Plains|Island|Swamp|Mountain|Forest) is tapped for mana, its controller adds an additional \{[WUBRG]\}\.$/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; }
+      // Fblthp, Impossibly Lost: "When one or more of your opponents are dealt combat damage during your turn, …"
+      if ((q = line.match(/^When one or more of your opponents are dealt combat damage during your turn, (.+)$/i))) { add('p:combatDamagePlayer', q[1], { pred: (c, ev) => G.s.active === c.controller && opponents(c.controller).includes(ev.player) && onceKey0(c, 'fblthp') }); continue; }
+      // Martyr's Bond: "Whenever this enchantment or another nonland permanent you control is put into a graveyard from the battlefield, …"
+      if ((q = line.match(/^Whenever (?:~|this enchantment) or another nonland permanent you control is put into a graveyard from the battlefield, (.+)$/i))) { add('p:leaves', q[1], { selfGone: true, pred: (c, ev) => ev.to === 'graveyard' && ev.controller === c.controller && !/\bLand\b/.test(tlOf(ev.def).split('—')[0]) && { it: { iid: ev.iid }, gone: ev.def } }); continue; }
+      // Curse of Vengeance
+      if ((q = line.match(/^Whenever enchanted player casts a spell, (.+)$/i))) { add('p:cast', q[1], { pred: (c, ev) => ev.controller === (c.enchantedPlayer || c.attachedTo) }); continue; }
+      if ((q = line.match(/^When enchanted player loses the game, (.+)$/i))) { add('p:playerLost', q[1], { pred: (c, ev) => ev.pid === (c.enchantedPlayer || c.attachedTo) }); continue; }
+      // Essence Symbiote: "Whenever a creature you control mutates, put a +1/+1 counter on that creature and you gain 2 life."
+      if ((q = line.match(/^Whenever a creature you control mutates, (.+)$/i))) { add('p:mutates', q[1], { pred: (c, ev) => ev.controller === c.controller && { it: { iid: ev.iid } } }); continue; }
+      // Expedited Inheritance: "Whenever a creature is dealt damage, its controller may exile that many cards from the top of their library. …"
+      if ((q = line.match(/^Whenever a creature is dealt damage, (its controller may exile that many cards from the top of their library\..+)$/i))) { add('p:dealtDamage', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && isCreature(t) && ev.amount > 0 && { thatPlayer: t.controller, amount: ev.amount, x: ev.amount }; } }); continue; }
       // Sarkhan's Unsealing: "Whenever you cast a creature spell with power 4, 5, or 6, this enchantment deals 4 damage to any target."
       if ((q = line.match(/^Whenever you cast a creature spell with power ((?:\d+, )+)or (\d+), (.+)$/i))) {
         const ps = [...q[1].split(/,\s*/).filter(Boolean), q[2]].map(Number);

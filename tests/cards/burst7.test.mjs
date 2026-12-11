@@ -38,3 +38,28 @@ test('Zameck Guildmage, Phyrexian Negator, Chandra Fire Artisan, Enigma Sphinx',
   const lib = T.S.zoneOf ? T.S.zoneOf('ai', 'library') : T.G.s.players.ai.zones.library;
   assert.equal(lib[lib.length - 3], es.iid);
 });
+
+test('Black Vise, Vernal Bloom, Martyr\'s Bond, Evra', async () => {
+  T.fresh({ active: 'p', library: 5 });
+  const bv = T.put('Black Vise', 'ai');
+  bv.chosenPlayers = ['p'];
+  for (let i = 0; i < 7; i++) T.put('Opt', 'p', 'hand');
+  const life = T.life('p');
+  T.S.queueEvent({ type: 'upkeep', active: 'p' });
+  await T.settle();
+  assert.equal(T.life('p'), life - 3);
+  T.put('Vernal Bloom', 'ai');
+  const f = T.put('Forest', 'p');
+  assert.equal(T.R.manaAbility(f).amount || (T.R.manaAbility(f).each || []).length, 2);
+  T.put("Martyr's Bond", 'ai');
+  const mb = T.put('Grizzly Bears', 'ai');
+  T.put('Hill Giant', 'p');
+  T.S.destroy(mb.iid);
+  await T.settle();
+  assert.ok(!T.names('p').includes('Hill Giant'));
+  const ev = T.put('Evra, Halcyon Witness', 'ai');
+  const aiLife = T.life('ai');
+  await T.resolve("Exchange your life total with Evra's power.", ev, 'ai');
+  assert.equal(T.life('ai'), 4);
+  assert.equal(T.R.power(ev), aiLife);
+});
