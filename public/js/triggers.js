@@ -218,6 +218,8 @@ function parseTriggerText(text, speed) {
         add('p:counterPut', q[1], { pred: (c, ev) => { const t = card(ev.iid); return ev.kind === '+1/+1' && ev.firstThisTurn && !!t && t.iid !== c.iid && t.controller === c.controller; } });
         continue;
       }
+      // Zidane, Tantalus Thief: "Whenever an opponent gains control of a permanent from you, you create a Treasure token."
+      if ((q = line.match(/^Whenever an opponent gains control of a permanent from you, (.+)$/i))) { add('p:controlLost', q[1], { pred: (c, ev) => ev.from === c.controller && opponents(c.controller).includes(ev.to) && { it: { iid: ev.iid } } }); continue; }
       // Sarkhan's Unsealing: "Whenever you cast a creature spell with power 4, 5, or 6, this enchantment deals 4 damage to any target."
       if ((q = line.match(/^Whenever you cast a creature spell with power ((?:\d+, )+)or (\d+), (.+)$/i))) {
         const ps = [...q[1].split(/,\s*/).filter(Boolean), q[2]].map(Number);
@@ -235,6 +237,23 @@ function parseTriggerText(text, speed) {
       // ---- batch: counters, taps, leaves, foretell, proliferate
       const stepKey = () => `${G.s.turn}:${G.s.step}:${G.s.evBatch || 0}`;
       const onceKey = (c, k) => { const key = stepKey(); c.batchKeys = c.batchKeys || {}; if (c.batchKeys[k] === key) return false; c.batchKeys[k] = key; return true; };
+      // excess damage (rules.js noteExcess): Magmatic Galleon, Fall of Cair Andros, Toralf, Aegar
+      if ((q = line.match(/^Whenever (one or more creatures your opponents control are|a creature an opponent controls is|a creature or planeswalker an opponent controls is) dealt excess (noncombat )?damage, (.+)$/i))) {
+        const many = /one or more/i.test(q[1]), pwToo = /planeswalker/i.test(q[1]), nonc = !!q[2];
+        let eff = q[3];
+        // Aegar: "if a Giant, Wizard, or spell you controlled dealt damage to it this turn, draw a card."
+        const ag = eff.match(/^if a Giant, Wizard, or spell you controlled dealt damage to it this turn, (.+)$/i);
+        if (ag) eff = ag[1];
+        add('p:excessDamage', eff, { pred: (c, ev) => {
+          const t = card(ev.iid);
+          if (!t || (nonc && ev.combat) || !opponents(c.controller).includes(ev.controller)) return false;
+          if (!(isCreature(t) || (pwToo && /Planeswalker/.test(tlOf(t.def))))) return false;
+          if (ag) { const by = (t.dmgByTurn === G.s.turn ? t.dmgBy || [] : []).map(card).filter(Boolean); if (!by.some((x) => x.controller === c.controller && (hasSubtype(x, 'Giant') || hasSubtype(x, 'Wizard') || /\b(?:Instant|Sorcery)\b/.test(tlOf(x.def))))) return false; }
+          if (many && !onceKey(c, 'excess')) return false;
+          return { it: { iid: t.iid }, x: ev.amount, amount: ev.amount };
+        } });
+        continue;
+      }
       // Animation Module, Wildwood Scourge
       if ((q = line.match(/^Whenever one or more \+1\/\+1 counters are put on (a permanent|a creature|another non-([A-Z]\w+) creature|another creature) you control, (.+)$/i))) {
         const what = q[1].toLowerCase(), excl = q[2];

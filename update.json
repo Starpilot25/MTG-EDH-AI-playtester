@@ -1,5 +1,5 @@
 {
-  "version": "1.3.400",
+  "version": "1.3.401",
   "minAppVersion": "1.0.0",
   "files": {
     "public/css/pizza/cheese.png": "30daee868d430963f364d0ae10ab40a7fdee7d2ccd899d1b9433e96027634925",
@@ -13,22 +13,22 @@
     "public/index.html": "940a36b48d1d53e57b9d76423b05ba6f495d73c06fec05359801e1e02069f069",
     "public/js/ai.js": "4244f40ad9d7069382b3079b221a33f4e16bb18bdd8031ef1447ac5926a63863",
     "public/js/aicombat.js": "b04124a5954c36d248a45dfd3d114fc2ba3b36209553748b404b78b4f9193bec",
-    "public/js/cast.js": "09aaad888f4062de9ebe319b6d2c3d701e3b04777c0088d3fad9857b8ae5b1df",
+    "public/js/cast.js": "997ca6978ed0975572edc5d8afdab50c65f19fc270e25f9fd7ff1cef2566a6bb",
     "public/js/data.js": "9b264344953e85fcac309e6d031ab39621377f5d8fcf1b7d5701e67e498ea147",
     "public/js/dungeon.js": "a42de281cbd9fed4f5470e03f56483a7ce8a82c9a52434f30f90cdaf655ee096",
     "public/js/e2/filter.js": "4d77a5759d07b04f690715bd864b8279b4a9f4b556fad7626d6fafa7330aeb0e",
     "public/js/e2/keywords.js": "fedffdf5dacd0eecb858b32b25030244080c8807f1339b2269863d4807e2a333",
     "public/js/e2/subtypes.js": "dc30d1a76dc9b2464fec13b570b37b9e96d075d9829354e31d107731a88ff28a",
-    "public/js/effects.js": "1bcd962bfce901685ad3986f1407eeb73d4e956bf9dbef402d6b10043c889931",
+    "public/js/effects.js": "f548cfb5a644839327ac0f726edae3295b6423d9480f96dbb88146250ec0b5a1",
     "public/js/game.js": "72e33b86b40f2b6dd6cabdbb6b7ffc68f449f8ae11997aed6afe08b680802c5e",
     "public/js/main.js": "baddf5d60133777bfdf673b90eac6f7346ba0167980e1df76cc792350836834a",
-    "public/js/rules.js": "8f79a24624fbaea4a880fc912ed72ff192fbd2b8a5e9ae645923b39e0d266461",
+    "public/js/rules.js": "a6f7a8fcb942af59b40c7f529763da16ba0e9cc0979dec192cf0ba40a5c375b6",
     "public/js/state.js": "02ba65199467f6028518ffaa5a18d45e36f770049ed3404b9eb6d94896f638b4",
     "public/js/statics.js": "aa0b94a01f972026cfa3503b5fe39a198781c9f878b18f4338bc09933ded2369",
     "public/js/theme.js": "9b054c70ca931457889e47bd91d753cc0fe879f1541d100ce22946cf976cb956",
-    "public/js/triggers.js": "4876c3e4ba28d5aa3ff8871dc0e091aeb40ccc3a36d3035e5e994fb1e653d70c",
+    "public/js/triggers.js": "27f2ebb30aee13a7a739badb70f5f7ec98cfa2a96af42c15540f7e7d194534e4",
     "public/js/ui.js": "c5d8d3ba905137205d39a03cdec4518ed9285d0079672868f13c5eef6bb2318f",
     "public/js/voice.js": "4622a40593b7db7f8997e96207d0412fcbaa4fa4fe658247c91b3345de1dabe6",
-    "public/patch-notes.json": "3900022a1c8fa80b236b5ea41825b8bfbb41de9666337a94bf4679f55a9f88f0"
+    "public/patch-notes.json": "0e955f46127f5675eba95aaa3fc71148976220419a3e0078f256a79f5fdc6136"
   }
 }

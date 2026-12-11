@@ -353,12 +353,6 @@
    "spell: For each spell and ability your opponents control, counter it unless its controller pays {4}. → by hand: For each spell and ability your opponents control, counter it unless its controller pays {4}."
   ]
  },
- "Hooded Blightfang": {
-  "rank": 6477,
-  "gaps": [
-   "missing-trigger: Whenever a creature you control with deathtouch attacks, each opponent loses 1 life and you gain 1 life. | Whenever a creature you control with deathtouch deals"
-  ]
- },
  "Calamity, Galloping Inferno": {
   "rank": 6588,
   "gaps": [
@@ -375,18 +369,6 @@
   "rank": 6731,
   "gaps": [
    "spell: Counter all spells your opponents control and all abilities your opponents control. Create a 1/1 blue and black Faerie creature token with flying for each spell → by hand: Counter all spells your opponents control and all abilities your opponents control."
-  ]
- },
- "Ochre Jelly": {
-  "rank": 6749,
-  "gaps": [
-   "trigger: if it had two or more +1/+1 counters on it, create a token that's a copy of it at the beginning of the next end step. The token enters with half that many +1/+1 → by hand: if it had two or more +1/+1 counters on it, create a token that's a copy of it at the beginning of the next end step. | The token enters with half that many +1/"
-  ]
- },
- "Protean Hydra": {
-  "rank": 6764,
-  "gaps": [
-   "missing-trigger: Whenever a +1/+1 counter is removed from this creature, put two +1/+1 counters on it at the beginning of the next end step."
   ]
  },
  "Sudden Substitution": {
@@ -413,13 +395,6 @@
    "spell: Exile the top three cards of your library in a face-down pile, then exile the top three cards of your library in another face-down pile. Look at the cards in ea → by hand: Look at the cards in each pile | turn a pile of your choice face up | An opponent chooses one of those piles. | Put that pile into your hand and the other into "
   ]
  },
- "Rocco, Street Chef": {
-  "rank": 6828,
-  "gaps": [
-   "missing-trigger: At the beginning of your end step, each player exiles the top card of their library. Until your next end step, each player may play the card they exiled this wa",
-   "trigger: each player exiles the top card of their library. Until your next end step, each player may play the card they exiled this way. → by hand: play the card you exiled this way until your next end step"
-  ]
- },
  "Hylda of the Icy Crown": {
   "rank": 6830,
   "gaps": [
@@ -430,12 +405,6 @@
   "rank": 6843,
   "gaps": [
    "spell: Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost if the spell's mana value is less t → by hand: If you don't cast that card this way, put it into your hand."
-  ]
- },
- "Dokuchi Silencer": {
-  "rank": 6860,
-  "gaps": [
-   "trigger: you may discard a creature card. When you do, destroy target creature or planeswalker that player controls. → by hand: discard a creature card"
   ]
  },
  "Mishra, Claimed by Gix": {
@@ -462,40 +431,16 @@
    "ability: Creatures your opponents control block this turn if able, and you choose how those creatures block. → by hand: Creatures your opponents control block this turn if able, and you choose how those creatures block."
   ]
  },
- "Meteor Crater": {
-  "rank": 6931,
-  "gaps": [
-   "ability: Choose a color of a permanent you control. Add one mana of that color. → by hand: Add one mana of that color."
-  ]
- },
  "Fall of Cair Andros": {
   "rank": 6961,
   "gaps": [
    "missing-trigger: Whenever a creature an opponent controls is dealt excess noncombat damage, amass Orcs X, where X is that excess damage. (Put X +1/+1 counters on an Army you con"
   ]
  },
- "Sigarda's Splendor": {
-  "rank": 6967,
-  "gaps": [
-   "trigger: draw a card if your life total is greater than or equal to the last noted life total for ~. Then note your life total. → by hand: Then note your life total."
-  ]
- },
  "Ashiok, Nightmare Muse": {
   "rank": 7016,
   "gaps": [
    "ability: You may cast up to three spells from among face-up cards your opponents own from exile without paying their mana costs. → by hand: cast up to three spells from among face-up cards your opponents own from exile without paying their mana costs"
-  ]
- },
- "Botanical Brawler": {
-  "rank": 7030,
-  "gaps": [
-   "missing-trigger: Whenever one or more +1/+1 counters are put on another permanent you control, if it's the first time +1/+1 counters have been put on that permanent this turn, p"
-  ]
- },
- "Cone of Cold": {
-  "rank": 7070,
-  "gaps": [
-   "spell: Roll a d20.\n1—9 | Tap all creatures your opponents control.\n10—19 | Tap all creatures your opponents control. Those creatures don't untap during their controlle → by hand: Until your next turn, creatures your opponents control enter tapped."
   ]
  },
  "Emergent Ultimatum": {
@@ -522,46 +467,10 @@
    "missing-trigger: When this creature enters, you get {E}{E} (two energy counters). | Whenever an artifact creature you control attacks, you may pay {E}. If you do, put your choic"
   ]
  },
- "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge": {
-  "rank": 7269,
-  "gaps": [
-   "trigger: if you control three or more Wolves and/or Werewolves, it becomes night. Then transform any number of Human Werewolves you control. → by hand: Then transform any number of Human Werewolves you control."
-  ]
- },
- "Molten-Core Maestro": {
-  "rank": 7273,
-  "gaps": [
-   "trigger: put a +1/+1 counter on ~. If five or more mana was spent to cast that spell, add an amount of {R} equal to ~'s power. → by hand: If five or more mana was spent to cast that spell, add an amount of {R} equal to ~'s power."
-  ]
- },
- "Barrow-Blade": {
-  "rank": 7298,
-  "gaps": [
-   "missing-trigger: Whenever equipped creature blocks or becomes blocked by a creature, that creature loses all abilities until end of turn."
-  ]
- },
- "Analyze the Pollen": {
-  "rank": 7303,
-  "gaps": [
-   "spell: Search your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into you → by hand: Reveal that card, put it into your hand"
-  ]
- },
  "Game of Chaos": {
   "rank": 7317,
   "gaps": [
    "spell: Flip a coin. If you win the flip, you gain 1 life and target opponent loses 1 life, and you decide whether to flip again. If you lose the flip, you lose 1 life  → by hand: Double the life stakes with each flip."
-  ]
- },
- "Linvala, Shield of Sea Gate": {
-  "rank": 7343,
-  "gaps": [
-   "ability: Choose hexproof or indestructible. Creatures you control gain that ability until end of turn. → by hand: Choose hexproof or indestructible."
-  ]
- },
- "Split Decision": {
-  "rank": 7352,
-  "gaps": [
-   "spell: Will of the council — Choose target instant or sorcery spell. Starting with you, each player votes for denial or duplication. If denial gets more votes, counter → by hand: counter the spell"
   ]
  },
  "Illithid Harvester // Plant Tadpoles": {
@@ -576,58 +485,10 @@
    "spell: Counter target spell. If an artifact or creature spell is countered this way, put that card onto the battlefield under your control instead of into its owner's  → by hand: If an artifact or creature spell is countered this way, put that card onto the battlefield under your control instead of into its owner's graveyard."
   ]
  },
- "Ketramose, the New Dawn": {
-  "rank": 7398,
-  "gaps": [
-   "missing-trigger: Whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn, you draw a card and lose 1 life."
-  ]
- },
  "Unidentified Hovership": {
   "rank": 7400,
   "gaps": [
    "trigger: the exiled card's owner manifests dread. → by hand: the exiled card's owner manifests dread."
-  ]
- },
- "Sword of the Meek": {
-  "rank": 7404,
-  "gaps": [
-   "missing-trigger: Whenever a 1/1 creature you control enters, you may return this card from your graveyard to the battlefield, then attach it to that creature."
-  ]
- },
- "Celebr-8000": {
-  "rank": 7411,
-  "gaps": [
-   "trigger: roll two six-sided dice. For each result of 1, ~ gets +1/+1 until end of turn. For each other result, it gains the indicated ability until end of turn. If you r → by hand: roll two six-sided dice. | If you rolled doubles, it also gains double strike until end of turn. | • 2 — menace | • 3 — vigilance | • 4 — lifelink | • 5 — flyin"
-  ]
- },
- "Winding Canyons": {
-  "rank": 7425,
-  "gaps": [
-   "ability: You may cast creature spells this turn as though they had flash. → by hand: cast creature spells this turn as though they had flash"
-  ]
- },
- "Starving Revenant": {
-  "rank": 7472,
-  "gaps": [
-   "trigger: surveil 2. Then for each card you put on top of your library, you draw a card and you lose 3 life. → by hand: Then for each card you put on top of your library, you draw a card and you lose 3 life."
-  ]
- },
- "Marina Vendrell's Grimoire": {
-  "rank": 7485,
-  "gaps": [
-   "trigger: discard that many cards. Then if you have no cards in hand, you lose the game. → by hand: discard that many cards."
-  ]
- },
- "Anzrag's Rampage": {
-  "rank": 7496,
-  "gaps": [
-   "spell: Destroy all artifacts you don't control, then exile the top X cards of your library, where X is the number of artifacts that were put into graveyards from the b → by hand: put a creature card exiled this way onto the battlefield | Return it to your hand at the beginning of the next end step."
-  ]
- },
- "Sharae of Numbing Depths": {
-  "rank": 7504,
-  "gaps": [
-   "missing-trigger: When Sharae enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one"
   ]
  },
  "Sin Prodder": {
@@ -636,46 +497,10 @@
    "trigger: reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, ~ deals damage to that player equal to that  → by hand: Any opponent may have you put that card into your graveyard. | If a player does, ~ deals damage to that player equal to that card's mana value."
   ]
  },
- "Kaito, Dancing Shadow": {
-  "rank": 7598,
-  "gaps": [
-   "trigger: you may return one of them to its owner's hand. If you do, you may activate loyalty abilities of ~ twice this turn rather than only once. → by hand: activate loyalty abilities of ~ twice this turn rather than only once"
-  ]
- },
- "Mandate of Peace": {
-  "rank": 7603,
-  "gaps": [
-   "spell: Your opponents can't cast spells this turn.\nEnd the combat phase.  → by hand: End the combat phase."
-  ]
- },
- "Attempted Murder": {
-  "rank": 7614,
-  "gaps": [
-   "spell: Choose target creature. Roll X six-sided dice. For each even result, put two -1/-1 counters on that creature. For each odd result, create a 1/2 blue Bird creatu → by hand: Roll X six-sided dice. | For each even result, put two -1/-1 counters on that creature."
-  ]
- },
  "Magmatic Galleon": {
   "rank": 7615,
   "gaps": [
    "missing-trigger: When this Vehicle enters, it deals 5 damage to target creature an opponent controls. | Whenever one or more creatures your opponents control are dealt excess no"
-  ]
- },
- "Dredger's Insight": {
-  "rank": 7617,
-  "gaps": [
-   "trigger: mill four cards. You may put an artifact, creature, or land card from among the milled cards into your hand. → by hand: put an artifact, creature, or land card from among the milled cards into your hand"
-  ]
- },
- "Rootweaver Druid": {
-  "rank": 7619,
-  "gaps": [
-   "trigger: each opponent may search their library for up to three basic land cards. They each put one of those cards onto the battlefield tapped under your control and the → by hand: They each put one of those cards onto the battlefield tapped under your control and the rest onto the battlefield tapped under their control. | Then each player"
-  ]
- },
- "Jon Irenicus, Shattered One": {
-  "rank": 7640,
-  "gaps": [
-   "trigger: target opponent gains control of up to one target creature you control. Put two +1/+1 counters on it and tap it. It's goaded for the rest of the game and it gai → by hand: It's goaded for the rest of the game and it gains \"~ can't be sacrificed.\""
   ]
  },
  "Hive Mind": {
@@ -690,58 +515,16 @@
    "trigger: double the number of each kind of counter on it. Then for each nontoken permanent attached to it, create a token that's a copy of that permanent attached to tha → by hand: double the number of each kind of counter on it. | Then for each nontoken permanent attached to it, create a token that's a copy of that permanent attached to t"
   ]
  },
- "Bilbo, Thief in the Night": {
-  "rank": 7698,
-  "gaps": [
-   "trigger: you may cast an artifact, instant, or sorcery spell from your graveyard. If an instant or sorcery spell cast this way would be put into your graveyard, exile it → by hand: cast an artifact, instant, or sorcery spell from your graveyard"
-  ]
- },
- "Godsend": {
-  "rank": 7717,
-  "gaps": [
-   "missing-trigger: Whenever equipped creature blocks or becomes blocked by one or more creatures, you may exile one of those creatures."
-  ]
- },
- "Discerning Financier": {
-  "rank": 7720,
-  "gaps": [
-   "ability: Choose another player. That player gains control of target Treasure you control. You draw a card. → by hand: Choose another player."
-  ]
- },
  "Rune-Tail, Kitsune Ascendant // Rune-Tail's Essence": {
   "rank": 7731,
   "gaps": [
    "missing-trigger: When you have 30 or more life, flip Rune-Tail."
   ]
  },
- "Primo, the Unbounded": {
-  "rank": 7738,
-  "gaps": [
-   "missing-trigger: Whenever one or more creatures you control with base power 0 deal combat damage to a player, create a 0/0 green and blue Fractal creature token. Put a number of"
-  ]
- },
- "Incinerator of the Guilty": {
-  "rank": 7748,
-  "gaps": [
-   "trigger: you may collect evidence X. When you do, ~ deals X damage to each creature and planeswalker that player controls. → by hand: collect evidence X"
-  ]
- },
  "Altaïr Ibn-La'Ahad": {
   "rank": 7754,
   "gaps": [
    "trigger: exile up to one target Assassin creature card from your graveyard with a memory counter on it. Then for each creature card you own in exile with a memory counte → by hand: exile up to one target Assassin creature card from your graveyard with a memory counter on it. | Then for each creature card you own in exile with a memory coun"
-  ]
- },
- "Icebreaker Kraken": {
-  "rank": 7759,
-  "gaps": [
-   "trigger: artifacts and creatures target opponent controls don't untap during that player's next untap step. → by hand: artifacts and creatures target opponent controls don't untap during that player's next untap step."
-  ]
- },
- "Sage of Hours": {
-  "rank": 7794,
-  "gaps": [
-   "ability: For each five counters removed this way, take an extra turn after this one. → by hand: For each five counters removed this way, take an extra turn after this one."
   ]
  },
  "Summon: Brynhildr": {
@@ -754,24 +537,6 @@
   "rank": 7823,
   "gaps": [
    "ability: Target creature card in your graveyard gains embalm until end of turn. The embalm cost is equal to its mana cost. → by hand: The embalm cost is equal to its mana cost."
-  ]
- },
- "Soulfire Eruption": {
-  "rank": 7830,
-  "gaps": [
-   "spell: Choose any number of target creatures, planeswalkers, and/or players. For each of them, exile the top card of your library, then ~ deals damage equal to that ca → by hand: Choose any number of target creatures, planeswalkers, and/or players. | For each of them, exile the top card of your library, then ~ deals damage equal to that "
-  ]
- },
- "Polymorph": {
-  "rank": 7849,
-  "gaps": [
-   "spell: Destroy target creature. It can't be regenerated. Its controller reveals cards from the top of their library until they reveal a creature card. The player puts  → by hand: The player puts that card onto the battlefield | shuffles all other cards revealed this way into their library"
-  ]
- },
- "Spectral Searchlight": {
-  "rank": 7855,
-  "gaps": [
-   "ability: Choose a player. That player adds one mana of any color they choose. → by hand: Choose a player."
   ]
  },
  "Cemetery Gatekeeper": {
@@ -790,12 +555,6 @@
   "rank": 7916,
   "gaps": [
    "missing-trigger: Whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this c"
-  ]
- },
- "Outlaws' Merriment": {
-  "rank": 7944,
-  "gaps": [
-   "trigger: choose one at random. Create a red and white creature token with those characteristics.\n• 3/1 Human Warrior with trample and haste.\n• 2/1 Human Cleric with life → by hand: choose one at random. | • 3/1 Human Warrior with trample and haste. | • 2/1 Human Cleric with lifelink and haste. | • 1/2 Human Rogue with haste and \"When this "
   ]
  },
  "Shark Shredder, Killer Clone": {
@@ -1297,12 +1056,6 @@
   "rank": 9218,
   "gaps": [
    "ability: Search your library for an artifact or creature card, put it onto the battlefield, then shuffle. It gains haste. Return it to your hand at the beginning of the  → by hand: Return it to your hand at the beginning of the next end step."
-  ]
- },
- "Complete the Circuit": {
-  "rank": 9219,
-  "gaps": [
-   "spell: You may cast sorcery spells this turn as though they had flash.\nWhen you next cast an instant or sorcery spell this turn, copy that spell twice. You may choose  → by hand: cast sorcery spells this turn as though they had flash"
   ]
  },
  "Sin, Spira's Punishment": {
@@ -2027,7 +1780,7 @@
  "Deadly Cover-Up": {
   "rank": 10883,
   "gaps": [
-   "spell: Destroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number → by hand: If evidence was collected, exile a card from an opponent's graveyard. | Then search its owner's graveyard, hand, and library for any number of cards with that n"
+   "spell: Destroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number → by hand: Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them."
   ]
  },
  "Accursed Witch // Infectious Curse": {
@@ -2828,12 +2581,6 @@
   "rank": 12481,
   "gaps": [
    "missing-trigger: Whenever another card is put into a graveyard from anywhere, exile that card."
-  ]
- },
- "Horrid Shadowspinner": {
-  "rank": 12486,
-  "gaps": [
-   "trigger: you may draw cards equal to its power. If you do, discard that many cards. → by hand: discard that many cards"
   ]
  },
  "Soulfire Grand Master": {
@@ -4493,6 +4240,12 @@
    "ability: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead. → by hand: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead."
   ]
  },
+ "Power of Persuasion": {
+  "rank": 15115,
+  "gaps": [
+   "spell: Choose target creature an opponent controls, then roll a d20.\n1—9 | Return it to its owner's hand.\n10—19 | Its owner puts it on their choice of the top or botto → by hand: Its owner puts it on their choice of the top or bottom of their library."
+  ]
+ },
  "Curse of Inertia": {
   "rank": 15129,
   "gaps": [
@@ -4636,12 +4389,6 @@
   "rank": 15358,
   "gaps": [
    "spell: Counter target spell. If a permanent spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card without payi → by hand: If a permanent spell is countered this way, exile it instead of putting it into its owner's graveyard."
-  ]
- },
- "Hypothesizzle": {
-  "rank": 15360,
-  "gaps": [
-   "spell: Draw two cards. Then you may discard a nonland card. When you do, ~ deals 4 damage to target creature. → by hand: discard a nonland card"
   ]
  },
  "Endless Horizons": {
@@ -5858,12 +5605,6 @@
    "spell: Your life total becomes equal to your starting life total. Lands you control don't untap during your next untap step. → by hand: Your life total becomes equal to your starting life total."
   ]
  },
- "Disciple of Deceit": {
-  "rank": 17766,
-  "gaps": [
-   "trigger: you may discard a nonland card. If you do, search your library for a card with the same mana value as that card, reveal it, put it into your hand, then shuffle. → by hand: discard a nonland card"
-  ]
- },
  "Torch the Witness": {
   "rank": 17793,
   "gaps": [
@@ -6941,12 +6682,6 @@
    "trigger: target creature defending player controls gets -2/-0 and loses flying until your next turn. → by hand: target creature defending player controls gets -2/-0 and loses flying until your next turn."
   ]
  },
- "Dead-Iron Sledge": {
-  "rank": 19789,
-  "gaps": [
-   "missing-trigger: Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures."
-  ]
- },
  "Quarantine Field": {
   "rank": 19799,
   "gaps": [
@@ -7252,12 +6987,6 @@
   "rank": 20363,
   "gaps": [
    "trigger: any player may sacrifice a creature of their choice. If a player does, counter ~. → by hand: any player may sacrifice a creature of their choice. | If a player does, counter ~."
-  ]
- },
- "Pack Guardian": {
-  "rank": 20382,
-  "gaps": [
-   "trigger: you may discard a land card. If you do, create a 2/2 green Wolf creature token. → by hand: discard a land card"
   ]
  },
  "Rhystic Cave": {
@@ -7963,6 +7692,12 @@
   "rank": 21541,
   "gaps": [
    "spell: Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have ~ → by hand: If damage is prevented this way, you may have ~ deal that much damage to target creature."
+  ]
+ },
+ "Mijae Djinn": {
+  "rank": 21575,
+  "gaps": [
+   "trigger: flip a coin. If you lose the flip, remove ~ from combat and tap it. → by hand: remove ~ from combat and tap it"
   ]
  },
  "Alluring Suitor // Deadly Dancer": {
@@ -8805,12 +8540,6 @@
    "missing-trigger: Whenever a creature or planeswalker you control dies, you may sacrifice this enchantment. If you do, create a 4/4 white Avatar creature token with flying. | Whe"
   ]
  },
- "Jagged Poppet": {
-  "rank": 23087,
-  "gaps": [
-   "trigger: discard that many cards. → by hand: discard that many cards."
-  ]
- },
  "Genju of the Cedars": {
   "rank": 23088,
   "gaps": [
@@ -9272,12 +9001,6 @@
   "rank": 24097,
   "gaps": [
    "missing-trigger: When this creature's echo cost is paid, each opponent may draw up to three cards."
-  ]
- },
- "Serum-Core Chimera": {
-  "rank": 24107,
-  "gaps": [
-   "ability: Draw a card. Then you may discard a nonland card. When you discard a card this way, ~ deals 3 damage to target creature or planeswalker. Activate only as a sorc → by hand: discard a nonland card | When you discard a card this way, ~ deals 3 damage to target creature or planeswalker."
   ]
  },
  "The End": {
@@ -10725,12 +10448,6 @@
    "missing-trigger: When this creature enters or is turned face up, create a 1/1 colorless Thopter artifact creature token with flying."
   ]
  },
- "Vitu-Ghazi Inspector": {
-  "rank": 26605,
-  "gaps": [
-   "trigger: if evidence was collected, put a +1/+1 counter on target creature and you gain 2 life. → by hand: if evidence was collected, put a +1/+1 counter on target creature and you gain 2 life."
-  ]
- },
  "Marshals' Pathcruiser": {
   "rank": 26613,
   "gaps": [
@@ -11072,12 +10789,6 @@
   "rank": 27180,
   "gaps": [
    "spell: Choose a nonland card name. Search target opponent's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffl → by hand: Search target opponent's graveyard, hand, and library for any number of cards with that name and exile them."
-  ]
- },
- "Misstep": {
-  "rank": 27208,
-  "gaps": [
-   "spell: Creatures target player controls don't untap during that player's next untap step. → by hand: Creatures target player controls don't untap during that player's next untap step."
   ]
  },
  "Dreams of the Dead": {

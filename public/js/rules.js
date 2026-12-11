@@ -2164,6 +2164,26 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   return a;
 }
 
+// Excess damage (rule 120.10): damage beyond what's lethal — for a creature, beyond its toughness minus damage already marked (1 is
+// lethal from a deathtouch source); for a planeswalker, beyond its loyalty; for a battle, beyond its defense.
+export function excessOf(c, amount, src) {
+  if (!c || amount <= 0) return 0;
+  let left;
+  if (isCreature(c)) { left = Math.max(0, toughness(c) - (c.damage || 0)); if (src && hasKw(src, 'deathtouch')) left = Math.min(left, (c.damage || 0) > 0 ? 0 : 1); }
+  else if (isType(c, 'Planeswalker')) left = (c.counters || {}).loyalty || 0;
+  else if (isType(c, 'Battle')) left = (c.counters || {}).defense || 0;
+  else return 0;
+  return Math.max(0, amount - left);
+}
+// remember it on the permanent and tell triggers (Magmatic Galleon, Fall of Cair Andros, Toralf, Aegar, Rith, Maarika)
+export function noteExcess(c, ex, combat, src) {
+  if (!c || !(ex > 0) || !G.s) return;
+  if (c.excessTurn !== G.s.turn) c.excessN = 0;
+  c.excessTurn = G.s.turn;
+  c.excessN = (c.excessN || 0) + ex;
+  c.excessCtl = c.controller;
+  queueEvent({ type: 'excessDamage', iid: c.iid, amount: ex, controller: c.controller, combat: !!combat, src: src && src.iid });
+}
 // Creatures that prevent damage dealt to themselves (rule 615): Protean Hydra, Polukranos, Anti-Venom, Jared Carthalion, Sekki,
 // Khârn, the Phantoms, Phyrexian Hydra, Phyrexian Vindicator. Returns true when the damage is prevented (and applies what replaces it).
 // `real` is false for the AI's combat simulations (copies of cards): only the counters on the copy change then.
@@ -2303,6 +2323,7 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
           if (t === G.s.cards[t.iid]) queueEvent({ type: 'counterPut', iid: t.iid, kind: '+1/+1', n: ev.amount, controller: t.controller, by: t.controller });
           continue;
         }
+        if (cards === G.s.cards) noteExcess(t, excessOf(t, ev.amount, src), true, src);
         t.damage = (t.damage || 0) + ev.amount;
         if (hasKw(src, 'deathtouch')) t.deathtouched = true;
         if (hasKw(src, 'infect') || hasKw(src, 'wither')) {

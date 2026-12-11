@@ -58,9 +58,6 @@
  "Adversary by Algorithm": [
   "spell: Create a 3/3 colorless Illusion artifact creature token.\nBeam me up {3}{G} "
  ],
- "Aegar, the Freezing Flame": [
-  "missing-trigger: Whenever a creature or planeswalker an opponent controls is dealt excess damage, if a Giant, Wizard, or spell you controlled dealt damage to it this turn, draw "
- ],
  "Aegis of Honor": [
   "ability: The next time an instant or sorcery spell would deal damage to you this turn, that spell deals that damage to its controller instead."
  ],
@@ -407,9 +404,6 @@
  ],
  "Auratouched Mage": [
   "trigger: search your library for an Aura card that could enchant it. If ~ is still on the battlefield, put that Aura card onto the battlefield attached to it. Otherwise,"
- ],
- "Aurelia's Fury": [
-  "spell: ~ deals X damage divided as you choose among any number of targets. Tap each creature dealt damage this way. Players dealt damage this way can't cast noncreatur"
  ],
  "Aurelia's Vindicator": [
   "trigger: exile up to X other target creatures from the battlefield and/or creature cards from graveyards."
@@ -2148,9 +2142,6 @@
  "Embermouth Sentinel": [
   "trigger: you may search your library for a basic land card, reveal it, then shuffle and put that card on top. If you control a Dragon, put that card onto the battlefield"
  ],
- "Emberwilde Djinn": [
-  "trigger: that player may pay {R}{R} or 2 life. If the player does, they gain control of ~."
- ],
  "Emergency Phytomedic // Seed Suture": [
   "ability: Cast a copy of Seed Suture"
  ],
@@ -2405,9 +2396,6 @@
  "Falcon, Joaquin Torres": [
   "trigger: put a +1/+1 counter on him and scry 1."
  ],
- "Fall of Cair Andros": [
-  "missing-trigger: Whenever a creature an opponent controls is dealt excess noncombat damage, amass Orcs X, where X is that excess damage. (Put X +1/+1 counters on an Army you con"
- ],
  "Fallaji Archaeologist": [
   "trigger: mill three cards. You may put a noncreature, nonland card from among the cards milled this way into your hand. If you don't, put a +1/+1 counter on ~."
  ],
@@ -2566,9 +2554,6 @@
  ],
  "Flame Discharge": [
   "spell: ~ deals X damage to target creature or planeswalker. If you controlled a modified creature as you cast ~, it deals X plus 2 damage instead. "
- ],
- "Flame Spill": [
-  "spell: ~ deals 4 damage to target creature. Excess damage is dealt to that creature's controller instead."
  ],
  "Flame-Wreathed Phoenix": [
   "trigger: if tribute wasn't paid, it gains haste and \"When ~ dies, return it to its owner's hand.\""
@@ -2784,12 +2769,6 @@
  ],
  "Game Preserve": [
   "trigger: each player reveals the top card of their library. If all cards revealed this way are creature cards, put those cards onto the battlefield under their owners' c"
- ],
- "Game of Chaos": [
-  "spell: Flip a coin. If you win the flip, you gain 1 life and target opponent loses 1 life, and you decide whether to flip again. If you lose the flip, you lose 1 life "
- ],
- "Gandalf's Sanction": [
-  "spell: ~ deals X damage to target creature, where X is the number of instant and sorcery cards in your graveyard. Excess damage is dealt to that creature's controller "
  ],
  "Gandalf, Party Guest": [
   "trigger: you may cast an instant or sorcery spell with mana value X or less from your hand without paying its mana cost, where X is twice the number of legendary Wizards"
@@ -3068,9 +3047,6 @@
  ],
  "Goblin Tinkerer": [
   "ability: Destroy target artifact. That artifact deals damage equal to its mana value to ~."
- ],
- "Goblin Traprunner": [
-  "trigger: flip three coins. For each flip you win, create a 1/1 red Goblin creature token that's tapped and attacking."
  ],
  "Goblins of the Flarg": [
   "missing-trigger: When you control a Dwarf, sacrifice this creature."
@@ -4466,9 +4442,6 @@
  "Magmasaur": [
   "trigger: you may remove a +1/+1 counter from ~. If you don't, sacrifice ~ and it deals damage equal to the number of +1/+1 counters on it to each creature without flying"
  ],
- "Magmatic Galleon": [
-  "missing-trigger: When this Vehicle enters, it deals 5 damage to target creature an opponent controls. | Whenever one or more creatures your opponents control are dealt excess no"
- ],
  "Magnanimous Magistrate": [
   "trigger: if its mana value was 1 or greater, you may remove that many reprieve counters from ~. If you do, return that card to the battlefield under its owner's control."
  ],
@@ -4879,9 +4852,6 @@
  "Morbid Bloom": [
   "spell: Exile target creature card from a graveyard, then create X 1/1 green Saproling creature tokens, where X is the exiled card's toughness."
  ],
- "Mordenkainen": [
-  "ability: Exchange your hand and library, then shuffle. You get an emblem with \"You have no maximum hand size.\""
- ],
  "Mordor Trebuchet": [
   "trigger: create a 2/1 colorless Construct artifact creature token with flying named Ballistic Boulder that's tapped and attacking. Sacrifice that token at end of combat."
  ],
@@ -5221,9 +5191,6 @@
  "Offender at Large": [
   "missing-trigger: When this creature enters or is turned face up, up to one target creature gets +2/+0 until end of turn."
  ],
- "Officious Interrogation": [
-  "spell: Choose any number of target players. Investigate X times, where X is the total number of creatures those players control."
- ],
  "Ogre Battlecaster": [
   "trigger: you may cast target instant or sorcery card from your graveyard by paying {R}{R} in addition to its other costs. If that spell would be put into a graveyard, ex"
  ],
@@ -5516,9 +5483,6 @@
  "Phytotitan": [
   "trigger: return it to the battlefield tapped under its owner's control at the beginning of their next upkeep."
  ],
- "Pigment Storm": [
-  "spell: ~ deals 5 damage to target creature. Excess damage is dealt to that creature's controller instead."
- ],
  "Pigment Wrangler // Striking Palette": [
   "ability: Cast a copy of Striking Palette"
  ],
@@ -5558,9 +5522,6 @@
  "Plague Reaver": [
   "trigger: sacrifice each other creature you control.",
   "ability: Choose target opponent. Return ~ to the battlefield under that player's control at the beginning of their next upkeep."
- ],
- "Plague of Vermin": [
-  "spell: Starting with you, each player may pay any amount of life. Repeat this process until no one pays life. Each player creates a 1/1 black Rat creature token for ea"
  ],
  "Planar Collapse": [
   "trigger: if there are four or more creatures on the battlefield, sacrifice ~ and destroy all creatures. They can't be regenerated."
@@ -5801,9 +5762,6 @@
  "Pulsemage Advocate": [
   "ability: Return three target cards from an opponent's graveyard to their hand. Return target creature card from your graveyard to the battlefield."
  ],
- "Pumpkin Bombs": [
-  "ability: Draw three cards, then put a fuse counter on ~. It deals damage equal to the number of fuse counters on it to target opponent. They gain control of ~."
- ],
  "Pure Energy": [
   "spell: Distribute two +1/+1 counters among one or two target creatures.\nBeam me up {2}{W} "
  ],
@@ -5971,9 +5929,6 @@
  ],
  "Rally the Righteous": [
   "spell: Radiance — Untap target creature and each other creature that shares a color with it. Those creatures get +2/+0 until end of turn."
- ],
- "Ram Through": [
-  "spell: Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess damage is deal"
  ],
  "Random Encounter": [
   "spell: Shuffle your library, then mill four cards. Put each creature card milled this way onto the battlefield. They gain haste. At the beginning of the next end step,"
@@ -6447,10 +6402,6 @@
  "Saltskitter": [
   "trigger: exile ~. Return ~ to the battlefield under its owner's control at the beginning of the next end step."
  ],
- "Salvation Swan": [
-  "trigger: exile up to one target creature you control without flying. Return it to the battlefield under its owner's control with a flying counter on it at the beginning ",
-  "trigger: exile up to one target creature you control without flying. Return it to the battlefield under its owner's control with a flying counter on it at the beginning "
- ],
  "Samite Alchemist": [
   "ability: Prevent the next 4 damage that would be dealt this turn to target creature you control. Tap that creature. It doesn't untap during your next untap step."
  ],
@@ -6903,9 +6854,6 @@
  "Simulacrum": [
   "spell: You gain life equal to the damage dealt to you this turn. ~ deals damage to target creature you control equal to the damage dealt to you this turn."
  ],
- "Sin Prodder": [
-  "trigger: reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, ~ deals damage to that player equal to that "
- ],
  "Sin, Spira's Punishment": [
   "trigger: exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card. If the exiled card is a land card, repeat this proc",
   "trigger: exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card. If the exiled card is a land card, repeat this proc"
@@ -7083,9 +7031,6 @@
  ],
  "Soul Echo": [
   "trigger: sacrifice ~ if there are no echo counters on it. Otherwise, target opponent may choose that for each 1 damage that would be dealt to you until your next upkeep,"
- ],
- "Soul Partition": [
-  "spell: Exile target nonland permanent. For as long as that card remains exiled, its owner may play it. A spell cast by an opponent this way costs {2} more to cast."
  ],
  "Soul Ransom": [
   "ability: ~'s controller sacrifices it, then draws two cards. Only your opponents may activate this ability."
@@ -8094,9 +8039,6 @@
  "Too Evil to Stay Dead": [
   "spell: Choose target creature card in your graveyard with mana value 4 or less. If ~ was cast using teamwork, instead choose target creature card in your graveyard. Re"
  ],
- "Toralf, God of Fury // Toralf's Hammer": [
-  "missing-trigger: Whenever a creature or planeswalker an opponent controls is dealt excess noncombat damage, Toralf deals damage equal to the excess to any target other than that"
- ],
  "Torch the Tower": [
   "spell: ~ deals 2 damage to target creature or planeswalker. If ~ was bargained, instead it deals 3 damage to that permanent and you scry 1.\nIf a permanent dealt damage"
  ],
@@ -9011,9 +8953,6 @@
  ],
  "Ziatora's Envoy": [
   "trigger: look at the top card of your library. You may play a land from the top of your library or cast a spell with mana value less than or equal to the damage dealt fr"
- ],
- "Zidane, Tantalus Thief": [
-  "missing-trigger: When Zidane enters, gain control of target creature an opponent controls until end of turn. Untap it. It gains lifelink and haste until end of turn. | Whenever "
  ],
  "Zimone and Dina": [
   "ability: Draw a card. You may put a land card from your hand onto the battlefield tapped. If you control eight or more lands, repeat this process once."

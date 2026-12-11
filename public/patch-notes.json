@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.401",
+    "title": "More cards work (batch 4)",
+    "notes": [
+      "Excess damage is now tracked (beyond lethal, counting deathtouch). Working: Magmatic Galleon, Fall of Cair Andros, Toralf, Aegar, Rith, Maarika, Overclocked Electromancer, and \"excess damage is dealt to that creature's controller instead\" (Gandalf's Sanction, Flame Spill, Pigment Storm, Ravenous Tyrannosaurus).",
+      "Newly working: Soul Partition, Plague of Vermin, Game of Chaos, Sin Prodder, Goblin Traprunner, Officious Interrogation, Yidaro's cycling shuffle, Aurelia's Fury, Zidane, Thunderwave, Pumpkin Bombs, Mordenkainen (−10) and Salvation Swan."
+    ]
+  },
+  {
     "version": "1.3.400",
     "title": "More cards work (batch 3)",
     "notes": [

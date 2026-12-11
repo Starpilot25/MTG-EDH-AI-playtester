@@ -614,6 +614,8 @@ function genericAdjust(pid, c, opt) {
   const o = stripName(f.oracle || '', c).replace(/\([^)]*\)/g, '');
   let delta = costDelta(pid, c, c.zone, opt.face || 0);
   if (c.zone === 'command' && c.isCommander) delta += commanderTax(pid, c.iid);
+  // Soul Partition: "A spell cast by an opponent this way costs {2} more to cast."
+  if (c.zone === 'exile' && c.costMoreFromExile && opponents(c.costMoreFromExile.by).includes(pid)) delta += c.costMoreFromExile.n;
   // Panoptic Projektor: "The next face-down creature spell you cast this turn costs {3} less to cast."
   if (opt.mode === 'faceDown' && G.s.faceDownDiscount && G.s.faceDownDiscount[pid] && G.s.faceDownDiscount[pid].turn === G.s.turn) delta -= G.s.faceDownDiscount[pid].n;
   let m;

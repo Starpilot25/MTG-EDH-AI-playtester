@@ -3,7 +3,7 @@
 // chooser asks through the UI (highlighted targets, card pickers), the way MTG Arena does.
 import { DB } from './data.js';
 import {
-  hasSubtype, isLand, isCreature, selfPreventDamage, isType, oracle, hasKw, power, toughness, cardValue, face, typeLine, colorsOf,
+  hasSubtype, isLand, isCreature, selfPreventDamage, excessOf, noteExcess, isType, oracle, hasKw, power, toughness, cardValue, face, typeLine, colorsOf,
   isProtectedFrom, SECTORS, SECTOR_SIGN, kwCost, payCost, manaValueOf, isPermanentCard, manaAbility, basePT, grantsOf,
 } from './rules.js';
 import {
@@ -1054,7 +1054,10 @@ export function evalCond(cond, env) {
   if (/(?:you cast it|~ was cast|this spell was cast|it was cast) from (?:a|your) graveyard/.test(c)) return env.castFrom === 'graveyard';
   if (/(?:you cast it|it was cast|~ was cast) from exile/.test(c)) return env.castFrom === 'exile';
   if (/(?:this spell's|~'s|its) (?:additional cost|squad cost|casualty cost) was paid|you paid the [a-z]+ cost/.test(c)) return !!env.additionalPaid;
-  if (/^evidence was collected$/.test(c)) return !!env.additionalPaid; // Analyze the Pollen (the optional collect-evidence cost)
+  if (/^evidence was collected$/.test(c)) return !!env.additionalPaid;
+  // Rith, Maarika, Overclocked Electromancer: excess damage this turn (rules.js noteExcess)
+  if (/^a creature or planeswalker an opponent controlled was dealt excess damage this turn$/.test(c)) return Object.values(s.cards).some((x) => x.excessTurn === s.turn && x.excessCtl && opponents(me).includes(x.excessCtl));
+  if (/^(?:that creature|it) was dealt excess damage this turn$/.test(c)) { const it = env.it && card(env.it.iid); return !!it && it.excessTurn === s.turn; } // Analyze the Pollen (the optional collect-evidence cost)
   if (/its spree|you cast it for its/.test(c)) return !!env.altCost;
   if (/(?:~|it) (?:was|is) (?:cast|dashed|blitzed|evoked|foretold|plotted|warped)/.test(c)) return !!env.castMode;
   if (/^you do$|^you did$|^you do so$/.test(c)) return !!env.lastMay;
@@ -7569,6 +7572,7 @@ export function damagePlayer(env, source, pid, amount) {
   if (source && source.iid && card(source.iid)) card(source.iid).dmgPlayerTurn = G.s.turn;
   rebukeCheck(source, pid);
   env.lastAmount = amount;
+  (env.playersDamaged = env.playersDamaged || []).push(pid); // Aurelia's Fury: "Players dealt damage this way"
   if (source && source.iid) {
     queueEvent({ type: 'dealsDamage', iid: source.iid, amount, player: pid });
     queueEvent({ type: 'dealsDamagePlayer', iid: source.iid, amount, player: pid });
@@ -7600,10 +7604,8 @@ export function damagePermanent(env, source, c, amount, log_) {
   // The War Doctor: "If a creature dealt damage this way would die this turn, exile it instead." (set before it can die)
   if (isCreature(c) && /dealt damage this way would die this turn, exile it instead/i.test(env.text || '')) c.exileIfDiesTurn = G.s.turn;
   // excess damage (Bottle-Cap Blast): beyond lethal for a creature, beyond loyalty/defense otherwise
-  {
-    const left = isCreature(c) ? Math.max(0, toughness(c) - (c.damage || 0)) : isType(c, 'Planeswalker') ? c.counters.loyalty || 0 : isType(c, 'Battle') ? c.counters.defense || 0 : amount;
-    env.excessDamage = Math.max(0, amount - left);
-  }
+  env.excessDamage = excessOf(c, amount, source);
+  noteExcess(c, env.excessDamage, false, source);
   if (isType(c, 'Planeswalker') && !isCreature(c)) c.counters.loyalty = Math.max(0, (c.counters.loyalty || 0) - amount);
   else if (isType(c, 'Battle') && !isCreature(c)) c.counters.defense = Math.max(0, (c.counters.defense || 0) - amount);
   else if (source && (hasKw(source, 'infect') || hasKw(source, 'wither'))) addCounters(c, '-1/-1', amount);
@@ -25688,4 +25690,164 @@ on(/^choose any number of target creatures, planeswalkers, and\/or players\. for
     else { const t = card(o.iid); if (t && t.zone === 'battlefield' && k) damagePermanent(env, src, t, k); env.did.push(`exiles ${nameTag(card(e))}: ${k} damage to ${nameTag(t)}`); }
   }
   grantPlay(exiled, env.me, { until: nextTurnNumber(env.me) });
+}, { first: true, multi: true });
+// Gandalf's Sanction, Flame Spill, Pigment Storm, Ravenous Tyrannosaurus: "Excess damage is dealt to that creature's controller instead."
+on(/^excess damage is dealt to that creature's controller instead$/, async (m, env) => {
+  const ex = env.excessDamage || 0;
+  const c = (env.damagedThisWay || []).map(card).filter(Boolean).slice(-1)[0];
+  if (!ex || !c) return;
+  // the creature is dealt only what was lethal; the rest goes to its controller
+  c.damage = Math.max(0, (c.damage || 0) - ex);
+  damagePlayer(env, env.src && card(env.src.iid), c.controller, ex);
+  env.did.push(`${ex} excess damage is dealt to ${who(c.controller)} instead`);
+}, { first: true });
+// Overclocked Electromancer: "you get X {E}, where X is that excess damage"
+on(/^(?:if that creature was dealt excess damage this turn, )?you get x \{e\}, where x is that excess damage$/, async (m, env) => {
+  const it = env.it && card(env.it.iid);
+  if (/^if/.test(m[0]) && !(it && it.excessTurn === G.s.turn)) return env.did.push("it wasn't dealt excess damage");
+  const k = it && it.excessTurn === G.s.turn ? it.excessN || 0 : 0;
+  if (k) await runSentence(`you get ${k} {e}`, env);
+}, { first: true });
+// Toralf: "~ deals damage equal to the excess to any target other than that permanent"
+on(/^~ deals damage equal to the excess to any target other than that permanent$/, async (m, env) => {
+  const k = env.x || env.thatMuch || 0;
+  if (!k) return;
+  const not = env.it && env.it.iid;
+  const [t] = await pickTargetsForDamage(env, 'any target', k, not ? [{ iid: not }] : []);
+  if (!t) return env.did.push('has no other target');
+  const src = env.src && card(env.src.iid);
+  if (t.player) damagePlayer(env, src, t.player, k);
+  else if (card(t.iid || t)) { const c = card(t.iid || t); damagePermanent(env, src, c, k); env.did.push(`deals ${k} damage to ${nameTag(c)}`); }
+}, { first: true });
+// Soul Partition: "A spell cast by an opponent this way costs {2} more to cast." (cast.js genericAdjust)
+on(/^a spell cast by an opponent this way costs \{(\d+)\} more to cast$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'exile') return;
+  c.costMoreFromExile = { by: env.me, n: +m[1] };
+  env.did.push(`an opponent casting ${nameTag(c)} from exile pays {${m[1]}} more`);
+}, { first: true });
+// Plague of Vermin: "Starting with you, each player may pay any amount of life. Repeat this process until no one pays life. Each player
+// creates a 1/1 black Rat creature token for each 1 life they paid this way."
+on(/^starting with you, each player may pay any amount of life\. repeat this process until no one pays life\. each player creates a 1\/1 black rat creature token for each 1 life they paid this way$/, async (m, env) => {
+  const order = turnOrderFrom(env.me).filter(inGame);
+  const paid = Object.fromEntries(order.map((p) => [p, 0]));
+  for (let round = 0; round < 50; round++) {
+    let any = false;
+    for (const pid of order) {
+      const life = G.s.players[pid].life;
+      // the AI pays to keep up with the most anyone else has paid, keeping a safe margin
+      const most = Math.max(...order.filter((x) => x !== pid).map((x) => paid[x]));
+      const aiPay = Math.max(0, Math.min(most - paid[pid] + (round === 0 ? 2 : 0), life - 10));
+      const k = await env.choosers[pid].chooseNumber({ prompt: `Plague of Vermin: pay any amount of life (you've paid ${paid[pid]} so far; each 1 life = a 1/1 Rat)`, min: 0, max: Math.max(0, life), ai: aiPay });
+      if (k > 0) { changeLife(pid, -k); paid[pid] += k; any = true; }
+    }
+    if (!any) break;
+  }
+  for (const pid of order) if (paid[pid]) createToken(genericTokenDef(1, 1, 'Rat', ['B']), pid, paid[pid]);
+  env.did.push(order.map((p) => `${who(p)}: ${paid[p]} Rat${paid[p] === 1 ? '' : 's'}`).join(', '));
+}, { first: true, multi: true });
+// Game of Chaos: "Flip a coin. If you win the flip, you gain 1 life and target opponent loses 1 life, and you decide whether to flip again.
+// If you lose the flip, you lose 1 life and that opponent gains 1 life, and that player decides whether to flip again. Double the life stakes with each flip."
+on(/^flip a coin\. if you win the flip, you gain 1 life and target opponent loses 1 life, and you decide whether to flip again\. if you lose the flip, you lose 1 life and that opponent gains 1 life, and that player decides whether to flip again\. double the life stakes with each flip$/, async (m, env) => {
+  const [o] = await playerTarget(env, 'target opponent');
+  if (!o) return;
+  let stake = 1, flips = 0;
+  for (;;) {
+    flips++;
+    const won = flipC(env.me);
+    const winner = won ? env.me : o, loser = won ? o : env.me;
+    changeLife(winner, stake, false);
+    changeLife(loser, -stake);
+    env.did.push(`flip ${flips}: ${won ? 'wins' : 'loses'} (${stake} life)`);
+    if (G.s.players[loser].life <= 0) break;
+    stake *= 2;
+    const again = await env.choosers[winner].confirm(cardName(env.src), `You won the flip. Flip again for ${stake} life?`, { aiPick: () => G.s.players[winner].life > stake * 2 && G.s.players[loser].life <= stake * 3, yes: 'Flip again', no: 'Stop' });
+    if (!again || flips > 30) break;
+  }
+}, { first: true, multi: true });
+// Sin Prodder: "reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, ~ deals
+// damage to that player equal to that card's mana value. Otherwise, put that card into your hand."
+on(/^reveal the top card of your library\. any opponent may have you put that card into your graveyard\. if a player does, ~ deals damage to that player equal to that card's mana value\. otherwise, put that card into your hand$/, async (m, env) => {
+  const [top] = libTop(env.me, 1);
+  if (!top) return env.did.push('has no library');
+  const c = card(top);
+  const mv = DB[c.def].cmc || 0;
+  env.did.push(`reveals ${nameTag(c)}`);
+  let by = null;
+  for (const o of opponents(env.me).filter(inGame)) {
+    const yes = await env.choosers[o].confirm(cardName(env.src), `Put ${cardName(c)} into its owner's graveyard and take ${mv} damage? (Otherwise it goes to their hand.)`, { aiPick: () => mv <= 2 || cardValue(c) >= 6 && G.s.players[o].life > mv + 8 });
+    if (yes) { by = o; break; }
+  }
+  if (by) { move(top, 'graveyard'); damagePlayer(env, env.src && card(env.src.iid), by, mv); env.did.push(`${who(by)} ${s_(by, 'send')} it to the graveyard`); }
+  else { move(top, 'hand'); env.did.push('puts it into hand'); }
+}, { first: true, multi: true });
+// Goblin Traprunner: "flip three coins. For each flip you win, create a 1/1 red Goblin creature token that's tapped and attacking."
+on(/^flip (two|three|four|five) coins\. for each flip you win, (create .+)$/, async (m, env) => {
+  const k = n(m[1]);
+  let won = 0;
+  for (let i = 0; i < k; i++) if (flipC(env.me)) won++;
+  env.did.push(`flips ${k} coins: ${won} won`);
+  for (let i = 0; i < won; i++) await runSentence(m[2], env);
+}, { first: true, multi: true });
+// Officious Interrogation: "Choose any number of target players. Investigate X times, where X is the total number of creatures those players control."
+on(/^choose any number of target players\. investigate x times(?:, where x is the total number of creatures those players control)?$/, async (m, env) => {
+  const ps = seats().filter(inGame);
+  const chosen = env.targetPlayers || [];
+  if (!chosen.length) {
+    for (const pid of ps) {
+      const yes = await env.choosers[env.me].confirm(cardName(env.src), `Target ${pid === env.me ? 'yourself' : seatName(pid)}?`, { aiPick: () => pid !== env.me || ps.length === 1 });
+      if (yes) chosen.push(pid);
+    }
+  }
+  const x = chosen.reduce((a, pid) => a + cardsIn(pid, 'battlefield').filter(isCreature).length, 0);
+  env.did.push(`targets ${chosen.map((p) => (p === env.me ? 'you' : seatName(p))).join(', ') || 'no one'}`);
+  for (let i = 0; i < x; i++) await runSentence('investigate', env);
+}, { first: true, multi: true });
+// Yidaro: "shuffle it into your library from your graveyard"
+on(/^shuffle (?:it|~) into your library from your graveyard$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  if (!c || c.zone !== 'graveyard') return env.did.push("isn't in the graveyard");
+  move(c.iid, 'library');
+  shuffle(c.owner);
+  env.did.push(`shuffles ${nameTag(c)} into the library`);
+}, { first: true });
+// Aurelia's Fury: "Players dealt damage this way can't cast noncreature spells this turn."
+on(/^players dealt damage this way can't cast noncreature spells this turn$/, async (m, env) => {
+  const ps = [...new Set((env.playersDamaged || []))];
+  if (!ps.length) return;
+  G.s.noNoncreatureTurn = { turn: G.s.turn, pids: [...new Set([...((G.s.noNoncreatureTurn && G.s.noNoncreatureTurn.turn === G.s.turn) ? G.s.noNoncreatureTurn.pids : []), ...ps])] };
+  env.did.push(`${ps.map((p) => seatName(p)).join(', ')} can't cast noncreature spells this turn`);
+}, { first: true });
+// Pumpkin Bombs: "They gain control of ~."
+on(/^they gain control of ~$/, async (m, env) => {
+  const c = env.src && card(env.src.iid);
+  const pid = env.thatPlayer || (env.it && env.it.player) || env.lastTargetPlayer;
+  if (!c || c.zone !== 'battlefield' || !pid || !G.s.players[pid]) return;
+  move(c.iid, 'battlefield', { controller: pid });
+  env.did.push(`${seatName(pid)} gains control of ${nameTag(c)}`);
+}, { first: true });
+// Mordenkainen −10: "Exchange your hand and library, then shuffle."
+on(/^exchange your hand and library, then shuffle$/, async (m, env) => {
+  const hand = zoneOf(env.me, 'hand').slice();
+  const lib = zoneOf(env.me, 'library').slice();
+  for (const i of lib) move(i, 'hand');
+  for (const i of hand) move(i, 'library');
+  shuffle(env.me);
+  env.did.push(`exchanges hand (${hand.length}) and library (${lib.length})`);
+}, { first: true });
+// Salvation Swan: "Return it to the battlefield under its owner's control with a flying counter on it at the beginning of the next end step."
+on(/^return it to the battlefield under its owner's control with an? (flying|\+1\/\+1|shield|lifelink|first strike) counter on it at the beginning of the next end step$/, async (m, env) => {
+  const c = env.it && card(env.it.iid);
+  if (!c || c.zone !== 'exile') return;
+  G.s.delayed.push({ at: 'endStep', kind: 'returnFromExile', iid: c.iid, pid: c.owner, counter: m[1] });
+  env.did.push(`${nameTag(c)} returns with a ${m[1]} counter at the next end step`);
+}, { first: true });
+// Thunderwave (10—19): "You may choose a creature. ~ deals 3 damage to each creature not chosen this way."
+on(/^you may choose a creature\. ~ deals (\d+) damage to each creature not chosen this way$/, async (m, env) => {
+  const all = seats().flatMap((pid) => cardsIn(pid, 'battlefield')).filter(isCreature);
+  const [p] = all.length ? await env.choosers[env.me].pickCards({ prompt: 'Choose a creature to spare (optional)', cards: all.map((c) => c.iid), min: 0, max: 1, purpose: 'choose', src: env.src, aiScore: (c) => (c.controller === env.me ? cardValue(c) : -1) }) : [];
+  const spare = p && (p.iid || p);
+  const src = env.src && card(env.src.iid);
+  for (const c of all) if (c.iid !== spare && c.zone === 'battlefield') damagePermanent(env, src, c, +m[1]);
+  env.did.push(`deals ${m[1]} damage to each creature${spare ? ' except ' + nameTag(card(spare)) : ''}`);
 }, { first: true, multi: true });
