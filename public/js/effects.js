@@ -1055,6 +1055,8 @@ export function evalCond(cond, env) {
   if (/(?:you cast it|it was cast|~ was cast) from exile/.test(c)) return env.castFrom === 'exile';
   if (/(?:this spell's|~'s|its) (?:additional cost|squad cost|casualty cost) was paid|you paid the [a-z]+ cost/.test(c)) return !!env.additionalPaid;
   if (/^evidence was collected$/.test(c)) return !!env.additionalPaid;
+  // Tellah: "if four or more mana was spent to cast that spell"
+  if ((m = c.match(/^(\w+) or more mana was spent to cast (that spell|it|~)$/))) { const sp = m[2] === '~' ? env.src && card(env.src.iid) : env.it && card(env.it.iid); const ms = sp ? (typeof sp.manaSpent === 'number' ? sp.manaSpent : (sp.manaSpent && sp.manaSpent.total) || 0) : 0; return ms >= n(m[1]); }
   // Rith, Maarika, Overclocked Electromancer: excess damage this turn (rules.js noteExcess)
   if (/^a creature or planeswalker an opponent controlled was dealt excess damage this turn$/.test(c)) return Object.values(s.cards).some((x) => x.excessTurn === s.turn && x.excessCtl && opponents(me).includes(x.excessCtl));
   if (/^(?:that creature|it) was dealt excess damage this turn$/.test(c)) { const it = env.it && card(env.it.iid); return !!it && it.excessTurn === s.turn; } // Analyze the Pollen (the optional collect-evidence cost)
@@ -25850,4 +25852,136 @@ on(/^you may choose a creature\. ~ deals (\d+) damage to each creature not chose
   const src = env.src && card(env.src.iid);
   for (const c of all) if (c.iid !== spare && c.zone === 'battlefield') damagePermanent(env, src, c, +m[1]);
   env.did.push(`deals ${m[1]} damage to each creature${spare ? ' except ' + nameTag(card(spare)) : ''}`);
+}, { first: true, multi: true });
+// Curse of Hospitality: "that player exiles the top card of their library. Until end of turn, that creature's controller may play that card
+// and they may spend mana as though it were mana of any color to cast that spell."
+on(/^that player exiles the top card of their library\. until end of turn, that creature's controller may play that card and they may spend mana as though it were mana of any color to cast that spell$/, async (m, env) => {
+  const pid = env.thatPlayer;
+  const cr = env.it && card(env.it.iid);
+  if (!pid || !G.s.players[pid]) return;
+  const [i] = exileTop(pid, 1);
+  if (!i) return env.did.push('no card to exile');
+  const who_ = cr ? cr.controller : env.me;
+  grantPlay([i], who_, { until: G.s.turn, anyMana: true });
+  env.did.push(`${who(pid)} ${s_(pid, 'exile')} ${nameTag(card(i))}; ${seatName(who_)} may play it this turn`);
+}, { first: true, multi: true });
+// Belbe: "the active player adds {C}{C} for each of your opponents who lost life this turn"
+on(/^the active player adds ((?:\{[wubrgc]\})+) for each of your opponents who lost life this turn$/, async (m, env) => {
+  const k = opponents(env.me).filter((o) => ((G.s.ts || {})[o] || {}).lifeLost > 0).length;
+  const syms = (m[1].match(/\{([wubrgc])\}/g) || []).map((x) => x[1].toUpperCase());
+  const pid = G.s.active;
+  if (!k) return env.did.push('no opponent lost life this turn');
+  addMana(pid, Array.from({ length: k }, () => syms).flat());
+  env.did.push(`${who(pid)} ${s_(pid, 'add')} ${syms.map((x) => `{${x}}`).join('').repeat(k)}`);
+}, { first: true });
+// Cemetery Gatekeeper: "When this creature enters, exile a card from a graveyard." (remembered as "the exiled card")
+on(/^exile a card from a graveyard$/, async (m, env) => {
+  const pool = seats().flatMap((pid) => cardsIn(pid, 'graveyard'));
+  if (!pool.length) return env.did.push('no card in any graveyard');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Exile a card from a graveyard', cards: pool.map((c) => c.iid), min: 1, max: 1, purpose: 'exile', src: env.src, aiScore: (c) => (c.owner !== env.me ? 2 : 0) + (isLand(c) ? 3 : /Instant|Sorcery/.test(DB[c.def].typeLine) ? 2 : 1) });
+  const i = (p && (p.iid || p)) || pool[0].iid;
+  move(i, 'exile');
+  const me = env.src && card(env.src.iid);
+  if (me) me.gatekeeperCard = i;
+  env.it = { iid: i };
+  env.did.push(`exiles ${nameTag(card(i))}`);
+}, { first: true });
+// Plague Reaver
+on(/^sacrifice each other creature you control$/, async (m, env) => {
+  const objs = cardsIn(env.me, 'battlefield').filter((c) => isCreature(c) && (!env.src || c.iid !== env.src.iid));
+  for (const c of objs) sacrifice(c.iid);
+  env.did.push(`sacrifices ${objs.length} other creature${objs.length === 1 ? '' : 's'}`);
+}, { first: true });
+on(/^choose target opponent\. return ~ to the battlefield under that player's control at the beginning of their next upkeep$/, async (m, env) => {
+  const [o] = await playerTarget(env, 'target opponent');
+  const me = env.src && card(env.src.iid);
+  if (!o || !me) return;
+  G.s.delayed.push({ at: 'upkeep', kind: 'returnFromExile', iid: me.iid, pid: o, turnOf: o, after: G.s.turn, fromGy: true });
+  env.did.push(`${nameTag(me)} will return under ${seatPoss(o)} control at their next upkeep`);
+}, { first: true, multi: true });
+// Lotuslight Dancers: "search your library for a black card, a green card, and a blue card. Put those cards into your graveyard, then shuffle."
+on(/^search your library for an? (white|blue|black|red|green) card, an? (white|blue|black|red|green) card, and an? (white|blue|black|red|green) card\. put those cards into your graveyard, then shuffle$/, async (m, env) => {
+  const got = [];
+  for (const col of [m[1], m[2], m[3]]) {
+    const pool = cardsIn(env.me, 'library').filter((c) => (DB[c.def].colors || []).includes(COLOR_WORD[col]) && !got.includes(c.iid));
+    if (!pool.length) continue;
+    const [p] = await env.choosers[env.me].pickCards({ prompt: `Search for a ${col} card`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'tutor', src: env.src, aiScore: (c) => cardValue(c) });
+    if (p) got.push(p.iid || p);
+  }
+  for (const i of got) move(i, 'graveyard');
+  shuffle(env.me);
+  env.did.push(`puts ${got.map((i) => nameTag(card(i))).join(', ') || 'nothing'} into the graveyard`);
+}, { first: true, multi: true });
+// Tellah: "If eight or more mana was spent to cast that spell, sacrifice ~ and it deals that much damage to each opponent."
+on(/^if (\w+) or more mana was spent to cast that spell, sacrifice ~ and it deals that much damage to each opponent$/, async (m, env) => {
+  const sp = env.it && card(env.it.iid);
+  const ms = sp ? (typeof sp.manaSpent === 'number' ? sp.manaSpent : (sp.manaSpent && sp.manaSpent.total) || 0) : 0;
+  if (ms < n(m[1])) return;
+  const me = env.src && card(env.src.iid);
+  if (!me || me.zone !== 'battlefield') return;
+  sacrifice(me.iid);
+  for (const o of opponents(env.me).filter(inGame)) damagePlayer(env, me, o, ms);
+}, { first: true });
+// Asinine Antics: "For each creature your opponents control, create a Cursed Role token attached to that creature."
+on(/^for each creature your opponents control, create an? ([a-z ]+?) role token attached to that creature$/, async (m, env) => {
+  const objs = opponents(env.me).flatMap((o) => cardsIn(o, 'battlefield')).filter(isCreature);
+  for (const c of objs) { env.it = { iid: c.iid }; await runSentence(`create a ${m[1]} role token attached to it`, env); }
+  if (!objs.length) env.did.push('no creatures to curse');
+}, { first: true });
+// Pull from Eternity: "Put target face-up exiled card into its owner's graveyard."
+on(/^put target face-up exiled card into its owner's graveyard$/, async (m, env) => {
+  const pool = Object.values(G.s.cards).filter((c) => c.zone === 'exile' && !c.faceDown && !c.copyCard);
+  if (!pool.length) return env.did.push('no face-up exiled card');
+  const [p] = await env.choosers[env.me].pickCards({ prompt: 'Put a face-up exiled card into its owner\'s graveyard', cards: pool.map((c) => c.iid), min: 1, max: 1, purpose: 'target', src: env.src, aiScore: (c) => (c.owner === env.me ? cardValue(c) : 0) });
+  const c = card((p && (p.iid || p)) || pool[0].iid);
+  move(c.iid, 'graveyard');
+  env.did.push(`puts ${nameTag(c)} into ${whose(c)} graveyard`);
+}, { first: true });
+// Savor the Moment: "Take an extra turn after this one. Skip the untap step of that turn."
+on(/^skip the untap step of that turn$/, async (m, env) => {
+  G.s.skipUntapExtra = [...(G.s.skipUntapExtra || []), env.me];
+  env.did.push('that turn has no untap step');
+}, { first: true });
+// Hei Bai: "For each legendary enchantment you control, create a 1/1 colorless Spirit creature token with "This token can't block or be blocked by non-Spirit creatures.""
+on(/^for each legendary enchantment you control, (create .+)$/, async (m, env) => {
+  const k = cardsIn(env.me, 'battlefield').filter((c) => /\bLegendary\b/.test(typeLine(c)) && isType(c, 'Enchantment')).length;
+  for (let i = 0; i < k; i++) await runSentence(m[1], env);
+  if (!k) env.did.push('controls no legendary enchantments');
+}, { first: true });
+// Faerie Fencing: "That creature gets an additional -3/-3 until end of turn if you controlled a Faerie as you cast ~."
+on(/^that creature gets an additional ([+-]\d+)\/([+-]\d+) until end of turn if you controlled an? ([a-z]+) as you cast ~$/, async (m, env) => {
+  const me = env.src && card(env.src.iid);
+  const had = me && me.castControlled ? me.castControlled.includes(m[3]) : cardsIn(env.me, 'battlefield').some((c) => hasSubtype(c, m[3]));
+  const c = env.it && card(env.it.iid);
+  if (!had || !c || c.zone !== 'battlefield') return;
+  pumpEOT(c, { p: +m[1], t: +m[2], grants: [] });
+  env.did.push(`${nameTag(c)} gets an additional ${m[1]}/${m[2]}`);
+}, { first: true });
+// Geth, Lord of the Vault: "Put target artifact or creature card with mana value X from an opponent's graveyard onto the battlefield tapped under your control."
+on(/^put target (artifact or creature|creature|artifact|permanent) card with mana value x from an opponent's graveyard onto the battlefield( tapped)? under your control$/, async (m, env) => {
+  const kinds = m[1].split(' or ');
+  const pool = opponents(env.me).flatMap((o) => cardsIn(o, 'graveyard')).filter((c) => (DB[c.def].cmc || 0) === (env.x || 0) && (m[1] === 'permanent' ? isPermanentCard(c) : kinds.some((k) => new RegExp('\\b' + k + '\\b', 'i').test(DB[c.def].faces[0].typeLine || ''))) && canTarget(c, env.me, env.src));
+  if (!pool.length) return env.did.push(`finds no card with mana value ${env.x || 0}`);
+  const [p] = await env.choosers[env.me].pickCards({ prompt: `Put a card with mana value ${env.x || 0} onto the battlefield under your control`, cards: pool.map((c) => c.iid), min: 1, max: 1, purpose: 'reanimate', src: env.src, aiScore: (c) => cardValue(c) });
+  const i = (p && (p.iid || p)) || pool[0].iid;
+  toBattlefield(i, env.me);
+  if (m[2] && card(i)) card(i).tapped = true;
+  env.it = { iid: i };
+  env.did.push(`puts ${nameTag(card(i))} onto the battlefield${m[2] ? ' tapped' : ''} under ${possOf(env.me)} control`);
+}, { first: true });
+// Parker Luck: "two target players each reveal the top card of their library. They each lose life equal to the mana value of the card
+// revealed by the other player. Then they each put the card they revealed into their hand."
+on(/^two target players each reveal the top card of their library\. they each lose life equal to the mana value of the card revealed by the other player\. then they each put the card they revealed into their hand$/, async (m, env) => {
+  const ps = seats().filter(inGame);
+  if (ps.length < 2) return;
+  let pair = ps.slice(0, 2);
+  if (ps.length > 2) pair = await pickTwoPlayers(env, 'Choose two target players', () => ps.filter((p) => p !== env.me).slice(0, 2));
+  const [a, b] = pair;
+  const ta = libTop(a, 1)[0], tb = libTop(b, 1)[0];
+  const mv = (i) => (i ? DB[card(i).def].cmc || 0 : 0);
+  env.did.push(`${who(a)} reveal${a === 'p' ? '' : 's'} ${ta ? nameTag(card(ta)) : 'nothing'}, ${who(b)} reveal${b === 'p' ? '' : 's'} ${tb ? nameTag(card(tb)) : 'nothing'}`);
+  if (mv(tb)) changeLife(a, -mv(tb));
+  if (mv(ta)) changeLife(b, -mv(ta));
+  if (ta) move(ta, 'hand');
+  if (tb) move(tb, 'hand');
 }, { first: true, multi: true });

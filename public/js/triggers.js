@@ -220,6 +220,27 @@ function parseTriggerText(text, speed) {
       }
       // Zidane, Tantalus Thief: "Whenever an opponent gains control of a permanent from you, you create a Treasure token."
       if ((q = line.match(/^Whenever an opponent gains control of a permanent from you, (.+)$/i))) { add('p:controlLost', q[1], { pred: (c, ev) => ev.from === c.controller && opponents(c.controller).includes(ev.to) && { it: { iid: ev.iid } } }); continue; }
+      // Curse of Hospitality: "Whenever a creature deals combat damage to enchanted player, …"
+      if ((q = line.match(/^Whenever a creature deals combat damage to enchanted player, (.+)$/i))) { add('p:combatDamagePlayer', q[1], { pred: (c, ev) => (ev.player === c.enchantedPlayer || ev.player === c.attachedTo) && { thatPlayer: ev.player, it: { iid: ev.iid } } }); continue; }
+      // Azor's Elocutors: "Whenever a source deals damage to you, remove a filibuster counter from this creature."
+      if ((q = line.match(/^Whenever a source deals damage to you, (.+)$/i))) { add('p:dealsDamage', q[1], { pred: (c, ev) => ev.player === c.controller && ev.amount > 0 }); continue; }
+      // Solitary Sanctuary: "Whenever you tap an untapped creature an opponent controls, …" (each one)
+      if ((q = line.match(/^Whenever you tap an untapped creature an opponent controls, (.+)$/i)) && !/you may pay/i.test(q[1])) { add('p:tapped', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && isCreature(t) && ev.by === c.controller && t.controller !== c.controller && { it: { iid: t.iid } }; } }); continue; }
+      // Belbe, Corrupted Observer: "At the beginning of each postcombat main phase, the active player adds {C}{C} for each of your opponents who lost life this turn."
+      if ((q = line.match(/^At the beginning of each postcombat main phase, (.+)$/i))) { add('main2', q[1], { whose: 'each' }); continue; }
+      // Cemetery Gatekeeper: "Whenever a player plays a land or casts a spell, if it shares a card type with the exiled card, this creature deals 2 damage to that player."
+      if ((q = line.match(/^Whenever a player plays a land or casts a spell, if it shares a card type with the exiled card, (.+)$/i))) {
+        const TYPES = ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery'];
+        const shares = (c, def) => { const ex = c.gatekeeperCard && card(c.gatekeeperCard); if (!ex) return false; const a = (DB[ex.def].faces[0].typeLine || '').split('—')[0]; const b = (DB[def].faces[0].typeLine || '').split('—')[0]; return TYPES.some((t) => a.includes(t) && b.includes(t)); };
+        add('p:cast', q[1], { pred: (c, ev) => shares(c, ev.def) && { thatPlayer: ev.controller } });
+        add('p:enters', q[1], { pred: (c, ev) => { const ll = G.s.lastLandPlay; return !!ll && ll.iid === ev.iid && shares(c, card(ev.iid).def) && { thatPlayer: ll.pid }; } });
+        continue;
+      }
+      // Moonshadow: "Whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, …"
+      if ((q = line.match(/^Whenever one or more permanent cards are put into your graveyard from anywhere while (?:~|this creature) has a -1\/-1 counter on it, (.+)$/i))) {
+        add('p:toGraveyard', q[1], { pred: (c, ev) => { if (ev.owner !== c.controller || ev.token || !((c.counters || {})['-1/-1'] > 0)) return false; if (/\b(?:Instant|Sorcery)\b/.test(tlOf(ev.def))) return false; const k = `${G.s.turn}:${G.s.step}:${G.s.evBatch || 0}`; c.batchKeys = c.batchKeys || {}; if (c.batchKeys.moon === k) return false; c.batchKeys.moon = k; return true; } });
+        continue;
+      }
       // Sarkhan's Unsealing: "Whenever you cast a creature spell with power 4, 5, or 6, this enchantment deals 4 damage to any target."
       if ((q = line.match(/^Whenever you cast a creature spell with power ((?:\d+, )+)or (\d+), (.+)$/i))) {
         const ps = [...q[1].split(/,\s*/).filter(Boolean), q[2]].map(Number);

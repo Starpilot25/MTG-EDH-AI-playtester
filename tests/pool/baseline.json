@@ -363,9 +363,6 @@
  "Ashnod's Battle Gear": [
   "ability: Target creature you control gets +2/-2 for as long as ~ remains tapped."
  ],
- "Asinine Antics": [
-  "spell: For each creature your opponents control, create a Cursed Role token attached to that creature. "
- ],
  "Asmoranomardicadaistinaculdacar": [
   "ability: Target creature deals 6 damage to itself."
  ],
@@ -449,9 +446,6 @@
  ],
  "Ayesha Tanaka": [
   "ability: Counter target activated ability from an artifact source unless that ability's controller pays {W}."
- ],
- "Azor's Elocutors": [
-  "missing-trigger: At the beginning of your upkeep, put a filibuster counter on this creature. Then if this creature has five or more filibuster counters on it, you win the game. "
  ],
  "Azorius Aethermage": [
   "missing-trigger: Whenever a permanent is returned to your hand, you may pay {1}. If you do, draw a card."
@@ -579,9 +573,6 @@
  ],
  "Belbe's Portal": [
   "ability: You may put a creature card of the chosen type from your hand onto the battlefield."
- ],
- "Belbe, Corrupted Observer": [
-  "missing-trigger: At the beginning of each postcombat main phase, the active player adds {C}{C} for each of your opponents who lost life this turn. (Damage causes loss of life.)"
  ],
  "Belfry Spirit": [
   "missing-trigger: When this creature enters or the creature it haunts dies, create two 1/1 black Bat creature tokens with flying."
@@ -1130,9 +1121,6 @@
   "trigger: exile another card from a graveyard. When you do,",
   "trigger-mode: Remove X counters from target permanent, where X is the mana value of the exiled card."
  ],
- "Cemetery Gatekeeper": [
-  "missing-trigger: When this creature enters, exile a card from a graveyard. | Whenever a player plays a land or casts a spell, if it shares a card type with the exiled card, this"
- ],
  "Centaur of Attention": [
   "trigger: roll five six-sided dice and store those results on it.",
   "trigger: you may reroll any number of ~'s stored results."
@@ -1593,9 +1581,6 @@
  "Curse of Chaos": [
   "missing-trigger: Whenever a player attacks enchanted player with one or more creatures, that attacking player may discard a card. If the player does, they draw a card."
  ],
- "Curse of Hospitality": [
-  "missing-trigger: Whenever a creature deals combat damage to enchanted player, that player exiles the top card of their library. Until end of turn, that creature's controller may"
- ],
  "Curse of Inertia": [
   "missing-trigger: Whenever a player attacks enchanted player with one or more creatures, that attacking player may tap or untap target permanent of their choice."
  ],
@@ -1604,9 +1589,6 @@
  ],
  "Curse of Shallow Graves": [
   "missing-trigger: Whenever a player attacks enchanted player with one or more creatures, that attacking player may create a tapped 2/2 black Zombie creature token."
- ],
- "Curse of Stalked Prey": [
-  "missing-trigger: Whenever a creature deals combat damage to enchanted player, put a +1/+1 counter on that creature."
  ],
  "Curse of Surveillance": [
   "trigger: any number of target players other than that player each draw cards equal to the number of Curses attached to that player."
@@ -2387,9 +2369,6 @@
  "Fade Away": [
   "spell: For each creature, its controller sacrifices a permanent of their choice unless they pay {1}."
  ],
- "Faerie Fencing": [
-  "spell: Target creature gets -X/-X until end of turn. That creature gets an additional -3/-3 until end of turn if you controlled a Faerie as you cast ~."
- ],
  "Faerie Slumber Party": [
   "spell: Return all creatures to their owners' hands. For each opponent who controlled a creature returned this way, you create two 1/1 blue Faerie creature tokens with "
  ],
@@ -2882,9 +2861,6 @@
  "Geth's Summons": [
   "spell: Return up to one target creature card from your graveyard to the battlefield.\nFor each opponent who has three or more poison counters as you cast ~, put up to o"
  ],
- "Geth, Lord of the Vault": [
-  "ability: Put target artifact or creature card with mana value X from an opponent's graveyard onto the battlefield tapped under your control. Then that player mills X car"
- ],
  "Geth, Thane of Contracts": [
   "ability: Return target creature card from your graveyard to the battlefield. It gains \"If ~ would leave the battlefield, exile it instead of putting it anywhere else.\" A"
  ],
@@ -3354,9 +3330,6 @@
  "Hedron Blade": [
   "missing-trigger: Whenever equipped creature becomes blocked by one or more colorless creatures, it gains deathtouch until end of turn. (Any amount of damage it deals to a creatu"
  ],
- "Hei Bai, Forest Guardian": [
-  "ability: For each legendary enchantment you control, create a 1/1 colorless Spirit creature token with \"This token can't block or be blocked by non-Spirit creatures.\""
- ],
  "Heightened Reflexes": [
   "spell: Target creature gets +1/+0 until end of turn. Put a first strike counter on it."
  ],
@@ -3527,9 +3500,6 @@
  ],
  "Icefall": [
   "spell: Destroy target artifact or land.\nRecover {R}{R} "
- ],
- "Icewrought Sentry": [
-  "missing-trigger: Whenever this creature attacks, you may pay {1}{U}. When you do, tap target creature an opponent controls. | Whenever you tap an untapped creature an opponent c"
  ],
  "Ichorid": [
   "trigger: if ~ is in your graveyard, you may exile a black creature card other than ~ from your graveyard. If you do, return ~ to the battlefield."
@@ -4367,9 +4337,6 @@
  "Lost in the Woods": [
   "trigger: reveal the top card of your library. If it's a Forest card, remove that creature from combat. Then put the revealed card on the bottom of your library."
  ],
- "Lotuslight Dancers": [
-  "trigger: search your library for a black card, a green card, and a blue card. Put those cards into your graveyard, then shuffle."
- ],
  "Loxodon Lifechanter": [
   "trigger: you may have your life total become the total toughness of creatures you control."
  ],
@@ -4836,9 +4803,6 @@
  ],
  "Moonring Mirror": [
   "trigger: you may exile all cards from your hand face down. If you do, put all other cards you own exiled with ~ into your hand."
- ],
- "Moonshadow": [
-  "missing-trigger: Whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this c"
  ],
  "Moonstone Harbinger": [
   "missing-trigger: Whenever you gain or lose life during your turn, Bats you control get +1/+0 and gain deathtouch until end of turn. This ability triggers only once each turn."
@@ -5381,9 +5345,6 @@
  "Park Bleater": [
   "ability: You may put a sticker on a creature you own that entered this turn."
  ],
- "Parker Luck": [
-  "trigger: two target players each reveal the top card of their library. They each lose life equal to the mana value of the card revealed by the other player. Then they ea"
- ],
  "Part in Friendship": [
   "trigger: reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it o"
  ],
@@ -5518,10 +5479,6 @@
  ],
  "Plague Nurse": [
   "ability: Each other creature you control with toxic gains toxic 1 until end of turn. Activate only once each turn."
- ],
- "Plague Reaver": [
-  "trigger: sacrifice each other creature you control.",
-  "ability: Choose target opponent. Return ~ to the battlefield under that player's control at the beginning of their next upkeep."
  ],
  "Planar Collapse": [
   "trigger: if there are four or more creatures on the battlefield, sacrifice ~ and destroy all creatures. They can't be regenerated."
@@ -5752,9 +5709,6 @@
  ],
  "Puca's Eye": [
   "trigger: draw a card, then choose a color. ~ becomes the chosen color."
- ],
- "Pull from Eternity": [
-  "spell: Put target face-up exiled card into its owner's graveyard."
  ],
  "Pulling Teeth": [
   "spell: Clash with an opponent. If you win, target player discards two cards. Otherwise, that player discards a card. "
@@ -6477,9 +6431,6 @@
  "Savior of Ollenbock": [
   "trigger: put the exiled cards onto the battlefield under their owners' control."
  ],
- "Savor the Moment": [
-  "spell: Take an extra turn after this one. Skip the untap step of that turn."
- ],
  "Savvy Trader": [
   "trigger: exile target permanent card from your graveyard. You may play that card for as long as it remains exiled."
  ],
@@ -6995,9 +6946,6 @@
  ],
  "Soldevi Digger": [
   "ability: Put the top card of your graveyard on the bottom of your library."
- ],
- "Solitary Sanctuary": [
-  "missing-trigger: When this enchantment enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, "
  ],
  "Solstice Revelations": [
   "spell: Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost if the spell's mana value is less t"
@@ -7666,9 +7614,6 @@
  ],
  "Tell Me What You See": [
   "missing-trigger: When this enchantment enters, target opponent may have you draw a card. If they don't, they lose 4 life and you surveil 1. | Whenever you face a dilemma, you ma"
- ],
- "Tellah, Great Sage": [
-  "trigger: create a 1/1 colorless Hero creature token. If four or more mana was spent to cast that spell, draw two cards. If eight or more mana was spent to cast that spel"
  ],
  "Temper": [
   "spell: Prevent the next X damage that would be dealt to target creature this turn. For each 1 damage prevented this way, put a +1/+1 counter on that creature."

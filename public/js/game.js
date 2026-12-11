@@ -137,7 +137,13 @@ export async function beginTurn(pid) {
   phasing(pid);
   // day / night
   dayNight(prevSpells);
-  if (isAI(pid) || G.settings.autoUntap) untapAll(pid);
+  // Savor the Moment: "Skip the untap step of that turn."
+  const skipU = s.inExtraTurn && (s.skipUntapExtra || []).includes(pid);
+  if (skipU) {
+    s.skipUntapExtra.splice(s.skipUntapExtra.indexOf(pid), 1);
+    for (const c of cardsIn(pid, 'battlefield')) c.sick = false;
+    log(pid, `${pid === 'p' ? 'Your' : seatName(pid) + "'s"} untap step is skipped this turn.`);
+  } else if (isAI(pid) || G.settings.autoUntap) untapAll(pid);
   else for (const c of cardsIn(pid, 'battlefield')) c.sick = false;
   // the "Your turn" banner as the turn begins (not only once you reach the main phase)
   hooks.render();
