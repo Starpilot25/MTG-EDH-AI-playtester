@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.407",
+    "title": "Deck library",
+    "notes": [
+      "New Library tab on the start screen: all your saved decks as tiles with the commander's art, colours and card count. Search and sort them.",
+      "Open a deck to see its full list sorted by card type (hover a name to see the card), copy the list, rename it, edit the list, or delete it.",
+      "Play as me / Give to AI loads a saved deck straight into that seat."
+    ]
+  },
+  {
     "version": "1.3.406",
     "title": "Card zoom on the mulligan screen",
     "notes": [

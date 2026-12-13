@@ -175,7 +175,22 @@ export function forgetCachedCard(name) {
   }
   if (gone) storeSave();
 }
-const identKey = (x) => (x.id ? 'id:' + x.id : x.set && x.collector_number ? `sc:${x.set}/${x.collector_number}`.toLowerCase() : 'n:' + String(x.name || '').toLowerCase());
+// The deck library: what this computer already knows about cards (art, type, colours), by name, without asking Scryfall.
+// Returns a lookup function; build it once per screen, it indexes the whole cache.
+export function cachedCardIndex() {
+  const st = store();
+  const idx = new Map();
+  for (const k of Object.keys(st)) {
+    const c = st[k] && st[k].c;
+    if (!c || !c.name) continue;
+    const full = c.name.toLowerCase();
+    if (!idx.has(full)) idx.set(full, c);
+    const front = full.split(' // ')[0];
+    if (!idx.has(front)) idx.set(front, c);
+  }
+  return (name) => idx.get(String(name || '').toLowerCase()) || idx.get(String(name || '').toLowerCase().split(' // ')[0]) || null;
+}
+const identKey = (x) =>(x.id ? 'id:' + x.id : x.set && x.collector_number ? `sc:${x.set}/${x.collector_number}`.toLowerCase() : 'n:' + String(x.name || '').toLowerCase());
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 export const loadStats = { cached: 0, fetched: 0, ms: 0 };
 export async function fetchCards(identifiers, opts = {}) {

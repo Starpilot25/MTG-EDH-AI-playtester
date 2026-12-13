@@ -8,6 +8,7 @@ import { loadDungeons } from './dungeon.js';
 import { voiceSupported, speak, stopSpeaking } from './voice.js';
 import { run, aiMulligans, mulligan, bottomCount, startPlay } from './game.js';
 import { currentTheme } from './theme.js';
+import { initLibrary, renderLibrary, libraryHidden } from './library.js';
 import { render, bindEvents, setTheme, openDialog, closeDialog, cancelPending, toast, teardownTable } from './ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -69,6 +70,32 @@ async function refreshSaved(selectId) {
     $('.del-saved', el).disabled = !savedDecks.length;
     $('.saved-tip', el).hidden = savedDecks.length > 0;
   }
+  renderLibrary();
+}
+
+// Deck setup / Library tabs on the start screen
+function setSetupTab(tab) {
+  if (tab !== 'library') tab = 'play';
+  store.set('setupTab', tab);
+  $$('.setup-tabs button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab); });
+  $$('.setup-pane').forEach((x) => (x.hidden = x.dataset.pane !== tab));
+  if (tab === 'library') renderLibrary();
+  else libraryHidden();
+}
+// Library → a seat: pick the saved deck in that seat's Saved list and load it
+async function useSavedDeck(pid, id) {
+  if (!slotEl(pid) || !savedDecks.some((d) => d.id === id)) return;
+  setSetupTab('play');
+  setMode(pid, 'saved');
+  const sel = $('.in-saved', slotEl(pid));
+  sel.value = id;
+  if (sel.value !== id) { // the seat's search filter is hiding it
+    const box = sel.parentNode.parentNode.querySelector('.deck-search');
+    if (box) { box.value = ''; box.dispatchEvent(new Event('input')); }
+    sel.value = id;
+  }
+  slotEl(pid).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  await loadSlot(pid);
 }
 
 async function saveCurrent(pid, name) {
@@ -493,6 +520,17 @@ function initSetup() {
   }
   $$('.pod-seg button').forEach((b) => b.addEventListener('click', () => setOpponents(b.dataset.opps)));
   setOpponents(store.get('opponents', 1));
+  initLibrary({
+    getSaved: () => savedDecks,
+    refresh: (id) => refreshSaved(id),
+    useDeck: (pid, id) => useSavedDeck(pid, id),
+    aiSeats: () => aiSlots(),
+    save: saveDeck,
+    del: deleteSaved,
+    toast,
+  });
+  $$('.setup-tabs button').forEach((b) => b.addEventListener('click', () => setSetupTab(b.dataset.tab)));
+  setSetupTab(store.get('setupTab', 'play'));
   refreshSaved();
   fetch('/api/version')
     .then((r) => r.json())

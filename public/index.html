@@ -24,14 +24,20 @@
     </div>
   </header>
 
-  <div class="pod-pick" role="radiogroup" aria-label="Number of AI opponents">
+  <div class="seg setup-tabs" role="tablist" aria-label="Setup sections">
+    <button type="button" role="tab" data-tab="play" class="on">Deck setup</button><button type="button" role="tab" data-tab="library">Library <span class="lib-count"></span></button>
+  </div>
+
+  <section id="library" class="setup-pane" data-pane="library" hidden aria-label="Saved deck library"></section>
+
+  <div class="pod-pick setup-pane" data-pane="play" role="radiogroup" aria-label="Number of AI opponents">
     <span class="pod-lbl">Opponents</span>
     <div class="seg pod-seg"><button type="button" data-opps="1" title="1v1">1</button><button type="button" data-opps="2" title="3-player pod">2</button><button type="button" data-opps="3" title="4-player pod">3</button></div>
     <span class="pod-hint hint"></span>
     <button type="button" class="rand-all-precons" title="Give every AI a different random precon">Random precons for AIs</button>
   </div>
 
-  <div class="slots">
+  <div class="slots setup-pane" data-pane="play">
     <article class="deck-slot" data-pid="p">
       <div class="slot-head"><span class="dot you"></span><h2>Your deck</h2></div>
       <div class="seg" role="tablist">
@@ -101,7 +107,7 @@
     </div>
   </div>
 
-  <footer class="setup-foot">
+  <footer class="setup-foot setup-pane" data-pane="play">
     <div class="settings">
       <label class="check"><input type="checkbox" id="set-free" checked> First mulligan is free</label>
       <label class="check" title="Mulligan as often as you like and always keep seven. Only affects you, not the AI."><input type="checkbox" id="set-unlimited"> Unlimited free mulligans</label>
