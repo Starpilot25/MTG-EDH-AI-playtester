@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.408",
+    "title": "Card zoom in pick windows",
+    "notes": [
+      "Hovering a card in any pick window (searching your library, choosing from a graveyard or exile, and other card choices) now shows it enlarged beside the window, so you can read lands and other cards without leaning in."
+    ]
+  },
+  {
     "version": "1.3.407",
     "title": "Deck library",
     "notes": [

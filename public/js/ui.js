@@ -3573,10 +3573,18 @@ function attachHighlight(c, doc) {
   void doc;
 }
 // Opening-hand screens (keep / mulligan, and choosing cards to bottom): a big copy of the card you're pointing at, above the dialog
+// a card shown inside a dialog (opening hand, searching your library, picking from a graveyard…), or its tile's label
+function dlgCardEl(t) {
+  if (!t || !t.closest) return null;
+  const m = t.closest('.mull-card[data-iid]') || t.closest('#dialog .card[data-iid]:not(.facedown)');
+  if (m) return m;
+  const tileEl = t.closest('#dialog .zv-item');
+  return tileEl ? tileEl.querySelector('.card[data-iid]:not(.facedown)') : null;
+}
 function mullZoom(e, show) {
   const doc = e.target.ownerDocument || document;
   let z = doc.getElementById('mull-zoom');
-  const el = show && e.target.closest && e.target.closest('.mull-card[data-iid]');
+  const el = show && dlgCardEl(e.target);
   if (!el) { if (z) z.hidden = true; return; }
   const c = card(el.dataset.iid);
   if (!c || hiddenFromMe(c)) return;
@@ -3614,7 +3622,7 @@ function onHover(e) {
     } else setPreview(null, el.dataset.def, +el.dataset.face || 0);
 }
 function onHoverOut(e) {
-    if (e.target.closest && e.target.closest('.mull-card[data-iid]') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.mull-card[data-iid]'))) mullZoom(e, false);
+    if (dlgCardEl(e.target) && !dlgCardEl(e.relatedTarget)) mullZoom(e, false);
     const el = e.target.closest('.card[data-iid]');
     if (el && hoverIid === el.dataset.iid && !el.contains(e.relatedTarget)) {
       hoverIid = null;
