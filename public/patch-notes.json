@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.406",
+    "title": "Card zoom on the mulligan screen",
+    "notes": [
+      "Hover a card on the keep/mulligan screen (or when choosing cards to put on the bottom) to see it enlarged."
+    ]
+  },
+  {
     "version": "1.3.405",
     "title": "More cards work (batch 8)",
     "notes": [

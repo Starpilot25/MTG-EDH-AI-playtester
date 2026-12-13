@@ -2578,6 +2578,7 @@ export function openDialog(html, opts = {}) {
 }
 export function closeDialog(silent) {
   const wrap = $('#dialog');
+  { const z = document.getElementById('mull-zoom'); if (z) z.hidden = true; }
   if (wrap.hidden) return;
   wrap.hidden = true;
   wrap.innerHTML = '';
@@ -3571,8 +3572,35 @@ function attachHighlight(c, doc) {
   for (const d of [document, ...popDocs()]) for (const id of ids) d.querySelectorAll(`.field .card[data-iid="${id}"]`).forEach((x) => x.classList.add('att-hl'));
   void doc;
 }
+// Opening-hand screens (keep / mulligan, and choosing cards to bottom): a big copy of the card you're pointing at, above the dialog
+function mullZoom(e, show) {
+  const doc = e.target.ownerDocument || document;
+  let z = doc.getElementById('mull-zoom');
+  const el = show && e.target.closest && e.target.closest('.mull-card[data-iid]');
+  if (!el) { if (z) z.hidden = true; return; }
+  const c = card(el.dataset.iid);
+  if (!c || hiddenFromMe(c)) return;
+  const f = DB[c.def].faces[c.face || 0] || DB[c.def].faces[0];
+  const src = f.imgLarge || f.img;
+  if (!src) return;
+  if (!z) { z = doc.createElement('div'); z.id = 'mull-zoom'; doc.body.appendChild(z); }
+  if (z.dataset.iid !== c.iid) { z.innerHTML = `<img src="${src}" alt="${esc(f.name)}" onerror="cardImgError(this)">`; z.dataset.iid = c.iid; }
+  z.hidden = false;
+  // beside the card: to its right if there's room, otherwise to its left
+  const r = el.getBoundingClientRect();
+  const w = Math.min(320, Math.max(220, (doc.defaultView || window).innerWidth * 0.24));
+  const vw = (doc.defaultView || window).innerWidth, vh = (doc.defaultView || window).innerHeight;
+  const h = w * 1.395;
+  let left = r.right + 12;
+  if (left + w > vw - 8) left = Math.max(8, r.left - w - 12);
+  const top = Math.min(Math.max(8, r.top + r.height / 2 - h / 2), vh - h - 8);
+  z.style.width = w + 'px';
+  z.style.left = left + 'px';
+  z.style.top = top + 'px';
+}
 function onHover(e) {
-    const el = e.target.closest('.card[data-iid], .cn[data-def]');
+    mullZoom(e, true);
+    const el = e.target.closest('.card[data-iid], .cn[data-def], .mull-card[data-iid]');
     if (!el) return;
     if (el.dataset.iid) {
       const c = card(el.dataset.iid);
@@ -3586,6 +3614,7 @@ function onHover(e) {
     } else setPreview(null, el.dataset.def, +el.dataset.face || 0);
 }
 function onHoverOut(e) {
+    if (e.target.closest && e.target.closest('.mull-card[data-iid]') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.mull-card[data-iid]'))) mullZoom(e, false);
     const el = e.target.closest('.card[data-iid]');
     if (el && hoverIid === el.dataset.iid && !el.contains(e.relatedTarget)) {
       hoverIid = null;
