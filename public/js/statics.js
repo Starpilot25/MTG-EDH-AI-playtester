@@ -285,6 +285,8 @@ function parseStatics(text, selfName) {
     // cost changes
     // Gagh Slinger: "Klingon spells and Warrior spells you cast cost {1} less" — either type (spellFits reads "a-or-b")
     l = l.replace(/^([a-z]+) spells and ([a-z]+) spells you cast/, '$1-or-$2 spells you cast');
+    // Cid, Freeflier Pilot: "Equipment and Vehicle spells you cast cost {1} less" — "A and B spells" (or "A, B, and C spells") is each spell that's either
+    l = l.replace(/^((?:[a-z]+, )*[a-z]+,? and [a-z]+) spells you cast/, (x, list) => list.split(/,? and |, /).join('-or-') + ' spells you cast');
     if ((m = l.match(/^(during your turn, )?((?:[\w-]+ ){0,4}?)spells you cast(?: of the chosen type)?(?: from (your graveyard|exile|anywhere other than your hand))?(?: with (power|toughness|mana value) (\d+) or (greater|less))? cost \{(\d+)\} less to cast(?: for each ([^.]+?))?\.?$/))) {
       // Goreclaw: "Creature spells you cast with power 4 or greater cost {2} less to cast."
       // Temur Battlecrier: "During your turn, spells you cast cost {1} less to cast for each creature you control with power 4 or greater."

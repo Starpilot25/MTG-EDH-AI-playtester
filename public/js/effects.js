@@ -11012,6 +11012,11 @@ function ownOutcome(text, caster, voter) {
   if (/each player draws|each opponent draws/.test(t)) v += 1;
   return v;
 }
+function casterPhrase(ph, caster, reader) {
+  const who = caster === reader ? 'you' : caster === 'p' ? 'you' : multiplayer() ? seatName(caster) : 'the AI';
+  if (who === 'you') return ph;
+  return ph.replace(/\byou don't control\b/, `${who} doesn't control (yours count)`).replace(/\byou control\b/, `${who} controls`).replace(/\byour graveyard\b/, `${who}'s graveyard`).replace(/\ban opponent controls\b/, `an opponent of ${who} controls`);
+}
 async function holdVote(env, spec) {
   const caster = env.me;
   const order = multiplayer() ? turnOrderFrom(caster) : [caster, ...opponents(caster)]; // starting with the caster, in turn order
@@ -11070,7 +11075,8 @@ async function holdVote(env, spec) {
         const cands = spec.cands();
         if (!cands.length) continue;
         const res = await env.choosers[decider].pickCards({
-          prompt: `${env.src ? cardName(env.src) + ' — ' : ''}${whose}${nth}: vote for ${spec.phrase}`,
+          // "you" on the card is its caster: when someone else votes, name the caster instead ("a creature the AI doesn't control")
+          prompt: `${env.src ? cardName(env.src) + ' — ' : ''}${whose}${nth}: vote for ${decider === caster ? spec.phrase : casterPhrase(spec.phrase, caster, decider)}`,
           cards: cands.map((c) => c.iid), min: spec.upTo ? 0 : 1, max: 1, forced: !spec.upTo, purpose: 'vote', src: env.src,
           // the AI votes for what hurts the other side most: their best permanent, or its own least valuable one
           aiScore: (c) => (c.controller === voter || (c.zone !== 'battlefield' && c.owner === voter) ? (spec.good ? cardValue(c) : -cardValue(c)) : spec.good ? -cardValue(c) : cardValue(c)),

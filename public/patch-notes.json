@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.412",
+    "title": "Cid discount, clearer vote prompts",
+    "notes": [
+      "Cid, Freeflier Pilot now makes Equipment and Vehicle spells cost {1} less (it was only counting spells that were both). Other \"A and B spells you cast cost less\" cards are fixed the same way.",
+      "Secret council and other votes cast by an AI now say whose \"you\" the card means: on Trap the Trespassers cast by the AI, you vote for a creature the AI doesn't control, which can be yours."
+    ]
+  },
+  {
     "version": "1.3.411",
     "title": "Kudo affects every creature",
     "notes": [
