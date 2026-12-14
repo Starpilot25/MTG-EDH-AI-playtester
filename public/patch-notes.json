@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.411",
+    "title": "Kudo affects every creature",
+    "notes": [
+      "Kudo, King Among Bears now makes every other creature, yours and your opponents', a 2/2 Bear.",
+      "Also fixed the same way: Graaz, Unstoppable Juggernaut (your other creatures are 5/3 Juggernauts), Harmonious Archon (non-Archon creatures are 3/3), Godhead of Awe (other creatures are 1/1) and March of the World Ooze."
+    ]
+  },
+  {
     "version": "1.3.410",
     "title": "Pasted decklists with category headings",
     "notes": [

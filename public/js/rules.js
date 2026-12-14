@@ -29,7 +29,19 @@ const LAYER_RE = [
   ['painter', /spells, and permanents are the chosen color in addition to their other colors/i],
   ['shifting', /All nonland permanents are the chosen color/i],
   ['adapt', /Creatures you control are the chosen type( in addition to their other types)?/i],
+  // Kudo, King Among Bears: "Other creatures have base power and toughness 2/2 and are Bears in addition to their other types."
+  ['baseAll', /(?:^|\n)(Other creatures you control|Creatures you control|Other creatures|All other creatures|Creatures your opponents control|All creatures|Creatures|Non-[A-Z][a-z]+ creatures) have base power and toughness (\d+)\/(\d+)(?: and are (?:an? )?([A-Z][a-z]+?)s? in addition to their other (?:creature )?types)?\./],
 ];
+// whose creatures a board-wide "baseAll" effect covers
+function baseAllCovers(g, inst) {
+  const who = g.m[1].toLowerCase();
+  if (/other/.test(who) && g.src.iid === inst.iid) return false;
+  const non = g.m[1].match(/^Non-([A-Z][a-z]+)/); // Harmonious Archon: "Non-Archon creatures"
+  if (non && new RegExp('\\b' + non[1] + '\\b').test(typeLine(inst).split('—')[1] || '')) return false;
+  if (/you control/.test(who)) return g.src.controller === inst.controller;
+  if (/your opponents control/.test(who)) return g.src.controller !== inst.controller;
+  return true;
+}
 function layerFlags(def) {
   const d = DB[def];
   if (!d) return null;
@@ -120,6 +132,7 @@ function typeFxOf(inst, base) {
       if (g.k === 'opal' && g.src.iid !== inst.iid) fx.push({ ts: g.ts, ty: { add: 'Creature' }, when: (t) => /\bEnchantment\b/.test(t.split('—')[0]) && !/\bAura\b/.test(t) });
       else if (g.k === 'march') fx.push({ ts: g.ts, ty: { add: 'Creature' }, when: (t) => /\bArtifact\b/.test(t.split('—')[0]) && !/\bCreature\b/.test(t.split('—')[0]) });
       else if (g.k === 'bloodMoon') fx.push({ ts: g.ts, ty: { subSet: 'Mountain' }, when: (t) => /\bLand\b/.test(t.split('—')[0]) && !/\bBasic\b/.test(t.split('—')[0]) });
+      else if (g.k === 'baseAll' && g.m[4] && baseAllCovers(g, inst)) fx.push({ ts: g.ts, ty: { subAdd: g.m[4] }, when: (t) => /\bCreature\b/.test(t.split('—')[0]) });
       else if (g.k === 'lattice') fx.push({ ts: g.ts, ty: { add: 'Artifact' } });
       else if (g.k === 'encroach' && g.src.controller === inst.controller) fx.push({ ts: g.ts, ty: { add: 'Artifact' }, when: (t) => !/\bLand\b/.test(t.split('—')[0]) });
       else if (g.k === 'adapt' && g.src.chosenType && g.src.controller === inst.controller) fx.push({ ts: g.ts, ty: g.m[1] ? { subAdd: g.src.chosenType } : { subSet: g.src.chosenType }, when: (t) => /\bCreature\b/.test(t.split('—')[0]) });
@@ -848,6 +861,7 @@ export function basePT(inst) {
           if (g.k === 'humility' && /\bCreature\b/.test(tl.split('—')[0])) consider({ p: +g.m[1], t: +g.m[2] }, g.ts);
           else if (g.k === 'opal' && g.src.iid !== inst.iid && /\bEnchantment\b/.test(printedTypes(inst).split('—')[0]) && !/\bAura\b/.test(tl)) consider({ p: mv, t: mv }, g.ts);
           else if (g.k === 'march' && /\bArtifact\b/.test(printedTypes(inst).split('—')[0]) && !/\bCreature\b/.test(printedTypes(inst).split('—')[0])) consider({ p: mv, t: mv }, g.ts);
+          else if (g.k === 'baseAll' && /\bCreature\b/.test(tl.split('—')[0]) && baseAllCovers(g, inst)) consider({ p: +g.m[2], t: +g.m[3] }, g.ts);
         }
       }
     }
