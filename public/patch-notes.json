@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.409",
+    "title": "Two new 16-bit looks: Pixel Meadow and Neon Refinery",
+    "notes": [
+      "Pixel Meadow: every play area is a hand-drawn pixel-art countryside (mountains, trees, a fence, flowers and layered earth), with console-style menu windows, pixel lettering and a pixel mouse pointer.",
+      "Neon Refinery: the same 16-bit style as a refinery at night, with smokestacks, searchlights, neon tubes, glowing vats, riveted steel windows, LCD life counters and hazard-stripe trim.",
+      "Pick either under Look in settings (start screen or game menu). Your other looks are all still there."
+    ]
+  },
+  {
     "version": "1.3.408",
     "title": "Card zoom in pick windows",
     "notes": [
