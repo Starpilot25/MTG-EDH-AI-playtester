@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.410",
+    "title": "Pasted decklists with category headings",
+    "notes": [
+      "Decklists with headings like \"Creatures (30)\" or \"Lands (36)\" no longer put every card in the command zone: only the cards under the Commander heading are commanders.",
+      "If a list does mark lots of cards as commanders, the deck summary no longer spreads them across the whole screen."
+    ]
+  },
+  {
     "version": "1.3.409",
     "title": "Two new 16-bit looks: Pixel Meadow and Neon Refinery",
     "notes": [

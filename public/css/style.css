@@ -153,7 +153,7 @@ label { display: block; font-size: 13px; color: var(--muted); }
 .status.err { color: var(--danger); }
 .summary { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
 .sum-head { display: flex; gap: 14px; align-items: flex-start; }
-.sum-cmds { display: flex; flex: none; }
+.sum-cmds { display: flex; flex: none; max-width: 100%; overflow: hidden; }
 .sum-cmds img { width: 92px; border-radius: 5px; box-shadow: var(--shadow); }
 .sum-cmds img + img { margin-left: -50px; transform: rotate(5deg); }
 .no-cmd { width: 92px; height: 128px; border: 1px dashed var(--line); border-radius: 5px; display: grid; place-items: center; color: var(--muted); font-size: 12px; text-align: center; }

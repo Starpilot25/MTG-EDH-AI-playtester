@@ -47,6 +47,10 @@ const SKIP_SECTIONS = /^(sideboard|maybeboard|maybe|considering|tokens?)\b/i;
 const CMD_SECTIONS = /^(commanders?|command zone)\b/i;
 const MAIN_SECTIONS = /^(deck|main|mainboard|main deck|library)\b/i;
 const COMPANION_SECTIONS = /^companions?\b/i;
+// Category headings from deck sites ("Creatures (30)", "Lands", "Ramp (10)"): not cards, and they end a Commander section.
+// A heading with a "(count)" is always one; without it, only card-type words count (a list without numbers has bare card names).
+const CATEGORY_HEADER = /^[A-Za-z][\w ,/&'+-]*\(\d+\)$/;
+const TYPE_HEADER = /^(creatures?|lands?|instants?|sorcery|sorceries|artifacts?|enchantments?|planeswalkers?|battles?|spells|other|nonland|non-?creature spells)$/i;
 
 export function parseDecklist(text) {
   const commanders = [];
@@ -55,11 +59,14 @@ export function parseDecklist(text) {
   const main = [];
   let section = 'main';
   let sawBlankAfterMain = false;
+  let cmdFromSection = 0; // cards read under a Commander heading
   const lines = String(text || '').split(/\r?\n/);
   for (let raw of lines) {
     let line = raw.trim();
     if (!line) {
       if (main.length) sawBlankAfterMain = true;
+      // "Commander\n1 X\n\n1 Sol Ring…": the blank line ends the commander section
+      if (section === 'cmd' && cmdFromSection) section = 'main';
       continue;
     }
     if (line.startsWith('//') || line.startsWith('#')) {
@@ -77,6 +84,15 @@ export function parseDecklist(text) {
       if (SKIP_SECTIONS.test(header)) { section = /^sideboard/i.test(header) ? 'sb' : 'skip'; continue; }
       if (MAIN_SECTIONS.test(header)) { section = 'main'; continue; }
     }
+    if (CATEGORY_HEADER.test(header) || TYPE_HEADER.test(header)) {
+      // "Commander (1)" / "Sideboard (3)" are handled above; any other heading is a part of the main deck
+      const h = header.replace(/\s*\(\d+\)$/, '');
+      if (CMD_SECTIONS.test(h)) section = 'cmd';
+      else if (COMPANION_SECTIONS.test(h)) section = 'companion';
+      else if (SKIP_SECTIONS.test(h)) section = /^sideboard/i.test(h) ? 'sb' : 'skip';
+      else section = 'main';
+      continue;
+    }
     if (/^SB:\s*/i.test(line)) {
       // MTGO style sideboard line. In Commander exports the commander is often the "sideboard".
       line = line.replace(/^SB:\s*/i, '');
@@ -90,6 +106,7 @@ export function parseDecklist(text) {
     if (section === 'skip') continue;
     // a companion is often exported in the sideboard (Moxfield, Archidekt): kept if it turns out to have Companion
     if (section === 'sb') { sideboard.push(e); continue; }
+    if (section === 'cmd') cmdFromSection++;
     if (isCmdTag || section === 'cmd') commanders.push(e);
     else if (section === 'companion') companions.push(e);
     else main.push(e);

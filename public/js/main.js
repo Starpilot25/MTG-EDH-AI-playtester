@@ -260,9 +260,9 @@ function showSummary(pid) {
   const opt = (d, sel) => `<option value="${d.id}" ${sel ? 'selected' : ''}>${esc(d.name)}</option>`;
   sum.innerHTML = `
     <div class="sum-head">
-      <div class="sum-cmds">${cmds.map(cardImg).join('') || '<div class="no-cmd">No commander</div>'}</div>
+      <div class="sum-cmds">${cmds.slice(0, 3).map(cardImg).join('') || '<div class="no-cmd">No commander</div>'}</div>
       <div><h3>${esc(deck.name)}</h3>
-        <p class="cmd-names">${cmds.map((d) => esc(d.name)).join(' & ') || '—'}</p>
+        <p class="cmd-names">${cmds.length > 3 ? `${cmds.length} cards marked as commander` : cmds.map((d) => esc(d.name)).join(' & ') || '—'}</p>
         <p class="mix">${mix(deck)}</p></div>
     </div>
     ${warn.length ? `<ul class="warns">${warn.map((w) => `<li>${w}</li>`).join('')}</ul>` : ''}
