@@ -18551,7 +18551,33 @@ function pumpEOT(c, pump) {
 }
 export { pumpEOT };
 
+async function fetchLandPair(t, me, choose, src, did, env, wants) {
+  const picks = [];
+  for (const [ty, basicOnly] of wants) {
+    const cands = zoneOf(me, 'library').map(card).filter((c) => !picks.includes(c.iid) && isLand(c) && new RegExp('\\b' + ty + '\\b', 'i').test(DB[c.def].typeLine) && (!basicOnly || /Basic/.test(DB[c.def].typeLine)));
+    if (!cands.length) { did.push(`finds no ${ty[0].toUpperCase() + ty.slice(1)}`); continue; }
+    const got = await choose.pickCards({
+      prompt: `Search your library for a${basicOnly ? ' basic' : ''} ${ty[0].toUpperCase() + ty.slice(1)} card`,
+      cards: cands.map((c) => c.iid), min: 0, max: 1, purpose: 'land', src,
+      aiScore: (c) => (isAI(me) ? aiHelpers.landScore(c) : 0),
+    });
+    if (got && got[0]) picks.push(got[0]);
+  }
+  const toField = /onto the battlefield/.test(t);
+  const tapped = /battlefield tapped/.test(t);
+  shuffle(me);
+  const names = picks.map((i) => nameTag(card(i)));
+  for (const iid of picks) {
+    if (toField) toBattlefield(iid, me, { tapped });
+    else move(iid, 'hand');
+  }
+  if (env) { env.it = picks[0] ? { iid: picks[0] } : null; env.them_ = picks.slice(); }
+  if (names.length) did.push(`fetches ${names.join(' and ')}${toField ? ' onto the battlefield' + (tapped ? ' tapped' : '') : ' into hand'}`);
+}
 async function fetchLands(t, me, choose, src, did, env) {
+  // Krosan Verge & co.: "search your library for a Forest card and a Plains card" — one of each, found separately
+  const pair = t.match(/search your library for an? (basic )?(forest|island|swamp|mountain|plains) card and an? (basic )?(forest|island|swamp|mountain|plains) card/);
+  if (pair) return fetchLandPair(t, me, choose, src, did, env, [[pair[2], !!pair[1]], [pair[4], !!pair[3]]]);
   const lib = zoneOf(me, 'library');
   const basic = /basic/.test(t);
   const types = (t.match(/search your library for [^.]*?card/) || [''])[0].match(/forest|island|swamp|mountain|plains/g) || [];

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.415",
+    "title": "Krosan Verge finds both lands",
+    "notes": [
+      "Krosan Verge (and other \"a Forest card and a Plains card\" searches) now finds one of each, instead of stopping after the Forest. Dual lands with both types count for either search."
+    ]
+  },
+  {
     "version": "1.3.414",
     "title": "Ward Sliver works",
     "notes": [
