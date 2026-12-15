@@ -433,6 +433,8 @@ export function pairGrantText(inst) {
 // player's whole battlefield in oracleRaw stay cheap on big boards (a pile of 100 tokens).
 const PRINTED_RE = {
   grantTrig: /you control have "(?:When|Whenever|At)\b/,
+  allGrant: /(?:^|\n)All [A-Z][a-z]+(?: creature)?s have "/,
+  actGrant: /(?:^|\n)(?:Other )?(?:[A-Z][a-z]+ )?creatures you control have "[^"]*:/,
   landGrant: /(?:^|\n)Lands you control have "/,
   pwGrant: /Planeswalkers you control have "/,
   cmdGrant: /Commander creatures you own have "/,
@@ -558,6 +560,38 @@ function oracleRaw(inst) {
         else if (/ creatures$/.test(cls)) { const w = cls.replace(/ creatures$/, ''); ok = w === 'artifact' ? /\bArtifact\b/.test(typeLine(inst).split('—')[0]) : w === 'legendary' ? /Legendary/.test(typeLine(inst)) : w === 'token' ? !!inst.token : hasSubtype(inst, w[0].toUpperCase() + w.slice(1)); }
         else ok = hasSubtype(inst, m[2].replace(/s$/, '')) || hasSubtype(inst, m[2].replace(/ves$/, 'f')) || hasSubtype(inst, m[2].replace(/(?:ch|sh|x)es$/, (e) => e.slice(0, -2)));
         if (ok) text += '\n' + m[3].replace(/\bthis creature\b/gi, '~');
+      }
+    }
+  }
+  // Harmonic Sliver & co.: 'All Slivers have "When this permanent enters, …"' — every Sliver on the battlefield, whoever controls the source.
+  // Also 'Sliver creatures you control have "{2}: Untap this creature."' (activated; mana abilities come from grantedManaText)
+  if (inst.zone === 'battlefield' && G.s) {
+    const add = (ab) => {
+      const parts = ab.split(':');
+      if (parts.length > 1 && /\bAdd\b/.test(parts.slice(1).join(':')) && !/\{T\}, Sacrifice|Sacrifice this/i.test(parts[0]) && /^\s*Add\b/.test(parts[1])) return; // a plain mana ability: grantedManaText has it
+      text += '\n' + ab.replace(/\bthis (?:permanent|creature)\b/gi, '~').replace(/^This (?:permanent|creature)\b/, '~');
+    };
+    for (const pid of seats()) {
+      for (const iid of grantSources(pid, 'allGrant')) {
+        const src = G.s.cards[iid];
+        if (!src || src.phasedOut || src.faceDown || !printedHas(src, 'allGrant') || abilitiesGone(src)) continue;
+        for (const m of (face(src).oracle || '').matchAll(/(?:^|\n)All ([A-Z][a-z]+)( creature)?s have "([^"]+)"/g)) {
+          if (!hasSubtype(inst, m[1]) || (m[2] && !isCreature(inst))) continue;
+          add(m[3]);
+        }
+      }
+    }
+    if (isCreature(inst) && G.s.players[inst.controller]) {
+      for (const iid of grantSources(inst.controller, 'actGrant')) {
+        const src = G.s.cards[iid];
+        if (!src || src.phasedOut || src.faceDown || !printedHas(src, 'actGrant') || abilitiesGone(src)) continue;
+        for (const m of (face(src).oracle || '').matchAll(/(?:^|\n)(Other )?(?:([A-Z][a-z]+) )?creatures you control have "([^"]*:[^"]+)"/g)) {
+          if (m[1] && src.iid === inst.iid) continue;
+          if (/^(?:When|Whenever|At)\b/.test(m[3])) continue; // triggered: the grantTrig block above
+          const w = m[2];
+          if (w && !(w === 'Artifact' ? /\bArtifact\b/.test(typeLine(inst).split('—')[0]) : w === 'Legendary' ? /Legendary/.test(typeLine(inst)) : hasSubtype(inst, w))) continue;
+          add(m[3]);
+        }
       }
     }
   }

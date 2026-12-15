@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.416",
+    "title": "Sliver lords give their abilities",
+    "notes": [
+      "Slivers that give other Slivers an ability in quotes now work: \"All Slivers have …\" (Harmonic, Necrotic, Hibernation, Clot, Telekinetic, Dormant Sliver and more) reaches every Sliver on the battlefield, yours and your opponents'.",
+      "\"Sliver creatures you control have …\" activated abilities (Scuttling, Hollowhead Sliver…) now show up on your Slivers too. Same for other creature types worded the same way."
+    ]
+  },
+  {
     "version": "1.3.415",
     "title": "Krosan Verge finds both lands",
     "notes": [
