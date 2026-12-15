@@ -321,3 +321,6 @@ button.on, button.active, button[aria-pressed="true"], button[aria-selected="tru
 .brand { font: 15px/1.6 var(--f-pix) !important; letter-spacing: 0.02em; }
 .setup-head h1, h1 { font: 34px/1.3 var(--f-pix) !important; letter-spacing: 0.02em; }
 #btn-steps:not(.fast) .st-a, #btn-steps.fast .st-b { background: var(--hud0) !important; color: var(--brass) !important; border-radius: 0; }
+
+/* Only the stage art is pixel art: card pictures (hand, battlefield, previews, zooms, deck tiles) are always drawn smooth so they stay readable */
+img, .card, .card *, #preview, #preview *, .card-zoom, #mull-zoom, .lib-art, .sum-cmds, .mull-card { image-rendering: auto !important; }

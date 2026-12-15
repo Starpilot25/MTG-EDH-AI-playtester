@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.413",
+    "title": "Sharp cards in the 16-bit looks",
+    "notes": [
+      "In Pixel Meadow and Neon Refinery, card pictures (hand, previews, zooms, deck tiles and the start screen) are drawn smooth again instead of blocky, so they're readable. Only the pixel-art backgrounds stay pixelated."
+    ]
+  },
+  {
     "version": "1.3.412",
     "title": "Cid discount, clearer vote prompts",
     "notes": [

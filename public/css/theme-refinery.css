@@ -468,3 +468,6 @@ body:not(.in-game), #setup { background-color: #120c30 !important; }
   box-shadow: inset 0 0 0 4px var(--outline), inset 0 0 0 8px var(--neonP), inset 0 0 0 12px var(--outline), inset 0 16px 0 8px var(--seat), 4px 4px 0 var(--outline) !important;
 }
 :root { --ai3: #5ccf86; }
+
+/* Only the stage art is pixel art: card pictures (hand, battlefield, previews, zooms, deck tiles) are always drawn smooth so they stay readable */
+img, .card, .card *, #preview, #preview *, .card-zoom, #mull-zoom, .lib-art, .sum-cmds, .mull-card { image-rendering: auto !important; }
