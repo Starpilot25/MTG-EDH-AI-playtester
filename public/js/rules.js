@@ -762,7 +762,7 @@ export function lostKw(inst, kw) {
 export function protections(inst) {
   const out = [];
   if (lostKw(inst, 'protection')) return out;
-  for (const m of oracle(inst).matchAll(/[Pp]rotection from ([a-z ,]+?)(?:\.|\n|$)/g))
+  for (const m of oracle(inst).matchAll(/(?<!(?:have|gain) )[Pp]rotection from ([a-z ,]+?)(?:\.|\n|$)/g))
     out.push(...m[1].split(/, and from | and from |, from | from /).map((x) => x.trim()));
   for (const g of grantsOf(inst)) {
     const m = g.match(/^protection from (.+)$/);

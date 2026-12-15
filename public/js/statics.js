@@ -7,6 +7,7 @@ import { abilitiesGone, helpers as rulesHelpersObj } from './rules.js';
 import { seats, opponents, opp as oppOf } from './state.js';
 
 const COLOR_WORDS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+const CHOSEN_NAME = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
 
 const lines = (text) =>
   String(text || '')
@@ -243,6 +244,11 @@ function parseStatics(text, selfName) {
     // Lavaleaper, Concordant Crossroads, Fires of Yavimaya-style for everyone: "All creatures have haste."
     if ((m = l.match(/^(?:all|each) (other )?((?:[\w-]+ ){0,2}?)creatures (?:have|gain) (.+?)\.?$/))) {
       pushAnthem({ who: 'all', other: !!m[1], f: filterFrom(m[2]), p: 0, t: 0, grants: kwList(m[3]) });
+      continue;
+    }
+    // Ward Sliver: "All Slivers have protection from the chosen color." (every Sliver on the battlefield, anyone's)
+    if ((m = l.match(/^all ([a-z][\w-]+?)s (?:have|gain) (.+?)\.?$/)) && !/^(creature|permanent|artifact|land|player|card|spell|token|other)$/.test(m[1])) {
+      pushAnthem({ who: 'all', f: { subtypes: [m[1]], creature: true }, p: 0, t: 0, grants: kwList(m[2]) });
       continue;
     }
     if ((m = l.match(/^creatures your opponents control get ([+-]\d+)\/([+-]\d+)/))) {
@@ -553,8 +559,10 @@ function staticModsRaw(c, helpers) {
       }
       out.p += a.p * k;
       out.t += a.t * k;
-      out.grants.push(...a.grants);
-      for (const kw of a.grants) out.timed.push({ kw, ts: src.ts || 0 });
+      // "protection from the chosen color": the color chosen for that source (nothing until one is chosen)
+      const gs = a.grants.map((kw) => (/\bthe chosen color\b/.test(kw) ? (src.chosenColor ? kw.replace(/\bthe chosen color\b/, CHOSEN_NAME[src.chosenColor]) : null) : kw)).filter(Boolean);
+      out.grants.push(...gs);
+      for (const kw of gs) out.timed.push({ kw, ts: src.ts || 0 });
     }
   }
   selfBuffs(c, helpers, out);

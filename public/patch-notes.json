@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.414",
+    "title": "Ward Sliver works",
+    "notes": [
+      "Ward Sliver now gives every Sliver on the battlefield (anyone's) protection from the color chosen as it enters. Other \"All Slivers have …\" cards are read the same way."
+    ]
+  },
+  {
     "version": "1.3.413",
     "title": "Sharp cards in the 16-bit looks",
     "notes": [
