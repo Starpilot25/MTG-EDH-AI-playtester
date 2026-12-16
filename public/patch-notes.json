@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.417",
+    "title": "Restorative Technique",
+    "notes": [
+      "Restorative Technique now does its land search: the targeted player gains 2 life and puts a basic land from their own library onto the battlefield tapped, then the +1/+1 counter goes on.",
+      "Cards worded \"…, then searches their library for …\" now let that player do the search."
+    ]
+  },
+  {
     "version": "1.3.416",
     "title": "Sliver lords give their abilities",
     "notes": [

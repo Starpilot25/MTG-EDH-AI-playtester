@@ -7694,6 +7694,7 @@ on(/^(?:you )?(?:draw a card, then discard a card|discard a card, then draw a ca
 // --- life
 on(/^(you|target player|each player|its controller|that player|target opponent) gains? (\d+|x|life equal to [^.]+?|that much life)(?: life)?(?:\.|$| for each| and |,| unless| if )/, async (m, env) => {
   const pids = await playerTarget(env, m[1], false);
+  if (/^target (?:player|opponent)$/.test(m[1]) && pids.length === 1) env.thatPlayer = pids[0]; // "…, then searches their library" (Restorative Technique)
   // Exsanguinate: "You gain life equal to the life lost this way" — the total lost by everyone this effect hit
   const k = /that much/.test(m[2]) ? env.lastAmount || 0 : /^life equal to the life lost this way/.test(m[2]) ? env.lostThisWay || env.lastAmount || 0 : /^life equal/.test(m[2]) ? amountOf(m[2].replace(/^life /, ''), env) : n(m[2], env.x);
   for (const pid of pids) {
@@ -26461,3 +26462,13 @@ on(/^put an? ([+-]\d+\/[+-]\d+) counter on (that creature|it) and you gain (\d+)
   changeLife(env.me, +m[3], false);
   env.did.push(`gains ${m[3]} life`);
 }, { first: true });
+
+// Restorative Technique: "Target player gains 2 life, then searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles."
+// (the land search belongs to that player, and they make the choice)
+on(/^(?:then )?searches (?:their|his or her) library for ([^,]+?), puts? (it|them) (onto the battlefield(?: tapped)?|into their hand)(?:, then shuffles?)?$/, async (m, env) => {
+  const pid = env.thatPlayer || env.me;
+  const t = `search your library for ${m[1]}, put ${m[2]} ${m[3].replace('their hand', 'your hand')}, then shuffle`;
+  const sub = { ...env, me: pid };
+  await fetchLands(t, pid, env.choosers[pid], env.src, env.did, sub);
+  if (sub.it) env.it = sub.it;
+});
