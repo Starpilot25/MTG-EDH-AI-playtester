@@ -759,7 +759,8 @@ function permMatches(x, phrase) {
   });
 }
 // true = tapped, false = untapped, {ask, life} = you may pay life (the player decides)
-export function entersTapped(c, o = oracle(c).replace(/\([^)]*\)/g, '')) {
+export function entersTapped(c, o = oracle(c).replace(/\([^)]*\)/g, ''), quiet = false) {
+  // quiet: the AI only asking how a land would enter (no reveal happens, so nothing is logged)
   const s = G.s;
   const pid = c.controller;
   // its own "enters tapped" line — not a trigger about other permanents entering tapped (Amulet of Vigor) or a static for others
@@ -774,7 +775,7 @@ export function entersTapped(c, o = oracle(c).replace(/\([^)]*\)/g, '')) {
     const fits = (x) => hasSubtype({ ...x, zone: 'battlefield' }, k) || new RegExp('\\b' + k + '\\b', 'i').test(typeLine({ ...x, zone: 'battlefield' }));
     const seen = others.find(fits) || cardsIn(pid, 'hand').find(fits);
     if (seen) {
-      log(pid, `${pid === 'p' ? 'You behold' : 'The AI beholds'} ${nameTag(seen)}, so ${nameTag(c)} enters untapped.`);
+      if (!quiet) log(pid, `${pid === 'p' ? 'You behold' : 'The AI beholds'} ${nameTag(seen)}, so ${nameTag(c)} enters untapped.`);
       return false;
     }
     return true;
@@ -783,7 +784,7 @@ export function entersTapped(c, o = oracle(c).replace(/\([^)]*\)/g, '')) {
     const kinds = line.match(/you may reveal (?:a|an) ([^.]+?) card from your hand/i)[1];
     const inHand = cardsIn(pid, 'hand').some((x) => permMatches({ ...x, zone: 'battlefield' }, kinds) || kinds.split(/ or (?:a |an )?/).some((k) => new RegExp('\\b' + k.trim() + '\\b', 'i').test(typeLine(x))));
     const control = /or you control (?:a|an) ([A-Za-z]+)/i.test(line) && others.some((x) => permMatches(x, line.match(/or you control (?:a|an) ([A-Za-z]+)/i)[1]));
-    if (inHand) log(pid, `${pid === 'p' ? 'You reveal' : 'The AI reveals'} a ${esc(kinds)} card so ${nameTag(c)} enters untapped.`);
+    if (inHand && !quiet) log(pid, `${pid === 'p' ? 'You reveal' : 'The AI reveals'} a ${esc(kinds)} card so ${nameTag(c)} enters untapped.`);
     return !(inHand || control);
   }
   if ((m = line.match(/you may behold (?:a|an) ([A-Za-z]+)/i))) return !(others.some((x) => permMatches(x, m[1])) || cardsIn(pid, 'hand').some((x) => new RegExp('\\b' + m[1] + '\\b', 'i').test(typeLine(x))));

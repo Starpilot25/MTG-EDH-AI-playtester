@@ -611,7 +611,7 @@ function scoreLandForColors(c, want) {
   if (!m) return -1;
   let s = 0;
   m.colors.forEach((col) => (s += want[col] || 0));
-  const et = entersTapped({ ...c, controller: AI });
+  const et = entersTapped({ ...c, controller: AI }, undefined, true);
   if (et === true) s -= 0.5;
   return s + m.colors.length * 0.1;
 }

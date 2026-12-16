@@ -1375,9 +1375,10 @@ async function castSpellInner(pid, iid, opt, env) {
   s[stackSlot] = outerSlot;
   if (counteredByEffect) countered = true;
   // countered by an effect while another spell took the stack slot (a spell cast in response, then resolved)
-  if (s.counteredIids && s.counteredIids.includes(iid)) { countered = true; s.counteredIids = s.counteredIids.filter((x) => x !== iid); }
+  let counteredEarlier = false; // already logged by the counterspell that did it (Spell Swindle cast in response)
+  if (s.counteredIids && s.counteredIids.includes(iid)) { countered = true; counteredEarlier = true; s.counteredIids = s.counteredIids.filter((x) => x !== iid); }
   if (countered) {
-    if (isAI(pid) && !counteredByEffect) log(opp(pid), `You counter ${nameTag(c)}.`);
+    if (isAI(pid) && !counteredByEffect && !counteredEarlier) log(opp(pid), `You counter ${nameTag(c)}.`);
     if (exileCountered && s.suspendOnCounter && s.suspendOnCounter[iid]) {
       // Delay: suspended with three time counters
       const k = s.suspendOnCounter[iid];

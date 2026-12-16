@@ -7988,6 +7988,11 @@ on(/^put (a|an|one|two|three|four|five|six|x|\d+|that many) ([+-]\d+\/[+-]\d+|[a
     const sp = (env.it && env.it.iid && card(env.it.iid)) || (env.event && env.event.iid && card(env.event.iid));
     k *= sp ? colorsOf(sp).length : 0;
   }
+  // Planet Killer: "for each land that player controls" — counted on the damaged (or defending) player's side
+  else if (fe && /\b(?:that player|defending player) controls\b/.test(fe[1])) {
+    const tp = env.thatPlayer || (env.event && (env.event.player || env.event.target)) || null;
+    k *= tp && G.s.players[tp] ? countPhrase(tp, fe[1].replace(/\b(?:that player|defending player) controls\b/, 'you control'), helpers, env.src.iid) || 0 : 0;
+  }
   else if (fe) k *= countPhrase(env.me, fe[1], helpers, env.src.iid) || 0;
   const kind = m[2];
   const objs = await objects(env, m[3], { harm: /^-/.test(kind) || kind === 'stun' || kind === 'blight' || kind === 'bounty' });
@@ -9492,7 +9497,7 @@ on(/^(?:if it's|if that card is|if it is) an? ([a-z ]+?) card, (?:you may )?(?:p
     else move(c.iid, 'hand');
     env.did.push(`${/reveal it/.test(env.sentence) ? 'reveals and ' : ''}puts ${nameTag(c)} ${/battlefield/.test(m[2]) ? 'onto the battlefield' : 'into hand'}`);
   } else if (!m[3]) {
-    if (env.me === 'p') env.did.push(`${nameTag(c)} isn't a ${m[1]} card, so it stays on top`);
+    if (env.me === 'p' && c.zone === 'library') env.did.push(`${nameTag(c)} isn't a ${m[1]} card, so it stays on top`);
   } else if (m[3]) {
     move(c.iid, /graveyard/.test(m[3]) ? 'graveyard' : 'library', /bottom/.test(m[3]) ? { to: 'bottom' } : {});
   }
@@ -18275,6 +18280,9 @@ async function runSentence(sentence, env) {
       // lands can be played ("you may play those cards") but never cast
       if (isLand(c) && (free || !/\bplay\b/.test(low))) continue;
       if (capm && (DB[c.def].cmc || 0) > +capm[1]) continue;
+      // Commander Spock: "…if that spell's mana value is equal to or less than the number of differently named lands you control"
+      const capN = low.match(/if (?:that spell's|its) mana value is (?:equal to or less than|less than or equal to) (?:the number of )?(.+?)\.?$/);
+      if (capN && (DB[c.def].cmc || 0) > (countPhrase(env.me, capN[1], helpers, env.src && env.src.iid) || 0)) { env.did.push(`can't cast ${nameTag(c)} (mana value ${DB[c.def].cmc || 0})`); continue; }
       if (free && env.castFree) {
         const yes = /^you may/.test(low) ? await env.choosers[env.me].confirm(cardName(c), `Cast ${cardName(c)} without paying its mana cost?`, env) : true;
         env.lastMay = !!yes;

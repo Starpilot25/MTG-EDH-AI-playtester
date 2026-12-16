@@ -776,8 +776,19 @@ function countPhraseRaw(pid, phrase, helpers, srcIid) {
     return al && al.turn === G.s.turn ? al.targets.filter((t) => t && t !== pid && G.s.players[t]).length : 0;
   }
   // Strange new worlds (Star Trek): "the number of differently named lands you control"
-  if (/^differently named lands you control$/.test(p) && G.s) {
-    return new Set(G.s.players[pid].zones.battlefield.map((i) => G.s.cards[i]).filter((c) => c && !c.phasedOut && /\bLand\b/.test(helpers.typeLine(c))).map((c) => (c.faceDown ? '' : DB[c.def].name))).size;
+  // Gimbal, Gremlin Prodigy: "differently named artifact tokens you control"; Neriv: "differently named tokens you control"
+  {
+    const dm = p.match(/^differently named ((?:artifact |creature |land |enchantment )?)(lands|tokens|creatures|artifacts|permanents) you control$/);
+    if (dm && G.s) {
+      const kind = (dm[1] || '').trim(), what = dm[2];
+      const fits = (c) => {
+        const tl = helpers.typeLine(c).split('—')[0];
+        if (what === 'tokens' && !c.token) return false;
+        const need = kind || (what === 'tokens' || what === 'permanents' ? '' : what.replace(/s$/, ''));
+        return !need || new RegExp('\\b' + need[0].toUpperCase() + need.slice(1) + '\\b').test(tl);
+      };
+      return new Set(G.s.players[pid].zones.battlefield.map((i) => G.s.cards[i]).filter((c) => c && !c.phasedOut && fits(c)).map((c) => (c.faceDown ? '' : helpers.cardName ? helpers.cardName(c) : DB[c.def].name))).size;
+    }
   }
   // Tesak: "add {R} for each attacking creature"; "for each other attacking creature"
   {
