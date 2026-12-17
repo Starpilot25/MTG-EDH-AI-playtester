@@ -26497,3 +26497,14 @@ on(/^draw x cards, then you may put up to x land cards from your hand onto the b
   for (const i of picks || []) toBattlefield(i, env.me, { tapped: true });
   env.did.push(`puts ${(picks || []).length} land${(picks || []).length === 1 ? '' : 's'} onto the battlefield tapped`);
 }, { first: true });
+
+// The Guardian of Forever: "{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control
+// at the beginning of the next end step." — the creature sacrificed to pay the cost
+on(/^return that card to the battlefield under (?:its owner's|your) control at the beginning of the next end step$/, async (m, env) => {
+  const ls = G.s.lastSacCost;
+  const c = (ls && ls.pid === env.me && ls.turn === G.s.turn && card(ls.iids[0])) || (env.it && card(env.it.iid));
+  if (!c) return env.did.push('nothing to return');
+  if (c.token) return env.did.push(`${nameTag(c)} was a token, so it can't return`);
+  G.s.delayed.push({ at: 'endStep', kind: 'returnFromExile', iid: c.iid, pid: /your control/.test(m[0]) ? env.me : c.owner });
+  env.did.push(`${nameTag(c)} will return to the battlefield at the beginning of the next end step`);
+}, { first: true });
