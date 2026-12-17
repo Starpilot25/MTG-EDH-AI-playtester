@@ -3389,6 +3389,7 @@ export async function settle() {
       // before its enters triggers are looked at (Deceptive Frostkite, Clone, Spark Double)
       if (ev.type === 'enters') {
         const ec = card(ev.iid);
+        if (ec) delete ec.clonePending;
         if (ec && ec.zone === 'battlefield' && !ec.copyDone && !ec.origDef && /You may have [^.\n]+ enter(?: the battlefield)?(?: tapped)? as a copy of/i.test(DB[ec.def].faces[ec.face || 0].oracle || DB[ec.def].faces[0].oracle || '')) {
           ec.copyDone = true;
           const { enterAsCopy } = await import('./effects.js');

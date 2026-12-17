@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.421",
+    "title": "Clones returning from exile",
+    "notes": [
+      "A clone put back onto the battlefield by an effect (Temporal Tribulation, flicker, reanimation) now gets to choose what to copy before it's checked as a 0/0, so Colossal Clone Master and friends no longer die on the way back."
+    ]
+  },
+  {
     "version": "1.3.420",
     "title": "The Guardian of Forever",
     "notes": [
