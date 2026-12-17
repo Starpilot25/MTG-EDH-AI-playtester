@@ -3347,6 +3347,19 @@ export function finalChapter(c) {
 // ------------------------------------------------------------ settling
 let running = false;
 
+// A spell cast while a trigger is resolving (Commander Spock casting the card it revealed) is resolved right there, so
+// settle() can't run again for it: its own "When you cast this spell" triggers (Starfleet Communicator, cascade-like
+// copies) must still go before the spell resolves, so take them out of the queue and resolve them now.
+export async function resolveCastSelfNow(iid) {
+  if (!running || !T.choosers) return;
+  const mine = eventQueue.filter((ev) => ev && ev.type === 'castSelf' && ev.iid === iid);
+  if (!mine.length) return;
+  for (let i = eventQueue.length - 1; i >= 0; i--) if (mine.includes(eventQueue[i])) eventQueue.splice(i, 1);
+  for (const ev of mine) {
+    const hits = withReadCache(() => matches(ev));
+    for (const h of hits) await resolveTrigger(h, h.controller, ev);
+  }
+}
 export async function settle() {
   if (running || !T.choosers) return;
   running = true;

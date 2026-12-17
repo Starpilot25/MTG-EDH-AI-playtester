@@ -22,7 +22,7 @@ import {
 } from './effects.js';
 import { costDelta, countPhrase, repl } from './statics.js';
 import { helpers } from './rules.js';
-import { fire, settle, T } from './triggers.js';
+import { fire, settle, resolveCastSelfNow, T } from './triggers.js';
 import { seats, opponents, isAI, multiplayer, allBattlefields, seatName, inGame } from './state.js';
 import { nameLockedAbility, nameSpellTax, nameSpellBanned } from './rules.js';
 import { nextTurnNumber, noteBend, noteExert } from './state.js';
@@ -1261,6 +1261,7 @@ async function castSpellInner(pid, iid, opt, env) {
   fire({ type: 'cast', iid, def: c.def, controller: pid });
   env.render();
   await settle();
+  await resolveCastSelfNow(iid); // nested cast (inside a resolving trigger): its own cast triggers still go first
   if (G.s !== s) return false;
   // a cast trigger moved the spell off the stack (Lady Loki: "exile it")
   const leftStack = () => !opt.copy && card(iid) && card(iid).zone !== fromZone && !(fromZone === 'hand' && card(iid).zone === 'stack');

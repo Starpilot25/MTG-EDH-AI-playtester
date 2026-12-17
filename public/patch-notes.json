@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.419",
+    "title": "Starfleet Communicator",
+    "notes": [
+      "A spell cast in the middle of a trigger (Commander Spock casting the card it reveals) now gets its own \"When you cast this spell\" trigger: Starfleet Communicator copies itself.",
+      "Starfleet Communicator's attack trigger now lets you put up to X lands from your hand onto the battlefield tapped after drawing."
+    ]
+  },
+  {
     "version": "1.3.418",
     "title": "Commander Spock and log fixes",
     "notes": [

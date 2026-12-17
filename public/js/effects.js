@@ -26480,3 +26480,20 @@ on(/^(?:then )?searches (?:their|his or her) library for ([^,]+?), puts? (it|the
   await fetchLands(t, pid, env.choosers[pid], env.src, env.did, sub);
   if (sub.it) env.it = sub.it;
 });
+
+// Starfleet Communicator (given to the equipped creature): "draw X cards, then you may put up to X land cards from your hand onto the
+// battlefield tapped, where X is the number of other creatures you control with a Communicator attached to them."
+on(/^draw x cards, then you may put up to x land cards from your hand onto the battlefield tapped(?:, where x is the number of other creatures you control with an? ([a-z]+) attached to them)?$/, async (m, env) => {
+  const self = env.src && env.src.zone === 'battlefield' && isCreature(env.src) ? env.src.iid : env.it && env.it.iid; // the attacking (equipped) creature
+  const sub = m[1] || ((String(env.text || '').toLowerCase().match(/other creatures you control with an? ([a-z]+) attached to them/) || [])[1]);
+  if (!sub) return false;
+  const x = cardsIn(env.me, 'battlefield').filter((c) => c.iid !== self && isCreature(c) && Object.values(G.s.cards).some((a) => a.zone === 'battlefield' && a.attachedTo === c.iid && new RegExp('\\b' + sub + '\\b', 'i').test(typeLine(a)))).length;
+  if (!x) return env.did.push(`X is 0 (no other creature has a ${sub[0].toUpperCase() + sub.slice(1)})`);
+  draw(env.me, x, true);
+  env.did.push(`draws ${x}`);
+  const pool = cardsIn(env.me, 'hand').filter(isLand);
+  if (!pool.length) return env.did.push('has no land cards in hand');
+  const picks = await env.choosers[env.me].pickCards({ prompt: `Put up to ${x} land card${x === 1 ? '' : 's'} from your hand onto the battlefield tapped`, cards: pool.map((c) => c.iid), min: 0, max: x, purpose: 'battlefield', src: env.src, aiScore: () => 1 });
+  for (const i of picks || []) toBattlefield(i, env.me, { tapped: true });
+  env.did.push(`puts ${(picks || []).length} land${(picks || []).length === 1 ? '' : 's'} onto the battlefield tapped`);
+}, { first: true });
