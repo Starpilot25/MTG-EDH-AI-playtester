@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.422",
+    "title": "Don & Leo, Problem Solvers",
+    "notes": [
+      "Don & Leo's end-step trigger now lets you pick up to one artifact and up to one creature you control, then flickers both."
+    ]
+  },
+  {
     "version": "1.3.421",
     "title": "Clones returning from exile",
     "notes": [

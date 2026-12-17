@@ -3383,6 +3383,25 @@ on(/^exile (all cards from target player's graveyard|all cards from target oppon
   env.did.push(`exiles ${ids.length} card${ids.length === 1 ? '' : 's'} from graveyard${ids.length === 1 ? '' : 's'}`);
 });
 const BLINK_RE = /^exile (.+?),? then return (?:it|that card|them|those cards|the exiled card|that permanent|those permanents) to the battlefield( tapped)? under (?:(?:its|their) (?:owner's|owners'|owner's) |your |their )control/;
+// Don & Leo, Problem Solvers: "Exile up to one target artifact you control and up to one target creature you control. Then return
+// them to the battlefield under their owners' control." — two separate targets, one flicker
+on(/^exile ((?:up to one )?target [^.]+? and (?:up to one )?target [^.]+?)\. then return them to the battlefield( tapped)? under (?:their owners'|its owner's|your) control$/, async (m, env) => {
+  const objs = [];
+  for (const part of m[1].split(/ and (?=(?:up to one )?target )/)) {
+    const got = await objects(env, part, { harm: false, purpose: 'blink' });
+    for (const c of got) if (!objs.some((o) => o.iid === c.iid)) objs.push(c);
+  }
+  const back = [];
+  for (const c of objs) {
+    const iid = c.iid, tok = c.token;
+    move(iid, 'exile');
+    if (!tok && card(iid)) { toBattlefield(iid, /your control/.test(m[0]) ? env.me : c.owner, { tapped: !!m[2] }); back.push(iid); }
+    env.did.push(`flickers ${nameTag(card(iid) || c)}`);
+  }
+  env.them_ = back;
+  env.it = back[0] ? { iid: back[0] } : null;
+  if (!objs.length) env.did.push('flickers nothing');
+}, { multi: true, first: true });
 on(BLINK_RE, async (m, env) => {
   const objs = await objects(env, m[1], { harm: false, purpose: 'blink' });
   const back = [];
