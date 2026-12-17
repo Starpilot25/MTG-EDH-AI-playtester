@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.423",
+    "title": "Faster with huge token boards",
+    "notes": [
+      "The AI's attack and block decisions no longer slow to a crawl when there are hundreds of tokens on the battlefield (Scute Swarm, Krenko and friends): deciding blocks against 500 attackers went from about a second to under a tenth of a second, and picking attackers from 500 creatures from about 4 seconds to a few hundredths."
+    ]
+  },
+  {
     "version": "1.3.422",
     "title": "Don & Leo, Problem Solvers",
     "notes": [

@@ -250,7 +250,15 @@ export function planBlocks(defender, attackerIds, opts = {}) {
     }
   }
   // still dying? chump-block the biggest hits
-  const through = () => order.filter((a) => atMe(a)).reduce((n, a) => n + fight(a, (blocks[a.iid] || []).map((i) => pool.find((b) => b.iid === i) || card(i))).through, 0);
+  // damage that gets through, kept per attacker so a chump block only re-checks that attacker (hundreds of tokens: no n² fights)
+  const thr = new Map();
+  const thrOf = (a) => fight(a, (blocks[a.iid] || []).map((i) => pool.find((b) => b.iid === i) || card(i))).through;
+  let thrTotal = null;
+  const through = () => {
+    if (thrTotal === null) { thrTotal = 0; for (const a of order) if (atMe(a)) { const t = thrOf(a); thr.set(a.iid, t); thrTotal += t; } }
+    return thrTotal;
+  };
+  const rethrough = (a) => { if (thrTotal === null || !atMe(a)) return; const t = thrOf(a); thrTotal += t - (thr.get(a.iid) || 0); thr.set(a.iid, t); };
   const poisonIn = () => order.filter((a) => atMe(a) && hasKw(a, 'infect') && !(blocks[a.iid] || []).length).reduce((n, a) => n + Math.max(0, power(a)), 0) +
     order.filter((a) => atMe(a) && kwNum(a, 'Toxic') && !(blocks[a.iid] || []).length).reduce((n, a) => n + kwNum(a, 'Toxic'), 0);
   const cmdLethal = (a) => a.isCommander && atMe(a) && !(blocks[a.iid] || []).length && (pl.cmdDmg[a.iid] || 0) + power(a) >= 21;
@@ -265,6 +273,7 @@ export function planBlocks(defender, attackerIds, opts = {}) {
     if (take.length < (needTwo ? 2 : 1)) continue;
     blocks[a.iid] = take.map((b) => b.iid);
     take.forEach((b) => used.add(b.iid));
+    rethrough(a);
   }
   return blocks;
 }
@@ -333,10 +342,11 @@ export function planAttack(pid, def = opp(pid)) {
   if (!all.length) return [];
   const score = (ids) => scoreAttack(pid, ids, def).score;
   // identical creatures (a pile of tokens) are interchangeable: only try one of each kind per step
+  const hosts = new Set(Object.values(G.s.cards).filter((a) => a.attachedTo && a.zone === 'battlefield').map((a) => a.attachedTo));
   const kindOf = (i) => {
     const c = card(i);
     return [c.def, power(c), toughness(c), c.isCommander ? i : '', JSON.stringify(c.counters || {}), (c.grants || []).join(','), (c.eotGrants || []).join(','), c.attachedTo || '',
-      Object.values(G.s.cards).some((a) => a.attachedTo === i) ? i : ''].join('|');
+      hosts.has(i) ? i : ''].join('|');
   };
   const kinds = {};
   for (const i of all) kinds[i] = kindOf(i);
@@ -352,8 +362,11 @@ export function planAttack(pid, def = opp(pid)) {
   };
   // top-down
   let down = [...all];
-  let best = score(down);
-  for (let guard = 0; guard < all.length; guard++) {
+  const allIn = scoreAttack(pid, down, def);
+  let best = allIn.score;
+  // everything swinging is lethal (a board of a few hundred Scute Swarms): no need to search for a better plan
+  const lethalNow = allIn.lethal;
+  for (let guard = 0; !lethalNow && guard < all.length; guard++) {
     let move = null;
     for (const grp of groupIn(down, (x) => forced.includes(x))) {
       for (const k of sizes(grp.length)) {
@@ -371,8 +384,8 @@ export function planAttack(pid, def = opp(pid)) {
   }
   // bottom-up
   let up = [...forced];
-  let bestUp = score(up);
-  for (let guard = 0; guard < all.length; guard++) {
+  let bestUp = lethalNow ? -Infinity : score(up);
+  for (let guard = 0; !lethalNow && guard < all.length; guard++) {
     let move = null;
     for (const grp of groupIn(all, (x) => up.includes(x))) {
       for (const k of sizes(grp.length)) {
