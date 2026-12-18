@@ -317,7 +317,9 @@ export function activatedAbilities(c) {
     });
     // Baru, Wurmspeaker: "This ability costs {X} less to activate, where X is the greatest power among Wurms you control."
     const ab = out[out.length - 1];
-    const red = ab.text.match(/\s*This ability costs \{(X|\d+)\} less to activate(?:, where X is ([^.]+)| for each ([^.]+)| if ([^.]+))?\.?/i);
+    const red = ab.text.match(/\s*This ability costs \{(X|\d+)\} less to activate(?:, where X is ([^.]+)| for each ([^.]+)| if ([^.]+)| (during your turn))?\.?/i);
+    // Hylda's Crown of Winter: "…costs {1} less to activate during your turn."
+    if (red && red[5]) { red[5] = undefined; if (!(G.s && c.controller && G.s.active === c.controller)) { ab.text = ab.text.replace(red[0], '').trim(); red.length = 0; } }
     // Razorlash Transmogrant: "This ability costs {4} less to activate if an opponent controls four or more nonbasic lands."
     if (red && red[4]) { ab.text = ab.text.replace(red[0], '').trim(); let ok = false; try { ok = !!(G.s && c.controller && evalCond(red[4].toLowerCase(), { me: c.owner || c.controller, src: c })); } catch (e) { ok = false; } if (!ok) red.length = 0; else red[4] = undefined; }
     if (red && red.length) {
@@ -26549,3 +26551,12 @@ on(/^(?:you may )?have its controller create (an?|one|two|three) (\d+)\/(\d+) ([
   }
   env.did.push(`${who === env.me ? '' : seatName(who) + ' '}creates ${n} ${m[5]} token${n > 1 ? 's' : ''}${G.s.combat ? ', tapped and attacking' : ''}`);
 }, { first: true });
+
+// Vastwood Hydra: "When this creature dies, you may distribute a number of +1/+1 counters equal to the number of +1/+1 counters on this
+// creature among any number of creatures you control." — the counters it had as it died
+on(/^(?:you may )?distribute a number of ([+-]\d+\/[+-]\d+) counters equal to the number of \1 counters on ~ among (.+)$/, async (m, env) => {
+  const ev = env.event || env.ev || {};
+  const k = ((ev.counters || env.deadCounters || (env.it && env.it.counters) || (env.src && env.src.counters) || {})[m[1]]) || 0;
+  if (!k) return env.did.push(`had no ${m[1]} counters`);
+  await runSentence(`distribute ${k} ${m[1]} counters among ${m[2].replace(/^any number of creatures/, 'any number of target creatures')}`, env);
+});

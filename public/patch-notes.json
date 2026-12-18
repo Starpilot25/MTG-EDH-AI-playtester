@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.425",
+    "title": "Vastwood Hydra, Hylda's Crown",
+    "notes": [
+      "Vastwood Hydra: when it dies you may spread its +1/+1 counters among your creatures (it was doing nothing).",
+      "Hylda's Crown of Winter's tap ability now costs {1} less only on your turn (it was always free of the {1})."
+    ]
+  },
+  {
     "version": "1.3.424",
     "title": "Najeela and Radha",
     "notes": [

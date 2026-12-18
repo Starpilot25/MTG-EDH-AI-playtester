@@ -3374,9 +3374,6 @@
  "Hylda of the Icy Crown": [
   "missing-trigger: Whenever you tap an untapped creature an opponent controls, you may pay {1}. When you do, choose one —"
  ],
- "Hylda's Crown of Winter": [
-  "ability: Tap target creature. during your turn."
- ],
  "Hymn of the Faller": [
   "spell: Surveil 1, then you draw a card and lose 1 life. \nIf a nonland permanent left the battlefield this turn or a spell was warped this turn, draw another card."
  ],
@@ -8137,9 +8134,6 @@
  ],
  "Vastlands Scavenger // Bind to Life": [
   "ability: Cast a copy of Bind to Life"
- ],
- "Vastwood Hydra": [
-  "trigger: you may distribute a number of +1/+1 counters equal to the number of +1/+1 counters on ~ among any number of creatures you control."
  ],
  "Vault 112: Sadistic Simulation": [
   "trigger: Pay any amount of {E}. If you paid one or more {E} this way, shuffle your library, then exile that many cards from the top. You may play one of those cards with"
