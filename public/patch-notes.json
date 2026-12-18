@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.424",
+    "title": "Najeela and Radha",
+    "notes": [
+      "Najeela, the Blade-Blossom: whenever any player's Warrior attacks, its controller may get a 1/1 Warrior token that's tapped and attacking.",
+      "Grand Warlord Radha now adds one {R}/{G} mana for each creature you attack with (you choose the split), and you keep it until end of turn."
+    ]
+  },
+  {
     "version": "1.3.423",
     "title": "Faster with huge token boards",
     "notes": [

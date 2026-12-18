@@ -22024,9 +22024,11 @@ on(/^your opponents can't cast noncreature spells this turn$/, async (m, env) =>
   env.did.push("opponents can't cast noncreature spells this turn");
 }, { first: true });
 // Vivi Ornitier: "Add X mana in any combination of {U} and/or {R}, where X is ~'s power."
-on(/^add (x|\w+) mana in any combination of \{([wubrgc])\} and\/or \{([wubrgc])\}(?:, where x is ~'s power)?$/, async (m, env) => {
+on(/^add (x|that much|\w+) mana in any combination of \{([wubrgc])\} and\/or \{([wubrgc])\}(?:, where x is ~'s power)?$/, async (m, env) => {
   const src = env.src && card(env.src.iid);
-  const total = m[1] === 'x' ? (src ? Math.max(0, power(src)) : env.x || 0) : n(m[1]);
+  // Grand Warlord Radha: "that much" = how many of your creatures are attacking
+  const thatMuch = () => (env.amount != null ? env.amount : G.s.combat ? (G.s.combat.attackers || []).filter((i) => card(i) && card(i).controller === env.me).length : 0);
+  const total = m[1] === 'x' ? (src ? Math.max(0, power(src)) : env.x || 0) : m[1] === 'that much' ? thatMuch() : n(m[1]);
   const [a, b] = [m[2].toUpperCase(), m[3].toUpperCase()];
   let ka;
   if (isAI(env.me)) {
@@ -26526,4 +26528,24 @@ on(/^return that card to the battlefield under (?:its owner's|your) control at t
   if (c.token) return env.did.push(`${nameTag(c)} was a token, so it can't return`);
   G.s.delayed.push({ at: 'endStep', kind: 'returnFromExile', iid: c.iid, pid: /your control/.test(m[0]) ? env.me : c.owner });
   env.did.push(`${nameTag(c)} will return to the battlefield at the beginning of the next end step`);
+}, { first: true });
+
+// Najeela, the Blade-Blossom: "you may have its controller create a 1/1 white Warrior creature token that's tapped and attacking."
+on(/^(?:you may )?have its controller create (an?|one|two|three) (\d+)\/(\d+) ([a-z ]+?) ([A-Z]?[a-z]+) creature tokens? that(?:'s| are) tapped and attacking$/i, async (m, env) => {
+  const a = env.it && card(env.it.iid);
+  const who = a ? a.controller : env.me;
+  if (/^you may/i.test(m[0]) && !(await env.choosers[env.me].confirm({ prompt: `Have ${who === 'p' ? 'you' : seatName(who)} create a ${m[2]}/${m[3]} ${m[5]} token tapped and attacking?`, src: env.src, aiValue: () => (isAI(env.me) ? (who === env.me ? 1 : -1) : 0) }))) return env.did.push('declines');
+  const n = { a: 1, an: 1, one: 1, two: 2, three: 3 }[m[1].toLowerCase()] || 1;
+  const col = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[String(m[4]).trim().toLowerCase()] || '';
+  const def = genericTokenDef(+m[2], +m[3], capWords(m[5]), col ? [col] : []);
+  const made = createToken(def, who, n);
+  const tgt = G.s.combat && G.s.combat.targets && a ? G.s.combat.targets[a.iid] : env.thatPlayer;
+  if (G.s.combat) for (const t of made) {
+    const tk = card(t); if (!tk) continue;
+    tk.tapped = true; tk.attacking = true;
+    G.s.combat.attackers.push(t);
+    G.s.combat.targets = G.s.combat.targets || {};
+    G.s.combat.targets[t] = tgt || opp(who);
+  }
+  env.did.push(`${who === env.me ? '' : seatName(who) + ' '}creates ${n} ${m[5]} token${n > 1 ? 's' : ''}${G.s.combat ? ', tapped and attacking' : ''}`);
 }, { first: true });

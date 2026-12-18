@@ -2977,9 +2977,6 @@
  "Graft Surgeon": [
   "trigger: put its counters on up to one target creature you control."
  ],
- "Grand Warlord Radha": [
-  "trigger: add that much mana in any combination of {R} and/or {G}. Until end of turn, you don't lose this mana as steps and phases end."
- ],
  "Grappling Hook": [
   "trigger: you may have target creature block it this turn if able."
  ],
@@ -4792,9 +4789,6 @@
  ],
  "Nahiri, the Unforgiving": [
   "ability: Exile target creature or Equipment card with mana value less than ~'s loyalty from your graveyard. Create a token that's a copy of it. That token gains haste. E"
- ],
- "Najeela, the Blade-Blossom": [
-  "missing-trigger: Whenever a Warrior attacks, you may have its controller create a 1/1 white Warrior creature token that's tapped and attacking."
  ],
  "Nalathni Dragon": [
   "ability: ~ gets +1/+0 until end of turn. If this ability has been activated four or more times this turn, sacrifice ~ at the beginning of the next end step."

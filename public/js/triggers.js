@@ -291,6 +291,8 @@ function parseTriggerText(text, speed) {
       if ((q = line.match(/^Whenever a creature you control mutates, (.+)$/i))) { add('p:mutates', q[1], { pred: (c, ev) => ev.controller === c.controller && { it: { iid: ev.iid } } }); continue; }
       // Expedited Inheritance: "Whenever a creature is dealt damage, its controller may exile that many cards from the top of their library. …"
       if ((q = line.match(/^Whenever a creature is dealt damage, (its controller may exile that many cards from the top of their library\..+)$/i))) { add('p:dealtDamage', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && isCreature(t) && ev.amount > 0 && { thatPlayer: t.controller, amount: ev.amount, x: ev.amount }; } }); continue; }
+      // Najeela, the Blade-Blossom: "Whenever a Warrior attacks, …" — any player's Warrior
+      if ((q = line.match(/^Whenever a ([A-Z][a-z]+) attacks, (.+)$/)) && !/^(Creature|Player|Opponent)$/.test(q[1])) { add('attacks', q[2], { anyAttackerType: q[1] }); continue; }
       // Sarkhan's Unsealing: "Whenever you cast a creature spell with power 4, 5, or 6, this enchantment deals 4 damage to any target."
       if ((q = line.match(/^Whenever you cast a creature spell with power ((?:\d+, )+)or (\d+), (.+)$/i))) {
         const ps = [...q[1].split(/,\s*/).filter(Boolean), q[2]].map(Number);
@@ -2656,6 +2658,7 @@ function matches(ev) {
           if (!trig.minAttackers || ((G.s.combat && G.s.combat.attackers.length) || 0) >= trig.minAttackers) out.push({ src: c, trig, thatPlayer: ev.defender });
         } else if (trig.anyOfMine && c.controller === ev.controller && (trig.chosenType ? c.chosenType && hasSubtype(card(ev.iid), c.chosenType) : !trig.kind || matchesFilter(card(ev.iid), trig.kind)) && !(trig.other && c.iid === ev.iid) && !(trig.commander && !(card(ev.iid) || {}).isCommander)) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } });
         else if (trig.attachedTo && c.attachedTo === ev.iid) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } });
+        else if (trig.anyAttackerType) { const a = card(ev.iid); if (a && hasSubtype(a, trig.anyAttackerType)) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } }); }
         else if (trig.attacksMeFlying) { const a = card(ev.iid); if (a && a.controller !== c.controller && ev.defender === c.controller && hasKw(a, 'flying')) out.push({ src: c, trig, it: { iid: ev.iid }, thatPlayer: a.controller }); }
         else if (trig.theirAttacker && c.controller !== ev.controller) out.push({ src: c, trig, it: { iid: ev.iid } });
         else if (trig.goadedAttacker) {
