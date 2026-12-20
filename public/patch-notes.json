@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.428",
+    "title": "Spells cast from the library",
+    "notes": [
+      "A spell cast from the top of your library (Commander Spock, Future Sight-style effects) is no longer counted as still being in your library: Ponder cast this way looks at the next three cards, not itself."
+    ]
+  },
+  {
     "version": "1.3.427",
     "title": "Glistening Dawn",
     "notes": [

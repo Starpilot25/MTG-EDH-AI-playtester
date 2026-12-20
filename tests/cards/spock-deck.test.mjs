@@ -35,3 +35,20 @@ test('Ghost of Illyria exiles your permanent and brings it back at the end step'
   await T.settle();
   assert.equal(T.S.card(r.iid).zone, 'battlefield');
 });
+
+test('a spell cast from the top of the library is no longer in it (Ponder via Spock does not see itself)', async () => {
+  T.fresh({ active: 'p' });
+  for (const n of ['Mountain', 'Island', 'Command Tower', 'Plains']) T.put(n, 'p');
+  for (const n of ['Swamp', 'Opt', 'Shock', 'Forest']) T.put(n, 'p', 'library');
+  const p = T.put('Ponder', 'p', 'library');
+  const seen = [];
+  const ch = T.TR.T.choosers.p;
+  const o = ch.pickCards.bind(ch);
+  ch.pickCards = async (x) => { seen.push(...(x.cards || [])); return o(x); };
+  await T.castFree('p', T.put('Commander Spock', 'p', 'hand'));
+  await T.settle(10);
+  ch.pickCards = o;
+  assert.ok(seen.length > 0);
+  assert.ok(!seen.includes(p.iid));
+  assert.equal(T.S.card(p.iid).zone, 'graveyard');
+});

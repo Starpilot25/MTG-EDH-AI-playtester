@@ -1248,7 +1248,13 @@ async function castSpellInner(pid, iid, opt, env) {
   if (opt.mode === 'gyPermit') s.gyPermit = { ...(s.gyPermit || {}), [opt.permitSrc]: s.turn };
   if (opt.mode === 'handPermit') s.handPermit = { ...(s.handPermit || {}), [opt.permitSrc]: s.turn };
   Object.assign(c, { castMode: opt.mode === 'normal' ? null : opt.mode, kicked: info.kicked, xPaid: info.x, castFrom: fromZone, castFace: fIdx, bargained: !!info.bargained });
-  if (fromZone === 'library' && !opt.copy) await fourthDoctorUsed(pid, c);
+  if (fromZone === 'library' && !opt.copy) {
+    await fourthDoctorUsed(pid, c);
+    // a spell cast from the library is on the stack, not in the library: Ponder cast off the top mustn't look at itself
+    // (the card keeps zone 'library' until it resolves; only the library list stops holding it)
+    const lz = s.players[c.owner].zones.library;
+    if (lz.includes(iid)) s.players[c.owner].zones.library = lz.filter((i) => i !== iid);
+  }
   c.colorsSpent = env.free || opt.free ? 0 : colorsSpentBy(f.manaCost || '', G.s.lastPayOptions || []);
   const tag = `${pid === 'p' ? 'You cast' : 'AI casts'} ${opt.mode === 'faceDown' ? 'a card face down' : nameTag({ ...c, face: fIdx })}${fromZone === 'hand' && c.owner !== pid ? (c.owner === 'p' ? ' from your hand' : " from the AI's hand") : fromZone === 'command' ? ' from the command zone' : fromZone === 'graveyard' ? ' from the graveyard' : fromZone === 'exile' ? ' from exile' : ''}${opt.mode && !/^(normal|faceDown|back|adventure|impulse|gyPermit|coram|freecast)$/.test(opt.mode) ? ` (${opt.mode === 'altcost' ? 'alternative cost' : opt.mode === 'handPermit' ? `free, ${card(opt.permitSrc) ? cardName(card(opt.permitSrc)) : 'permission'}` : opt.mode})` : ''}${info.kicked ? ' (kicked)' : ''}${info.x ? ` (X = ${info.x})` : ''}.`;
   log(pid, tag);
