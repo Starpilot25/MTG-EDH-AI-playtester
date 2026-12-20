@@ -2,6 +2,7 @@
 // edit the list, copy it, delete it, or send it straight to your seat or an AI's.
 import { parseDecklist, cachedCardIndex } from './data.js';
 import { esc } from './state.js';
+import { openBuilder, builderOpen, builderEvent, closeBuilder } from './builder.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -122,7 +123,7 @@ function detail(d) {
         <div class="lib-acts">
           ${editing
             ? '<button type="button" class="primary lib-save">Save changes</button><button type="button" class="lib-cancel">Cancel</button>'
-            : '<button type="button" class="lib-edit">Rename / edit list</button><button type="button" class="lib-copy">Copy list</button><button type="button" class="lib-del danger">Delete</button>'}
+            : '<button type="button" class="lib-build primary">Edit deck</button><button type="button" class="lib-edit">Rename / edit as text</button><button type="button" class="lib-copy">Copy list</button><button type="button" class="lib-del danger">Delete</button>'}
         </div>
         <p class="status lib-msg" aria-live="polite"></p>
       </div>
@@ -142,6 +143,7 @@ function detail(d) {
 export function renderLibrary() {
   const root = $('#library');
   if (!root || !H) return;
+  if (builderOpen()) { const tabN = $('.lib-count'); if (tabN) tabN.textContent = H.getSaved().length ? String(H.getSaved().length) : ''; return; } // the builder draws itself
   lookup = cachedCardIndex();
   const all = H.getSaved();
   const tabN = $('.lib-count');
@@ -154,6 +156,7 @@ export function renderLibrary() {
   }
   const list = sorted();
   root.innerHTML = `<div class="lib-bar">
+      <button type="button" class="primary lib-new">+ New deck</button>
       <input type="search" class="lib-q-in" placeholder="Search decks or commanders…" value="${esc(view.q)}" aria-label="Search saved decks">
       <label class="lib-sort">Sort <select class="lib-sort-in">
         ${[['updated', 'Recently changed'], ['name', 'Name'], ['commander', 'Commander'], ['colour', 'Colours']].map(([v, l]) => `<option value="${v}" ${view.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
@@ -162,7 +165,7 @@ export function renderLibrary() {
     </div>
     ${all.length
       ? list.length ? `<div class="lib-grid">${list.map(tile).join('')}</div>` : '<p class="tip lib-empty">No saved deck matches that search.</p>'
-      : '<p class="tip lib-empty">No saved decks yet. Load a deck on the Deck setup tab, then press <b>Save deck</b> under it and it shows up here.</p>'}`;
+      : '<p class="tip lib-empty">No saved decks yet. Press <b>+ New deck</b> to build one, or load a deck on the Deck setup tab and press <b>Save deck</b> under it.</p>'}`;
 }
 
 function msg(text, err) {
@@ -242,14 +245,20 @@ export function initLibrary(hooks) {
   H = hooks;
   const root = $('#library');
   if (!root) return;
+  // while the deck builder is open it handles everything inside the Library
+  const bhooks = () => ({ ...H, back: (id) => { openId = id && H.getSaved().some((x) => x.id === id) ? id : null; editing = false; renderLibrary(); } });
+  for (const type of ['submit', 'input', 'change']) root.addEventListener(type, (e) => { if (builderOpen()) { e.stopImmediatePropagation(); builderEvent(e); } }, true);
   root.addEventListener('click', async (e) => {
+    if (builderOpen()) return builderEvent(e);
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.classList.contains('lib-new')) { zoom(e, false); return openBuilder(null, bhooks()); }
     const d = openId && H.getSaved().find((x) => x.id === openId);
     if (t.dataset.open) { openId = t.dataset.open; editing = false; renderLibrary(); root.scrollIntoView({ block: 'start' }); return; }
     if (t.classList.contains('lib-use')) return H.useDeck(t.dataset.seat, t.dataset.id);
     if (t.classList.contains('lib-back')) { openId = null; editing = false; zoom(e, false); return renderLibrary(); }
     if (!d) return;
+    if (t.classList.contains('lib-build')) { zoom(e, false); return openBuilder(d, bhooks()); }
     if (t.classList.contains('lib-edit')) { editing = true; zoom(e, false); return renderLibrary(); }
     if (t.classList.contains('lib-cancel')) { editing = false; return renderLibrary(); }
     if (t.classList.contains('lib-save')) return saveEdit(d);
@@ -278,14 +287,15 @@ export function initLibrary(hooks) {
   root.addEventListener('change', (e) => {
     if (e.target.classList.contains('lib-sort-in')) { view.sort = e.target.value; renderLibrary(); }
   });
-  root.addEventListener('mouseover', (e) => zoom(e, true));
-  root.addEventListener('focusin', (e) => zoom(e, true));
-  root.addEventListener('mouseout', (e) => { if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#library .lib-cn[data-name]'))) zoom(e, false); });
-  root.addEventListener('focusout', (e) => zoom(e, false));
+  root.addEventListener('mouseover', (e) => (builderOpen() ? builderEvent(e) : zoom(e, true)));
+  root.addEventListener('focusin', (e) => (builderOpen() ? builderEvent(e) : zoom(e, true)));
+  root.addEventListener('mouseout', (e) => { if (builderOpen()) return builderEvent(e); if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#library .lib-cn[data-name]'))) zoom(e, false); });
+  root.addEventListener('focusout', (e) => (builderOpen() ? builderEvent(e) : zoom(e, false)));
   renderLibrary();
 }
 export function libraryHidden() {
   const z = document.getElementById('lib-zoom');
+  void closeBuilder; // the builder stays open while you look at another tab
   if (z) z.hidden = true;
 }
 // for the tests
