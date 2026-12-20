@@ -7869,12 +7869,16 @@ on(/^amass (\w+)(?: (\d+|x))?/, async (m, env) => {
   env.it = { iid: army.iid };
   env.did.push(`amasses ${k}`);
 });
-on(/^incubate (\w+)/, async (m, env) => {
+on(/^incubate (\w+)( twice)?/, async (m, env) => {
   const k = n(m[1], env.x);
   const id = incubatorDef();
-  const [t] = createToken(id, env.me, 1);
-  addCounters(card(t), '+1/+1', k);
-  env.did.push(`incubates ${k}`);
+  // Glistening Dawn: "Incubate X twice"
+  const times = m[2] ? 2 : 1;
+  for (let i = 0; i < times; i++) {
+    const [t] = createToken(id, env.me, 1);
+    addCounters(card(t), '+1/+1', k);
+  }
+  env.did.push(`incubates ${k}${times > 1 ? ' twice' : ''}`);
 });
 function incubatorDef() {
   const id = 'gen-incubator';
