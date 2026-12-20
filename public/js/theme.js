@@ -5,7 +5,7 @@ import { G } from './state.js';
 import { DB } from './data.js';
 
 const KEY = 'edhpt:theme';
-export const THEMES = ['broadcast', 'spellbook', 'arcade', 'desk', 'pizza', 'meadow', 'refinery', 'classic'];
+export const THEMES = ['broadcast', 'spellbook', 'arcade', 'desk', 'pizza', 'meadow', 'refinery', 'glass', 'classic'];
 
 export function currentTheme() {
   try {
@@ -39,6 +39,41 @@ export function themeDoc(d, t = currentTheme()) {
     if (link.href !== href) link.href = href;
   }
   link.disabled = t === 'classic';
+  glassExtras(d, t === 'glass');
+}
+
+// Liquid Glass: an SVG lens filter (the panels bend what's behind them at their edges) and a light that follows the pointer
+const glassOn = new WeakMap();
+function glassExtras(d, on) {
+  const w = d.defaultView;
+  if (!w) return;
+  if (on && !d.getElementById('glass-lens')) {
+    const box = d.createElement('div');
+    box.innerHTML = `<svg id="glass-lens" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">
+      <filter id="glass-refract" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"/>
+        <feGaussianBlur in="n" stdDeviation="2" result="nb"/>
+        <feDisplacementMap in="SourceGraphic" in2="nb" scale="38" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feGaussianBlur in="d" stdDeviation="14"/>
+      </filter></svg>`;
+    d.body.appendChild(box.firstElementChild);
+  }
+  const prev = glassOn.get(d);
+  if (on && !prev) {
+    let raf = 0, x = 0, y = 0;
+    const move = (e) => {
+      x = e.clientX; y = e.clientY;
+      if (raf) return;
+      raf = w.requestAnimationFrame(() => { raf = 0; d.documentElement.style.setProperty('--mx', x + 'px'); d.documentElement.style.setProperty('--my', y + 'px'); });
+    };
+    w.addEventListener('pointermove', move, { passive: true });
+    glassOn.set(d, move);
+  } else if (!on && prev) {
+    w.removeEventListener('pointermove', prev);
+    glassOn.delete(d);
+    d.documentElement.style.removeProperty('--mx');
+    d.documentElement.style.removeProperty('--my');
+  }
 }
 
 const MANA = { W: '#efe3b4', U: '#4d93d6', B: '#8a7393', R: '#de5b3f', G: '#4fa864' };
@@ -60,9 +95,43 @@ function identityBar(pid) {
 }
 
 // After a render: commander-colour plates, damage/poison bar levels, the lit field on your turn
+// Liquid Glass: a ripple on a life total that just changed, and a wave of light across the table when the turn passes
+let glassTurnKey = null;
+const glassLife = new WeakMap();
+const glassPulse = new Map(); // pid -> { kind, at }
+let glassGame = null;
+function glassMoments(d, s) {
+  // panels are redrawn each render, so remember each seat's last life total here (per window)
+  if (!glassLife.has(d)) glassLife.set(d, new Map());
+  const last = glassLife.get(d);
+  if (glassGame !== s) { glassGame = s; last.clear(); }
+  for (const el of d.querySelectorAll('.life .lval[data-setlife]')) {
+    const pid = el.dataset.setlife;
+    const v = s.players[pid] ? s.players[pid].life : parseInt(el.textContent, 10);
+    const was = last.has(pid) ? last.get(pid) : null;
+    last.set(pid, v);
+    if (was !== null && !isNaN(v) && v !== was) glassPulse.set(pid, { kind: v < was ? 'glass-hit' : 'glass-heal', at: performance.now() });
+    // a redraw mid-ripple: carry on from where it was
+    const p = glassPulse.get(pid);
+    if (!p) continue;
+    const t = performance.now() - p.at;
+    if (t > 800) { glassPulse.delete(pid); continue; }
+    el.style.animationDelay = `-${Math.round(t)}ms`;
+    el.classList.add(p.kind);
+  }
+  const key = `${s.turn}:${s.active}`;
+  if (d === document && glassTurnKey !== null && glassTurnKey !== key) {
+    d.body.classList.remove('glass-sweep');
+    void d.body.offsetWidth;
+    d.body.classList.add('glass-sweep');
+    setTimeout(() => d.body.classList.remove('glass-sweep'), 1400);
+  }
+  if (d === document) glassTurnKey = key;
+}
 export function decorate(docs = []) {
   const s = G.s;
   if (!s || document.documentElement.dataset.theme === 'classic') return;
+  if (document.documentElement.dataset.theme === 'glass') for (const d of [document, ...docs]) glassMoments(d, s);
   for (const d of [document, ...docs]) {
     const panelOf = (pid) => (pid === 'p' ? d.getElementById('my-panel') : d.querySelector(`[data-seat-panel="${pid}"]`) || (pid === 'ai' ? d.getElementById('opp-panel') : null));
     for (const pid of Object.keys(s.players)) {

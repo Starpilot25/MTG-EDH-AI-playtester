@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.430",
+    "title": "Liquid Glass look",
+    "notes": [
+      "New look: Liquid Glass (Look in settings). Frosted glass panels with a lens effect at the edges, over a slowly drifting colour field.",
+      "A light follows your pointer across the glass, each seat's glass carries its colour, and edges shimmer like a soap bubble.",
+      "Your hand is a glass dock (the card you point at swells), life totals ripple red or green when they change, and a wave of light crosses the table when the turn passes.",
+      "Cards catch a glare on hover, buttons squash and spring back, and windows float in. All motion stops if your computer is set to reduce motion."
+    ]
+  },
+  {
     "version": "1.3.429",
     "title": "Deck builder",
     "notes": [

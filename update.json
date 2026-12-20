@@ -1,5 +1,5 @@
 {
-  "version": "1.3.429",
+  "version": "1.3.430",
   "minAppVersion": "1.0.0",
   "files": {
     "public/css/pizza/cheese.png": "30daee868d430963f364d0ae10ab40a7fdee7d2ccd899d1b9433e96027634925",
@@ -8,11 +8,12 @@
     "public/css/theme-arcade.css": "4e666bd9ce239144500bad603ad9cac2cf147ba2422688cb3caf1990645903d9",
     "public/css/theme-broadcast.css": "8c27ca25187acee2d6dd15e74828b176cdb14e9eaf530c2c11c69abf51a80506",
     "public/css/theme-desk.css": "5ccfbbd81ce78c2f171d6b43d9fc1208cba37901364c93a675dec2119264ff6b",
+    "public/css/theme-glass.css": "057de3afe0afa78129f8de4f67a3d5b0940e699e342729a9baf318e2118ad8df",
     "public/css/theme-meadow.css": "54d8f8bd7c97d0e91d3542a929a121b570335c125cd5861a57c75e84c6315a23",
     "public/css/theme-pizza.css": "afe9030d7d52b8329a1084616cd9f7026b0bc71caa7bf731b92218aa940bb3ae",
     "public/css/theme-refinery.css": "d2a85e8084eea846d3bbc0c9e58dbaeec7eddaf2108f9e9810fdd2b84aa174de",
     "public/css/theme-spellbook.css": "02bb1164fc4a0931ebe88f76f1331de175ee460b3fa81ed709e8255a929c2605",
-    "public/index.html": "be5efbaae773dff347b94df49b721351829f82396c64514114010f8e150ff481",
+    "public/index.html": "54a716729e08678c4199c24f47839bf60bbe570ebd8e873f7e8eb6c6cc91e5eb",
     "public/js/ai.js": "064aa3fa5cb9d0942d968203f475ebb042a0e26fa4aebbc3ab5571dafa6240f8",
     "public/js/aicombat.js": "519aa5168064d674077566b837412304d8279ffb8d9849df87718fa49517ff5f",
     "public/js/builder.js": "a2f208b4c0e8d1d14143c92e9b5dd44a14f01d08c04619eeca1ad3f767298d8a",
@@ -29,10 +30,10 @@
     "public/js/rules.js": "75dba09ef3188e42f41b0aa9cda38607c79f4f78011d313dd54af0160307f26f",
     "public/js/state.js": "f85a9270d07bcd80cdde49c1bdd599e6b26f414a5b1bf68b03445afb16614223",
     "public/js/statics.js": "e80e2e0c0c670855805821d17385fa7eb01a766a6d729c47f3246cf5f176612e",
-    "public/js/theme.js": "feb191880c3efa414fe46662981eb31a0ba2c0e9da99c76efcf6e77bf26238c5",
+    "public/js/theme.js": "e9ff5e92c4c983f399018e7a1dd89a5b0845690f977d74a114c44adfd916efc4",
     "public/js/triggers.js": "44f787ab5e123f24da8da103d0d7ae78ee03fae548ed15964b8ffc6d6188be3d",
     "public/js/ui.js": "76b03e7a35c11d07545a9d62a44b463299794766a645873bb5bf4e1a39a5003c",
     "public/js/voice.js": "4622a40593b7db7f8997e96207d0412fcbaa4fa4fe658247c91b3345de1dabe6",
-    "public/patch-notes.json": "ce82f0a8f29675a8eac00b2ced65acd962816c5af4f6fc56e0e67477054c9e28"
+    "public/patch-notes.json": "a1ad60e17114e170315f6a82f95183fc042a9c5d0caeba473eae30264aeea6a5"
   }
 }

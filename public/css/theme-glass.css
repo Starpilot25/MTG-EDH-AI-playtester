@@ -1,0 +1,297 @@
+/* Liquid Glass theme: loaded on top of style.css (the Classic look). Frosted, translucent panels floating over a slowly
+   drifting colour field, with bright specular edges and soft depth. Pick another look under Look in settings to switch it off. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #0b1020; --felt: rgb(255 255 255 / 0.07); --felt-2: rgb(255 255 255 / 0.1); --felt-3: rgb(255 255 255 / 0.14); --line: rgb(255 255 255 / 0.16);
+  --ink: #f4f7ff; --muted: rgb(225 232 255 / 0.66); --brass: #8fd3ff; --brass-ink: #04121f;
+  --you: #5ac8fa; --ai: #ff6b8b; --ai2: #b38cff; --ai3: #5be0a6; --danger: #ff5f6d; --ok: #63e6a5; --warn: #ffc56b;
+  --f-display: 'Inter', -apple-system, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif; --f-body: 'Inter', -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif; --f-mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  --plate: rgb(255 255 255 / 0.16); --plate-ink: #f4f7ff;
+  /* the glass recipe */
+  --glass: linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05) 45%, rgb(255 255 255 / 0.08));
+  --glass-strong: linear-gradient(160deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.09) 50%, rgb(255 255 255 / 0.12));
+  --edge: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  --lift: 0 10px 30px rgb(3 6 20 / 0.35), 0 2px 6px rgb(3 6 20 / 0.25);
+  --blur: blur(22px) saturate(170%);
+  --shadow: 0 10px 30px rgb(3 6 20 / 0.45);
+}
+#my-panel, .deck-slot[data-pid="p"] { --seat: var(--you); }
+.seat[data-seat="ai"], #opp-panel, #opp-field, .deck-slot[data-pid="ai"] { --seat: var(--ai); }
+.seat[data-seat="ai2"], .deck-slot[data-pid="ai2"] { --seat: var(--ai2); }
+.seat[data-seat="ai3"], .deck-slot[data-pid="ai3"] { --seat: var(--ai3); }
+#my-field { --seat: var(--you); }
+
+/* ---------- the colour field behind the glass: soft blobs that drift ---------- */
+html { background: #0b1020; }
+body {
+  font-family: var(--f-body); color: var(--ink); background: #0b1020; position: relative; isolation: isolate;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: ''; position: fixed; inset: -20vmax; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(38vmax 38vmax at 18% 22%, rgb(90 120 255 / 0.55), transparent 70%),
+    radial-gradient(34vmax 34vmax at 82% 18%, rgb(255 90 170 / 0.42), transparent 70%),
+    radial-gradient(40vmax 40vmax at 70% 85%, rgb(40 220 200 / 0.38), transparent 70%),
+    radial-gradient(30vmax 30vmax at 20% 88%, rgb(255 170 80 / 0.3), transparent 70%),
+    linear-gradient(160deg, #0d1330, #0a0f22 55%, #120d2a);
+  animation: glass-drift 60s ease-in-out infinite alternate;
+}
+body::after { /* a whisper of grain so the gradients don't band */
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.35;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes glass-drift { 0% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(3vmax, -2vmax, 0) rotate(6deg); } 100% { transform: translate3d(-2vmax, 2vmax, 0) rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+
+/* ---------- glass surfaces ---------- */
+.panel, .seat-panel, .deck-slot, .dlg, #game-menu, .rail, .topbar, .combat-bar, .stack, .thinking, #banner, .lib-deck, .bd-stats, #preview, .hand-wrap {
+  background: var(--glass) !important;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border: 0 !important;
+  box-shadow: var(--edge), var(--lift) !important;
+  color: var(--ink);
+}
+.panel, .seat-panel, .deck-slot, .dlg, #game-menu, .lib-deck, .bd-stats, .combat-bar, .stack, .thinking { border-radius: 22px !important; }
+.rail, #preview { border-radius: 20px !important; }
+.topbar { border-radius: 0 0 22px 22px !important; }
+.dlg { background: var(--glass-strong) !important; }
+#dialog { background: rgb(6 9 24 / 0.38) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+/* a specular streak across the top of the big panes */
+.panel, .seat-panel, .deck-slot, .dlg, .lib-deck { position: relative; }
+.panel::before, .seat-panel::before, .deck-slot::before, .dlg::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0.03) 22%, transparent 40%);
+  mix-blend-mode: screen;
+}
+
+/* the battlefield: clear glass trays (no blur on the big areas: it's costly to draw and you want to see the cards crisply) */
+.board { background: transparent !important; }
+.field, .seat-field, #my-field, #opp-field {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.025)) !important;
+  border-radius: 24px; border: 0 !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 -18px 40px rgb(0 0 0 / 0.12);
+  color: var(--ink);
+}
+.field .field-hint, .field .empty, .field em, .lane-empty { color: var(--muted); }
+.lane + .lane, .lane.others, .lane.lands { border-color: rgb(255 255 255 / 0.09) !important; }
+.seat.active .seat-field, #my-field.on-turn, #opp-field.on-turn {
+  background: radial-gradient(ellipse 80% 70% at 50% 0%, color-mix(in srgb, var(--seat) 22%, transparent), transparent 70%), linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px color-mix(in srgb, var(--seat) 45%, transparent), 0 0 40px color-mix(in srgb, var(--seat) 18%, transparent);
+}
+
+/* ---------- cards float above the glass ---------- */
+.card { border-radius: 9px; box-shadow: 0 6px 16px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.12); transition: transform 0.18s cubic-bezier(.2, .8, .2, 1.2), box-shadow 0.18s; }
+.card:hover { box-shadow: 0 12px 28px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.35); }
+.card.noimg { background: var(--glass-strong); color: var(--ink); border-color: rgb(255 255 255 / 0.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.card.noimg .ctype, .card.noimg .cora { color: var(--muted); }
+.card .pt { background: rgb(15 20 40 / 0.72); color: #fff; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 7px; font: 700 12.5px var(--f-body); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.card.attacking { box-shadow: 0 0 0 2px var(--danger), 0 0 22px rgb(255 95 109 / 0.6); }
+.pile-face { border-radius: 10px; box-shadow: var(--edge); }
+
+/* ---------- names, life ---------- */
+.pname { font: 700 20px/1.1 var(--f-display); letter-spacing: -0.01em; color: var(--ink); }
+.pname small { font: 500 12.5px var(--f-body); color: var(--muted); }
+.pname .dot { box-shadow: 0 0 0 3px rgb(255 255 255 / 0.18), 0 0 10px var(--seat); }
+.seat.active .pname, #my-panel.on-turn .pname, #opp-panel.on-turn .pname { color: #fff; text-shadow: 0 0 18px color-mix(in srgb, var(--seat) 70%, transparent); }
+.turn-tag { background: var(--glass-strong); color: #fff; border: 0; border-radius: 999px; box-shadow: var(--edge); font: 600 12px var(--f-body); padding: 2px 10px; }
+.life .lval {
+  font: 800 38px/1 var(--f-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: #fff;
+  background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.05) 70%); border-radius: 18px; padding: 4px 12px;
+  box-shadow: var(--edge);
+}
+.life .lbtn { border-radius: 50%; }
+
+/* ---------- controls: glass pills ---------- */
+button, select, input, textarea { font-family: var(--f-body); }
+button {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)); color: var(--ink);
+  border: 0; border-radius: 999px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 2px 8px rgb(0 0 0 / 0.2);
+  -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+  transition: transform 0.12s, background 0.15s, box-shadow 0.15s;
+}
+button:hover:not(:disabled) { background: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.1)); }
+button:active:not(:disabled) { transform: scale(0.97); }
+button.primary {
+  background: linear-gradient(180deg, rgb(120 200 255 / 0.95), rgb(70 140 255 / 0.9)); color: #04121f; font-weight: 700;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 6px 18px rgb(70 140 255 / 0.4);
+}
+button.primary:hover:not(:disabled) { background: linear-gradient(180deg, rgb(150 215 255), rgb(90 155 255)); }
+select, input, textarea {
+  background: rgb(255 255 255 / 0.08) !important; color: var(--ink); border: 0 !important; border-radius: 12px;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+select option { background: #1a2040; color: var(--ink); }
+input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--brass), 0 0 0 4px rgb(143 211 255 / 0.18); }
+.seg { background: rgb(255 255 255 / 0.06); border-radius: 999px; padding: 3px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); gap: 2px; }
+.seg button { box-shadow: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.seg button.on, .seg button[aria-pressed="true"], .deck-slot .seg button.on { background: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.14)) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 8px rgb(0 0 0 / 0.25) !important; }
+
+/* ---------- top bar & steps ---------- */
+.brand { font: 800 18px var(--f-display); letter-spacing: -0.02em; }
+#turninfo .tnum { font: 700 13px var(--f-body); color: var(--muted); }
+.steps li { border-radius: 999px; color: var(--muted); }
+.steps li.on { background: linear-gradient(180deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.12)); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 16px rgb(143 211 255 / 0.35); }
+.steps li.past { opacity: 0.55; }
+
+/* ---------- log & preview ---------- */
+.log-head { color: var(--muted); }
+#log li { border-color: rgb(255 255 255 / 0.07) !important; }
+#log li.turn { color: #fff; font-weight: 700; }
+#log li.p { --c: var(--you); } #log li.ai { --c: var(--ai); } #log li.ai2 { --c: var(--ai2); } #log li.ai3 { --c: var(--ai3); }
+#log a, #log .cref { color: var(--brass); }
+#preview img { border-radius: 14px; box-shadow: 0 12px 30px rgb(0 0 0 / 0.45); }
+#preview .pv-type { color: var(--muted); }
+
+/* ---------- setup screen ---------- */
+.setup-head h1, h1 { font: 800 44px/1.05 var(--f-display); letter-spacing: -0.035em; background: linear-gradient(180deg, #fff, rgb(210 225 255 / 0.75)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.slot-head h2 { font: 700 20px var(--f-display); letter-spacing: -0.015em; }
+.slot-head .dot { box-shadow: 0 0 12px var(--seat); }
+.deck-slot label, .deck-slot .hint, .deck-slot small, .deck-slot p { color: var(--muted); }
+.deck-slot .cmd-names { color: #fff; }
+.versus { color: var(--muted); }
+#toast { background: var(--glass-strong) !important; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 0 !important; border-radius: 999px !important; box-shadow: var(--edge), var(--lift) !important; color: var(--ink); }
+
+/* ---------- library / builder ---------- */
+.lib-art { border-radius: 22px 22px 0 0 !important; }
+.lib-grp h4, .bd-sh { color: var(--brass); border-color: rgb(255 255 255 / 0.12); }
+.bd-bar span { background: linear-gradient(180deg, #9fdcff, #5a8cff); border-radius: 6px 6px 2px 2px; box-shadow: 0 0 12px rgb(110 170 255 / 0.4); }
+.bd-res img { border-radius: 10px; }
+
+/* everything readable: glass never sits on card art (card images keep their own colours) */
+.card img, #preview img, .card-zoom img, #mull-zoom img { filter: none !important; }
+
+/* ================= going further ================= */
+
+/* 1. Real lensing: the big panes bend what's behind them (an SVG displacement filter, then the frost). Browsers that can't use an
+      SVG filter here keep the plain frost from the rule above. */
+.panel, .seat-panel, .deck-slot, .dlg, #game-menu, .rail, #preview, .combat-bar, .stack, .thinking {
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: url(#glass-refract) saturate(175%) brightness(1.06);
+}
+
+/* 2. A soft light that follows the pointer across every pane of glass */
+.panel::after, .seat-panel::after, .deck-slot::after, .dlg::after, .rail::after, .topbar::after, .lib-deck::after, .bd-stats::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 40%, transparent 70%) fixed;
+  mix-blend-mode: screen;
+}
+/* …and lights up the rim nearest it */
+.panel, .seat-panel, .deck-slot, .dlg, .lib-deck {
+  --rim: radial-gradient(180px circle at var(--mx, -999px) var(--my, -999px), rgb(255 255 255 / 0.85), transparent 65%) fixed;
+}
+.panel > *, .seat-panel > *, .deck-slot > *, .dlg > *, .rail > *, .topbar > *, .lib-deck > * { position: relative; z-index: 1; }
+.deck-slot, .dlg, .panel, .seat-panel, .lib-deck { outline: 1px solid transparent; }
+.deck-slot:hover, .panel:hover, .seat-panel:hover, .lib-deck:hover { box-shadow: var(--edge), var(--lift), 0 0 0 1px rgb(255 255 255 / 0.22) !important; }
+
+/* 3. Each seat's glass carries its colour */
+.seat-panel, #my-panel, #opp-panel, .deck-slot {
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--seat, #8fd3ff) 26%, transparent), transparent 60%),
+    var(--glass) !important;
+}
+.seat.active .seat-panel, #my-panel.on-turn, #opp-panel.on-turn {
+  box-shadow: var(--edge), var(--lift), 0 0 0 1px color-mix(in srgb, var(--seat) 55%, transparent), 0 0 32px color-mix(in srgb, var(--seat) 35%, transparent) !important;
+}
+
+/* 4. Cards catch the light: a glare sweeps across on hover */
+.card { position: relative; overflow: hidden; }
+.card::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 3;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 45%, rgb(255 255 255 / 0.08) 55%, transparent 70%);
+  transform: translateX(-120%); transition: transform 0.6s cubic-bezier(.2, .8, .2, 1);
+}
+.card:hover::after { transform: translateX(120%); }
+.card:hover { transform: translateY(-3px); }
+.card.tapped:hover { transform: rotate(90deg) translateX(-3px); }
+
+/* 5. Liquid buttons: they squash and spring back */
+@keyframes glass-jelly { 0% { transform: scale(1, 1); } 30% { transform: scale(1.08, 0.9); } 50% { transform: scale(0.95, 1.05); } 70% { transform: scale(1.02, 0.98); } 100% { transform: scale(1, 1); } }
+button:active:not(:disabled) { animation: glass-jelly 0.45s cubic-bezier(.3, 1.4, .5, 1); transform: none; }
+.seg button.on { transition: background 0.25s, box-shadow 0.25s; }
+
+/* 6. The step tracker is one glass capsule; the current step is a bright bead inside it */
+.steps { background: rgb(255 255 255 / 0.06); border-radius: 999px; padding: 3px; box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+.steps li.on { animation: glass-bead 2.8s ease-in-out infinite; }
+@keyframes glass-bead { 0%, 100% { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 12px rgb(143 211 255 / 0.3); } 50% { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 22px rgb(143 211 255 / 0.55); } }
+
+/* 7. Life totals: a glass bubble with a meniscus of light, tinted by seat */
+.life .lval {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgb(255 255 255 / 0.35), transparent 55%),
+    radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--seat, #8fd3ff) 45%, transparent), transparent 60%),
+    rgb(255 255 255 / 0.06);
+}
+
+/* 8. Dialogs float in like a drop of glass */
+@keyframes glass-in { from { opacity: 0; transform: translateY(14px) scale(0.96); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+#dialog:not([hidden]) .dlg { animation: glass-in 0.35s cubic-bezier(.2, .9, .25, 1.15); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card::after, button:active:not(:disabled), .steps li.on, #dialog:not([hidden]) .dlg { animation: none !important; transition: none !important; }
+}
+
+/* ================= one step further ================= */
+
+/* 9. The colour field leans away from the pointer (parallax), so the glass feels like it floats above it */
+body::before { translate: calc((var(--mx, 50vw) - 50vw) * -0.035) calc((var(--my, 50vh) - 50vh) * -0.035); transition: translate 0.6s cubic-bezier(.2, .8, .2, 1); }
+
+/* 10. Iridescent rims: a thin oil-slick edge that slowly turns, like light through a lens */
+@property --glass-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.panel, .seat-panel, .deck-slot, .dlg, .lib-deck, .combat-bar, .stack, .thinking { --glass-turn: 0deg; }
+/* the rim itself: a 1px ring cut out of the conic gradient */
+.dlg::before, .deck-slot::before, .lib-deck::before, .seat-panel::before, #my-panel::before, #opp-panel::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; padding: 1.2px;
+  background: conic-gradient(from var(--glass-turn), rgb(140 210 255 / 0.85), rgb(255 140 210 / 0.7), rgb(255 225 140 / 0.65), rgb(140 255 210 / 0.7), rgb(140 210 255 / 0.85));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  mix-blend-mode: screen; opacity: 0.55;
+  animation: glass-turn 14s linear infinite;
+}
+.dlg::after, .deck-slot::after, .lib-deck::after, .seat-panel::after, #my-panel::after, #opp-panel::after {
+  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 40%, transparent 70%) fixed;
+  border: 0; animation: none;
+}
+@keyframes glass-turn { to { --glass-turn: 360deg; } }
+/* the busy ones (AI casting, combat) spin faster and brighter */
+.combat-bar, .stack, .thinking { position: relative; }
+.combat-bar::before, .stack::before, .thinking::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1.5px; z-index: 2;
+  background: conic-gradient(from var(--glass-turn), transparent 0 60%, rgb(143 211 255) 75%, rgb(255 140 210) 85%, transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: glass-turn 2.4s linear infinite;
+}
+
+/* 11. Your hand is a glass dock: the card you point at swells and its neighbours lean in */
+.hand-wrap { border-radius: 26px 26px 0 0 !important; }
+#hand { align-items: flex-end; padding-top: 18px; }
+#hand .card { transition: transform 0.22s cubic-bezier(.2, .9, .3, 1.2), margin 0.22s; transform-origin: 50% 100%; }
+#hand .card:hover { transform: translateY(-4px) scale(1.1); z-index: 3; }
+#hand .card:hover + .card, #hand .card:has(+ .card:hover) { transform: translateY(-2px) scale(1.04); z-index: 2; }
+/* a reflection under the dock */
+#hand .card img { -webkit-box-reflect: below 3px linear-gradient(transparent 72%, rgb(255 255 255 / 0.16)); }
+
+/* 12. Life totals ripple: a red pulse when you lose life, a green swell when you gain it */
+@keyframes glass-hit { 0% { transform: scale(1); } 20% { transform: scale(0.9); box-shadow: var(--edge), 0 0 0 0 rgb(255 95 109 / 0.7); color: #ffb3bb; } 100% { transform: scale(1); box-shadow: var(--edge), 0 0 0 22px rgb(255 95 109 / 0); } }
+@keyframes glass-heal { 0% { transform: scale(1); } 30% { transform: scale(1.12); box-shadow: var(--edge), 0 0 0 0 rgb(99 230 165 / 0.7); color: #c4ffe2; } 100% { transform: scale(1); box-shadow: var(--edge), 0 0 0 22px rgb(99 230 165 / 0); } }
+.life .lval.glass-hit { animation: glass-hit 0.8s cubic-bezier(.2, .8, .3, 1); }
+.life .lval.glass-heal { animation: glass-heal 0.8s cubic-bezier(.2, .8, .3, 1); }
+
+/* 13. When the turn passes, a wave of light washes across the table */
+body.glass-sweep .board::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 40;
+  background: linear-gradient(100deg, transparent 35%, rgb(160 215 255 / 0.12) 45%, rgb(255 255 255 / 0.22) 50%, rgb(255 160 220 / 0.12) 55%, transparent 65%);
+  background-size: 250% 100%;
+  animation: glass-wave 1.3s cubic-bezier(.3, .6, .2, 1) forwards;
+}
+@keyframes glass-wave { from { background-position: 120% 0; } to { background-position: -40% 0; } }
+
+/* 14. Mana symbols become little glass beads */
+.ms { box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.65), inset 0 -2px 3px rgb(0 0 0 / 0.25), 0 1px 3px rgb(0 0 0 / 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { translate: none; transition: none; }
+  .dlg::before, .deck-slot::before, .lib-deck::before, .seat-panel::before, #my-panel::before, #opp-panel::before, .combat-bar::before, .stack::before, .thinking::before { animation: none !important; }
+  .life .lval.glass-hit, .life .lval.glass-heal, body.glass-sweep .board::after { animation: none !important; }
+  #hand .card:hover, #hand .card:hover + .card, #hand .card:has(+ .card:hover) { transform: translateY(-6px); }
+}
