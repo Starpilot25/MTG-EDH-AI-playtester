@@ -2125,9 +2125,6 @@
  "Energy Field": [
   "missing-trigger: When a card is put into your graveyard from anywhere, sacrifice this enchantment."
  ],
- "Ensign Pavel Chekov": [
-  "trigger: each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that "
- ],
  "Entangling Trap": [
   "missing-trigger: Whenever you clash, tap target creature an opponent controls. If you won, that creature doesn't untap during its controller's next untap step. (This ability tri"
  ],

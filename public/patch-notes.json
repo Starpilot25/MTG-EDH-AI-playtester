@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.3.426",
+    "title": "Ensign Pavel Chekov",
+    "notes": [
+      "Ensign Pavel Chekov's enters trigger now works: each opponent exiles the top X cards (X = your differently named lands), you choose a land from each, and you may play those lands while they stay exiled."
+    ]
+  },
+  {
     "version": "1.3.425",
     "title": "Vastwood Hydra, Hylda's Crown",
     "notes": [

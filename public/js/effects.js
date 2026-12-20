@@ -26560,3 +26560,23 @@ on(/^(?:you may )?distribute a number of ([+-]\d+\/[+-]\d+) counters equal to th
   if (!k) return env.did.push(`had no ${m[1]} counters`);
   await runSentence(`distribute ${k} ${m[1]} counters among ${m[2].replace(/^any number of creatures/, 'any number of target creatures')}`, env);
 });
+
+// Ensign Pavel Chekov: "each opponent exiles the top X cards of their library, where X is the number of differently named lands you
+// control. For each opponent, choose a land card that player owns exiled this way. You may play the chosen cards for as long as they
+// remain exiled."
+on(/^each opponent exiles the top x cards of their library, where x is (.+?)\. for each opponent, choose a land card that player owns exiled this way\. you may play the chosen cards for as long as they remain exiled$/, async (m, env) => {
+  const x = countPhrase(env.me, m[1].replace(/^the number of /, ''), helpers, env.src && env.src.iid) || 0;
+  if (!x) return env.did.push('X is 0');
+  for (const o of opponents(env.me)) {
+    const top = zoneOf(o, 'library').slice(-x).reverse();
+    for (const i of top) move(i, 'exile');
+    const lands = top.map(card).filter((c) => c && c.zone === 'exile' && isLand(c));
+    env.did.push(`${o === 'p' ? 'you exile' : seatName(o) + ' exiles'} ${top.length}`);
+    if (!lands.length) { env.did.push(`no land among them`); continue; }
+    const pick = await env.choosers[env.me].pickCards({ prompt: `Choose a land card ${seatName(o)} exiled — you may play it while it stays exiled`, cards: lands.map((c) => c.iid), min: 1, max: 1, purpose: 'land', src: env.src, aiScore: (c) => (isAI(env.me) ? aiHelpers.landScore(c) : 0) });
+    const c = pick && pick[0] && card(pick[0]);
+    if (!c) continue;
+    Object.assign(c, { mayPlay: env.me, mayPlayUntil: 1e9 });
+    env.did.push(`may play ${nameTag(c)}`);
+  }
+}, { multi: true, first: true });
