@@ -157,6 +157,7 @@ export function renderLibrary() {
   const list = sorted();
   root.innerHTML = `<div class="lib-bar">
       <button type="button" class="primary lib-new">+ New deck</button>
+      <button type="button" class="lib-import">Import list</button>
       <input type="search" class="lib-q-in" placeholder="Search decks or commanders…" value="${esc(view.q)}" aria-label="Search saved decks">
       <label class="lib-sort">Sort <select class="lib-sort-in">
         ${[['updated', 'Recently changed'], ['name', 'Name'], ['commander', 'Commander'], ['colour', 'Colours']].map(([v, l]) => `<option value="${v}" ${view.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
@@ -253,6 +254,7 @@ export function initLibrary(hooks) {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.classList.contains('lib-new')) { zoom(e, false); return openBuilder(null, bhooks()); }
+    if (t.classList.contains('lib-import')) { zoom(e, false); return openBuilder(null, bhooks(), { import: true }); }
     const d = openId && H.getSaved().find((x) => x.id === openId);
     if (t.dataset.open) { openId = t.dataset.open; editing = false; renderLibrary(); root.scrollIntoView({ block: 'start' }); return; }
     if (t.classList.contains('lib-use')) return H.useDeck(t.dataset.seat, t.dataset.id);

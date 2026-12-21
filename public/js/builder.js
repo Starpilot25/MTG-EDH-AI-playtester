@@ -150,19 +150,19 @@ async function fetchCollection(names) {
 }
 
 // open the builder: an existing saved deck (entry) or a new one (entry null: pick a commander first)
-export function openBuilder(entry, hooks) {
+export function openBuilder(entry, hooks, opts = {}) {
   H = hooks;
   cacheLookup = cachedCardIndex();
   const m = entry ? deckFromText(entry.text, entry.commander) : { cmds: [], main: new Map(), extra: '' };
   B = {
     id: entry ? entry.id : null, name: entry ? entry.name : '', source: entry ? entry.source || '' : '',
-    m, dirty: false, tab: entry ? 'search' : 'commander',
+    m, dirty: false, tab: entry ? 'search' : opts.import ? 'text' : 'commander',
     f: { q: '', type: '', mv: '', onlyIdentity: true, commanderPick: !entry }, results: [], total: 0, next: null, loading: false, note: '',
     sugg: null, suggFrom: '', suggLoading: false, text: '',
   };
   render();
   fillUnknown();
-  if (!entry) runSearch();
+  if (!entry && !opts.import) runSearch();
 }
 export function closeBuilder() { B = null; hideZoom(); }
 
@@ -204,7 +204,7 @@ function render() {
           ${!B.m.cmds.length || (B.m.cmds.length === 1 && pairs(B.m.cmds[0])) ? `<button type="button" data-tab="commander" class="${B.tab === 'commander' ? 'on' : ''}">${B.m.cmds.length ? 'Add partner' : 'Commander'}</button>` : ''}
           <button type="button" data-tab="search" class="${B.tab === 'search' ? 'on' : ''}" ${B.m.cmds.length ? '' : 'disabled'}>Search cards</button>
           <button type="button" data-tab="suggest" class="${B.tab === 'suggest' ? 'on' : ''}" ${B.m.cmds.length ? '' : 'disabled'}>Suggestions</button>
-          <button type="button" data-tab="text" class="${B.tab === 'text' ? 'on' : ''}">List as text</button>
+          <button type="button" data-tab="text" class="${B.tab === 'text' ? 'on' : ''}">${B.m.cmds.length || B.m.main.size ? 'List as text' : 'Import list'}</button>
         </div>
         ${B.tab === 'text' ? textPane() : B.tab === 'suggest' ? suggPane(st) : searchPane(st)}
       </section>
@@ -271,9 +271,10 @@ function suggPane(st) {
     <button type="button" class="bd-resugg">Refresh suggestions</button>`;
 }
 function textPane() {
-  return `<label class="lib-editbox">Edit the whole list as text <textarea class="bd-text" rows="24" spellcheck="false">${esc(deckToText(B.m))}</textarea></label>
-    <div class="lib-acts"><button type="button" class="primary bd-applytext">Use this list</button></div>
-    <p class="tip">Paste or edit freely, then press <b>Use this list</b>. Mark the commander under a “Commander” heading.</p>`;
+  const empty = !B.m.cmds.length && !B.m.main.size;
+  return `<label class="lib-editbox">${empty ? 'Paste a decklist' : 'Edit the whole list as text'} <textarea class="bd-text" rows="24" spellcheck="false" placeholder="Commander&#10;1 Atraxa, Praetors' Voice&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Command Tower&#10;…">${empty ? '' : esc(deckToText(B.m))}</textarea></label>
+    <div class="lib-acts"><button type="button" class="primary bd-applytext">${empty ? 'Import' : 'Use this list'}</button></div>
+    <p class="tip">Any plain-text export works (Moxfield, Archidekt, MTGO, Arena…): <code>1 Sol Ring</code>, <code>1x Sol Ring (CMR) 472</code>. Mark the commander under a “Commander” heading or with <code>*CMDR*</code>.</p>`;
 }
 
 async function runSearch(more) {
@@ -295,7 +296,7 @@ async function runSearch(more) {
   B.loading = false;
   B.searched = true;
   if (!body) { B.note = "Scryfall didn't answer. Check your connection and try again."; render(); return; }
-  B.note = '';
+  if (/^Scryfall didn't answer/.test(B.note || '')) B.note = '';
   const got = (body.data || []).filter((c) => c && c.name);
   remember(got);
   B.results = [...(more ? B.results : []), ...got.slice(0, 60)];
@@ -464,12 +465,16 @@ export async function builderEvent(e) {
   if (b.classList.contains('bd-applytext')) {
     const ta = $('#library .bd-text');
     const m = deckFromText(ta.value, '');
+    if (!m.cmds.length && !m.main.size) { B.note = 'No cards found in that text.'; return render(), true; }
     if (!m.cmds.length && B.m.cmds.length) m.cmds = B.m.cmds.filter((n) => !m.main.has(n));
     B.m = m;
-    B.tab = 'search';
+    if (!B.name && m.cmds.length) B.name = m.cmds.join(' & ');
+    B.note = m.cmds.length ? '' : 'No commander marked in the list: pick one below (your cards are kept), or add a “Commander” heading to the list.';
+    B.tab = m.cmds.length ? 'search' : 'commander';
+    B.f.commanderPick = !m.cmds.length;
     B.sugg = null;
     setDirty();
-    render();
+    if (m.cmds.length) render(); else runSearch();
     fillUnknown();
     return true;
   }
