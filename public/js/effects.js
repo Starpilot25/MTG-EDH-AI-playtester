@@ -26584,3 +26584,39 @@ on(/^each opponent exiles the top x cards of their library, where x is (.+?)\. f
     env.did.push(`may play ${nameTag(c)}`);
   }
 }, { multi: true, first: true });
+
+// Cloud of Faeries, Peregrine Drake, Frantic Search, Snap…: "Untap up to two lands." — not targeted: you choose any of them as it resolves
+on(/^untap up to (\w+) (lands|permanents|nonland permanents|creatures|artifacts|artifacts and\/or creatures)( you control)?(?:, and (.+))?$/, async (m, env) => {
+  if (m[4]) { const rest = m[4]; await runSentence(`untap up to ${m[1]} ${m[2]}${m[3] || ''}`, env); return runSentence(rest, env); } // Finale of Revelation
+  const k = n(m[1], env.x);
+  const kind = m[2];
+  const fits = (c) => {
+    const tl = typeLine(c).split('—')[0];
+    if (kind === 'lands') return /\bLand\b/.test(tl);
+    if (kind === 'nonland permanents') return !/\bLand\b/.test(tl);
+    if (kind === 'creatures') return isCreature(c);
+    if (kind === 'artifacts') return /\bArtifact\b/.test(tl);
+    if (kind === 'artifacts and/or creatures') return /\bArtifact\b/.test(tl) || isCreature(c);
+    return true;
+  };
+  const pool = seats().flatMap((pid) => (m[3] && pid !== env.me ? [] : cardsIn(pid, 'battlefield'))).filter((c) => c.tapped && !c.phasedOut && fits(c));
+  if (!pool.length || !k) return env.did.push(`nothing to untap`);
+  // yours first (what you'd almost always want)
+  pool.sort((a, b) => (a.controller === env.me ? 0 : 1) - (b.controller === env.me ? 0 : 1));
+  let pick;
+  if (pool.length <= k && pool.every((c) => c.controller === env.me)) pick = pool.map((c) => c.iid);
+  else pick = await env.choosers[env.me].pickCards({
+    prompt: `Untap up to ${k} ${kind}`, cards: pool.map((c) => c.iid), min: 0, max: k, purpose: 'untap', src: env.src,
+    aiScore: (c) => (c.controller === env.me ? 10 + (isLand(c) ? 1 : 0) : -10),
+  });
+  const done = (pick || []).map(card).filter(Boolean);
+  done.forEach((c) => (c.tapped = false));
+  env.did.push(done.length ? `untaps ${done.length > 3 ? done.length + ' ' + kind : done.map(nameTag).join(', ')}` : 'untaps nothing');
+}, { first: true });
+
+// Nissa, Genesis Mage / Kiora: "Untap up to two target creatures and up to two target lands." — two separate target groups
+on(/^untap ((?:up to \w+ )?target [^.]+?) and ((?:up to \w+ )?target [^.]+)$/, async (m, env) => {
+  const done = [];
+  for (const part of [m[1], m[2]]) for (const c of await objects(env, part, { harm: false })) if (!done.includes(c)) { c.tapped = false; done.push(c); }
+  env.did.push(done.length ? `untaps ${done.map(nameTag).join(', ')}` : 'untaps nothing');
+}, { first: true });

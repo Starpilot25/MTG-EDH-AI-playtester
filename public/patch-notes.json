@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.432",
+    "title": "Cloud of Faeries and land untappers",
+    "notes": [
+      "Cloud of Faeries, Peregrine Drake, Great Whale, Palinchron, Frantic Search, Snap, Rewind, Unwind, Time Spiral, Treachery and other \"untap up to N lands\" effects now untap your lands (you choose which; they were doing nothing).",
+      "Also fixed: Finale of Revelation's untap, and \"untap up to two target creatures and up to two target lands\" (Nissa, Genesis Mage; Kiora)."
+    ]
+  },
+  {
     "version": "1.3.431",
     "title": "Import a list in the Library",
     "notes": [
