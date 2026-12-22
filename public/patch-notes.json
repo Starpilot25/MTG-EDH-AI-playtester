@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.3.438",
+    "title": "Overnight update, part one: about 700 cards",
+    "notes": [
+      "About 700 more cards now do everything they say, from Karn Liberated restarting the game to Garth One-Eye, Mystic Reflection, Chef's Kiss and Panoptic Mirror.",
+      "Haunt works, and text-changing cards (Mind Bend, Artificial Evolution, Whim of Volrath) really change the text.",
+      "Adamant and \"if {R} was spent to cast this\" look at the mana you actually paid.",
+      "\"Choose one, or both if…\" and \"choose up to X\" cards count the condition for you.",
+      "Cumulative upkeep costs like \"sacrifice a creature\" or \"draw a card\" are paid by the game instead of asking you.",
+      "Phased-out permanents stay away when a card says they can't phase in; damage redirection moves the damage once, not all turn.",
+      "The game can end in a draw."
+    ]
+  },
+  {
     "version": "1.3.437",
     "title": "Quiet misses, part two",
     "notes": [

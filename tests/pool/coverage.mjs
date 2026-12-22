@@ -7,8 +7,8 @@
 import { writeFileSync } from 'node:fs';
 import * as T from '../lib.mjs';
 
-const MODAL = /^([\s\S]*?)choose (?:one|two|three|four|five|x|one or more|one or both|any number|up to \w+|one that hasn't been chosen(?: this turn)?)(?: or more)?(?: at random)?\s*(?:—|\. you may choose the same mode more than once\.)\s*([\s\S]+)$/i;
-const WORDS = /(^|\. |\n)(?:Ferocious|Threshold|Metalcraft|Morbid|Spell mastery|Delirium|Raid|Revolt|Hellbent|Formidable|Coven|Domain|Landfall|Fateful hour|Undergrowth|Adamant|Max speed|Void|Valiant|Eerie|Survival|Celebration|Descend \d+|Corrupted|Kicker) — /g;
+const MODAL = /^([\s\S]*?)choose (?:one|two|three|four|five|x|one or more|one or both|any number|up to x, where x is [^\n—]+?|up to \w+|one that hasn't been chosen(?: this turn)?)(?: or more)?(?: at random)?\s*(?:—|\. you may choose the same mode more than once\.|\. if [^.\n]+, (?:you may )?choose (?:both|one or more)(?: instead)?\.|\. x is [^.\n]+\.|\. each mode must target a different player\.|and [^\n]+\.(?=\s*\n•))\s*([\s\S]+)$/i;
+const WORDS = /(^|\. ?|\n)(?:(?:Ferocious|Threshold|Metalcraft|Morbid|Spell mastery|Delirium|Raid|Revolt|Hellbent|Formidable|Coven|Domain|Landfall|Fateful hour|Undergrowth|Adamant|Max speed|Void|Valiant|Eerie|Survival|Celebration|Descend \d+|Corrupted|Kicker) — |[A-Z][a-z]+(?: [a-z]+| \d+)? — (?=If |As long as ))/g;
 
 export function scanCard(rc) {
   const bad = [];
@@ -18,6 +18,9 @@ export function scanCard(rc) {
   catch (e) { return [{ kind: 'crash-put', text: String(e.message) }]; }
   const chk = (kind, text) => {
     if (!text) return;
+    if (T.E.readsWholeText(text, c)) return;
+    // d20 tables: each row is its own effect
+    if (/\n\d+(?:—\d+|\+) \| /.test(text)) { const [head, ...rows] = text.split(/\n(?=\d+(?:—\d+|\+) \| )/); chk(kind, head.replace(/\.? ?Roll a d20(?: and add [^.\n]+)?\.?\s*$/, '')); for (const r of rows) chk(kind + '-row', r.replace(/^\d+(?:—\d+|\+) \| /, '')); return; }
     const mm = text.match(MODAL);
     if (mm) {
       if (mm[1].trim()) chk(kind, mm[1].trim());
@@ -27,7 +30,7 @@ export function scanCard(rc) {
       }
       return;
     }
-    text = text.replace(WORDS, '$1');
+    text = text.replace(WORDS, '$1').replace(/ When you do,$/, '').replace(/^When you cast ~, copy it if [^\n]+\n/, '').replace(/ Activate (?:only|no more)[^.]*\.?$/, '');
     let ok = true;
     try { ok = T.E.understood(text, c); } catch (e) { bad.push({ kind: kind + '-crash', text: String(e.message) }); return; }
     if (!ok) bad.push({ kind, text });

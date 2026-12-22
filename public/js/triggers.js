@@ -153,6 +153,83 @@ function mkTrig(line, event, effect, extra = {}) {
   const fromGy = !extra.self && !extra.attachedTo && /\b(?:return|put|exile) (?:~|this card) from your graveyard\b|\bif (?:~|this card) is in your graveyard\b/i.test(t) && !/return it to the battlefield tapped and attacking/i.test(t);
   return { event, text: t, optional: /^you may\b/i.test(t), raw: line, oncePerTurn, ...(/Do this only once each turn/i.test(effect) ? { doOnce: true } : {}), ...(fromGy ? { fromGy } : {}), ...turnClause(line, event), ...extra };
 }
+// one-off trigger wordings, by card
+const tlFace = (def, f = 0) => { const d = DB[def] || {}; return ((d.faces || [])[f] || d).typeLine || d.typeLine || ''; };
+const instSorc = (def) => /Instant|Sorcery/.test(tlFace(def));
+function overnightLine(line, add) {
+  let q;
+  const mineOr = (re, fn) => { q = line.match(re); if (!q) return false; fn(q); return true; };
+  // Ertha Jo, Frontier Mentor: copied while the ability is on the stack (cast.js activationCopies)
+  if (/^Whenever you activate an ability that targets a creature or player, copy that ability\./i.test(line)) { add('inCast', ''); return true; }
+  return mineOr(/^Whenever you copy an? (instant or sorcery|instant|sorcery) spell, (.+)$/i, () => add('p:copySpell', q[2], { pred: (c, ev) => { const t = card(ev.iid); return ev.controller === c.controller && !!t && new RegExp(q[1].replace(' or ', '|'), 'i').test(tlFace(t.def, t.castFace || 0)) && { it: { iid: ev.iid } }; } }))
+    // Pyromancer Ascension and co.: "while this enchantment has two or more quest counters on it"
+    || mineOr(/^Whenever you cast an instant or sorcery spell while ~ has (one|two|three|four|five|\d+) or more ([a-z]+) counters on it, (.+)$/i, () => add('p:cast', q[3], { pred: (c, ev) => ev.controller === c.controller && instSorc(ev.def) && ((c.counters || {})[q[2].toLowerCase()] || 0) >= ({ one: 1, two: 2, three: 3, four: 4, five: 5 }[q[1].toLowerCase()] || +q[1]) && { it: { iid: ev.iid } } }))
+    // The Temporal Anchor
+    || mineOr(/^Whenever you choose to put one or more cards on the bottom of your library while scrying, (.+)$/i, () => add('p:scry', q[1], { pred: (c, ev) => ev.pid === c.controller && ev.toBottom > 0 && { amount: ev.toBottom, x: ev.toBottom } }))
+    // Tombstone Stairwell
+    || mineOr(/^At the beginning of each upkeep, if ~ is on the battlefield, (.+)$/i, () => add('upkeep', q[1], { whose: 'each' }))
+    || mineOr(/^At the beginning of each end step and when ~ leaves the battlefield, (.+?)(?: They can't be regenerated\.)?$/i, () => { add('endStep', q[1], { whose: 'each' }); add('leaves', q[1], { self: true }); })
+    // Prowl, Stoic Strategist: cards exiled with it
+    || mineOr(/^Whenever a player plays a card exiled with ~, (.+)$/i, () => { const by = (c, ev) => { const t = card(ev.iid); return !!t && t.playedFromSrc === c.iid && { it: { iid: ev.iid }, thatPlayer: ev.controller }; }; add('p:cast', q[1], { pred: by }); add('p:landfall', q[1], { pred: by }); })
+    // Spellweaver Helix
+    || mineOr(/^Whenever a player casts a card, if it has the same name as one of the cards exiled with ~, (.+)$/i, () => add('p:cast', q[1], { pred: (c, ev) => { const nm = (DB[ev.def] || {}).name; const ex = Object.values(G.s.cards).filter((x) => x.zone === 'exile' && [x.exiledWithSrc, x.exiledWith, x.imprintedBy].includes(c.iid)); return ex.some((x) => DB[x.def].name === nm) && { it: { iid: ev.iid }, thatPlayer: ev.controller }; } }))
+    // Eye of the Storm
+    || mineOr(/^Whenever a player casts an instant or sorcery card, (.+)$/i, () => add('p:cast', q[1], { pred: (c, ev) => { const t = card(ev.iid); return instSorc(ev.def) && !!t && !t.copyCard && { it: { iid: ev.iid }, thatPlayer: ev.controller }; } }))
+    // Firesong and Sunspeaker
+    || mineOr(/^Whenever an? (white|blue|black|red|green) instant or sorcery spell causes you to gain life, (.+)$/i, () => add('p:lifeGained', q[2], { pred: (c, ev) => { const t = ev.src && card(ev.src); return ev.pid === c.controller && !!t && instSorc(t.def) && ((DB[t.def] || {}).colors || []).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[q[1].toLowerCase()]) && { amount: ev.amount }; } }))
+    // Risky Move: its own control change brings the flip
+    || mineOr(/^At the beginning of each player's upkeep, that player gains control of ~\.$/i, () => add('upkeep', 'that player gains control of ~.', { whose: 'each' }))
+    || mineOr(/^When(?:ever)? you gain control of ~ from another player, (.+)$/i, () => add('p:controlLost', q[1], { pred: (c, ev) => ev.iid === c.iid && ev.to === c.controller }))
+    // Cheering Crowd
+    || mineOr(/^At the beginning of each player's first main phase, (.+)$/i, () => add('p:mainPhase', q[1], { pred: (c, ev) => ({ thatPlayer: ev.active }) }))
+    // Thought Lash: handled where the cumulative upkeep isn't paid (game.js)
+    || mineOr(/^When a player doesn't pay ~'s cumulative upkeep, /i, () => add('inCast', ''))
+    // cards put into a library: Wan Shi Tong, Dutiful Knowledge Seeker
+    || mineOr(/^Whenever one or more cards are put into (a|your) library from anywhere, (.+)$/i, () => add('p:toLibrary', q[2], { pred: (c, ev) => (q[1] === 'a' || ev.owner === c.controller) && onceKey0(c, 'tolib') }))
+    // Risona
+    || mineOr(/^Whenever combat damage is dealt to you, (.+)$/i, () => add('p:dealsDamage', q[1], { pred: (c, ev) => !!ev.combat && ev.player === c.controller && onceKey0(c, 'cd2me') && { amount: ev.amount } }))
+    // Kaya, Spirits' Justice
+    || mineOr(/^Whenever one or more creatures you control and\/or creature cards in your graveyard are put into exile, (.+)$/i, () => add('p:exiledBatch', q[1], { pred: (c, ev) => { const its = (ev.items || []).filter((x) => /Creature/.test(tlFace(x.def || (card(x.iid) || {}).def)) && ((x.from === 'battlefield' && (x.controller || x.ctl) === c.controller) || (x.from === 'graveyard' && x.owner === c.controller))); return its.length > 0 && { it: { iid: its[0].iid } }; } }))
+    || mineOr(/^Whenever a permanent other than ~ is put into a graveyard from the battlefield, (.+)$/i, () => add('p:leaves', q[1], { pred: (c, ev) => ev.to === 'graveyard' && ev.iid !== c.iid }))
+    || mineOr(/^Whenever equipped creature mentors a creature, (.+)$/i, () => add('p:mentored', q[1], { pred: (c, ev) => c.attachedTo === ev.by && { it: { iid: ev.iid } } }))
+    || mineOr(/^Whenever a Vehicle crewed by ~ this turn attacks, (.+)$/i, () => add('p:attacks', q[1], { pred: (c, ev) => { const v = card(ev.iid); return !!v && !!v.crewedBy && v.crewedBy.turn === G.s.turn && v.crewedBy.ids.includes(c.iid) && { it: { iid: v.iid } }; } }))
+    || mineOr(/^Whenever you cast your (second|third|fourth) spell in a turn, (.+)$/i, () => add('p:cast', q[2], { pred: (c, ev) => ev.controller === c.controller && G.s.ts[c.controller].spells === { second: 2, third: 3, fourth: 4 }[q[1].toLowerCase()] && { it: { iid: ev.iid } } }))
+    || mineOr(/^When the creature put onto the battlefield with ~ dies, (.+)$/i, () => add('p:dies', q[1], { pred: (c, ev) => { const t = card(ev.iid); return ((t && t.putBy === c.iid) || ev.putBy === c.iid) && { it: { iid: ev.iid } }; } }))
+    || mineOr(/^When ~ leaves the battlefield, exile the creature put onto the battlefield with ~\.$/i, () => add('leaves', 'exile the creature put onto the battlefield with ~.', { self: true }))
+    || mineOr(/^When ~ is put into exile from the battlefield, (.+)$/i, () => add('p:leaves', q[1], { selfGone: true, pred: (c, ev) => ev.iid === c.iid && ev.to === 'exile' }))
+    || mineOr(/^Whenever an opponent attacks with one or more creatures, if ~ is tapped, (.+)$/i, () => add('p:youAttack', q[1], { pred: (c, ev) => ev.controller !== c.controller && c.tapped && { thatPlayer: ev.controller } }))
+    || mineOr(/^When ~ leaves the battlefield, exile the token\.$/i, () => add('leaves', 'exile the token created with ~.', { self: true }))
+    || mineOr(/^When the token leaves the battlefield, sacrifice ~\.$/i, () => add('p:leaves', 'sacrifice ~.', { pred: (c, ev) => { const t = card(ev.iid); return ((t && t.madeBy === c.iid) || (c.madeTokens || []).includes(ev.iid)); } }))
+    || mineOr(/^Whenever three or more creatures you control with flying attack, (.+)$/i, () => add('p:youAttack', q[1], { pred: (c, ev) => ev.controller === c.controller && ((G.s.combat || {}).attackers || []).filter((i) => card(i) && hasKw(card(i), 'flying')).length >= 3 }))
+    || mineOr(/^When ~ enters attached to a creature, each other nontoken creature you control becomes a copy of that creature\.$/i, () => add('enters', 'each other nontoken creature you control becomes a copy of enchanted creature.', { self: true }))
+    || mineOr(/^Whenever you attack with at least two creatures that have first strike, double strike, vigilance, and\/or haste, (.+)$/i, () => add('p:youAttack', q[1], { pred: (c, ev) => ev.controller === c.controller && ((G.s.combat || {}).attackers || []).filter((i) => card(i) && ['first strike', 'double strike', 'vigilance', 'haste'].some((k) => hasKw(card(i), k))).length >= 2 }))
+    || mineOr(/^When no creatures are on the battlefield, (.+)$/i, () => add('p:leaves', q[1], { pred: (c, ev) => ev.iid !== c.iid && !seats().some((p) => cardsIn(p, 'battlefield').some(isCreature)) }))
+    || mineOr(/^When ~ is put into your hand from your graveyard, (.+)$/i, () => add('p:gyToHand', q[1], { own: true, selfGone: true, pred: (c, ev) => ev.iid === c.iid }))
+    || mineOr(/^When(?:ever)? you remove the last ([a-z]+) counter from ~, (.+)$/i, () => add('p:counterRemoved', q[2], { pred: (c, ev) => ev.iid === c.iid && ev.kind === q[1].toLowerCase() && !((c.counters || {})[ev.kind] > 0) }))
+    || mineOr(/^Whenever you pay ~'s cumulative upkeep, (.+)$/i, () => add('p:cumPaid', q[1], { pred: (c, ev) => ev.iid === c.iid && { x: ev.x, amount: ev.x } }))
+    || mineOr(/^Whenever a permanent you control transforms or a permanent you control enters transformed, (.+)$/i, () => { add('p:transformed', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller; } }); add('p:enters', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && (t.face || 0) > 0 && /transform/.test(DB[t.def].layout || ''); } }); })
+    || mineOr(/^At the beginning of your upkeep, put an? ([a-z]+) counter on each creature with an? \1 counter on it\.$/i, () => add('upkeep', `put a ${q[1]} counter on each creature with a ${q[1]} counter on it.`, { whose: 'your' }))
+    || mineOr(/^Whenever a creature has (four|three|five|\d+) or more ([a-z]+) counters on it, (.+)$/i, () => add('p:counterPut', q[3], { pred: (c, ev) => { const t = card(ev.iid); return !!t && isCreature(t) && ((t.counters || {})[q[2].toLowerCase()] || 0) >= ({ three: 3, four: 4, five: 5 }[q[1].toLowerCase()] || +q[1]) && { it: { iid: t.iid } }; } }))
+    || mineOr(/^Whenever a spell or ability you control causes one or more cards to be exiled from an opponent's library, (.+)$/i, () => add('p:exiledBatch', q[1], { pred: (c, ev) => { const its = (ev.items || []).filter((x) => x.from === 'library' && x.owner !== c.controller); return its.length > 0 && { them_: its.map((x) => x.iid), it: { iid: its[0].iid } }; } }))
+    // haunt: the creature's own line fires when it enters and again when the creature it haunts dies
+    || mineOr(/^When ~ enters or the creature it haunts dies, (.+)$/i, () => { add('enters', q[1], { self: true }); add('dies', `haunt target creature: ${q[1]}`, { self: true }); })
+    || mineOr(/^When the creature ~ haunts dies, (.+)$/i, () => add('dies', `haunt target creature: ${q[1]}`, { self: true }))
+    || mineOr(/^Whenever a player attacks with one or more creatures, (.+)$/i, () => add('p:youAttack', q[1], { pred: (c, ev) => ({ thatPlayer: ev.controller }) }))
+    || mineOr(/^Whenever a creature you control exploits a non-([A-Z][a-z]+) creature, (.+)$/i, () => add('p:exploited', q[2], { pred: (c, ev) => { const e = card(ev.by || ev.exploiter || ev.iid), x = card(ev.sac || ev.victim || ev.other); return !!e && (e.controller === c.controller || ev.controller === c.controller) && (!x || !new RegExp('\\b' + q[1] + '\\b').test(tlFace(x.def))) && { it: { iid: (x || e).iid } }; } }))
+    || mineOr(/^Whenever you discard one or more cards at random, select one or more targets at random, choose one or more modes at random, flip one or more coins, or roll one or more dice, (.+)$/i, () => { const by = (c, ev) => ev.pid === c.controller && onceKey0(c, 'rand'); for (const t of ['dieRolled', 'coinFlipWon', 'coinFlipLost', 'discardRandom']) add('p:' + t, q[1], { pred: by }); })
+    || mineOr(/^Whenever an artifact an opponent controls becomes tapped or an opponent activates an artifact's ability without \{T\} in its activation cost, (.+)$/i, () => { add('p:tapped', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && isType(t, 'Artifact') && t.controller !== c.controller; } }); add('p:activated', q[1], { pred: (c, ev) => { const t = card(ev.iid); return ev.controller !== c.controller && !!t && isType(t, 'Artifact') && !t.tapped; } }); })
+    || mineOr(/^Whenever all non-Wall creatures you control attack, (.+)$/i, () => add('p:youAttack', q[1], { pred: (c, ev) => ev.controller === c.controller && cardsIn(c.controller, 'battlefield').filter((x) => isCreature(x) && !hasSubtype(x, 'Wall')).every((x) => ((G.s.combat || {}).attackers || []).includes(x.iid)) }))
+    || mineOr(/^When the last time counter is removed from ~ while it's exiled, (.+)$/i, () => add('castSelf', q[1], { self: true }))
+    || mineOr(/^When ~'s echo cost is paid, (.+)$/i, () => add('p:echoPaid', q[1], { pred: (c, ev) => ev.iid === c.iid }))
+    || mineOr(/^Whenever a spell or ability causes its controller to shuffle their library, (.+)$/i, () => add('p:shuffled', q[1], { pred: (c, ev) => ev.pid === (G.s.effectCtl || ev.pid) && { thatPlayer: ev.pid } }))
+    || mineOr(/^When the chosen player draws a card with the chosen name, (.+)$/i, () => add('p:draw', q[1], { pred: (c, ev) => { const t = ev.iid && card(ev.iid); return ev.pid === (c.chosenPlayer || ev.pid) && !!t && !!c.chosenName && (DB[t.def] || {}).name === c.chosenName && { thatPlayer: ev.pid }; } }))
+    || mineOr(/^Whenever equipped creature becomes blocked by one or more colorless creatures, (.+)$/i, () => add('p:blocked', q[1], { pred: (c, ev) => ev.iid === c.attachedTo && (ev.blockers || []).some((i) => card(i) && !((DB[card(i).def] || {}).colors || []).length) && { it: { iid: ev.iid } } }))
+    || mineOr(/^Whenever ~ and another creature attack different players, (.+)$/i, () => add('p:youAttack', q[1], { pred: (c, ev) => { const t = (G.s.combat || {}).targets || {}; return ev.controller === c.controller && !!t[c.iid] && Object.entries(t).some(([i, d]) => i !== c.iid && d !== t[c.iid]); } }))
+    || mineOr(/^Whenever a creature you control becomes the target of a backup ability, (.+)$/i, () => add('inCast', ''))
+    || mineOr(/^Whenever you manifest dread, (.+)$/i, () => add('p:manifestDread', q[1], { pred: (c, ev) => ev.pid === c.controller && (ev.other ? { it: { iid: ev.other } } : false) }))
+    // Strict Proctor: a tax on the trigger itself, charged as it resolves (settle)
+    || mineOr(/^Whenever a permanent entering causes a triggered ability to trigger, counter that ability unless its controller pays \{2\}\.$/i, () => add('inCast', ''));
+}
 function parseTriggerLines(text, speed) {
   const out = [];
   for (let line of text.split('\n')) {
@@ -192,6 +269,7 @@ function parseTriggerLines(text, speed) {
     // ---- scene-box sweep forms (checked first) ----
     {
       let q;
+      if (overnightLine(line, add)) continue;
       // plural names: "Whenever Aang and Katara enter or attack", "Whenever Don & Raph attack", "attack or block"
       if ((q = line.match(/^Whenever ~ enter or attack, (.+)$/))) { add('enters', q[1], { self: true }); add('attacks', q[1], { self: true }); continue; }
       if ((q = line.match(/^Whenever ~ attack or block, (.+)$/))) { add('attacks', q[1], { self: true }); add('blocks', q[1], { self: true }); continue; }
@@ -1911,6 +1989,7 @@ function keywordTriggersRaw(c) {
     const pick = await ctx.choosers[c.controller].target({ forced: true, prompt: 'Mentor: put a +1/+1 counter on an attacking creature with lesser power', candidates: atk.map((a) => a.iid), harm: false, src: c });
     if (pick && pick.iid) {
       addCounters(card(pick.iid), '+1/+1', 1);
+      queueEvent({ type: 'mentored', iid: pick.iid, by: src && src.iid ? src.iid : null });
       return [`mentors ${nameTag(card(pick.iid))}`];
     }
     return [];
@@ -2455,7 +2534,7 @@ function matchesAnyTurn(ev) {
     if (g) for (const trig of triggersOf({ ...g, zone: 'battlefield' }, g.def)) if (trig.event === 'p:' + ev.type && trig.byParts) pushPred(g, trig, { controller: (ev.attachedCtl || {})[iid] || g.controller });
   }
   // the permanent itself just left the battlefield (Ordeal of Nylea: "When you sacrifice ~", Psychomancer)
-  if (ev.iid && (ev.type === 'leaves' || ev.type === 'sacrificed' || ev.type === 'dies' || ev.type === 'cycle' || ev.type === 'discard')) {
+  if (ev.iid && (ev.type === 'leaves' || ev.type === 'sacrificed' || ev.type === 'dies' || ev.type === 'cycle' || ev.type === 'discard' || ev.type === 'gyToHand')) {
     const g = card(ev.iid);
     if (g && g.zone !== 'battlefield') for (const trig of triggersOf({ ...g, zone: 'battlefield', controller: ev.controller || g.controller }, ev.def)) if (trig.event === 'p:' + ev.type && trig.pred && trig.selfGone) pushPred({ ...g, controller: ev.controller || g.controller }, trig, { controller: ev.controller || g.controller });
   }
@@ -3243,6 +3322,13 @@ function matchesAnyTurn(ev) {
 // ------------------------------------------------------------ special events
 async function specialEvent(ev) {
   const ch = T.choosers;
+  // Words of Worship and co.: what happens instead of the draw
+  if (ev.type === 'runText') {
+    const src = card(ev.iid) || { iid: null, controller: ev.pid, def: null };
+    const did = await resolveEffects(ev.text, src, { me: ev.pid, choosers: ch, castFree: T.castFree, forced: true });
+    log(ev.pid, `${src.def ? nameTag(src) : 'Effect'}${ev.why ? ` (${ev.why})` : ' (instead of a draw)'}: ${did.join('; ') || 'nothing happens'}.`);
+    return true;
+  }
   // draws replaced by Chains of Mephistopheles / Underrealm Lich
   if (ev.type === 'replacedDraw') {
     const pid = ev.pid;
@@ -3529,6 +3615,8 @@ export async function settle() {
         }
         hits = hits.concat(extra);
       }
+      // Lwaxana Troi: the chosen creature's triggers happen twice while she stays tapped
+      if (hits.length) hits = hits.concat(hits.filter((h) => { const iid = h.src && h.src.iid; return iid && seats().flatMap((p) => cardsIn(p, 'battlefield')).some((x) => x.doublesTriggersOf === iid && (x.tapped || (delete x.doublesTriggersOf, false))); }));
       // Panharmonicon, Yarok, Elesh Norn (Mother of Machines): entering triggers trigger an additional time;
       // Teysa Karlov, Drivnod: dying triggers trigger an additional time
       if ((ev.type === 'enters' || ev.type === 'dies') && hits.length) {
@@ -3654,6 +3742,16 @@ export async function settle() {
         if (controller === 'p' && !G.settings.arenaMode) {
           log('p', `${nameTag(hit.src)} triggers: <i>${esc(hit.trig.text || hit.trig.raw)}</i>`);
           continue;
+        }
+        // Strict Proctor: "counter that ability unless its controller pays {2}"
+        if (ev && /^(?:enters|landfall|p:enters)$/.test(ev.type || '') && T.payMana) {
+          let gone = false;
+          for (const sp of seats().flatMap((p) => cardsIn(p, 'battlefield')).filter((x) => !x.phasedOut && !abilitiesGone(x) && /Whenever a permanent entering causes a triggered ability to trigger, counter that ability unless its controller pays \{2\}/i.test(oracle(x)))) {
+            if (hit.src.iid === sp.iid) continue;
+            const paid = await T.payMana(controller, '{2}', `${cardName(sp)}: pay {2} or ${cardName(hit.src)}'s trigger is countered`);
+            if (!paid) { log(controller, `${nameTag(sp)} counters ${nameTag(hit.src)}'s triggered ability.`); gone = true; break; }
+          }
+          if (gone) continue;
         }
         // your trigger on the stack: the AI may counter it (Stifle)
         if (controller === 'p' && T.aiRespondTrigger && (await T.aiRespondTrigger(hit, tText(hit)))) {

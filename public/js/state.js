@@ -57,7 +57,32 @@ function deathTick() {
   return dTick;
 }
 export const statHook = { fn: null }; // report.js counts what happens for the end-of-game report
+// things that watch for events without being triggers (Mystic Reflection's replacement, Brynhildr's Chain): filled in by effects.js
+export const eventHooks = [];
+// effects that last "for as long as you control <this>": { src, ctl, undo(card) } on card.boundTo, swept with the other state checks
+export function bindTo(c, src, ctl, patch) { c.boundTo = [...(c.boundTo || []), { src, ctl, ...patch }]; if (G.s) G.s.hasBound = true; }
+function sweepBound(s) {
+  let any = false;
+  for (const c of Object.values(s.cards)) {
+    if (!c.boundTo || !c.boundTo.length) continue;
+    const keep = [];
+    for (const b of c.boundTo) {
+      const x = s.cards[b.src];
+      if (x && x.zone === 'battlefield' && !x.phasedOut && (!b.ctl || x.controller === b.ctl) && (!b.whileTapped || x.tapped)) { keep.push(b); continue; }
+      if (b.layerTs) c.layerFx = (c.layerFx || []).filter((e) => !b.layerTs.includes(e.ts));
+      for (const k of b.grants || []) { const i = (c.grants || []).indexOf(k); if (i >= 0) c.grants = c.grants.filter((_, j) => j !== i); }
+      if (b.text) c.extraText = String(c.extraText || '').split(b.text).join('').trim() || undefined;
+      for (const k of b.keys || []) delete c[k];
+      if (b.phase && c.phasedOut) { delete c.phaseLocked; }
+      s.bfv = (s.bfv || 0) + 1;
+    }
+    c.boundTo = keep;
+    if (keep.length) any = true;
+  }
+  s.hasBound = any;
+}
 export function queueEvent(ev) {
+  if (G.s && eventHooks.length) for (const f of eventHooks) f(ev);
   if (G.s && G.s.phase === 'play') eventQueue.push({ ...ev, turn: G.s.turn });
   if (statHook.fn && G.s && G.s.phase === 'play') { try { statHook.fn(ev); } catch (e) { /* the game report never stops a game */ } }
 }
@@ -273,7 +298,7 @@ export function opponents(pid) {
   return livingSeats().filter((k) => k !== pid);
 }
 // the next player in turn order who is still in the game (the player to pid's left)
-export function nextSeat(pid, dir = 1) {
+export function nextSeat(pid, dir = (G.s && G.s.turnDir) || 1) {
   const all = seats();
   const n = all.length;
   let k = all.indexOf(pid);
@@ -480,7 +505,7 @@ export function log(who, html) {
 }
 
 // ------------------------------------------------------------ zone movement
-const RESET = ['tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
+const RESET = ['noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
   'blocking', 'animated', 'crewedTurn', 'saddledTurn', 'stationCreature', 'regen', 'goaded', 'detainedUntil', 'monstrous',
   'renowned', 'classLevel', 'proto', 'setPT', 'modesUsed', 'chosenColor', 'lostAbilities', 'endOfTurn', 'endOfTurnWho', 'eotUnlessBlessing', 'blightLand', 'becameLand', 'exileIfLeaves', 'noUntapUntil', 'phasedOut', 'phasedUntil', 'phaseInTapped', 'exiledLinked', 'sector', 'chosenType', 'floated',
   'cantBlockTurn', 'unblockableTurn', 'suspected', 'mutated', 'usedAbilities', 'kicked', 'bargained', 'castMode', 'xPaid', 'impending',
@@ -588,6 +613,7 @@ export function move(iid, zone, opts = {}) {
     queueEvent({ type: 'leaves', iid, def: c.def, face: c.face || 0, controller: c.controller, owner: c.owner, token: c.token, to: zone, by: s.effectCtl || null, craft: !!s.craftExileNow, wasAttacking: !!c.attacking, power: isCreature(c) ? power(c) : undefined, creature: isCreature(c), artifact: isType(c, 'Artifact'), counters: { ...(c.counters || {}) }, attached: attachedHere.map((a) => a.iid) });
     if (requested === 'graveyard' && isCreature(c)) (s.ts[c.controller].diedTypes = s.ts[c.controller].diedTypes || []).push(typeLine(c));
   }
+  if (fromZone === 'graveyard' && zone === 'hand') queueEvent({ type: 'gyToHand', iid, owner: c.owner, def: c.def });
   if (fromZone === 'graveyard' && zone !== 'graveyard') {
     s.ts[c.owner].cardsLeftGy++;
     // "Whenever one or more cards leave your graveyard": one event per batch
@@ -699,6 +725,8 @@ export function move(iid, zone, opts = {}) {
   if (opts.controller && fromZone === 'battlefield' && zone === 'battlefield' && c.controller !== opts.controller) queueEvent({ type: 'controlLost', iid, from: c.controller, to: opts.controller }); // Khârn the Betrayer
   if (opts.controller && fromZone === 'battlefield' && zone === 'battlefield' && c.controller !== opts.controller && c.pairedWith) { if (s.cards[c.pairedWith] && s.cards[c.pairedWith].pairedWith === iid) delete s.cards[c.pairedWith].pairedWith; delete c.pairedWith; } // soulbond: control changed
   if (opts.controller) c.controller = opts.controller;
+  // Gather Specimens: creatures that would enter under an opponent's control this turn enter under its caster's instead
+  if (zone === 'battlefield' && fromZone !== 'battlefield' && s.gatherTo && s.gatherTo.turn === s.turn && c.controller !== s.gatherTo.pid && /Creature/.test(((DB[c.def] || {}).faces || [{}])[c.face || 0]?.typeLine || '')) c.controller = s.gatherTo.pid;
   if (opts.tapped !== undefined) c.tapped = opts.tapped;
   if (opts.faceDown !== undefined) c.faceDown = opts.faceDown;
   if (opts.face !== undefined && DB[c.def] && DB[c.def].faces && DB[c.def].faces.length > opts.face) c.face = opts.face; // enters transformed: its back face's enter rules apply (Esper Terra's lore counter)
@@ -738,6 +766,7 @@ export function move(iid, zone, opts = {}) {
       if (/Land/.test(tl) && tso) tso.landToGy = true;
     }
   }
+  if (zone === 'library' && s.phase === 'play' && !(opts.quietLib) && seats().some((p) => cardsIn(p, 'battlefield').some((x) => /cards are put into (?:a|your) library from anywhere/i.test((DB[x.def].faces[x.face || 0] || {}).oracle || '')))) queueEvent({ type: 'toLibrary', iid, owner: c.owner });
   // theft (Jhoira, Control Magic, Treachery…): remember it so the player gets a popup naming the card
   if (zone === 'battlefield' && s.phase === 'play' && !c.token && c.controller !== c.owner && (fromZone !== 'battlefield' || fromCtl !== c.controller)) {
     s.stealNotes = [...(s.stealNotes || []), { iid, by: c.controller, from: c.owner, fromZone }];
@@ -881,7 +910,7 @@ function entering(c, opts) {
   if (isCreature(c) && repl('oppEnterTapped', c.controller)) c.tapped = true;
   // Cone of Cold (20): "Until your next turn, creatures your opponents control enter tapped."
   if (isCreature(c) && (G.s.oppCreaturesEnterTapped || []).some((x) => x.pid !== c.controller && G.s.turn < x.until)) c.tapped = true;
-  if (repl('oppPermsTapped', c.controller)) c.tapped = true;
+  if (repl('oppPermsTapped', c.controller) || G.s.allEnterTapped === G.s.turn) c.tapped = true;
   if (/^Living weapon|\bLiving weapon\b/m.test(o) || /\bFor Mirrodin!/m.test(o) || /\bJob select\b/i.test(o)) queueEvent({ type: 'germ', iid: c.iid, controller: c.controller });
   if (!c.copyDone && !c.origDef && /You may have [^.\n]+ enter(?: the battlefield)?(?: tapped)? as a copy of/i.test(DB[c.def].faces[c.face || 0].oracle || DB[c.def].faces[0].oracle || '')) c.clonePending = true; // see stateBased
   queueEvent({ type: 'enters', iid: c.iid, controller: c.controller, creature: isCreature(c), token: c.token, land: isLand(c), def: c.def });
@@ -1019,6 +1048,9 @@ function drawReplacement(pid) {
     ts.drawStepDrew = true;
   }
   // Urabrask, Heretic Praetor: "the next time they would draw a card this turn, instead they exile the top card…"
+  // Words of Worship and co.: "The next time you would draw a card this turn, … instead"
+  const wd = (s.drawWords || []).findIndex((x) => x.pid === pid && x.turn === s.turn);
+  if (wd >= 0) { const [w] = s.drawWords.splice(wd, 1); queueEvent({ type: 'runText', iid: w.by, pid, text: w.text }); return { skipQuietly: true }; }
   const ux = (s.nextDrawExile || {})[pid];
   if (ux && ux.turn === s.turn) { delete s.nextDrawExile[pid]; return { exileInstead: ux }; }
   const oracleOf = (x) => oracle(x); // the active text ("Max speed — " lines only at max speed)
@@ -1077,6 +1109,7 @@ export function draw(pid, n = 1, silent = false, opts = {}) {
     lib = zoneOf(pid, 'library').filter((i) => !onStack.has(i));
     if (G.s.phase === 'play' && !opts.noRepl) {
       const r = drawReplacement(pid);
+      if (r.skipQuietly) continue;
       if (r.deferred) {
         // the draw is replaced; the choice (what to discard / which card to keep) is made right after this effect
         queueEvent({ type: 'replacedDraw', kind: r.deferred, pid, by: r.by.iid });
@@ -1196,7 +1229,7 @@ export function setLife(pid, value, reason) {
       }
     } else if (value > before) {
       ts.lifeGained += value - before;
-      queueEvent({ type: 'lifeGained', pid, amount: value - before });
+      queueEvent({ type: 'lifeGained', pid, amount: value - before, src: s_effectSrc() });
       // Vizkopa Guildmage: "Whenever you gain life this turn, each opponent loses that much life."
       for (const v of (G.s.vizkopa || []).filter((x) => x.pid === pid && x.turn === G.s.turn)) for (const o of opponents(pid).filter(inGame)) changeLife(o, -(value - before));
     }
@@ -1264,7 +1297,9 @@ export function setDayNight(v) {
   G.s.dayNight = v;
   if (was && was !== v) queueEvent({ type: 'dayNight', to: v });
 }
+const s_effectSrc = () => (G.s && G.s.effectSrc) || null;
 export function changeLife(pid, delta, reason) {
+  if (delta < 0 && G.s && G.s.phase === 'play') for (const c of seats().flatMap((p) => cardsIn(p, 'battlefield'))) if ((c.enchantedPlayer === pid || c.attachedTo === pid) && !c.phasedOut && /If enchanted player would lose life, they lose twice that much life instead/i.test((DB[c.def].faces[0] || {}).oracle || '')) delta *= 2; // Selenia's Curse
   // Bilbo, Birthday Celebrant & co.: "If you would gain life, you gain that much life plus 1 instead."
   if (delta > 0 && G.s && G.s.phase === 'play') {
     const plus = cardsIn(pid, 'battlefield').filter((c) => !c.phasedOut && /If you would gain life, you gain that much life plus 1 instead/i.test(oracle(c))).length;
@@ -1410,6 +1445,7 @@ export function untapAll(pid) {
       continue;
     }
     if (c.noUntapUntil && c.noUntapUntil > G.s.turn) continue;
+    if (c.cantUntapSrc) continue; // Spider-Woman: bindTo clears it when she leaves
     if (c.noUntapWhileTapped && G.s.cards[c.noUntapWhileTapped] && G.s.cards[c.noUntapWhileTapped].zone === 'battlefield' && G.s.cards[c.noUntapWhileTapped].tapped) continue; // Rust Tick, Deserter's Quarters
     if (c.noUntapWhile && G.s.cards[c.noUntapWhile] && G.s.cards[c.noUntapWhile].zone === 'battlefield' && (!c.noUntapWhileCtl || G.s.cards[c.noUntapWhile].controller === c.noUntapWhileCtl)) continue; // Origin of Iron Man, Merchant Raiders
     if (/doesn't untap during (?:your|its controller's) untap step/i.test(oracle(c)) && !/if/i.test(oracle(c).match(/[^.\n]*doesn't untap during[^.\n]*/i)[0])) continue;
@@ -1521,6 +1557,7 @@ export function sacrifice(iid) {
 // State-based actions
 export function stateBased() {
   const s = G.s;
+  if (s.hasBound) sweepBound(s);
   // Zygon Infiltrator: "becomes a copy of that creature for as long as that creature remains tapped"
   for (const c of Object.values(s.cards)) {
     if (!c.copyWhileTapped || c.zone !== 'battlefield') continue;

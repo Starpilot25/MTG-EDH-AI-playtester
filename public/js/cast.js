@@ -134,6 +134,18 @@ export function manaLifeGain(c) {
 // Tap / sacrifice / exile what paid for a cost.
 // How many different colors of mana paid for a spell: its colored pips are paid in their colors; the other payers
 // each made one of the colors they can make, chosen to add as many new colors as possible (the player picks).
+// how much mana of each color paid for a spell: its colored pips, then the lands and rocks behind the generic part
+// (one that makes several colors counts as the color the card asks about: "if {R} was spent", Adamant)
+function spentByColor(manaCost, payerOptions, text) {
+  const out = {};
+  const pips = (manaCost.match(/\{([^}]+)\}/g) || []).map((x) => x.slice(1, -1));
+  let colored = 0;
+  for (const q of pips) { const cs = q.split('/').filter((x) => /^[WUBRG]$/.test(x)); if (cs.length === 1 && !/\d/.test(q)) { out[cs[0]] = (out[cs[0]] || 0) + 1; colored++; } }
+  const W = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+  const wants = [...String(text || '').matchAll(/\{([WUBRG])\} was spent|least three (white|blue|black|red|green) mana/gi)].map((m) => (m[1] ? m[1].toUpperCase() : W[m[2].toLowerCase()]));
+  for (const o of payerOptions.slice(colored)) { const c = o.find((x) => wants.includes(x)) || (o.length === 1 ? o[0] : o.find((x) => /^[WUBRG]$/.test(x))); if (c) out[c] = (out[c] || 0) + 1; }
+  return out;
+}
 function colorsSpentBy(manaCost, payerOptions) {
   const pips = (manaCost.match(/\{([^}]+)\}/g) || []).map((x) => x.slice(1, -1));
   const fixed = new Set();
@@ -718,6 +730,7 @@ export function effectiveCost(pid, c, opt) {
 // Can this card be cast right now (timing only)?
 export function timingOk(pid, c, opt) {
   const s = G.s;
+  { const sk = (s.skipPart || {})[pid]; if (sk && sk.turn === s.turn && sk.part === 'main' && s.active === pid && !instantFace(DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]) && !hasKw(c, 'flash')) return false; } // Fatespinner: no main phase this turn
   if (s.noSpellsUntil && s.noSpellsUntil[pid] > s.turn) return false; // Innocuous Researcher
   if (nameSpellBanned(c)) return false; // Meddling Mage, Nevermore
   if (s.noNoncreatureTurn && s.noNoncreatureTurn.turn === s.turn && s.noNoncreatureTurn.pids.includes(pid) && !/\bCreature\b/.test(((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '').split('—')[0])) return false; // Ranger-Captain of Eos
@@ -752,6 +765,19 @@ function exiledAsItResolved(iid) {
   if (!c || c.zone !== 'exile') return;
   if (s.exileCounter && s.exileCounter[iid]) { c.counters = { ...(c.counters || {}), [s.exileCounter[iid]]: 1 }; delete s.exileCounter[iid]; }
   if (s.plotOnExile && s.plotOnExile[iid]) { Object.assign(c, { plotted: true, plottedTurn: s.turn }); delete s.plotOnExile[iid]; }
+  suspendExiled(iid);
+}
+// Taigam: the spell is exiled with time counters and suspended instead of resolving
+function suspendExiled(iid) {
+  const s = G.s, c = card(iid);
+  // Aethersnatch, Sudden Substitution: the taken permanent spell resolves for its new controller
+  // Thranduil's Decree: exiled as it was countered, castable for free from there
+  if (s.freeOnExile && s.freeOnExile[iid] && c && c.zone === 'exile') { Object.assign(c, { mayPlayFree: s.freeOnExile[iid], mayPlayFreeUntil: 1e9 }); delete s.freeOnExile[iid]; }
+  if (s.stealSpell && s.stealSpell.iid === iid && c && c.zone === 'exile') { const p = s.stealSpell.pid; delete s.stealSpell; toBattlefield(iid, p); log(p, `${nameTag(c)} enters under ${p === 'p' ? 'your' : seatName(p) + "'s"} control.`); return; }
+  if (!s.suspendOnExile || !s.suspendOnExile[iid] || !c || c.zone !== 'exile') return;
+  c.counters = { ...(c.counters || {}), time: s.suspendOnExile[iid] };
+  c.suspended = true;
+  delete s.suspendOnExile[iid];
 }
 function exileInstead(iid) {
   const m = G.s.exileOnResolve;
@@ -1278,6 +1304,7 @@ async function castSpellInner(pid, iid, opt, env) {
     const lz = s.players[c.owner].zones.library;
     if (lz.includes(iid)) s.players[c.owner].zones.library = lz.filter((i) => i !== iid);
   }
+  c.spentColors = env.free || opt.free ? {} : spentByColor(f.manaCost || '', G.s.lastPayOptions || [], f.oracle);
   c.colorsSpent = env.free || opt.free ? 0 : colorsSpentBy(f.manaCost || '', G.s.lastPayOptions || []);
   const tag = `${pid === 'p' ? 'You cast' : 'AI casts'} ${opt.mode === 'faceDown' ? 'a card face down' : nameTag({ ...c, face: fIdx })}${fromZone === 'hand' && c.owner !== pid ? (c.owner === 'p' ? ' from your hand' : " from the AI's hand") : fromZone === 'command' ? ' from the command zone' : fromZone === 'graveyard' ? ' from the graveyard' : fromZone === 'exile' ? ' from exile' : ''}${opt.mode && !/^(normal|faceDown|back|adventure|impulse|gyPermit|coram|freecast)$/.test(opt.mode) ? ` (${opt.mode === 'altcost' ? 'alternative cost' : opt.mode === 'handPermit' ? `free, ${card(opt.permitSrc) ? cardName(card(opt.permitSrc)) : 'permission'}` : opt.mode})` : ''}${info.kicked ? ' (kicked)' : ''}${info.x ? ` (X = ${info.x})` : ''}.`;
   log(pid, tag);
@@ -1435,6 +1462,7 @@ async function castSpellInner(pid, iid, opt, env) {
     if (s.exileOnCounter && s.exileOnCounter[iid]) { delete s.exileOnCounter[iid]; move(iid, 'exile', { fromStack: true }); } else // Possibility Storm
     if (topLib && !exileCountered) { move(iid, 'library', { fromStack: true }); log(pid, `${nameTag(c)} goes on top of its owner's library.`); } else
     move(iid, bounced ? 'hand' : exileCountered || exileInstead(iid) || /^(flashback|escape|jumpstart|disturb)$/.test(opt.mode) ? 'exile' : 'graveyard', { fromStack: true });
+    suspendExiled(iid);
     // Aven Interrupter: the exiled spell becomes plotted
     if (s.plotOnExile && s.plotOnExile[iid] && card(iid) && card(iid).zone === 'exile') { Object.assign(card(iid), { plotted: true, plottedTurn: s.turn }); delete s.plotOnExile[iid]; }
     env.render();
@@ -2092,6 +2120,7 @@ export function loyaltyAllowed(pid) {
   const s = G.s;
   const all = cardsIn(pid, 'battlefield').map(oracle).join('\n');
   let allowed = /(?:^|\n)You may activate (?:the )?loyalty abilities of [^.]+ twice each turn/i.test(all) ? 2 : 1; // Oath of Teferi (not Kaito's conditional line)
+  if (s.loyalTwice && s.loyalTwice[pid] === s.turn) allowed = Math.max(allowed, 2); // Urza Assembles the Titans
   if (s.chainVeil && s.chainVeil.pid === pid && s.chainVeil.turn === s.turn) allowed += s.chainVeil.n;
   return allowed;
 }
@@ -2716,6 +2745,7 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
   if (G.s !== s) return true;
   const copiers = abilityCopiers(pid, c);
   const abText = ab.text.replace(/Activate only (?:as a sorcery|once each turn|during your upkeep)[^.]*\.?/gi, '').trim();
+  s.lastAbility = { text: abText, src: srcSnap, pid, x };
   if (await announceAbility(pid, srcSnap, abText, env)) return true;
   if (env.render) env.render(); // show the costs as paid (the source tapped, mana spent) while the ability resolves
   // copies made while it's on the stack (Rings of Brighthearth, Kurkesh, Lithoform Engine…) resolve first

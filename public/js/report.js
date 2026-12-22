@@ -134,7 +134,7 @@ export function reportHtml(s = G.s) {
     const x = st.seats[p] || blankSeat();
     return `<tr class="${s.winner === p ? 'win' : ''}"><th scope="row"><i style="background:${COL[p]}"></i>${esc(seatName(p))}<small>${esc((s.decks[p] || {}).name || '')}</small></th>${[Math.max(0, s.players[p].life), x.dmg + x.drain, x.kills, x.spells, x.drawn, x.tokens, x.gained].map((v) => `<td>${v}</td>`).join('')}</tr>`;
   };
-  const who = s.winner ? (s.winner === 'p' ? 'You won' : `${seatName(s.winner)} won`) : 'So far';
+  const who = s.winner === 'draw' ? 'A draw' : s.winner ? (s.winner === 'p' ? 'You won' : `${seatName(s.winner)} won`) : 'So far';
   const why = s.winner ? order.filter((p) => p !== s.winner && s.players[p].lost).map((p) => `${seatName(p)}: ${s.players[p].lost}`).join(' · ') : '';
   return `<div class="gr">
     <span class="eyebrow">Game report</span>
@@ -149,7 +149,7 @@ export function reportHtml(s = G.s) {
 }
 export function reportText(s = G.s) {
   const st = s.stats || { seats: {}, cards: {} }, order = s.seats || ['p', 'ai'], best = mvp(s);
-  return [`EDH Playtester: ${s.winner ? `${s.winner === 'p' ? 'I' : seatName(s.winner)} won` : 'game in progress'} in ${plural(Math.ceil(s.turn / order.length), 'round')}`,
+  return [`EDH Playtester: ${s.winner === 'draw' ? 'a draw' : s.winner ? `${s.winner === 'p' ? 'I' : seatName(s.winner)} won` : 'game in progress'} in ${plural(Math.ceil(s.turn / order.length), 'round')}`,
     ...order.map((p) => { const x = st.seats[p] || blankSeat(); return `${p === 'p' ? 'Me' : seatName(p)} (${(s.decks[p] || {}).name || '?'}): ${Math.max(0, s.players[p].life)} life, ${x.dmg + x.drain} damage, ${plural(x.kills, 'kill')}, ${plural(x.spells, 'spell')}`; }),
     best ? `Card of the match: ${best.name} (${deeds(best)})` : ''].filter(Boolean).join('\n');
 }
@@ -174,7 +174,7 @@ export function recordResult(s = G.s) {
   if (!s || s.phase !== 'play' || !s.stats || s.turn < 3) return false;
   const youOut = !!s.players.p.lost;
   if (!s.winner && !youOut) return false;
-  const res = s.winner === 'p' && !youOut ? 'p' : 'x', aiWin = s.winner && s.winner !== 'p' ? s.winner : null;
+  const res = s.winner === 'p' && !youOut ? 'p' : 'x', aiWin = s.winner && s.winner !== 'p' && s.winner !== 'draw' ? s.winner : null;
   const mark = res + (aiWin || '');
   if (s.stats.rec === mark) return false;
   const all = load(), done = all[' last'] || {};

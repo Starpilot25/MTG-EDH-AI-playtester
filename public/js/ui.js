@@ -1310,7 +1310,7 @@ function renderBanner() {
     // pods: you win, you're out (the AIs can play on), or an AI won the table
     const left = livingSeats();
     const youOut = !!s.players.p.lost;
-    const head = s.winner === 'p' ? 'You win' : youOut && left.length > 1 ? "You're out" : `${seatName(s.winner)} wins`;
+    const head = s.winner === 'draw' ? 'The game is a draw' : s.winner === 'p' ? 'You win' : youOut && left.length > 1 ? "You're out" : `${seatName(s.winner)} wins`;
     const why = youOut ? s.players.p.lost : s.lastLoss || '';
     html = `<div class="combat-bar ${s.winner === 'p' ? 'win' : 'danger'}"><span class="eyebrow">${youOut && left.length > 1 ? `${left.length} players left` : 'Game over'}</span>
       <h3>${esc(head)}</h3><p>${esc(why)}</p>

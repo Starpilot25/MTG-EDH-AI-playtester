@@ -391,8 +391,16 @@ function plainOracle(inst) {
   plainCache.set(inst.iid, k);
   return k.v;
 }
+// Mind Bend, Magical Hack, Artificial Evolution: one word in the text replaced by another ({ from, to, turn? })
+export function swapWords(inst, text) {
+  let v = String(text || '');
+  for (const w of inst.textSwap || []) if (!w.turn || w.turn === G.s.turn) v = v.replace(new RegExp('\\b' + w.from + '(s?)\\b', 'g'), w.to + '$1').replace(new RegExp('\\b' + w.from.toLowerCase() + '(s?)\\b', 'g'), (/^(?:White|Blue|Black|Red|Green)$/.test(w.to) ? w.to.toLowerCase() : w.to) + '$1');
+  return v;
+}
 export function oracle(inst) {
   if (!inst || inst.faceDown) return '';
+  if (inst.textIs != null) return inst.textIs; // Exchange of Words
+  if (inst.textSwap && G.s) return swapWords(inst, oracle({ ...inst, textSwap: null }));
   { const v = plainOracle(inst); if (v !== null) return v; }
   const twin = readCache.on ? cacheTwin(inst) : null;
   if (twin) {
@@ -699,6 +707,9 @@ export function hasKw(inst, kw) {
   if (!inst) return false;
   kw = kw.toLowerCase();
   if (kw === 'indestructible' && G.s && inst.loseIndestructibleTurn === G.s.turn) return false; // Exterminatus, Smite the Deathless
+  if (inst.textIs != null) return inst.textIs.split('\n').some((l) => !/[.:"]/.test(l.replace(/\([^)]*\)/g, '')) && new RegExp('\\b' + kw.replace(/[^a-z ]/g, '') + '\\b', 'i').test(l.replace(/\([^)]*\)/g, ''))) || (inst.grants || []).includes(kw) || (inst.eotGrants || []).includes(kw);
+  if (G.s && inst.losesUntil && inst.losesUntil.until > G.s.turn && inst.losesUntil.kws.includes(kw)) return false;
+  if (inst.lostKws && inst.lostKws.includes(kw)) return false;
   if (kw === 'defender' && inst.lostDefender) return false; // Guardian of the Ages
   if (G.s && inst.eotLoses && inst.eotLoses.turn === G.s.turn && inst.eotLoses.kws.includes(kw)) return false; // "target creature loses flying until end of turn"
   // Shadowspear / Arcane Lighthouse: "Permanents your opponents control lose hexproof and indestructible until end of turn"
@@ -2017,6 +2028,7 @@ export function canBlock(blocker, attacker) {
   if (G.s && G.s.sectorBlockTurn === G.s.turn && attacker && blocker.sector !== attacker.sector) return false;
   if (G.s && blocker.noBlockUntil && blocker.noBlockUntil > G.s.turn) return false;
   if (blocker.cantBlockTurn === (G.s && G.s.turn)) return false;
+  { const rv = G.s && G.s.river; if (rv && rv.turn === G.s.turn && attacker && rv.pick[attacker.iid] && !hasKw(blocker, 'flying') && !rv[rv.pick[attacker.iid]].includes(blocker.iid)) return false; } // Raging River
   if (blocker.cantBlockWhile && G.s && G.s.cards[blocker.cantBlockWhile] && G.s.cards[blocker.cantBlockWhile].zone === 'battlefield') return false; // There and Back Again
   if (attacker && blocker.dutyVs && (blocker.counters || {}).duty > 0 && attacker.controller === blocker.dutyVs) return false; // Immortal Obligation
   if (G.s && G.s.noBlocksTurn === G.s.turn) return false;
@@ -2103,6 +2115,7 @@ export function canAttack(inst) {
   if (inst.cantAttackWhile && G.s && G.s.cards[inst.cantAttackWhile] && G.s.cards[inst.cantAttackWhile].zone === 'battlefield' && G.s.cards[inst.cantAttackWhile].controller === inst.cantAttackWhileCtl) return false; // Possession Engine
   if (!isCreature(inst) || inst.tapped || inst.pacifiedBy || inst.phasedOut) return false;
   if (G.s && inst.cantAttackTurn === G.s.turn) return false;
+  { const sk = G.s && (G.s.skipPart || {})[inst.controller]; if (sk && sk.turn === G.s.turn && sk.part === 'combat') return false; }
   { const lc = G.s && G.s.landCombat; if (lc && lc.turn === G.s.turn && lc.pid === inst.controller && lc.n === (G.s.combatNo || {})[inst.controller] && !isLand(inst)) return false; } // Bumi, Unleashed
   // Lovestruck Beast: "This creature can't attack unless you control a 1/1 creature."
   if (G.s && /(?:^|\n)(?:~|This creature) can't attack unless you control a 1\/1 creature\./.test(oracle(inst).replace(new RegExp(DB[inst.def].faces[inst.face || 0].name.split(' // ')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '~')) && !G.s.players[inst.controller].zones.battlefield.some((i) => { const x = G.s.cards[i]; return x && isCreature(x) && power(x) === 1 && toughness(x) === 1; })) return false;
@@ -2127,6 +2140,7 @@ export function canAttack(inst) {
 export function mustAttack(inst) {
   const all = G.s && G.s.mustAttackAll;
   if (all && (all.pids || [all.pid]).includes(inst.controller) && G.s.turn < all.until && (!all.from || G.s.turn >= all.from)) return true;
+  { const l = G.s && G.s.lureTo && G.s.lureTo[inst.controller]; if (l && G.s.active === inst.controller && G.s.turn > l.after && (!l.turn || l.turn === G.s.turn) && G.s.cards[l.iid] && G.s.cards[l.iid].zone === 'battlefield') { l.turn = G.s.turn; return true; } } // Gideon Jura
   if (G.s && inst.mustAttackTurn === G.s.turn) return true; // Legion Warboss: "That token … attacks this combat if able"
   return !!inst.goaded || /attacks each (?:combat|turn) if able/i.test(oracle(inst));
 }
@@ -2149,7 +2163,7 @@ export function isDead(inst) {
 // Heroic Sacrifice: damage to a player or their other creatures is dealt to the chosen creature instead
 export function redirectTarget(victimPid, victimIid) {
   const r = G.s && G.s.redirect;
-  if (!r || r.turn !== G.s.turn || r.pid !== victimPid || victimIid === r.iid) return null;
+  if (!r || r.turn !== G.s.turn || r.pid !== victimPid || victimIid === r.iid || (r.playerOnly && victimIid)) return null;
   const c = G.s.cards[r.iid];
   return c && c.zone === 'battlefield' && !c.phasedOut ? c : null;
 }
@@ -2217,7 +2231,11 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   // Obscuring Haze: "Prevent all damage that would be dealt this turn by creatures your opponents control."
   if (G.s.hazePrevent && src && srcCtl && isCreature(src) && Object.entries(G.s.hazePrevent).some(([p, t]) => t === G.s.turn && p !== srcCtl)) return 0;
   let a = amount;
-  if (srcCtl && G.s.players[srcCtl] && G.s.players[srcCtl].doubleDamageTurn === G.s.turn) a *= 2; // Quest for Pure Flame
+  if (src && src.dealsNoDamage) return 0;
+  for (const x of G.s.colorPlus || []) if (x.turn === G.s.turn && x.pid === srcCtl && src && ((DB[src.def] || {}).colors || []).includes(x.color)) a += x.n; // The Flame of Keld
+  if (src && src.dblDmgTurn === G.s.turn) a *= 2; // Overblaze
+  if (srcCtl && G.s.players[srcCtl] && G.s.players[srcCtl].doubleDamageTurn === G.s.turn) a *= 2;
+  if (srcCtl && G.s.players[srcCtl] && G.s.players[srcCtl].doubleOppTurn === G.s.turn && victimPid && victimPid !== srcCtl && !(typeof opts === 'object' && opts && opts.victim)) a *= 2; // Goblin Goliath // Quest for Pure Flame
   // Jeska, Thrice Reborn: "if that creature would deal combat damage to one of your opponents, it deals triple that damage"
   if (opts.combat && src && src.tripleVs && src.tripleVs.until > G.s.turn && victimPid && !opts.victim && victimPid !== src.tripleVs.pid) a *= 3;
   // Lightning, Army of One (Stagger): damage to that player or their permanents is doubled until your next turn
@@ -2317,14 +2335,14 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
       const a = cards[aid];
       if (!alive(aid)) continue;
       const bl = (blocks[aid] || []).filter(alive);
-      const wasBlocked = (blocks[aid] || []).length > 0 || !!(G.s && G.s.combat && G.s.combat.blocks === blocks && (G.s.combat.wasBlocked || {})[aid]);
+      const wasBlocked = (blocks[aid] || []).length > 0 || !!(G.s && G.s.combat && G.s.combat.blocks === blocks && (G.s.combat.wasBlocked || {})[aid]) ;
       const tgt = targets[aid] || defender;
       const toPlayer = isPlayer(tgt);
       const dest = (amount) => (toPlayer ? { type: 'player', from: aid, to: tgt, amount } : { type: 'permanent', from: aid, to: tgt, amount });
       if (deals(a)) {
         let dmg = Math.max(0, combatDmgOf(a));
         const plan = G.s && G.s.combat && G.s.combat.blocks === blocks && (G.s.combat.assign || {})[aid];
-        if (!wasBlocked) {
+        if (!wasBlocked || (G.s && a.asUnblockedTurn === G.s.turn)) {
           if (dmg > 0) pending.push(dest(dmg));
         } else if (plan && bl.length) {
           // the attacking player's own division (blockers that are gone pass their share on)
@@ -2378,9 +2396,10 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
     }
     // Nomads en-Kor: the next N damage to it goes to another creature
     if (cards === (G.s && G.s.cards)) for (const x of G.s.nextDmgTo || []) for (const ev of [...pending]) {
-      if (x.turn !== G.s.turn || !(x.n > 0) || ev.type !== 'creature' || ev.to !== x.from || !alive(x.to)) continue;
+      if (x.turn !== G.s.turn || !(x.n > 0) || ev.type !== 'creature' || ev.to !== x.from || !(x.toPlayer || alive(x.to))) continue;
       const k = Math.min(x.n, ev.amount);
-      x.n -= k; ev.amount -= k;
+      x.n = x.once ? 0 : x.n - k; ev.amount -= k;
+      if (x.toPlayer) { pending.push({ type: 'player', from: ev.from, to: x.toPlayer, amount: k }); continue; }
       pending.push({ type: 'creature', from: ev.from, to: x.to, amount: k });
     }
     for (const ev of pending) {
@@ -2393,6 +2412,7 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
         const tf = ev.type === 'creature' && (G.s.takeFor || []).find((x) => x.iid === ev.to && x.turn === G.s.turn);
         if (tf) { ev.type = 'player'; ev.to = tf.pid; }
         const rd = !tf && vp && (ev.type === 'player' || (cards[ev.to] && isCreature(cards[ev.to]))) ? redirectTarget(vp, ev.type === 'player' ? null : ev.to) : null;
+        if (rd && G.s.redirect.once && cards === G.s.cards) G.s.redirect = null;
         if (rd) {
           ev.type = 'creature';
           ev.to = rd.iid;
@@ -2405,6 +2425,8 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
         if (ev.amount <= 0) continue;
       }
       const noPrevent = playerFlag(src.controller, 'noPrevent') || G.s.noPreventTurn === G.s.turn;
+      if (ev.type === 'player' && ev.amount > 1 && !noPrevent && (G.s.allButOne || []).some((x) => x.turn === G.s.turn && x.iid === ev.from && x.pid === (ev.to || defender))) ev.amount = 1; // Forcefield
+      if (ev.type === 'player' && !noPrevent && cards === G.s.cards) { const mp = (G.s.mitePrevent || []).findIndex((x) => x.turn === G.s.turn && x.iid === ev.from); if (mp >= 0) { const [x] = G.s.mitePrevent.splice(mp, 1); G.s.miteMake = [...(G.s.miteMake || []), { pid: x.pid, n: ev.amount }]; continue; } } // Ria Ivor
       if (fog && !noPrevent) continue;
       if (fogEx && !noPrevent && !fogEx.some((t) => hasSubtype(src, t))) continue;
       if (ev.type === 'player' && !noPrevent && playerProtectedFrom(ev.to || defender, src)) continue;
@@ -2481,7 +2503,7 @@ function defenderAttackFrom(c) {
 
 // combat damage a creature assigns: its power, or its toughness (Kingpin of Crime, "assigns combat damage equal to its toughness")
 export function combatDmgOf(c) {
-  if (c && c.noCombatDamageTurn === (G.s && G.s.turn)) return 0; // Master of Cruelties
+  if (c && (c.noCombatDamageTurn === (G.s && G.s.turn) || c.dealsNoDamage)) return 0; // Master of Cruelties
   if (c && G.s && c.doubleCombatTurn === G.s.turn) return 2 * power(c); // Impulsive Maneuvers
   if (/assigns combat damage equal to its toughness/i.test(oracle(c))) return toughness(c);
   if (toughnessDamageFrom(c)) return toughness(c); // Doran, Arcades, High Alert, Assault Formation, Belligerent Brontodon
@@ -2511,6 +2533,8 @@ function namers(re) {
 // Pithing Needle / Phyrexian Revoker / Sorcerous Spyglass: can this ability of c be activated?
 export function nameLockedAbility(c, ab) {
   if (!c || c.faceDown) return null;
+  if (c.noActTapped) { if (c.tapped) return c; delete c.noActTapped; } // Braided Net
+  if (c.noActivateEver) return c;
   if (c.noActivateTurn === G.s.turn && !(ab && ab.kind === 'mana')) return c; // Trickbind
   const names = namesOfCard(c);
   for (const { x, m } of namers(/Activated abilities of sources with the chosen name can't be activated( unless they're mana abilities)?/i)) {

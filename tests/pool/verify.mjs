@@ -28,7 +28,7 @@ for (const [name, probs] of Object.entries(base).sort((a, b) => rank[a[0]] - ran
   // the card's full effect texts (the baseline keeps only the first 160 characters of each)
   board();
   let probe;
-  try { probe = T.put(name, 'ai', /^spell/.test(probs.join('|')) || /Instant|Sorcery/.test((T.pool.find((c) => c.name === name) || {}).type_line || '') ? 'hand' : 'battlefield'); } catch (e) { gaps.push('crash-put'); }
+  try { probe = T.put(name, 'ai', /^spell/.test(probs.join('|')) || /Instant|Sorcery/.test(((T.pool.find((c) => c.name === name) || {}).type_line || '').split('//')[0]) ? 'hand' : 'battlefield'); } catch (e) { gaps.push('crash-put'); }
   const texts = [];
   if (probe) {
     try {

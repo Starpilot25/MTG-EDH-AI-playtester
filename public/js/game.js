@@ -176,11 +176,13 @@ async function beginUpkeep(pid) {
   if (pid === 'p' && G.settings.everyStep) return hooks.render();
   await beginDraw(pid);
 }
+// Fatespinner: the step or phase this player chose to skip this turn
+const skips = (pid, part) => { const x = (G.s.skipPart || {})[pid]; return !!x && x.turn === G.s.turn && x.part === part; };
 async function beginDraw(pid) {
   const s = G.s;
   setStep('draw');
   // the player who goes first skips their first draw only in a two-player game (multiplayer Commander: everyone draws)
-  const skipDraw = s.turn === 1 && !multiplayer();
+  const skipDraw = (s.turn === 1 && !multiplayer()) || skips(pid, 'draw');
   if (!skipDraw && (isAI(pid) || G.settings.autoDraw)) draw(pid, 1);
   fire({ type: 'drawStep', active: pid });
   await settle();
@@ -229,11 +231,45 @@ async function beginMain1(pid) {
   if (isAI(pid)) await runAiTurn(pid);
 }
 
+// cumulative upkeep that isn't mana or plain life: "Sacrifice a creature", "Draw a card", "An opponent gains 1 life"…
+async function payCumulative(pid, c, unit, age) {
+  const u = unit.replace(/\.$/, '').toLowerCase();
+  const bf = cardsIn(pid, 'battlefield').filter((x) => !x.phasedOut);
+  const theirs = opponents(pid).flatMap((o) => cardsIn(o, 'battlefield'));
+  let ok = true, good = age <= 3, text = `${unit.replace(/\.$/, '')}.`, once = false;
+  let m;
+  if ((m = u.match(/^sacrifice an? (creature|land)$/))) { const pool = bf.filter((x) => (m[1] === 'land' ? isLand(x) : isCreature(x))); ok = pool.length >= age; good = pool.filter((x) => x.iid !== c.iid && (x.token || cardValue(x) < 3)).length >= age && m[1] !== 'land'; }
+  else if (/^discard a card$/.test(u)) { ok = cardsIn(pid, 'hand').length >= age; good = age <= 2; }
+  else if (/^draw a card$/.test(u)) { ok = cardsIn(pid, 'library').length >= age; good = cardsIn(pid, 'library').length > 25; }
+  else if (/^exile the top card of your library$/.test(u)) { ok = cardsIn(pid, 'library').length >= age; good = false; }
+  else if (/^pay \{b\} and 1 life$/.test(u)) { ok = s_life(pid) > age; if (ok) ok = await payOrNot(pid, '{B}'.repeat(age), `Cumulative upkeep: pay ${'{B}'.repeat(age)} and ${age} life for ${cardName(c)}?`); if (!ok) return false; changeLife(pid, -age); return true; }
+  else if (/on the bottom of their owner's library$/.test(u)) { ok = seats().some((p) => cardsIn(p, 'graveyard').length >= 2 * age); good = ok; }
+  else if (/^gain control of a land you don't control$/.test(u)) { ok = theirs.filter(isLand).length >= age; good = true; }
+  else if (/^put a \+1\/\+1 counter on a creature an opponent controls$/.test(u)) { ok = theirs.some(isCreature); }
+  else if (/^put a -1\/-1 counter on this creature$/.test(u)) { good = toughness(c) > age; }
+  else if (/^add /.test(u)) good = true;
+  else if (/^have an opponent create /.test(u)) text = text.replace(/^Have an opponent create/i, 'Target opponent creates');
+  if (!ok) return false;
+  const yes = isAI(pid) ? good : await T.confirm('Cumulative upkeep', `${cardName(c)}: ${unit.replace(/\.$/, '')}${age > 1 ? ` (${age} times)` : ''}? (No sacrifices it.)`);
+  if (!yes) return false;
+  void once;
+  const did = [];
+  for (let k = 0; k < age && card(c.iid); k++) did.push(...(await (await import('./effects.js')).resolveEffects(text, c, { me: pid, choosers: T.choosers, forced: true })));
+  log(pid, `${nameTag(c)} (cumulative upkeep): ${did.join('; ') || 'paid'}.`);
+  return true;
+}
+const s_turn = () => G.s.turn;
+const s_life = (pid) => G.s.players[pid].life;
+
 // Phasing: permanents with phasing phase out; phased-out ones phase back in (with what's attached).
 export function phasing(pid) {
   for (const c of allOnField(pid)) {
     if (c.phasedOut) {
       if (c.phasedWith || c.phasedUntil) continue;
+      if (c.noPhaseBefore && s_turn() < c.noPhaseBefore) continue; // Teferi, Timeless Voyager
+      delete c.noPhaseBefore;
+      if (c.phaseLocked && card(c.phaseLocked) && card(c.phaseLocked).zone === 'battlefield' && !card(c.phaseLocked).phasedOut && (!c.phaseLockTapped || card(c.phaseLocked).tapped)) continue; // "can't phase in for as long as …"
+      delete c.phaseLocked;
       delete c.phasedOut;
       queueEvent({ type: 'phasedIn', iid: c.iid, controller: c.controller });
       for (const a of seats().flatMap(allOnField)) if (a.phasedWith === c.iid) {
@@ -290,6 +326,7 @@ async function upkeepKeywords(pid) {
       const cost = echo.mana || DB[c.def].manaCost;
       if (await payOrNot(pid, cost, `Pay echo ${cost} for ${cardName(c)}? (Otherwise sacrifice it.)`)) {
         c.echoPaid = true;
+        fire({ type: 'echoPaid', iid: c.iid, controller: pid });
         log(pid, `${who(pid)} pay${isAI(pid) ? 's' : ''} echo for ${nameTag(c)}.`);
       } else {
         log(pid, `${nameTag(c)} is sacrificed (echo not paid).`);
@@ -316,10 +353,12 @@ async function upkeepKeywords(pid) {
           paid = true;
         }
       } else {
-        paid = isAI(pid) ? false : await T.confirm('Cumulative upkeep', `${cardName(c)}: ${unit} × ${age}. Did you pay it? (No sacrifices it.)`);
+        paid = await payCumulative(pid, c, unit, age);
       }
+      if (paid) fire({ type: 'cumPaid', iid: c.iid, controller: pid, x: age, amount: age });
       if (!paid) {
         log(pid, `${nameTag(c)} is sacrificed (cumulative upkeep not paid).`);
+        if (/doesn't pay this enchantment's cumulative upkeep, that player exiles all cards from their library/i.test(o)) { for (const x of cardsIn(pid, 'library').map((y) => y.iid)) move(x, 'exile'); log(pid, `${nameTag(c)}: every card in ${pid === 'p' ? 'your' : `${seatName(pid)}'s`} library is exiled.`); }
         sacrifice(c.iid);
         continue;
       }
@@ -504,11 +543,29 @@ async function endStepThings(pid) {
       if (card(c.iid)) card(c.iid).warped = true;
     }
   }
-  for (const d of s.delayed.filter((x) => x.at === 'endStep' && (!x.whoseEnd || x.whoseEnd === s.active) && (!x.afterTurn || s.turn > x.afterTurn))) {
+  for (const d of s.delayed.filter((x) => x.at === 'endStep' && (!x.turnOf || (x.turnOf === s.active && s.turn > (x.after ?? -1))) && (!x.whoseEnd || x.whoseEnd === s.active) && (!x.afterTurn || s.turn > x.afterTurn))) {
     s.delayed.splice(s.delayed.indexOf(d), 1);
     // Final Fortune: "At the beginning of that turn's end step, you lose the game."
     if (d.kind === 'loseGame') { log(d.pid, `${nameTag(card(d.src) || { def: null })} — ${d.pid === 'p' ? 'you lose' : seatName(d.pid) + ' loses'} the game.`); loseGame(d.pid, d.why); continue; }
     // Faramir, Prince of Ithilien: "you draw a card if they didn't attack you that turn. If they did, create three 1/1 … tokens."
+    if (d.kind === 'returnIds') { // Apple of Eden: the cards that weren't played go back
+      const back = (d.ids || []).filter((i) => card(i) && card(i).zone === 'exile');
+      for (const i of back) { card(i).faceDown = false; move(i, d.to || 'hand'); }
+      if (back.length) log(d.pid, `${back.length} exiled card${back.length === 1 ? '' : 's'} return${back.length === 1 ? 's' : ''} to ${back.length === 1 ? "its owner's" : "their owner's"} hand.`);
+      continue;
+    }
+    if (d.kind === 'destroyIfIdle') { const c = card(d.iid); if (c && c.zone === 'battlefield' && c.attackedTurn !== s.turn) { log(d.pid, `${nameTag(c)} didn't attack and is destroyed.`); destroy(d.iid); } continue; }
+    if (d.kind === 'laterText') { const { resolveEffects } = await import('./effects.js'); const src = card(d.iid) || { iid: null, controller: d.pid, def: null }; const did = await resolveEffects(d.text, src, { me: d.pid, choosers: T.choosers, forced: true }); log(d.pid, `${src.def ? nameTag(src) + ': ' : ''}${did.join('; ')}.`); continue; }
+    if (d.kind === 'unattach') { const e = card(d.iid); if (e && e.zone === 'battlefield' && e.attachedTo) { delete e.attachedTo; log(d.pid, `${nameTag(e)} is unattached.`); } continue; }
+    if (d.kind === 'flickerAuras') { // Flickerform: the creature, then its Auras attached to it
+      const c = card(d.iid);
+      if (!c || c.zone !== 'exile') continue;
+      toBattlefield(d.iid, c.owner);
+      const { attachTo } = await import('./effects.js');
+      for (const a of d.auras || []) if (card(a) && card(a).zone === 'exile' && card(d.iid).zone === 'battlefield') { toBattlefield(a, card(a).owner); attachTo(card(a), card(d.iid)); }
+      log(d.pid, `${nameTag(c)} returns to the battlefield${(d.auras || []).length ? ' with its Auras' : ''}.`);
+      continue;
+    }
     if (d.kind === 'faramir') {
       if (!inGame(d.pid) || s.players[d.pid].lost) continue;
       const hit = ((s.ts[d.who] || {}).attackedPlayers || []).includes(d.pid);
@@ -699,6 +756,7 @@ function cleanupStep() {
     const c = card(d.iid);
     if (c && c.zone === 'battlefield' && d.kind === 'returnControl' && c.controller !== d.pid) {
       move(d.iid, 'battlefield', { controller: d.pid, x: null, y: null });
+      if (d.unattach) delete c.attachedTo;
       log(d.pid, `${nameTag(c)} returns to its controller.`);
     }
   }
@@ -1088,7 +1146,7 @@ export function attackTaxOf(x) {
 export function attackTax(attackers, targets, attackerPid) {
   let total = 0;
   // Summon: Yojimbo: "until your next turn, creatures can't attack you unless their controller pays {2} for each"
-  for (const t of (G.s.attackTaxUntil || []).filter((x) => x.until > G.s.turn && x.pid !== attackerPid)) for (const a of attackers) if (((targets || {})[a] || opp(attackerPid)) === t.pid) total += t.n;
+  for (const t of (G.s.attackTaxUntil || []).filter((x) => x.until > G.s.turn && (x.all || x.pid !== attackerPid))) for (const a of attackers) if (t.all || ((targets || {})[a] || opp(attackerPid)) === t.pid) total += t.n;
   for (const def of opponents(attackerPid)) {
     for (const x of cardsIn(def, 'battlefield')) {
       const tx = attackTaxOf(x);
@@ -1329,6 +1387,12 @@ function nextCombat() {
   for (const d of (s.delayed || []).filter((x) => x.at === 'combat')) {
     s.delayed.splice(s.delayed.indexOf(d), 1);
     if (d.turn && d.turn !== s.turn) continue;
+    if (d.kind === 'returnAttack') { // Meandering Towershell: back tapped and attacking on its controller's next turn
+      if (s.active !== d.pid || s.turn <= d.after) { s.delayed.push(d); continue; }
+      const c = card(d.iid);
+      if (c && c.zone === 'exile') { toBattlefield(d.iid, d.pid, { tapped: true }); s.joinNext = [...(s.joinNext || []), d.iid]; log(d.pid, `${nameTag(c)} returns tapped and attacking.`); }
+      continue;
+    }
     if (d.kind === 'returnHaste') {
       const back = d.ids.filter((i) => card(i) && card(i).zone === 'exile');
       for (const i of back) { toBattlefield(i, card(i).owner); const c = card(i); if (c) c.eotGrants = [...(c.eotGrants || []), 'haste']; }
@@ -1352,6 +1416,13 @@ async function endCombat(pid) {
   const skipped = !!(s.combat && s.combat.ended);
   if (skipped) log('sys', 'The combat phase ended early: no end of combat step.');
   if (!skipped) fire({ type: 'endCombat', active: pid });
+  for (const d of (s.delayed || []).filter((x) => x.at === 'endCombat')) { // Tahngarth goes home
+    s.delayed.splice(s.delayed.indexOf(d), 1);
+    const c = card(d.iid);
+    if (d.kind === 'destroyTok') { if (c && c.zone === 'battlefield') { log(d.pid, `${nameTag(c)} is destroyed.`); destroy(d.iid); } continue; }
+    if (d.kind === 'exileTok') { if (c && c.zone === 'battlefield') { log(d.pid, `${nameTag(c)} is exiled.`); move(d.iid, 'exile'); } continue; }
+    if (c && c.zone === 'battlefield' && c.controller !== d.pid) { move(d.iid, 'battlefield', { controller: d.pid }); log(d.pid, `${nameTag(c)} returns to its controller.`); }
+  }
   for (const c of seats().flatMap(allOnField)) {
     if (skipped) { c.attacking = false; c.blocking = false; delete c.provokedBy; continue; }
     if ((s.endCombatBlink || []).includes(c.iid) && c.zone === 'battlefield') { // Fortune, Loyal Steed
@@ -1462,6 +1533,8 @@ function applyCombat(attackers, blocks, defender, targets = {}) {
   const s = G.s;
   const events = combatDamage(s.cards, attackers, blocks, defender, (iid) => card(iid).controller, targets);
   const lines = [];
+  for (const x of s.miteMake || []) { createToken(genericTokenDef(1, 1, 'Phyrexian Mite', [], { types: 'Artifact Creature', oracle: "Toxic 1\nThis creature can't block.", keywords: ['Toxic'] }), x.pid, x.n); lines.push(`${x.n} damage is prevented and becomes ${x.n} Phyrexian Mites`); }
+  s.miteMake = null;
   let toPlayer = 0;
   const toEach = {}; // damage dealt to each player (pods: an attack can be split across opponents)
   for (const ev of events) {
@@ -1802,9 +1875,9 @@ export async function runAiTurn(pid = 'ai') {
       await wait();
       if (G.s !== s) return;
       if (aiSlaved() && hooks.slavedMain) await hooks.slavedMain(false);
-      else await aiMainPhase(hooks);
+      else if (!skips(pid, 'main')) await aiMainPhase(hooks);
       if (over()) return;
-      if (!ended()) await aiCombat(pid);
+      if (!ended() && !skips(pid, 'combat')) await aiCombat(pid);
       while (!ended() && G.s === s && !s.winner && inGame(pid) && s.extraCombats > 0) {
         s.extraCombats--;
         // "an additional combat phase followed by an additional main phase": the AI gets a main phase between combats
@@ -1826,7 +1899,7 @@ export async function runAiTurn(pid = 'ai') {
       }
       if (!ended()) {
         if (aiSlaved() && hooks.slavedMain) await hooks.slavedMain(true);
-        else await aiMainPhase(hooks, true);
+        else if (!skips(pid, 'main')) await aiMainPhase(hooks, true);
       }
       if (over()) return;
       if (!ended()) await extraBeginningPhases(pid);
