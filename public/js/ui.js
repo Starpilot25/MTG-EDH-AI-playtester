@@ -242,6 +242,9 @@ function cardHTML(c, opts = {}) {
     badges.push(`<span class="badge devotion" title="${esc(seatPoss(c.controller).replace(/^y/, "Y"))} ${esc(tip)}">${parts.length ? parts.join(' ') : 'Devotion 0'}</span>`);
   }
   if (c.zone === 'battlefield' && c.prepared && d.faces[1]) badges.push(`<span class="badge chosen" title="Prepared: right-click to cast a copy of ${esc(d.faces[1].name)} (${esc(d.faces[1].manaCost || '')})">✦ Prepared</span>`);
+  // Unfinity: an Attraction's lights and the stickers on a card
+  if (c.zone === 'battlefield' && c.lights) badges.push(`<span class="badge chosen" title="Visited when you roll one of these numbers at the start of your main phase">Lights ${c.lights.join(' ')}</span>`);
+  if (c.stickers && c.stickers.length) badges.push(`<span class="badge chosen" title="${esc(c.stickers.map((x) => (x.kind === 'pt' ? x.text : `${x.kind}: ${x.text}`)).join(' / '))}">${c.stickers.length} sticker${c.stickers.length === 1 ? '' : 's'}</span>`);
   // Rooms: which doors are unlocked
   if (c.zone === 'battlefield' && c.unlocked && d.faces.length === 2)
     d.faces.forEach((x, k) => badges.push(`<span class="badge door ${c.unlocked[k] ? 'open' : 'shut'}" title="${esc(x.name)}: ${c.unlocked[k] ? 'unlocked' : 'locked — unlock it for ' + esc(x.manaCost || '{0}') + ' as a sorcery (right-click)'}">${c.unlocked[k] ? '🔓' : '🔒'} ${esc(x.name.split(' ').slice(0, 2).join(' '))}</span>`));
@@ -844,7 +847,7 @@ const targetPlayer = (t) => (isPlayer(t) ? t : card(t) ? (isType(card(t), 'Battl
 function handRow(pid) {
   const s = G.s;
   const hand = zoneOf(pid, 'hand');
-  const shown = revealAiHand || (aiSlaved() && s.slaved.of === pid) || handControl('p', pid) || (s.handRevealed && s.handRevealed.pid === pid && s.handRevealed.turn === s.turn);
+  const shown = revealAiHand || (aiSlaved() && s.slaved.of === pid) || handControl('p', pid) || (s.handRevealed && s.handRevealed.pid === pid && s.handRevealed.turn === s.turn) || cardsIn('p', 'battlefield').some((c) => c.spiesOn === pid);
   return shown
     ? `<div class="ai-hand-reveal">${hand.map((i) => cardHTML(card(i), { small: true })).join('')}</div>`
     : `<div class="ai-hand" title="${esc(seatLabel(pid))} hand">${hand.map(() => '<i></i>').join('')}<b>${hand.length}</b></div>`;
@@ -993,7 +996,7 @@ function renderOpp() {
   if (multiplayer()) return renderPod();
   { const w = $('#pod-opps'); if (w && !w.hidden) { w.hidden = true; w.innerHTML = ''; delete w.dataset.key; delete w.dataset.game; } }
   const hand = zoneOf('ai', 'hand');
-  const shown = revealAiHand || aiSlaved() || handControl('p', 'ai') || (s.handRevealed && s.handRevealed.pid === 'ai' && s.handRevealed.turn === s.turn);
+  const shown = revealAiHand || aiSlaved() || handControl('p', 'ai') || (s.handRevealed && s.handRevealed.pid === 'ai' && s.handRevealed.turn === s.turn) || cardsIn('p', 'battlefield').some((c) => c.spiesOn === 'ai');
   const backs = shown
     ? `<div class="ai-hand-reveal">${hand.map((i) => cardHTML(card(i), { small: true })).join('')}</div>`
     : `<div class="ai-hand" title="AI hand">${hand.map(() => '<i></i>').join('')}<b>${hand.length}</b></div>`;

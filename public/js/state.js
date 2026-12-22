@@ -505,7 +505,7 @@ export function log(who, html) {
 }
 
 // ------------------------------------------------------------ zone movement
-const RESET = ['noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
+const RESET = ['qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
   'blocking', 'animated', 'crewedTurn', 'saddledTurn', 'stationCreature', 'regen', 'goaded', 'detainedUntil', 'monstrous',
   'renowned', 'classLevel', 'proto', 'setPT', 'modesUsed', 'chosenColor', 'lostAbilities', 'endOfTurn', 'endOfTurnWho', 'eotUnlessBlessing', 'blightLand', 'becameLand', 'exileIfLeaves', 'noUntapUntil', 'phasedOut', 'phasedUntil', 'phaseInTapped', 'exiledLinked', 'sector', 'chosenType', 'floated',
   'cantBlockTurn', 'unblockableTurn', 'suspected', 'mutated', 'usedAbilities', 'kicked', 'bargained', 'castMode', 'xPaid', 'impending',
@@ -523,6 +523,7 @@ export function move(iid, zone, opts = {}) {
   const c = s.cards[iid];
   if (!c) return;
   const fromZone = c.zone;
+  c.playedFromSrc = fromZone === 'exile' && zone === 'battlefield' ? c.exiledWithSrc || c.exiledWith || c.exiledBy || null : null; // Prowl, Voltaic Visionary: "a card exiled with this"
   if (fromZone === 'battlefield' || zone === 'battlefield') s.bfv = (s.bfv || 0) + 1; // board changed (rules.js caches by this)
   const fromCtl = fromZone === 'battlefield' ? c.controller : c.owner;
   let requested = zone;
@@ -674,7 +675,8 @@ export function move(iid, zone, opts = {}) {
     }
   }
   // tokens cease to exist outside the battlefield
-  if (c.token && zone !== 'battlefield') {
+  if ((zone === 'hand' || zone === 'library') && c.stickers) { for (const x of (s.players[c.owner].stickers || [])) if (c.stickers.some((y) => y.text === x.text)) x.used = false; delete c.stickers; } // stickers come off in hidden zones
+  if ((c.token || c.noDeck) && zone !== 'battlefield') { // (an Attraction goes to the junkyard, which nothing looks at)
     delete s.cards[iid];
     if (combatRef()) dropFromCombat(iid);
     return null;
@@ -1445,7 +1447,8 @@ export function untapAll(pid) {
       continue;
     }
     if (c.noUntapUntil && c.noUntapUntil > G.s.turn) continue;
-    if (c.cantUntapSrc) continue; // Spider-Woman: bindTo clears it when she leaves
+    if (c.cantUntapSrc) continue;
+    if (c.cantUntapStep && G.s.step === 'untap') continue; // Somnophore // Spider-Woman: bindTo clears it when she leaves
     if (c.noUntapWhileTapped && G.s.cards[c.noUntapWhileTapped] && G.s.cards[c.noUntapWhileTapped].zone === 'battlefield' && G.s.cards[c.noUntapWhileTapped].tapped) continue; // Rust Tick, Deserter's Quarters
     if (c.noUntapWhile && G.s.cards[c.noUntapWhile] && G.s.cards[c.noUntapWhile].zone === 'battlefield' && (!c.noUntapWhileCtl || G.s.cards[c.noUntapWhile].controller === c.noUntapWhileCtl)) continue; // Origin of Iron Man, Merchant Raiders
     if (/doesn't untap during (?:your|its controller's) untap step/i.test(oracle(c)) && !/if/i.test(oracle(c).match(/[^.\n]*doesn't untap during[^.\n]*/i)[0])) continue;

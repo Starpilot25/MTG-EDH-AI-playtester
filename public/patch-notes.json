@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.3.439",
+    "title": "Overnight update, part two: Attractions, stickers and costs that are really paid",
+    "notes": [
+      "Coverage: about 400 more cards work, down to the very rarest ones. Every card the checker still flagged was gone through one by one.",
+      "New: Unfinity's Attractions and stickers. Cards that open an Attraction give you a shuffled Attraction deck, you roll to visit at the start of your main phase, and tickets buy real ability and power/toughness stickers.",
+      "Fixed: about 120 cards with unusual costs used to say \"pay by hand\". They now charge you properly: exile two blue cards, behold a Dragon, sacrifice any number, discard X cards, blight X, flashback that costs mana and life, and more.",
+      "Fixed: cards that look at what you sacrificed (Life's Legacy, Reckoner's Bargain, Morbid Curiosity and similar) now see it.",
+      "Fixed: overload on Counterflux, Scale Up and Winds of Abandon, and spells that do more when cast from the graveyard.",
+      "Fixed: a spell whose condition isn't met says it does nothing instead of saying it isn't automated."
+    ]
+  },
+  {
     "version": "1.3.438",
     "title": "Overnight update, part one: about 700 cards",
     "notes": [

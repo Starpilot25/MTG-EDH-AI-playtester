@@ -127,8 +127,8 @@ export async function beginTurn(pid) {
     const sl = s.slaveNext;
     s.slaveNext = null;
     if (isAI(sl.of) && sl.by === 'p') {
-      s.slaved = { by: 'p', of: sl.of, turn: s.turn };
-      log('sys', 'You control the AI during this turn: you make all of its choices and see its hand.');
+      if (sl.combatOnly) s.slaveCombat = { by: 'p', of: sl.of, turn: s.turn }; else s.slaved = { by: 'p', of: sl.of, turn: s.turn };
+      log('sys', sl.combatOnly ? 'You control the AI during its combat this turn: you choose its attacks.' : 'You control the AI during this turn: you make all of its choices and see its hand.');
     } else log('sys', "The AI would control your turn — this playtester doesn't support that, so play your turn as the AI would.");
     if (sl.extraAfter) s.extraTurns[pid] = (s.extraTurns[pid] || 0) + 1;
   }
@@ -182,7 +182,7 @@ async function beginDraw(pid) {
   const s = G.s;
   setStep('draw');
   // the player who goes first skips their first draw only in a two-player game (multiplayer Commander: everyone draws)
-  const skipDraw = (s.turn === 1 && !multiplayer()) || skips(pid, 'draw');
+  const skipDraw = (s.turn === 1 && !multiplayer()) || skips(pid, 'draw') || ((s.skipDrawNext || {})[pid] > 0 && (s.skipDrawNext[pid]--, true));
   if (!skipDraw && (isAI(pid) || G.settings.autoDraw)) draw(pid, 1);
   fire({ type: 'drawStep', active: pid });
   await settle();
@@ -194,6 +194,7 @@ async function beginMain1(pid) {
   const s = G.s;
   setStep('main1');
   hooks.render();
+  if (cardsIn(pid, 'battlefield').some((c) => hasSubtype(c, 'Attraction') && !c.phasedOut) && s.visitRolled !== s.turn) { s.visitRolled = s.turn; (await import('./effects.js')).rollToVisit(pid); await settle(); if (G.s !== s) return; } // Unfinity
   // Paradigm: "you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases"
   if (!s.paradigmTurn || s.paradigmTurn[pid] !== s.turn) {
     s.paradigmTurn = { ...(s.paradigmTurn || {}), [pid]: s.turn };
@@ -550,8 +551,8 @@ async function endStepThings(pid) {
     // Faramir, Prince of Ithilien: "you draw a card if they didn't attack you that turn. If they did, create three 1/1 … tokens."
     if (d.kind === 'returnIds') { // Apple of Eden: the cards that weren't played go back
       const back = (d.ids || []).filter((i) => card(i) && card(i).zone === 'exile');
-      for (const i of back) { card(i).faceDown = false; move(i, d.to || 'hand'); }
-      if (back.length) log(d.pid, `${back.length} exiled card${back.length === 1 ? '' : 's'} return${back.length === 1 ? 's' : ''} to ${back.length === 1 ? "its owner's" : "their owner's"} hand.`);
+      for (const i of back) { card(i).faceDown = false; if (d.to === 'bottom') move(i, 'library', { to: 'bottom' }); else if (d.to === 'battlefield') toBattlefield(i, card(i).owner); else move(i, d.to || 'hand'); }
+      if (back.length) log(d.pid, `${back.length} exiled card${back.length === 1 ? '' : 's'} return${back.length === 1 ? 's' : ''} to ${{ bottom: 'the bottom of the library', battlefield: 'the battlefield' }[d.to] || (back.length === 1 ? "its owner's hand" : "their owner's hand")}.`);
       continue;
     }
     if (d.kind === 'destroyIfIdle') { const c = card(d.iid); if (c && c.zone === 'battlefield' && c.attackedTurn !== s.turn) { log(d.pid, `${nameTag(c)} didn't attack and is destroyed.`); destroy(d.iid); } continue; }
@@ -1410,6 +1411,7 @@ function nextCombat() {
 }
 
 async function endCombat(pid) {
+  if (G.s.slaveCombat && G.s.slaved === G.s.slaveCombat) { G.s.slaved = null; G.s.slaveCombat = null; }
   const s = G.s;
   // Merciful Mandate: "end the combat phase" skips the end of combat step — no "at end of combat" triggers, and
   // "at end of combat" exiles/returns wait for the next combat
@@ -1419,6 +1421,7 @@ async function endCombat(pid) {
   for (const d of (s.delayed || []).filter((x) => x.at === 'endCombat')) { // Tahngarth goes home
     s.delayed.splice(s.delayed.indexOf(d), 1);
     const c = card(d.iid);
+    if (d.kind === 'text') { queueEvent({ type: 'runText', iid: d.iid, pid: d.pid, text: d.text, why: 'end of combat' }); continue; }
     if (d.kind === 'destroyTok') { if (c && c.zone === 'battlefield') { log(d.pid, `${nameTag(c)} is destroyed.`); destroy(d.iid); } continue; }
     if (d.kind === 'exileTok') { if (c && c.zone === 'battlefield') { log(d.pid, `${nameTag(c)} is exiled.`); move(d.iid, 'exile'); } continue; }
     if (c && c.zone === 'battlefield' && c.controller !== d.pid) { move(d.iid, 'battlefield', { controller: d.pid }); log(d.pid, `${nameTag(c)} returns to its controller.`); }
@@ -1734,6 +1737,7 @@ async function aiCombat(pid = 'ai') {
     await hooks.priorityWindow('aiBeginCombat', pid);
     if (G.s !== s || s.winner || !inGame(pid)) return;
   }
+  if (s.slaveCombat && s.slaveCombat.of === pid && s.slaveCombat.turn === s.turn) s.slaved = s.slaveCombat; // Secret of Bloodbending: that combat only
   const slaved = aiSlaved() && hooks.slavedAttack;
   if (!slaved) await aiPrepareCombat(hooks);
   if (G.s !== s) return;

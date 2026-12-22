@@ -814,6 +814,7 @@ export function protections(inst) {
     const m = g.match(/^protection from (.+)$/);
     if (m) out.push(m[1]);
   }
+  if (inst.lostProt && G.s && inst.lostProt.turn === G.s.turn) return out.filter((x) => x !== inst.lostProt.from);
   return out;
 }
 
@@ -1059,6 +1060,7 @@ export function manaAbility(inst) {
   // Yedora, Grave Gardener: a face-down Forest land
   if (inst.faceDown && inst.faceDownTypes && /\bLand\b/.test(inst.faceDownTypes)) { const cols = Object.entries(BASIC_COLOR).filter(([k]) => inst.faceDownTypes.includes(k)).map(([, v]) => v); return inst.tapped || inst.phasedOut || !cols.length ? null : { colors: cols, amount: 1 }; }
   if (inst.becameLand && inst.zone === 'battlefield') return inst.tapped || inst.phasedOut ? null : withExtraC(inst, { colors: ['C'], amount: 1 });
+  if (inst.onlyColorless) return inst.tapped || inst.phasedOut ? null : withExtraC(inst, { colors: ['C'], amount: 1 });
   if (blighted(inst)) return inst.tapped || inst.phasedOut ? null : withExtraC(inst, { colors: ['C'], amount: 1 });
   // an effect that gave it a mana ability (Imprisoned in the Moon: "{T}: Add {C}")
   for (const e of inst.layerFx || []) if (e.mana) return isCreature(inst) && inst.sick && !hasKw(inst, 'haste') ? null : { colors: e.mana, amount: 1 };
@@ -2028,6 +2030,8 @@ export function canBlock(blocker, attacker) {
   if (G.s && G.s.sectorBlockTurn === G.s.turn && attacker && blocker.sector !== attacker.sector) return false;
   if (G.s && blocker.noBlockUntil && blocker.noBlockUntil > G.s.turn) return false;
   if (blocker.cantBlockTurn === (G.s && G.s.turn)) return false;
+  if (G.s && attacker && attacker.onlyDefendersBlock === G.s.turn && !hasKw(blocker, 'defender')) return false;
+  if (G.s && attacker && blocker.noBlockIids && blocker.noBlockIids.turn === G.s.turn && blocker.noBlockIids.ids.includes(attacker.iid)) return false;
   { const rv = G.s && G.s.river; if (rv && rv.turn === G.s.turn && attacker && rv.pick[attacker.iid] && !hasKw(blocker, 'flying') && !rv[rv.pick[attacker.iid]].includes(blocker.iid)) return false; } // Raging River
   if (blocker.cantBlockWhile && G.s && G.s.cards[blocker.cantBlockWhile] && G.s.cards[blocker.cantBlockWhile].zone === 'battlefield') return false; // There and Back Again
   if (attacker && blocker.dutyVs && (blocker.counters || {}).duty > 0 && attacker.controller === blocker.dutyVs) return false; // Immortal Obligation
@@ -2114,7 +2118,7 @@ export function canBlock(blocker, attacker) {
 export function canAttack(inst) {
   if (inst.cantAttackWhile && G.s && G.s.cards[inst.cantAttackWhile] && G.s.cards[inst.cantAttackWhile].zone === 'battlefield' && G.s.cards[inst.cantAttackWhile].controller === inst.cantAttackWhileCtl) return false; // Possession Engine
   if (!isCreature(inst) || inst.tapped || inst.pacifiedBy || inst.phasedOut) return false;
-  if (G.s && inst.cantAttackTurn === G.s.turn) return false;
+  if (G.s && (inst.cantAttackTurn === G.s.turn || G.s.peaceTalks >= G.s.turn)) return false;
   { const sk = G.s && (G.s.skipPart || {})[inst.controller]; if (sk && sk.turn === G.s.turn && sk.part === 'combat') return false; }
   { const lc = G.s && G.s.landCombat; if (lc && lc.turn === G.s.turn && lc.pid === inst.controller && lc.n === (G.s.combatNo || {})[inst.controller] && !isLand(inst)) return false; } // Bumi, Unleashed
   // Lovestruck Beast: "This creature can't attack unless you control a 1/1 creature."
@@ -2161,9 +2165,9 @@ export function isDead(inst) {
 // Damage replacement: Fiery Emancipation & co. (sources you control), Gisela (double to opponents, half to you),
 // The Wanderer (no noncombat damage to you or your other permanents).
 // Heroic Sacrifice: damage to a player or their other creatures is dealt to the chosen creature instead
-export function redirectTarget(victimPid, victimIid) {
+export function redirectTarget(victimPid, victimIid, from) {
   const r = G.s && G.s.redirect;
-  if (!r || r.turn !== G.s.turn || r.pid !== victimPid || victimIid === r.iid || (r.playerOnly && victimIid)) return null;
+  if (!r || r.turn !== G.s.turn || r.pid !== victimPid || victimIid === r.iid || (r.playerOnly && victimIid) || (r.from && r.from !== from)) return null;
   const c = G.s.cards[r.iid];
   return c && c.zone === 'battlefield' && !c.phasedOut ? c : null;
 }
@@ -2231,7 +2235,9 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   // Obscuring Haze: "Prevent all damage that would be dealt this turn by creatures your opponents control."
   if (G.s.hazePrevent && src && srcCtl && isCreature(src) && Object.entries(G.s.hazePrevent).some(([p, t]) => t === G.s.turn && p !== srcCtl)) return 0;
   let a = amount;
+  if (src && G.s.colorHush && G.s.colorHush.turn === G.s.turn && !(G.s.noPreventTurn === G.s.turn) && (src.zone === 'battlefield' ? colorsOf(src) : DB[src.def] ? DB[src.def].colors || [] : []).includes(G.s.colorHush.color)) return 0; // Prismatic Strands
   if (src && src.dealsNoDamage) return 0;
+  if (opts.combat && opts.victim && src && src.dblVsCreatures === G.s.turn && isCreature(opts.victim)) a *= 2; // Blind Fury
   for (const x of G.s.colorPlus || []) if (x.turn === G.s.turn && x.pid === srcCtl && src && ((DB[src.def] || {}).colors || []).includes(x.color)) a += x.n; // The Flame of Keld
   if (src && src.dblDmgTurn === G.s.turn) a *= 2; // Overblaze
   if (srcCtl && G.s.players[srcCtl] && G.s.players[srcCtl].doubleDamageTurn === G.s.turn) a *= 2;
@@ -2426,6 +2432,7 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
       }
       const noPrevent = playerFlag(src.controller, 'noPrevent') || G.s.noPreventTurn === G.s.turn;
       if (ev.type === 'player' && ev.amount > 1 && !noPrevent && (G.s.allButOne || []).some((x) => x.turn === G.s.turn && x.iid === ev.from && x.pid === (ev.to || defender))) ev.amount = 1; // Forcefield
+      if (ev.type === 'player' && cards === G.s.cards) { const g = (G.s.guerrilla || []).findIndex((x) => x.turn === G.s.turn && x.from === ev.from && cards[x.to] && cards[x.to].zone === 'battlefield'); if (g >= 0) { ev.type = 'creature'; ev.to = G.s.guerrilla[g].to; G.s.guerrilla.splice(g, 1); } } // Soltari Guerrillas
       if (ev.type === 'player' && !noPrevent && cards === G.s.cards) { const mp = (G.s.mitePrevent || []).findIndex((x) => x.turn === G.s.turn && x.iid === ev.from); if (mp >= 0) { const [x] = G.s.mitePrevent.splice(mp, 1); G.s.miteMake = [...(G.s.miteMake || []), { pid: x.pid, n: ev.amount }]; continue; } } // Ria Ivor
       if (fog && !noPrevent) continue;
       if (fogEx && !noPrevent && !fogEx.some((t) => hasSubtype(src, t))) continue;

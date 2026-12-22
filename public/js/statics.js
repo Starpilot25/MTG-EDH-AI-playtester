@@ -1045,7 +1045,7 @@ export function maxHandSize(pid) {
   if (!G.s) return 7;
   if (G.s.players[pid] && G.s.players[pid].noMaxHand) return Infinity;
   if (G.s.players[pid] && (G.s.players[pid].noMaxHandUntil || 0) > G.s.turn) return Infinity; // Enter the Infinite: until your next turn // Sea Gate Restoration, Ancient Silver Dragon: "for the rest of the game"
-  let max = 7;
+  let max = Math.max(0, 7 - ((G.s.players[pid] || {}).handMinus || 0));
   for (const src of field()) {
     const o = String((textFn ? textFn(src) : '') || '');
     const mine = src.controller === pid;

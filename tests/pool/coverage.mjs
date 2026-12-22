@@ -23,7 +23,8 @@ export function scanCard(rc) {
     if (/\n\d+(?:—\d+|\+) \| /.test(text)) { const [head, ...rows] = text.split(/\n(?=\d+(?:—\d+|\+) \| )/); chk(kind, head.replace(/\.? ?Roll a d20(?: and add [^.\n]+)?\.?\s*$/, '')); for (const r of rows) chk(kind + '-row', r.replace(/^\d+(?:—\d+|\+) \| /, '')); return; }
     const mm = text.match(MODAL);
     if (mm) {
-      if (mm[1].trim()) chk(kind, mm[1].trim());
+      const pre = mm[1].trim().replace(/^(?:[A-Z][a-z]+(?: \d+)? —|haunt target creature:)$/, '');
+      if (pre) chk(kind, pre);
       for (let mode of mm[2].split(/\s*•\s*/).filter(Boolean)) {
         mode = mode.replace(/^\+\{[^}]+\}\s*—\s*/, '').replace(/^[A-Z][A-Za-z' ,!-]{1,40} — (?=[A-Z~])/, '');
         chk(kind + '-mode', mode);
@@ -38,7 +39,7 @@ export function scanCard(rc) {
   try {
     if (c.zone === 'hand') chk('spell', T.E.spellText(c));
     for (const t of T.TR.triggersOf(c)) chk('trigger', t.text);
-    for (const a of T.E.activatedAbilities(c)) if (a.kind !== 'mana' && a.kind !== 'unlock') chk('ability', a.text);
+    for (const a of T.E.activatedAbilities(c)) if (a.kind !== 'mana' && a.kind !== 'unlock' && a.kind !== 'prepared') chk('ability', a.text);
     const o = T.R.oracle(c) || '';
     const lines = o.split('\n').filter((l) => /^(?:When|Whenever|At the beginning)\b/.test(l.replace(/^[A-Z][A-Za-z' ]+ — /, '')));
     // an instant or sorcery's "At the beginning of your next upkeep…" lines are delayed triggers inside the spell text (checked above)
