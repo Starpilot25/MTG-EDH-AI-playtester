@@ -1,3 +1,4 @@
+import { countHook } from './state.js';
 // Continuous effects read from permanents' rules text: anthems and lords, keyword grants,
 // cost changes, replacement effects, and counting phrases ("the number of creatures you control").
 import { DB } from './data.js';
@@ -565,6 +566,8 @@ function staticModsRaw(c, helpers) {
       for (const kw of gs) out.timed.push({ kw, ts: src.ts || 0 });
     }
   }
+  // Archangel of Strife: +3/+0 for the creatures of players who chose war, +0/+3 for peace
+  if (G.s.strife) for (const p of Object.keys(G.s.players)) for (const i of G.s.players[p].zones.battlefield) { const x = G.s.cards[i], side = x && x.sides && !x.phasedOut && !abilitiesGone(x) && x.sides[c.controller]; if (side === 'war') out.p += 3; else if (side) out.t += 3; }
   selfBuffs(c, helpers, out);
   return out;
 }
@@ -728,7 +731,7 @@ export function playerFlag(pid, flag) {
 
 // ------------------------------------------------------------ counting phrases
 // "the number of creatures you control", "cards in your hand", "your devotion to black"…
-queueMicrotask(() => { G.countPhraseHook = (pid, phrase, srcIid) => countPhrase(pid, phrase, rulesHelpersObj, srcIid); });
+countHook((pid, phrase, srcIid) => countPhrase(pid, phrase, rulesHelpersObj, srcIid));
 // "creature with defender you control" (Wingmantle Chaplain) reads the same as "creature you control with defender"
 // effects.js counts a few more things (parties, stickers, "of its colors"…) and plugs them in here
 var moreCounts; // var: effects.js may plug in before this file has run
@@ -753,6 +756,9 @@ function countPhraseTop(pid, phrase, helpers, srcIid) {
 function countPhraseRaw(pid, phrase, helpers, srcIid) {
   let p = String(phrase || '').toLowerCase().replace(/^(?:the )?(?:total )?number of /, '').replace(/\.$/, '').trim()
     .replace(/\b(?:defending player|that player|the defending player) controls$/, 'an opponent controls'); // two players: the only one it can be
+  // Indominus Rex: "draw a card for each counter on it"; Ixidron: "face-down creatures on the battlefield"
+  if (/^counters? on (?:it|~|this creature|this artifact|this enchantment)$/.test(p) && srcIid && G.s && G.s.cards[srcIid] && !G.s.cards[srcIid].attachedTo) return Object.values(G.s.cards[srcIid].counters || {}).reduce((a, v) => a + (v || 0), 0);
+  if (/^face-down creatures on the battlefield$/.test(p) && G.s) return Object.values(G.s.cards).filter((c) => c.zone === 'battlefield' && c.faceDown && !c.phasedOut).length;
   if (/^(?:your )?life total$/.test(p) && G.s) return Math.max(0, G.s.players[pid].life);
   // Jeleva: "the amount of mana spent to cast ~" (0 when it was put onto the battlefield or cast for free)
   if (/^the amount of mana spent to cast (?:~|this creature|this spell|it|[a-z][a-z' ,-]*)$/.test(p) && srcIid && G.s && G.s.cards[srcIid]) return G.s.cards[srcIid].manaSpent || 0;

@@ -25,7 +25,7 @@ import { helpers } from './rules.js';
 import { fire, settle, resolveCastSelfNow, T } from './triggers.js';
 import { seats, opponents, isAI, multiplayer, allBattlefields, seatName, inGame } from './state.js';
 import { oldSetOf } from './oldsets.js';
-import { nameLockedAbility, nameSpellTax, nameSpellBanned } from './rules.js';
+import { nameLockedAbility, nameSpellTax, nameSpellBanned, nameLandBanned } from './rules.js';
 import { nextTurnNumber, noteBend, noteExert } from './state.js';
 import { goad } from './state.js';
 import { seatNameCap } from './state.js';
@@ -746,7 +746,7 @@ export function timingOk(pid, c, opt) {
   if (s.noSpellsTurn && s.noSpellsTurn[pid] === s.turn) return false; // Revel in Silence
   if (s.noISTurn && s.noISTurn[pid] === s.turn && /\b(?:Instant|Sorcery)\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return false; // Azor, Abeyance
   if (s.noSpellsUntil && s.noSpellsUntil[pid] > s.turn) return false; // Innocuous Researcher
-  if (nameSpellBanned(c)) return false; // Meddling Mage, Nevermore
+  if (nameSpellBanned(c, pid)) return false; // Meddling Mage, Nevermore
   if (s.noNoncreatureTurn && s.noNoncreatureTurn.turn === s.turn && s.noNoncreatureTurn.pids.includes(pid) && !/\bCreature\b/.test(((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '').split('—')[0])) return false; // Ranger-Captain of Eos
   if (s.noCreatureSpellsUntil && s.noCreatureSpellsUntil >= s.turn && /\b(?:Creature|Planeswalker)\b/.test(((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '').split('—')[0])) return false; // Single Combat
   if (s.flashNext && s.flashNext[pid] === s.turn && !opt.sorcery) return true; // Ride the Avalanche
@@ -946,7 +946,12 @@ async function castSpellInner(pid, iid, opt, env) {
         aiScore: (t) => Object.keys(analyze(t)).length,
       });
       if (!info.modes || (!info.modes.length && !/any number/.test(want))) throw new Cancelled();
-      if (escalate && info.modes.length > 1) for (let k = 1; k < info.modes.length; k++) info.extraMana = (info.extraMana || '') + escalate.mana;
+      if (escalate && info.modes.length > 1 && !escalate.mana && escalate.other) {
+        // Collective Effort, Collective Brutality: escalate paid by tapping a creature or discarding a card, once for each extra mode
+        let paid = 1;
+        while (paid < info.modes.length && (await payOtherCost(pid, escalate.other, c, env))) paid++;
+        info.modes = info.modes.slice(0, paid);
+      } else if (escalate && info.modes.length > 1) for (let k = 1; k < info.modes.length; k++) info.extraMana = (info.extraMana || '') + escalate.mana;
       if (spree || tiered) for (const k of info.modes) {
         const sm = modes[k].match(/^\+((?:\{[^}]+\})+)/);
         if (sm) info.extraMana = (info.extraMana || '') + sm[1];
@@ -986,6 +991,8 @@ async function castSpellInner(pid, iid, opt, env) {
       for (let k = 0; k <= 10 && k + 1 <= targets; k++) { const x = spare - k * mv(mk); if (x < 1) break; const v = x * (k + 1); if (v > bestV) { bestV = v; best = k; } }
       aiTimes = best;
     }
+    // colors count too: Marshal's Anthem kicked nine times needs nine white
+    while (aiTimes > 0 && isAI(pid) && !/\{X\}/.test(f.manaCost || '') && !payCost((f.manaCost || DB[c.def].manaCost || '') + (info.extraMana || '') + mk.repeat(aiTimes), manaSources(pid, { spell: c }))) aiTimes--;
     const times = await ch.chooseNumber({ prompt: `Multikicker ${mk}: how many times?`, min: 0, max: 10, ai: aiTimes });
     for (let k = 0; k < times; k++) info.extraMana = (info.extraMana || '') + mk;
     info.kicked = times;
@@ -1707,8 +1714,9 @@ async function resolveSpell(pid, c, opt, info, env) {
     // Clone & co.: choose what it copies before it enters
     const preName = cardName(c);
     const copied = await enterAsCopy(pid, c, env.choosers);
+    c.copyDone = !!copied;
+    toBattlefield(c.iid, pid, { ...(env.pos || {}), ...(await giveAway(c, pid, env)) });
     c.copyDone = true;
-    toBattlefield(c.iid, pid, env.pos || {});
     // haste from how it was cast: Thundermane Dragon (from the top of the library), Carnelian Orb's mana
     if (card(c.iid) && isCreature(c) && (c.hasteOnEnter || (c.castFrom === 'library' && topAccess(pid).haste))) c.eotGrants = [...(c.eotGrants || []), 'haste'];
     delete c.hasteOnEnter;
@@ -2276,10 +2284,18 @@ export async function payOtherCost(pid, text, src, env) {
   return true;
 }
 
+// "enters under the control of an opponent of your choice": which one (toBattlefield picks when nobody is asked)
+async function giveAway(c, pid, env) {
+  const foes = opponents(pid).filter(inGame);
+  if (isAI(pid) || foes.length < 2 || !/\benters under the control of an opponent of your choice\./.test(oracle(c))) return {};
+  const k = await env.choosers[pid].choose({ prompt: `${cardName(c)}: which opponent gets it?`, options: foes.map((p) => ({ label: seatName(p) })), aiPick: () => 0 });
+  return { giveTo: foes[k] || foes[0] };
+}
 // ------------------------------------------------------------ lands
 export function landOptions(pid, c) {
   const d = DB[c.def];
   const out = [];
+  if (nameLandBanned(c)) return out; // Null Chamber
   if (isLandFace(d.faces[0])) out.push({ face: 0, label: `Play ${d.faces[0].name}` });
   if ((d.layout === 'modal_dfc' || d.layout === 'transform') && d.faces[1] && isLandFace(d.faces[1]) && d.layout === 'modal_dfc') out.push({ face: 1, label: `Play ${d.faces[1].name}` });
   return out;
@@ -2556,8 +2572,11 @@ export async function activateAbility(pid, c, ab, env) {
     applyPayment(pid, p);
     return p;
   };
+  // Dollhouse of Horrors, Osgir, Jhoira of the Ghitu: "the exiled card" is the one exiled to pay for this
+  const exiledCard = / exiled card\b/i.test(ab.text || '') && /\bexile\b/i.test(ab.costText || ab.raw || '') ? new Set(Object.values(s.cards).filter((x) => x.zone === 'exile').map((x) => x.iid)) : null;
+  const exiledNow = () => { const x = exiledCard && Object.values(s.cards).find((y) => y.zone === 'exile' && !exiledCard.has(y.iid) && y.iid !== (c && c.iid)); return x ? { it: { iid: x.iid }, them_: [x.iid] } : {}; };
   let tappedForCost = null; // Cryptic Gateway: "each creature tapped this way"
-  const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && s.stack ? s.stack.iid : null, ...(tappedForCost ? { tappedThisWay: tappedForCost } : {}), ...extra });
+  const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && s.stack ? s.stack.iid : null, ...(tappedForCost ? { tappedThisWay: tappedForCost } : {}), ...exiledNow(), ...extra });
   if (c && c.noAbilitiesTurn === s.turn && ab.kind !== 'mana') return env.say("That permanent's activated abilities can't be activated this turn.");
   if (c && G.s.noAbilTurn && G.s.noAbilTurn[c.controller] === G.s.turn && ab.kind !== 'mana') return env.say("You can't activate abilities this turn."); // Abeyance
   if (c && c.noActUntil > G.s.turn && ab.kind !== 'mana') return env.say(`${cardName(c)}'s abilities can't be activated right now.`);

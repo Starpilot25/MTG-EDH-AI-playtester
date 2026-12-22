@@ -712,6 +712,7 @@ export function hasKw(inst, kw) {
   if (inst.textIs != null) return inst.textIs.split('\n').some((l) => !/[.:"]/.test(l.replace(/\([^)]*\)/g, '')) && new RegExp('\\b' + kw.replace(/[^a-z ]/g, '') + '\\b', 'i').test(l.replace(/\([^)]*\)/g, ''))) || (inst.grants || []).includes(kw) || (inst.eotGrants || []).includes(kw);
   if (G.s && inst.losesUntil && inst.losesUntil.until > G.s.turn && inst.losesUntil.kws.includes(kw)) return false;
   if (inst.lostKws && inst.lostKws.includes(kw)) return false;
+  if (inst.auraBuffs) for (const k in inst.auraBuffs) if (inst.auraBuffs[k].loses && inst.auraBuffs[k].loses.includes(kw)) return false; // Colossus Hammer
   if (kw === 'defender' && inst.lostDefender) return false; // Guardian of the Ages
   if (G.s && inst.eotLoses && inst.eotLoses.turn === G.s.turn && inst.eotLoses.kws.includes(kw)) return false; // "target creature loses flying until end of turn"
   // Shadowspear / Arcane Lighthouse: "Permanents your opponents control lose hexproof and indestructible until end of turn"
@@ -2648,6 +2649,7 @@ export function nameLockedAbility(c, ab) {
   if (c.noActTapped) { if (c.tapped) return c; delete c.noActTapped; } // Braided Net
   if (c.noActivateEver) return c;
   if (c.noActivateTurn === G.s.turn && !(ab && ab.kind === 'mana')) return c; // Trickbind
+  if (G.s.fences) for (const p of seats()) for (const i of G.s.players[p].zones.battlefield) { const x = G.s.cards[i]; if (x && x.fenceOf === c.iid && !x.phasedOut && !abilitiesGone(x)) return x; } // Scheming Fence
   const names = namesOfCard(c);
   for (const { x, m } of namers(/Activated abilities of sources with the chosen name can't be activated( unless they're mana abilities)?/i)) {
     if (!names.includes(x.chosenName)) continue;
@@ -2662,7 +2664,11 @@ export function nameSpellTax(c) {
   return namers(/Spells with the chosen name cost \{(\d+)\} more to cast/i).reduce((a, { x, m }) => a + (names.includes(x.chosenName) ? +m[1] : 0), 0);
 }
 // Meddling Mage, Nevermore: "Spells with the chosen name can't be cast."
-export function nameSpellBanned(c) {
+export const nameLandBanned = (c) => { const names = namesOfCard(c); return namers(/lands with the chosen names? can't be played/i).some(({ x }) => names.includes(x.chosenName) || (x.chosenNames2 || []).some((n) => names.includes(n))); };
+export function nameSpellBanned(c, pid) {
   const names = namesOfCard(c);
-  return namers(/Spells with the chosen name can't be cast/i).find(({ x }) => names.includes(x.chosenName)) || null;
+  // Null Chamber (two names), Alhammarret (only its controller's opponents)
+  const named = (x) => names.includes(x.chosenName) || (x.chosenNames2 || []).some((n) => names.includes(n));
+  return (namers(/Spells with the chosen names? can't be cast/i).find(({ x }) => named(x))
+    || namers(/Your opponents can't cast spells with the chosen name/i).find(({ x }) => named(x) && x.controller !== (c.zone === 'battlefield' ? c.controller : pid || c.owner))) || null;
 }

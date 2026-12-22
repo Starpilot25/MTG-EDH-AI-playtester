@@ -2,6 +2,7 @@
 import { DB } from './data.js';
 import { isCreature, isLand, power, toughness, isDead, def, isType, hasKw, oracle, face, typeLine, hasSubtype, abilitiesGone, pairGrantText } from './rules.js';
 import { repl, playerFlag } from './statics.js';
+import { hasAsEnters } from './asenters.js';
 
 export const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command'];
 export const STEPS = ['untap', 'upkeep', 'draw', 'main1', 'combat', 'main2', 'end'];
@@ -507,7 +508,7 @@ export function log(who, html) {
 }
 
 // ------------------------------------------------------------ zone movement
-const RESET = ['noActUntil', 'onRegen', 'noCountersWhile', 'takesForTeam', 'regenSteal', 'tapOnLose', 'qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
+const RESET = ['asPending', 'notedLife', 'fenceOf', 'sides', 'chosenNames2', 'noActUntil', 'onRegen', 'noCountersWhile', 'takesForTeam', 'regenSteal', 'tapOnLose', 'qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
   'blocking', 'animated', 'crewedTurn', 'saddledTurn', 'stationCreature', 'regen', 'goaded', 'detainedUntil', 'monstrous',
   'renowned', 'classLevel', 'proto', 'setPT', 'modesUsed', 'chosenColor', 'lostAbilities', 'endOfTurn', 'endOfTurnWho', 'eotUnlessBlessing', 'blightLand', 'becameLand', 'exileIfLeaves', 'noUntapUntil', 'phasedOut', 'phasedUntil', 'phaseInTapped', 'exiledLinked', 'sector', 'chosenType', 'floated',
   'cantBlockTurn', 'unblockableTurn', 'suspected', 'mutated', 'usedAbilities', 'kicked', 'bargained', 'castMode', 'xPaid', 'impending',
@@ -861,7 +862,7 @@ function entering(c, opts) {
   }
   const o = oracle(c).replace(/\([^)]*\)/g, '');
   const f = face(c);
-  if (isType(c, 'Planeswalker') && c.counters.loyalty === undefined) c.counters.loyalty = parseInt(f.loyalty, 10) || 0;
+  if (isType(c, 'Planeswalker') && c.counters.loyalty === undefined) c.counters.loyalty = /^x$/i.test(f.loyalty || '') ? c.xPaid || 0 : parseInt(f.loyalty, 10) || 0; // Nissa, Steward of Elements: X
   if (isType(c, 'Battle') && c.counters.defense === undefined) c.counters.defense = parseInt(f.defense, 10) || 0;
   let m;
   // "enters with N +1/+1 counters", "enters with X …", modular, graft, fading, vanishing, sunburst-ish
@@ -873,9 +874,9 @@ function entering(c, opts) {
     if (mm[3]) k *= typeof c.kicked === 'number' ? c.kicked : c.kicked ? 1 : 0;
     // Ascendant Packleader: "… with a +1/+1 counter on it if you control a permanent with mana value 4 or greater"
     // Jeska: "… with a loyalty counter on her for each time you've cast a commander from the command zone this game"
-    if (mm[4] && G.countPhraseHook) {
+    if (mm[4] && countHook()) {
       let v = null;
-      try { v = G.countPhraseHook(c.controller, mm[4].replace(/^ for each /i, ''), c.iid); } catch (e) { v = null; }
+      try { v = countHook()(c.controller, mm[4].replace(/^ for each /i, ''), c.iid); } catch (e) { v = null; }
       if (typeof v === 'number') k *= v;
     }
     if (mm[5] && condHook()) {
@@ -885,6 +886,7 @@ function entering(c, opts) {
     }
     if (k) addCounters(c, mm[2].toLowerCase(), k, { silent: true });
   }
+  enterWithCount(c, o);
   // Oath of Gideon: "Each planeswalker you control enters with an additional loyalty counter on it."
   if (isType(c, 'Planeswalker'))
     for (const iid of s.players[c.controller].zones.battlefield) {
@@ -919,12 +921,41 @@ function entering(c, opts) {
   if (repl('oppPermsTapped', c.controller) || G.s.allEnterTapped === G.s.turn) c.tapped = true;
   if (/^Living weapon|\bLiving weapon\b/m.test(o) || /\bFor Mirrodin!/m.test(o) || /\bJob select\b/i.test(o)) queueEvent({ type: 'germ', iid: c.iid, controller: c.controller });
   if (!c.copyDone && !c.origDef && /You may have [^.\n]+ enter(?: the battlefield)?(?: tapped)? as a copy of/i.test(DB[c.def].faces[c.face || 0].oracle || DB[c.def].faces[0].oracle || '')) c.clonePending = true; // see stateBased
+  if (hasAsEnters(c)) c.asPending = true; // Sutured Ghoul, The Mimeoplasm: handled first thing when its enters event is
+  dinosaurs(c);
   queueEvent({ type: 'enters', iid: c.iid, controller: c.controller, creature: isCreature(c), token: c.token, land: isLand(c), def: c.def });
   if (isLand(c)) queueEvent({ type: 'landfall', iid: c.iid, controller: c.controller, from: c.enteredFrom });
   void opts;
   void s;
 }
 
+// "enters with X +1/+1 counters on it, where X is …", "a number of … counters equal to …", "twice X", "your choice of a … or … counter"
+function enterWithCount(c, o) {
+  const line = o.split('\n').find((l) => /^(?:[^\n.]*? — )?[^\n.:"]*? enters (?:tapped )?with (?:x|twice x|a number of|your choice of|an? \+1\/\+1 counter, )/i.test(l) && !/^(?:each|another|other|whenever|when|if) /i.test(l));
+  if (!line) return;
+  const put = (kind, k) => { if (k > 0) addCounters(c, kind.toLowerCase(), k, { silent: true }); };
+  const count = (ph) => { const f = condHook.amount; return f ? f(ph.trim(), c) || 0 : 0; };
+  let m;
+  if ((m = line.match(/enters (?:tapped )?with (twice )?x ([+-]\d+\/[+-]\d+|[a-z]+) counters? on (?:it|him|her|them),? where x is ([^.\n]+)/i))) {
+    if (c.xPaid) removeEnterX(c, m[2].toLowerCase());
+    return put(m[2], count(m[3]) * (m[1] ? 2 : 1));
+  }
+  if ((m = line.match(/enters (?:tapped )?with twice x ([+-]\d+\/[+-]\d+|[a-z]+) counters? on (?:it|him|her|them)/i))) return put(m[1], 2 * (c.xPaid || 0));
+  if ((m = line.match(/enters (?:tapped )?with a number of ([+-]\d+\/[+-]\d+|[a-z]+) counters on (?:it|him|her|them) equal to ([^.\n]+)/i))) return put(m[1], count(m[2]));
+  if ((m = line.match(/enters (?:tapped )?with your choice of (two different counters on it from among )?([^.\n]+?)(?: counter)?(?: on (?:it|him|her))?\.?$/i))) {
+    const kinds = m[2].split(/,? or |,? and |, /).map((k) => k.replace(/^an? /i, '').replace(/ counters?$/i, '').trim().toLowerCase()).filter(Boolean);
+    return queueEvent({ type: 'enterCounterChoice', iid: c.iid, controller: c.controller, kinds, n: m[1] ? 2 : 1 });
+  }
+  if (/enters with a \+1\/\+1 counter, /i.test(line)) for (const k of line.matchAll(/an? ([+-]\d+\/[+-]\d+|[a-z]+) counter/gi)) put(k[1], 1);
+}
+// Displaced Dinosaurs: "As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types."
+function dinosaurs(c) {
+  const tl = typeLine(c);
+  if (!/\b(?:Artifact|Legendary|Saga)\b/.test(tl)) return;
+  if (!cardsIn(c.controller, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /As a historic permanent you control enters, it becomes a 7\/7 Dinosaur creature/i.test(oracle(x)))) return;
+  c.animated = { ts: nextStamp(), p: 7, t: 7, types: 'Dinosaur Creature', until: 'forever', setsPT: true };
+}
+function removeEnterX(c, kind) { if (c.counters[kind]) { c.counters[kind] -= c.xPaid; if (c.counters[kind] <= 0) delete c.counters[kind]; } }
 // "Each [other] <kind> you control enters with an additional … counter" for a permanent entering now. With onlySub, only
 // the effects that care about that creature type (Adaptive Automaton's chosen type, picked as it enters: Giada sees it).
 export function enterCounterBonus(c, onlySub = null) {
@@ -1339,7 +1370,8 @@ export function changeLife(pid, delta, reason) {
 export function checkLoss(pid) {
   const pl = G.s.players[pid];
   if (pl.lost) return;
-  if (pl.life <= 0 && !hasLoseImmunity(pid)) loseGame(pid, 'life total reached 0');
+  // Lich, Phyrexian Unlife, Transcendence: "You don't lose the game for having 0 or less life."
+  if (pl.life <= 0 && !hasLoseImmunity(pid) && !cardsIn(pid, 'battlefield').some((c) => !c.phasedOut && /You don't lose the game for having 0 or less life/i.test(oracle(c)))) loseGame(pid, 'life total reached 0');
   else if (pl.poison >= 10) loseGame(pid, '10 poison counters');
   else if (Object.values(pl.cmdDmg).some((v) => v >= 21)) loseGame(pid, '21 commander damage');
 }
@@ -1612,7 +1644,7 @@ export function stateBased() {
   }
   // Dandân, Covetous Dragon, Phylactery Lich: "When you control no Islands, sacrifice this creature." (checked as the state arises)
   for (const c of Object.values(s.cards)) {
-    if (c.zone !== 'battlefield' || c.phasedOut) continue;
+    if (c.zone !== 'battlefield' || c.phasedOut || c.asPending) continue;
     const d = DB[c.def];
     if (!d || !/When you control no /.test((d.faces || []).map((f) => f.oracle || '').join('\n'))) continue;
     if (abilitiesGone(c)) continue;
@@ -1723,7 +1755,7 @@ export function stateBased() {
       for (const c of cardsIn(pid, 'battlefield')) {
         // a clone that was just put onto the battlefield by an effect hasn't chosen what to copy yet (that happens as its
         // enters event is handled): it isn't a 0/0 Clone in the meantime (Temporal Tribulation returning Colossal Clone Master)
-        if (c.clonePending && !c.copyDone && !c.origDef) continue;
+        if ((c.clonePending && !c.copyDone && !c.origDef) || c.asPending) continue;
         if (isCreature(c) && toughness(c) <= 0) died.push({ c, zero: true });
         else if (isCreature(c) && isDead(c)) died.push({ c });
         else if (isType(c, 'Planeswalker') && !isCreature(c) && (c.counters.loyalty || 0) <= 0 && c.enteredTurn !== undefined
@@ -1831,9 +1863,15 @@ function legendRule() {
 }
 
 // Put a card onto the battlefield, choosing a free spot for the player's side.
+const s_life = (p) => G.s.players[p].life;
 export function toBattlefield(iid, pid, opts = {}) {
   if (G.s) G.s.lastEntered = iid; // "That creature is a black Zombie…" after a reanimation
   const c = card(iid);
+  // Xantcha, Pendant of Prosperity, Captive Audience: "enters under the control of an opponent of your choice"
+  if (c && !opts.faceDown && !c.faceDown && DB[c.def] && /\benters under the control of an opponent of your choice\./.test((DB[c.def].faces[c.face || 0] || {}).oracle || '')) {
+    const foes = opponents(pid).filter(inGame);
+    if (foes.length) pid = foes.includes(opts.giveTo) ? opts.giveTo : [...foes].sort((a, b) => s_life(b) - s_life(a))[0];
+  }
   const pos = pid === 'p' && (opts.x === undefined || opts.x === null) ? freeSpot(c) : {};
   const r = move(iid, 'battlefield', { controller: pid, ...pos, ...opts });
   // Rite of Harmony: "Whenever a creature or enchantment you control enters this turn, draw a card."
@@ -1920,7 +1958,13 @@ function tokenAdditions(defId, pid, n) {
 }
 
 export const TOKEN_CAP = 1000;
-export function createToken(defId, pid, n = 1, opts = {}) {
+// remembers what this spell or ability has made ("those tokens", Martial Coup's "all other creatures")
+export function createToken(...a) {
+  const made = createTokenRaw(...a), e = G.curEnv;
+  if (e && Array.isArray(made) && made.length) e.newTokens = [...(e.newTokens || []), ...made.map((t) => (t && t.iid) || t)];
+  return made;
+}
+function createTokenRaw(defId, pid, n = 1, opts = {}) {
   defId = canonicalToken(defId);
   // Crafty Cutpurse: "each token that would be created under an opponent's control this turn is created under your control instead"
   if (G.s && G.s.cutpurse) { const th = Object.entries(G.s.cutpurse).find(([k, t]) => t === G.s.turn && k !== pid && opponents(pid).includes(k)); if (th) pid = th[0]; }
@@ -2081,3 +2125,4 @@ export { def };
 
 // effects.js's evalCond, for the files it imports (state.js, rules.js)
 export function condHook(fn) { if (fn) condHook.fn = fn; return condHook.fn; }
+export function countHook(fn) { if (fn) countHook.fn = fn; return countHook.fn; }

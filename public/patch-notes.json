@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.3.447",
+    "title": "Popular cards, double-checked",
+    "notes": [
+      "We watched what 2,400 of the most-played Commander precon cards really do in a game, and fixed the ones that were quietly wrong.",
+      "Card draw: Wheel of Fortune and similar cards now work for every player. Sphinx's Revelation no longer does nothing, and Decree of Pain draws a card for each creature destroyed.",
+      "Board wipes: Martial Coup and Phyrexian Rebirth no longer destroy the tokens they just made. White Sun's Twilight now wipes the board when X is 5 or more. Hex hits up to six targets.",
+      "About 35 creatures now enter with the counters they were missing, including Prime Speaker Zegana, Realm Seekers and Custodi Soulbinders.",
+      "About 35 cards that say \"As this enters...\" now do it. The Mimeoplasm, Sutured Ghoul, Ixidron and Living Lore no longer die on arrival, and Xantcha and Captive Audience go to an opponent.",
+      "Colossus Hammer now takes flying away, and Lignify and similar Auras really remove abilities.",
+      "Also fixed: Jhoira of the Ghitu, Dollhouse of Horrors, Incremental Blight, Cone of Flame, Benevolent Offering, Evolutionary Escalation, Altered Ego, Lavalanche, Captain Kirk, Grilka and more.",
+      "The AI no longer gives you its best creature with Domineering Will or pumps your creature with Hunter's Prowess, and it aims small damage at things it can actually kill."
+    ]
+  },
+  {
     "version": "1.3.446",
     "title": "Every card, actually played",
     "notes": [

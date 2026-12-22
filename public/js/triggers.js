@@ -15,6 +15,7 @@ import {
   resolveEffects, stripName, knownEffect, bindTriggerHooks, addMana, Cancelled, attachTo, matchesFilter, spellText, pumpEOT, subtypeWords, evalCond, activatedAbilities,
 } from './effects.js';
 import { kwList } from './statics.js';
+import { runAsEnters } from './asenters.js';
 import { grammarTriggers } from './triggergrammar.js';
 // Intervening "if" (rule 603.4): "At the beginning of your end step, if you gained life this turn, …" doesn't trigger at all
 // when the condition is false (it's checked again when it resolves)
@@ -3446,6 +3447,21 @@ async function specialEvent(ev) {
       log(sh.owner, `${nameTag(a)} gets −${sh.n}/−0 as it attacks.`);
     }
   }
+  if (ev.type === 'enterCounterChoice') {
+    const c = card(ev.iid);
+    if (!c || c.zone !== 'battlefield') return true;
+    let left = ev.kinds.slice();
+    const RANK = ['flying', 'double strike', 'hexproof', 'indestructible', 'deathtouch', 'lifelink', 'trample', 'menace', '+1/+1', 'first strike', 'vigilance', 'reach'];
+    for (let i = 0; i < ev.n && left.length; i++) {
+      let k = left.slice().sort((a, b) => (RANK.indexOf(a) + 99) % 99 - (RANK.indexOf(b) + 99) % 99)[0];
+      if (!isAI(ev.controller) && left.length > 1) { const x = await T.choose({ prompt: `${cardName(c)} enters with which counter?`, options: left.map((label) => ({ label })), aiPick: () => 0 }); k = left[x] || left[0]; }
+      addCounters(c, k, 1);
+      left = left.filter((x) => x !== k);
+      log(ev.controller, `${nameTag(c)} enters with ${/^[aeiou]/.test(k) ? 'an' : 'a'} ${k} counter.`);
+    }
+    T.render();
+    return true;
+  }
   if (ev.type === 'payToUntap') {
     const c = card(ev.iid);
     if (!c || c.zone !== 'battlefield' || !c.tapped) return true;
@@ -3602,6 +3618,7 @@ export async function settle() {
       if (ev.type === 'enters') {
         const ec = card(ev.iid);
         if (ec) delete ec.clonePending;
+        if (ec && ec.asPending) { delete ec.asPending; if (ec.zone === 'battlefield') await runAsEnters(ec, T, { chooseCreatureType }); }
         if (ec && ec.zone === 'battlefield' && !ec.copyDone && !ec.origDef && /You may have [^.\n]+ enter(?: the battlefield)?(?: tapped)? as a copy of/i.test(DB[ec.def].faces[ec.face || 0].oracle || DB[ec.def].faces[0].oracle || '')) {
           ec.copyDone = true;
           const { enterAsCopy } = await import('./effects.js');

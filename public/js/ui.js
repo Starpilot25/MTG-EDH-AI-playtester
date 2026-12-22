@@ -1,3 +1,4 @@
+import { countHook } from './state.js';
 // The tabletop: rendering, drag and drop, menus, dialogs and shortcuts.
 import { reportHtml, reportText, wireChart, recordResult } from './report.js';
 import { openProblem, openFind, renderTodo, todoClick } from './tabletools.js';
@@ -218,11 +219,11 @@ function cardHTML(c, opts = {}) {
     }
   }
   // Commander's Insignia and other "creatures you control get +1/+1 for each …" anthems: show the bonus they give right now
-  if (c.zone === 'battlefield' && !c.faceDown && G.countPhraseHook) {
+  if (c.zone === 'battlefield' && !c.faceDown && countHook()) {
     const am = oracle(c).match(/\b([A-Za-z ,'-]+?) (?:you control )?gets? \+(\d+)\/\+(\d+) for each ([^.\n]+)/);
     if (am && !/^(?:~|this creature|it|enchanted creature|equipped creature)$/i.test(am[1].trim()) && !new RegExp('^' + cardName(c).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i').test(am[1].trim())) {
       let n = null;
-      try { n = G.countPhraseHook(c.controller, am[4].trim().toLowerCase(), c.iid); } catch (e) { n = null; }
+      try { n = countHook()(c.controller, am[4].trim().toLowerCase(), c.iid); } catch (e) { n = null; }
       if (typeof n === 'number') {
         const bp = n * +am[2], bt = n * +am[3];
         badges.push(`<span class="badge plus" title="${esc(am[1].trim() + (/ you control gets? \+/.test(am[0]) ? ' you control' : ''))} get +${bp}/+${bt} right now (${n} × ${esc(am[4].trim())})">+${bp}/+${bt}</span>`);

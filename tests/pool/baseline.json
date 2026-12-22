@@ -382,9 +382,6 @@
  "Demonic Bargain": [
   "spell: Exile the top thirteen cards of your library, then search your library for a card. Put that card into your hand, then shuffle."
  ],
- "Denry Klin, Editor in Chief": [
-  "trigger: if ~ has counters on it, put the same number of each kind of counter on that creature."
- ],
  "Desecrate Reality": [
   "spell: For each opponent, exile up to one target permanent that player controls with an even mana value. \nIf at least three colorless mana was spent to cast ~, return "
  ],
@@ -514,9 +511,6 @@
  "Finale of Glory": [
   "spell: Create X 2/2 white Soldier creature tokens with vigilance. If X is 10 or more, also create X 4/4 white Angel creature tokens with flying and vigilance."
  ],
- "Finale of Revelation": [
-  "spell: Draw X cards. If X is 10 or more, instead shuffle your graveyard into your library, draw X cards, untap up to five lands, and you have no maximum hand size for "
- ],
  "Firecannon Blast": [
   "spell: ~ deals 3 damage to target creature.\n~ deals 6 damage instead if you attacked this turn."
  ],
@@ -584,9 +578,6 @@
  ],
  "Genesis Device": [
   "ability: Sacrifice any number of lands you control, then search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle."
- ],
- "Get Out": [
-  "spell-mode: Return one or two target creatures and/or enchantments you own to your hand."
  ],
  "Geth's Summons": [
   "spell: Return up to one target creature card from your graveyard to the battlefield.\nFor each opponent who has three or more poison counters as you cast ~, put up to o"
