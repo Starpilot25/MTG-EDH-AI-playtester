@@ -1,6 +1,7 @@
 // The tabletop: rendering, drag and drop, menus, dialogs and shortcuts.
 import { reportHtml, reportText, wireChart, recordResult } from './report.js';
 import { applyTheme, themeDoc, decorate } from './theme.js';
+import { blockCapacity, minBlockers, maxBlockers } from './blockrules.js';
 import { DB, searchTokens, imageHooks, forgetCachedCard } from './data.js';
 // A card picture that doesn't load (the saved address went stale, e.g. Scryfall replaced the scan): try once more through
 // Scryfall's by-name image link, and forget the saved card so the next deck load picks up the current picture.
@@ -3225,12 +3226,17 @@ function blockClick(c) {
   if (c.controller === 'p') {
     if (!isCreature(c) || c.tapped) return toast('Pick an untapped creature to block with.');
     // clicking an assigned blocker removes it
-    for (const k of Object.keys(cb.blocks)) {
-      if (cb.blocks[k].includes(c.iid)) {
-        cb.blocks[k] = cb.blocks[k].filter((b) => b !== c.iid);
-        cb.selected = null;
-        return render();
-      }
+    const on = Object.keys(cb.blocks).filter((k) => cb.blocks[k].includes(c.iid));
+    // it can block more creatures than it does (Palace Guard, Brave the Sands): select it again to add another attacker
+    if (on.length && on.length < blockCapacity(c) && cb.selected !== c.iid && on.length < cb.attackers.length) {
+      cb.selected = c.iid;
+      toast(`${cardName(c)} can block ${blockCapacity(c) >= 99 ? 'any number of creatures' : `${blockCapacity(c) - on.length} more`}: click another attacker, or click it again to take it off.`);
+      return render();
+    }
+    if (on.length) {
+      for (const k of on) cb.blocks[k] = cb.blocks[k].filter((b) => b !== c.iid);
+      cb.selected = null;
+      return render();
     }
     cb.selected = cb.selected === c.iid ? null : c.iid;
     return render();
@@ -3243,6 +3249,8 @@ function blockClick(c) {
       toast(`${cardName(b)} can't block ${cardName(c)}.`);
       return;
     }
+    if ((cb.blocks[c.iid] || []).includes(cb.selected)) { cb.selected = null; return render(); }
+    if ((cb.blocks[c.iid] || []).length >= maxBlockers(c)) return toast(`${cardName(c)} can't be blocked by more than one creature.`);
     cb.blocks[c.iid] = [...(cb.blocks[c.iid] || []), cb.selected];
     cb.selected = null;
     render();
@@ -3252,8 +3260,8 @@ function blockClick(c) {
 function confirmBlocks() {
   const cb = G.s.combat;
   for (const [a, bs] of Object.entries(cb.blocks)) {
-    if (bs.length === 1 && hasKw(card(a), 'menace')) {
-      toast(`${cardName(card(a))} has menace — it needs two or more blockers.`);
+    if (bs.length && bs.length < minBlockers(card(a))) {
+      toast(minBlockers(card(a)) === 2 ? `${cardName(card(a))} ${hasKw(card(a), 'menace') ? 'has menace — it ' : ''}needs two or more blockers.` : `${cardName(card(a))} needs ${minBlockers(card(a))} or more blockers.`);
       return;
     }
   }

@@ -16,7 +16,7 @@ import {
 } from './state.js';
 import { tapPerm } from './state.js';
 import {
-  resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
+  activationConds, resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
   matchesFilter, matchesAny, analyze, stripName, spellFilterOk,
   predictTargets, enterAsCopy, attachLooseAuras, evalCond, canTarget,
 } from './effects.js';
@@ -469,6 +469,12 @@ function castOptionsRaw(pid, c) {
       let ok = false;
       try { ok = !!evalCond(m[1].trim().toLowerCase(), { me: pid, src: c }); } catch (e) { ok = false; }
       if (ok && opponents(pid).some(inGame)) add({ mode: 'altcost', label: `Alternative cost: ${m[2]}`, cost: '', other: m[2] });
+    }
+    // Ramosian Rally, Orim's Cure: "If you control a Plains, you may tap an untapped creature you control rather than pay this spell's mana cost."
+    if ((m = o0.match(/(?:^|\n)If ([^,\n]+), you may ((?!pay \{|cast )[^.\n]+?) rather than pay (?:this spell's|~'s) mana cost\./i))) {
+      let ok = false;
+      try { ok = !!evalCond(m[1].trim().toLowerCase(), { me: pid, src: c }); } catch (e) { ok = false; }
+      if (ok && altPayable(pid, c, m[2])) add({ mode: 'altcost', label: `Alternative cost: ${m[2]}`, cost: '', other: m[2] });
     }
     // Mindbreak Trap and the other Traps: "If an opponent cast three or more spells this turn, you may pay {0} rather than pay this spell's mana cost."
     if ((m = o0.match(/(?:^|\n)If ([^,\n]+), you may pay ((?:\{[^}]+\})+) rather than pay (?:this spell's|~'s|[^.\n]+?'s) mana cost\./i))) {
@@ -1166,8 +1172,12 @@ async function castSpellInner(pid, iid, opt, env) {
   {
     const payers = (pay && pay.payers) || [];
     const kindOf = (i) => (String(i).startsWith('pool:') ? null : card(i));
-    c.manaSpent = {
+    // (manaBy: who the mana came from; manaSpent, below, is just how much)
+    const subs = (t) => payers.filter((i) => { const x = kindOf(i); return x && hasSubtype(x, t); }).length;
+    c.manaBy = {
       total: payers.length,
+      cave: subs('Cave'), desert: subs('Desert'),
+      snow: payers.filter((i) => { const x = kindOf(i); return x && /\bSnow\b/.test(typeLine(x)); }).length,
       creature: payers.filter((i) => { const x = kindOf(i); return x && isCreature(x); }).length,
       treasure: payers.filter((i) => { const x = kindOf(i); return x && hasSubtype(x, 'Treasure'); }).length,
     };
@@ -2517,8 +2527,7 @@ export async function activateAbility(pid, c, ab, env) {
   if (/Only your opponents may activate this ability/i.test(ab.raw || ab.text || '') && pid === c.controller) return env.say('Only your opponents may activate that ability.'); // Oft-Nabbed Goat
   if (ab.sorcery && !(s.active === pid && (s.step === 'main1' || s.step === 'main2'))) return env.say('Activate only as a sorcery.');
   // "Activate only if you control a legendary creature." (Rivendell, Inventors' Fair, Cephalid Coliseum, Barad-dûr …)
-  { const oi = (ab.raw || ab.text || '').match(/Activate only (?:as a sorcery and only |during your turn and only )?if ([^.]+)\./i);
-    if (oi && evalCond(oi[1], { me: pid, src: c, choosers: env.choosers }) === false) return env.say(`Activate only if ${oi[1].replace(/~/g, name)}.`); }
+for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace(/\bthis (?:creature|land|artifact|enchantment|permanent)\b/gi, '~'), { me: pid, src: c, choosers: env.choosers }) === false) return env.say(`Activate only if ${cond.replace(/~/g, name)}.`);
   if (/Activate only during your turn/i.test(ab.raw || ab.text || '') && s.active !== pid) return env.say('Activate only during your turn.');
   // Loyal Retainers, Hua Tuo: "Activate only during your turn, before attackers are declared."
   if (/before attackers are declared/i.test(ab.raw || ab.text || '') && s.step === 'combat' && s.combat && (s.combat.attackers || []).length) return env.say('Activate only before attackers are declared.');

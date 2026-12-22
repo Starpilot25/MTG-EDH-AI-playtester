@@ -19,6 +19,7 @@ import {
 } from './ai.js';
 import { emptyPools, castFree, applyPayment } from './cast.js';
 import { combatDmgOf, cardValue, mustBeBlockedNow } from './rules.js';
+import { illegalAttackers, legalizeBlocks, attackUnless, mustBlockEach, extraBlockTargets } from './blockrules.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, nextSeat, inGame, seatName } from './state.js';
 import { isGoaded, goadersOf, expireGoads, goadOk } from './state.js';
 
@@ -398,8 +399,15 @@ async function upkeepKeywords(pid) {
     }
   }
   // delayed upkeep effects: rebound
-  for (const d of s.delayed.filter((x) => x.at === 'upkeep' && x.turnOf === pid && x.after < s.turn)) {
+  for (const d of s.delayed.filter((x) => x.at === 'upkeep' && (x.turnOf === pid || (x.kind === 'laterVerb' && !x.turnOf)) && x.after < s.turn)) {
     s.delayed.splice(s.delayed.indexOf(d), 1);
+    if (d.kind === 'laterVerb') {
+      const c = card(d.iid);
+      if (c && c.zone === 'battlefield') { log(c.controller, `${nameTag(c)} is ${{ exile: 'exiled', sacrifice: 'sacrificed', destroy: 'destroyed', return: "returned to its owner's hand" }[d.verb]}.`); if (d.verb === 'exile') move(c.iid, 'exile'); else if (d.verb === 'return') move(c.iid, 'hand'); else if (d.verb === 'destroy') destroy(c.iid); else sacrifice(c.iid); }
+      await settle();
+      if (G.s !== s) return;
+      continue;
+    }
     // Nahiri's Resolve: return the exiled cards
     if (d.kind === 'returnExiled') {
       const back = (d.ids || []).filter((i) => card(i) && card(i).zone === 'exile');
@@ -670,6 +678,10 @@ async function endStepThings(pid) {
         else r.counters[d.counter] = (r.counters[d.counter] || 0) + 1;
       }
       log(c.owner, `${nameTag(c)} returns to the battlefield.`);
+    } else if (d.kind === 'laterVerb') {
+      if (c.zone !== 'battlefield' || (d.unlessAttacked && c.attackedTurn === d.unlessAttacked)) continue;
+      log(c.controller, `${nameTag(c)} is ${{ exile: 'exiled', sacrifice: 'sacrificed', destroy: 'destroyed', return: "returned to its owner's hand" }[d.verb]}.`);
+      if (d.verb === 'exile') move(d.iid, 'exile'); else if (d.verb === 'return') move(d.iid, 'hand'); else if (d.verb === 'destroy') destroy(d.iid); else sacrifice(d.iid);
     } else if (d.kind === 'sacrifice' && c.zone === 'battlefield') sacrifice(d.iid);
     else if (d.kind === 'exile' && c.zone === 'battlefield') { log(c.controller, `${nameTag(c)} is exiled.`); move(d.iid, 'exile'); } // Sauron, the Necromancer
     else if (d.kind === 'destroyIfAttacked' && c.zone === 'battlefield' && c.attackedTurn === d.turn) destroy(d.iid); // Berserk
@@ -794,6 +806,7 @@ export async function playerNextStep() {
     // beginning of combat: its triggers resolve before attackers are declared
     s.combat = { by: 'p', attackers: [], blocks: {}, targets: {}, stage: 'begin' };
     bumpCombatNo('p');
+    nextCombat();
     fire({ type: 'beginCombat', active: 'p' });
     hooks.render();
     run.beginning = true;
@@ -1081,12 +1094,16 @@ export function attackTax(attackers, targets, attackerPid) {
   return total;
 }
 
-function attackRestrictions(attackers) {
-  for (const iid of attackers) {
-    const c = card(iid);
-    if (/can't attack alone/i.test(oracle(c)) && attackers.length < 2) return `${cardName(c)} can't attack alone.`;
+function attackRestrictions(attackers, targets) {
+  const bad = illegalAttackers(attackers, targets)[0];
+  return bad ? bad.why : null;
+}
+// "can't attack unless defending player controls an Island": send it at a player it can attack instead
+function legalTargetsFor(cb) {
+  for (const x of illegalAttackers(cb.attackers, cb.targets)) {
+    const other = opponents(card(x.iid).controller).filter(inGame).find((o) => attackUnless(card(x.iid), o));
+    if (other && isPlayer(cb.targets[x.iid]) && !attackUnless(card(x.iid), cb.targets[x.iid])) cb.targets[x.iid] = other;
   }
-  return null;
 }
 
 // Odric, Master Tactician: is the attacking player choosing the blocks this combat?
@@ -1094,14 +1111,13 @@ function odricActive(attackerPid) {
   const o = G.s.odric;
   return !!o && o.pid === attackerPid && o.turn === G.s.turn && o.n === ((G.s.combatNo || {})[attackerPid] || 0);
 }
-// blocks must still be legal: menace needs two or more blockers, each blocker blocks one attacker
-function legalizeBlocks(blocks) {
-  for (const [a, bs] of Object.entries(blocks)) {
-    const ac = card(a);
-    if (ac && hasKw(ac, 'menace') && bs.length < 2) delete blocks[a];
-    else if (!bs.length) delete blocks[a];
+// the AI's plan, plus extra attackers for creatures that can block more than one, made legal
+function finishAiBlocks(blocks, attackers, d) {
+  for (const b of cardsIn(d, 'battlefield').filter((c) => isCreature(c) && !c.tapped)) {
+    if (mustBlockEach(b) && !Object.values(blocks).some((v) => v.includes(b.iid))) { const a = attackers.find((x) => card(x) && canBlock(b, card(x))); if (a) blocks[a] = [...(blocks[a] || []), b.iid]; }
+    if (Object.values(blocks).some((v) => v.includes(b.iid))) for (const a of extraBlockTargets(b, blocks, attackers)) blocks[a] = [...(blocks[a] || []), b.iid];
   }
-  return blocks;
+  return legalizeBlocks(blocks);
 }
 // you choose a defending player's blocks: for each creature that could block, which attacker it blocks (or none)
 async function odricPlayerBlocks(attackers, defender) {
@@ -1158,6 +1174,7 @@ export async function confirmAttacks() {
       return hooks.render();
     }
   } else cb.targets = Object.fromEntries(cb.attackers.map((i) => [i, opp('p')]));
+  legalTargetsFor(cb);
   attackLimits(cb, 'p');
   for (const line of fixGoadTargets(cb, 'p')) log('p', line + '.');
   {
@@ -1200,7 +1217,7 @@ export async function confirmAttacks() {
   const defenders = multiplayer() ? defendersOf(cb, 'p') : ['ai'];
   for (const d of defenders) {
     const mine = multiplayer() ? cb.attackers.filter((i) => playerOfTarget(cb.targets[i], 'p') === d) : cb.attackers;
-    const blocks = odricActive('p') ? await odricPlayerBlocks(mine, d) : asSeat(d, () => aiChooseBlocks(mine));
+    const blocks = odricActive('p') ? await odricPlayerBlocks(mine, d) : asSeat(d, () => finishAiBlocks(aiChooseBlocks(mine), mine, d));
     if (G.s !== s || !s.combat) return;
     Object.assign(cb.blocks, blocks);
     const bl = Object.entries(blocks);
@@ -1292,6 +1309,28 @@ export async function resolvePlayerCombat() {
   hooks.render();
 }
 
+// "At the beginning of the next combat, …" (Legion's Initiative, The Wrath of Khan)
+function nextCombat() {
+  const s = G.s;
+  for (const d of (s.delayed || []).filter((x) => x.at === 'combat')) {
+    s.delayed.splice(s.delayed.indexOf(d), 1);
+    if (d.turn && d.turn !== s.turn) continue;
+    if (d.kind === 'returnHaste') {
+      const back = d.ids.filter((i) => card(i) && card(i).zone === 'exile');
+      for (const i of back) { toBattlefield(i, card(i).owner); const c = card(i); if (c) c.eotGrants = [...(c.eotGrants || []), 'haste']; }
+      if (back.length) log(d.pid, `${back.length} creature${back.length === 1 ? ' returns' : 's return'} to the battlefield with haste.`);
+    } else if (d.kind === 'steal') {
+      const c = card(d.iid);
+      if (!c || c.zone !== 'battlefield' || c.controller === d.pid) continue;
+      const prev = c.controller;
+      move(c.iid, 'battlefield', { controller: d.pid });
+      c.zone = 'battlefield';
+      s.delayed.push({ at: 'cleanup', kind: 'returnControl', iid: c.iid, pid: prev });
+      log(d.pid, `${d.pid === 'p' ? 'You gain' : seatName(d.pid) + ' gains'} control of ${nameTag(c)} until end of turn.`);
+    }
+  }
+}
+
 async function endCombat(pid) {
   const s = G.s;
   // Merciful Mandate: "end the combat phase" skips the end of combat step — no "at end of combat" triggers, and
@@ -1301,6 +1340,10 @@ async function endCombat(pid) {
   if (!skipped) fire({ type: 'endCombat', active: pid });
   for (const c of seats().flatMap(allOnField)) {
     if (skipped) { c.attacking = false; c.blocking = false; delete c.provokedBy; continue; }
+    if (c.countersEndCombat && c.zone === 'battlefield') { // Clockwork Beetle, Frostweb Spider
+      for (const x of c.countersEndCombat) if (x.k > 0) addCounters(c, x.kind, x.k); else { c.counters[x.kind] = Math.max(0, (c.counters[x.kind] || 0) + x.k); if (!c.counters[x.kind]) delete c.counters[x.kind]; }
+      delete c.countersEndCombat;
+    }
     if (c.destroyEndCombat && c.zone === 'battlefield') { // Infinite Authority
       const { turn, grow } = c.destroyEndCombat;
       delete c.destroyEndCombat;
@@ -1587,7 +1630,8 @@ async function aiCombat(pid = 'ai') {
   const wait = (m = G.settings.aiSpeed) => hooks.wait(m);
   setStep('combat');
   bumpCombatNo(pid);
-  fire({ type: 'beginCombat', active: pid });
+  nextCombat();
+    fire({ type: 'beginCombat', active: pid });
   await settle();
   if (G.s !== s || s.winner || !inGame(pid)) return;
   // your priority in its beginning of combat (tap a would-be attacker, flash in a blocker) — only when it has something
@@ -1603,12 +1647,15 @@ async function aiCombat(pid = 'ai') {
   if (slaved) picked = await hooks.slavedAttack();
   if (G.s !== s) return;
   let attackers = slaved ? (picked ? picked.attackers : []) : aiChooseAttackers();
+  // creatures that can't attack in this group stay home ("can't attack alone", "can only attack alone")
+  for (let bad = illegalAttackers(attackers); bad.length && attackers.length; bad = illegalAttackers(attackers)) attackers = attackers.filter((i) => i !== bad[0].iid);
   if (!attackers.length || attackRestrictions(attackers)) {
     await endCombat(pid);
     return;
   }
   s.combat = { by: pid, attackers, blocks: {}, targets: {}, stage: 'blocks', selected: null };
   s.combat.targets = slaved ? picked.targets : aiAttackTargets(attackers);
+  legalTargetsFor(s.combat);
   attackLimits(s.combat, pid);
   fixGoadTargets(s.combat, pid); // the AI just sends them elsewhere (no need to log its own planning)
   {
@@ -1667,7 +1714,7 @@ async function aiCombat(pid = 'ai') {
   }
   // creatures that must block this combat (Tolsimir's Wolf, Berserker's Frenzy): put them in if they could block
   for (const b of cardsIn('p', 'battlefield')) {
-    if (b.mustBlockTurn !== s.turn || b.tapped || !isCreature(b)) continue;
+    if ((b.mustBlockTurn !== s.turn && !mustBlockEach(b)) || b.tapped || !isCreature(b)) continue;
     const want = b.forcedBlockOn && atMe.includes(b.forcedBlockOn) && card(b.forcedBlockOn) && canBlock(b, card(b.forcedBlockOn)) ? b.forcedBlockOn : null;
     const blocking = Object.entries(cb.blocks).find(([, v]) => v.includes(b.iid));
     if (want ? blocking && blocking[0] === want : blocking) continue;
@@ -1686,13 +1733,14 @@ async function aiCombat(pid = 'ai') {
     cb.blocks[a] = [free[0].iid];
     log('p', `${nameTag(ac)} must be blocked if able: ${nameTag(free[0])} blocks it.`);
   }
+  legalizeBlocks(cb.blocks, (t) => log('p', t));
   const bl = Object.entries(cb.blocks).filter(([, v]) => v.length);
   if (bl.length) log('p', bl.map(([a, bs]) => `${odric ? `${aiName(pid)} has ${bs.map((b) => nameTag(card(b))).join(' + ')} block ${nameTag(card(a))} (Odric)` : `You block ${nameTag(card(a))} with ${bs.map((b) => nameTag(card(b))).join(' + ')}`}`).join('. ') + '.');
   // the other defending AIs block what's coming at them
   if (pod) for (const d of defenders.filter(isAI)) {
     const mine = aimedAt(d);
     if (!mine.length) continue;
-    const blocks = odric ? odricAiBlocks(mine, d) : asSeat(d, () => aiChooseBlocks(mine));
+    const blocks = odric ? odricAiBlocks(mine, d) : asSeat(d, () => finishAiBlocks(aiChooseBlocks(mine), mine, d));
     Object.assign(cb.blocks, blocks);
     const ent = Object.entries(blocks);
     if (ent.length) log(d, ent.map(([a, bs]) => `${aiName(d)} blocks ${nameTag(card(a))} with ${bs.map((b) => nameTag(card(b))).join(' + ')}`).join('. ') + '.');

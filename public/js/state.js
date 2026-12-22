@@ -477,7 +477,7 @@ export function log(who, html) {
 }
 
 // ------------------------------------------------------------ zone movement
-const RESET = ['noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
+const RESET = ['tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
   'blocking', 'animated', 'crewedTurn', 'saddledTurn', 'stationCreature', 'regen', 'goaded', 'detainedUntil', 'monstrous',
   'renowned', 'classLevel', 'proto', 'setPT', 'modesUsed', 'chosenColor', 'lostAbilities', 'endOfTurn', 'endOfTurnWho', 'eotUnlessBlessing', 'blightLand', 'becameLand', 'exileIfLeaves', 'noUntapUntil', 'phasedOut', 'phasedUntil', 'phaseInTapped', 'exiledLinked', 'sector', 'chosenType', 'floated',
   'cantBlockTurn', 'unblockableTurn', 'suspected', 'mutated', 'usedAbilities', 'kicked', 'bargained', 'castMode', 'xPaid', 'impending',
@@ -1577,7 +1577,7 @@ export function stateBased() {
     for (const c of Object.values(s.cards)) {
       if (c.zone !== 'battlefield' || !c.controlWhile) continue;
       const src = s.cards[c.controlWhile.src];
-      const gone = !src || src.zone !== 'battlefield' || (c.controlWhile.youControl && src.controller !== c.controlWhile.by);
+      const gone = !src || src.zone !== 'battlefield' || (c.controlWhile.youControl && src.controller !== c.controlWhile.by) || (c.controlWhile.counter && !((c.counters || {})[c.controlWhile.counter] > 0)) || (c.controlWhile.attached && src.attachedTo !== c.iid);
       if (gone) {
         const back = c.controlWhile.prev;
         // Opportunistic Dragon: the stolen permanent gets its abilities back and can fight again
@@ -1957,7 +1957,7 @@ export function namedTokenDef(label) {
 export function genericTokenDef(p, t, label, color, extra = {}) {
   const art = ARTIFACT_TOKENS[label];
   const role = ROLE_TOKENS[label.replace(/ Role$/, '')];
-  const id = art ? `gen-${label}` : role ? `gen-role-${label}` : `gen-${p}-${t}-${label}-${(extra.keywords || []).join('_')}-${extra.types || ''}${extra.name ? '-' + extra.name : ''}`.replace(/\s+/g, '_');
+  const id = art ? `gen-${label}` : role ? `gen-role-${label}` : `gen-${p}-${t}-${label}-${(extra.keywords || []).join('_')}-${extra.types || ''}${extra.noncreature ? '-nc' : ''}${extra.name ? '-' + extra.name : ''}`.replace(/\s+/g, '_');
   if (!DB[id]) {
     let typeLine;
     let oracleText = '';
@@ -1968,7 +1968,7 @@ export function genericTokenDef(p, t, label, color, extra = {}) {
       typeLine = `Token Enchantment — Aura Role`;
       oracleText = role;
     } else {
-      typeLine = `Token ${extra.types ? extra.types + ' ' : ''}Creature — ${label}`;
+      typeLine = extra.noncreature ? `Token ${extra.types}${extra.noSub ? '' : ` — ${label}`}` : `Token ${extra.types ? extra.types + ' ' : ''}Creature — ${label}`;
       oracleText = (extra.keywords || []).map((k) => k[0].toUpperCase() + k.slice(1)).join(', ');
       if (extra.oracle) oracleText = extra.oracle; // a token with its own ability text (Outlaws' Merriment's Rogue)
     }
@@ -1978,7 +1978,7 @@ export function genericTokenDef(p, t, label, color, extra = {}) {
       colors: color ? [].concat(color) : [], ci: [], keywords: (extra.keywords || []).map((k) => k.toLowerCase()),
       produced: label === 'Treasure' || label === 'Gold' ? ['W', 'U', 'B', 'R', 'G'] : label === 'Powerstone' ? ['C'] : [],
       tokens: [], doubleFaced: false, isToken: true,
-      faces: [{ name, manaCost: '', typeLine, oracle: oracleText, power: art || role ? undefined : String(p), toughness: art || role ? undefined : String(t), img: null, imgLarge: null }],
+      faces: [{ name, manaCost: '', typeLine, oracle: oracleText, power: art || role || extra.noncreature ? undefined : String(p), toughness: art || role || extra.noncreature ? undefined : String(t), img: null, imgLarge: null }],
     };
   }
   return id;

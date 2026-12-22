@@ -285,7 +285,7 @@ function clause(cond, key) {
     const t = subject('a creature' + (m[3] || ''));
     return t && [{ type: 'youAttack', pred: (c, ev) => (/^you control/i.test(m[2]) ? ev.controller === c.controller : isOpp(c.controller, ev.controller)) && ((G.s.combat || {}).attackers || []).filter((i) => t(c, ev, look({}, i))).length >= num(m[1]) }];
   }
-  if (/^you attack with your commander$/i.test(cond)) return [{ type: 'youAttack', pred: (c, ev) => ev.controller === c.controller && ((G.s.combat || {}).attackers || []).some((i) => (card(i) || {}).isCommander) }];
+  if (/^you attack with your commander$/i.test(cond)) return [{ type: 'youAttack', pred: (c, ev) => ev.controller === c.controller && ((G.s.combat || {}).attackers || []).some((i) => (card(i) || {}).isCommander && card(i).owner === c.controller) }];
   if ((m = cond.match(/^you cast your (first|second|third|fourth) (instant|sorcery|creature|artifact|enchantment|noncreature|instant or sorcery) spell each turn$/i))) return [{ type: 'cast', pred: (c, ev) => {
     const is = (d) => { const tl = ((DB[d] || {}).faces || [{}])[0].typeLine || ''; return /^noncreature$/i.test(m[2]) ? !/Creature/.test(tl) : new RegExp(m[2].replace(' or ', '|'), 'i').test(tl); };
     if (ev.controller !== c.controller || !is(ev.def)) return false;
@@ -329,7 +329,7 @@ function clause(cond, key) {
     return out;
   }
   if ((m = cond.match(/^you cast (your commander|a (white|blue|black|red|green) spell|a spell that's both (white|blue|black|red|green) and (white|blue|black|red|green))$/i))) {
-    return [{ type: 'cast', pred: (c, ev) => { if (ev.controller !== c.controller) return false; const t = card(ev.iid), cs = (DB[ev.def] || {}).colors || []; return /commander/i.test(m[1]) ? !!t && !!t.isCommander : m[2] ? cs.includes(COLOR[m[2].toLowerCase()]) : cs.includes(COLOR[m[3].toLowerCase()]) && cs.includes(COLOR[m[4].toLowerCase()]); } }];
+    return [{ type: 'cast', pred: (c, ev) => { if (ev.controller !== c.controller) return false; const t = card(ev.iid), cs = (DB[ev.def] || {}).colors || []; return /commander/i.test(m[1]) ? !!t && !!t.isCommander && t.owner === c.controller : m[2] ? cs.includes(COLOR[m[2].toLowerCase()]) : cs.includes(COLOR[m[3].toLowerCase()]) && cs.includes(COLOR[m[4].toLowerCase()]); } }];
   }
   if ((m = cond.match(/^you (?:cast or )?cycle (?:this card|~)$/i))) return [{ type: 'cycle', pred: (c, ev) => ev.iid === c.iid, own: true }, ...(/cast/i.test(cond) ? [{ type: 'castSelf', self: true }] : [])];
   if (/^you discard (?:this card|~)$/i.test(cond)) return [{ type: 'discard', pred: (c, ev) => ev.iid === c.iid, own: true }];

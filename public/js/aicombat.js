@@ -9,6 +9,7 @@ import {
 } from './rules.js';
 import { G, card, cardsIn, opp, casualAI, readCache, cacheTwin } from './state.js';
 import { opponents, isAI, multiplayer } from './state.js';
+import { minBlockers, maxBlockers } from './blockrules.js';
 
 // ------------------------------------------------------------ how dangerous is it?
 export function threat(c) {
@@ -229,7 +230,7 @@ export function planBlocks(defender, attackerIds, opts = {}) {
     if (blocks[a.iid]) continue;
     const cands = pool.filter((b) => !used.has(b.iid) && ok(b, a)).sort((x, y) => threat(x) - threat(y));
     if (!cands.length) continue;
-    const needTwo = hasKw(a, 'menace') || /can't be blocked except by two or more/i.test(oracle(a));
+    const need = minBlockers(a), needTwo = need > 1, one = maxBlockers(a) === 1;
     const options = [];
     const evalOpt = (bl) => {
       const r = fight(a, bl);
@@ -241,7 +242,8 @@ export function planBlocks(defender, attackerIds, opts = {}) {
     };
     if (!needTwo) for (const b of cands.slice(0, 8)) options.push(evalOpt([b]));
     const top = cands.slice(0, 5);
-    for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) options.push(evalOpt([top[i], top[j]]));
+    if (need > 2) { if (cands.length >= need) options.push(evalOpt(cands.slice(0, need))); }
+    else if (!one) for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) options.push(evalOpt([top[i], top[j]]));
     options.sort((x, y) => y.v - x.v);
     const best = options[0];
     if (best && best.v > 0.5 && !best.chump) {
@@ -267,10 +269,10 @@ export function planBlocks(defender, attackerIds, opts = {}) {
     const dying = through() >= pl.life || pl.poison + poisonIn() >= 10 || cmdLethal(a);
     if (!dying) break;
     if ((blocks[a.iid] || []).length || !atMe(a)) continue;
-    const needTwo = hasKw(a, 'menace');
+    const need = minBlockers(a);
     const cands = pool.filter((b) => !used.has(b.iid) && ok(b, a)).sort((x, y) => threat(x) - threat(y));
-    const take = needTwo ? cands.slice(0, 2) : cands.slice(0, 1);
-    if (take.length < (needTwo ? 2 : 1)) continue;
+    const take = cands.slice(0, need);
+    if (take.length < need) continue;
     blocks[a.iid] = take.map((b) => b.iid);
     take.forEach((b) => used.add(b.iid));
     rethrough(a);

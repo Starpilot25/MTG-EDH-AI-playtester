@@ -688,7 +688,7 @@ function parseTriggerLines(text, speed) {
       // Rohirrim Chargers
       if ((q = line.match(/^Whenever you exert a creature, (.+)$/i))) { add('exerted', q[1], {}); continue; }
       // Vivi's Persistence / Endless Ranks of HYDRA (from the graveyard too)
-      if ((q = line.match(/^Whenever your commander enters or attacks, (.+)$/i))) { add('enters', q[1], { mine: true, commander: true }); add('attacks', q[1], { anyOfMine: true, commander: true }); continue; }
+      if ((q = line.match(/^Whenever your commander enters or attacks, (.+)$/i))) { add('enters', q[1], { commander: 'own' }); add('attacks', q[1], { commander: 'own' }); continue; }
       // Squall, Gunblade Duelist
       if ((q = line.match(/^Whenever one or more creatures attack one of your opponents, if any of those creatures have power or toughness equal to the chosen number, (.+)$/i))) { add('youAttack', q[1], { chosenNumberAtk: true }); continue; }
       // Seifer, Balamb Rival
@@ -876,7 +876,7 @@ function parseTriggerLines(text, speed) {
       add('youAttack', m[2], { defend: true, minPowerAtk: +m[1] });
     // Nakia: "Whenever your commander enters"
     else if ((m = line.match(/^Whenever your commander enters, (.+)$/i)))
-      add('enters', m[1], { mine: true, commander: true });
+      add('enters', m[1], { commander: 'own' });
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell"
     else if ((m = line.match(/^Whenever enchanted player casts (?:a|an) ([^,]*?)spell, (.+)$/i)))
       add('cast', m[2], { spell: m[1].toLowerCase().trim(), enchantedPlayer: true });
@@ -1048,8 +1048,8 @@ function parseTriggerLines(text, speed) {
     else if ((m = line.match(/^Whenever a creature you control with ([a-z ]+?) (attacks|becomes blocked), (.+)$/i)))
       add(m[2] === 'attacks' ? 'attacks' : 'blocked', m[3], { anyOfMine: true, kind: `creature with ${m[1].toLowerCase()}` });
     // Avengers: commander combat damage, plural names ("Falcon and Redwing deal"), Hercules, She-Hulk, Kindred Discovery…
-    else if ((m = line.match(/^Whenever (?:your commander|a commander you control) deals combat damage to (?:a player|an opponent)[^,]*, (.+)$/i)))
-      add('combatDamagePlayer', m[1], { anyOfMine: true, commander: true });
+    else if ((m = line.match(/^Whenever (your commander|a commander you control) deals combat damage to (?:a player|an opponent)[^,]*, (.+)$/i)))
+      add('combatDamagePlayer', m[2], /^your/i.test(m[1]) ? { commander: 'own' } : { anyOfMine: true, commander: true });
     else if (/^Whenever you attack with your commander, if (?:this card|~) is in your graveyard/i.test(line)) void 0; // handled in specialEvent (Jocasta)
     else if (/^Whenever a creature you control becomes tapped during your turn, if it's the first time/i.test(line)) void 0; // tappedHook (Captain America)
     else if ((m = line.match(/^Whenever one or more creatures deal combat damage to you while you're the monarch, (.+)$/i)))
@@ -1137,9 +1137,9 @@ function parseTriggerLines(text, speed) {
       add('attacks', m[2], { anyOfMine: true, kind: m[1].trim() });
     else if ((m = line.match(/^Whenever (a|an|another) ([A-Z][\w-]+) you control attacks[^,]*, (.+)$/)))
       add('attacks', m[3], { anyOfMine: true, kind: m[2].toLowerCase(), other: m[1] === 'another' });
-    else if ((m = line.match(/^Whenever (?:your commander|a commander you control) attacks[^,]*, (.+)$/i)))
-      add('attacks', m[1], { anyOfMine: true, commander: true });
-    else if ((m = line.match(/^Whenever (?:your commander|a commander you control) enters or attacks[^,]*, (.+)$/i))) {
+    else if ((m = line.match(/^Whenever (your commander|a commander you control) attacks[^,]*, (.+)$/i)))
+      add('attacks', m[2], /^your/i.test(m[1]) ? { commander: 'own' } : { anyOfMine: true, commander: true });
+    else if ((m = line.match(/^Whenever a commander you control enters or attacks[^,]*, (.+)$/i))) {
       add('attacks', m[1], { anyOfMine: true, commander: true });
       add('enters', m[1], { other: true, mine: true, commander: true });
     }
@@ -1577,7 +1577,7 @@ function parseTriggerLines(text, speed) {
       if ((q = line.match(/^At end of combat on your turn, (.+)$/i))) { add('endCombat', q[1], {}); continue; }
       if ((q = line.match(/^Whenever a creature you control becomes blocked, (.+)$/i))) { add('blocked', q[1], { anyOfMine: true }); continue; }
       // combat damage
-      if ((q = line.match(/^When your commander deals combat damage to a player, (.+)$/i))) { add('p:combatDamagePlayer', q[1], { pred: (c, ev) => { const a = card(ev.iid); return a && a.isCommander && a.controller === c.controller && { thatPlayer: ev.player, it: { iid: a.iid } }; } }); continue; }
+      if ((q = line.match(/^When your commander deals combat damage to a player, (.+)$/i))) { add('p:combatDamagePlayer', q[1], { pred: (c, ev) => { const a = card(ev.iid); return a && a.isCommander && a.owner === c.controller && { thatPlayer: ev.player, it: { iid: a.iid } }; } }); continue; }
       if ((q = line.match(/^Whenever (a creature token you control|~ or another ([A-Z]\w+) you control|an? ([A-Z]\w+(?:, [A-Z]\w+)*,? or [A-Z]\w+) you control|a creature you control with power greater than its base power|a creature) deals combat damage to (a player|you), (.+)$/))) {
         const who_ = q[1], sub = q[2], subs = q[3] ? q[3].replace(/,? or /, ', ').split(/,\s*/) : null, toMe = q[4] === 'you';
         add('p:combatDamagePlayer', q[5], { pred: (c, ev) => {
@@ -2484,7 +2484,7 @@ function matchesAnyTurn(ev) {
         if (trig.mine && nc.controller !== c.controller) return;
         if (trig.theirs && nc.controller === c.controller) return;
         if (/\b(?:an opponent controls|your opponents control)\b/.test(trig.kind || '') && (nc.controller === c.controller || !opponents(c.controller).includes(nc.controller))) return;
-        if (trig.commander && !nc.isCommander) return;
+        if (trig.commander && !(nc.isCommander && (trig.commander !== 'own' || nc.owner === c.controller))) return; // "your commander" is the one you own, whoever controls it
         if (trig.nontoken && nc.token) return;
         if (trig.dfcArt && !(DB[nc.def].doubleFaced && isType(nc, 'Artifact'))) return;
         if (!kindOk(nc, trig.kind)) return;
@@ -2595,6 +2595,14 @@ function matchesAnyTurn(ev) {
       });
       // championed / exiled-until cards come back; Oubliette's creature phases back in
       for (const x of Object.values(G.s.cards)) {
+        // Mysterio, Stangg: "Exile those tokens when ~ leaves the battlefield"
+        if (x.tiedTo && x.tiedTo.src === ev.iid && x.zone === 'battlefield') {
+          const { verb } = x.tiedTo;
+          delete x.tiedTo;
+          log(x.controller, `${nameTag(x)} is ${verb === 'exile' ? 'exiled' : 'sacrificed'}.`);
+          if (verb === 'exile') move(x.iid, 'exile'); else sacrifice(x.iid);
+          continue;
+        }
         if (x.phasedOut && x.phasedUntil === ev.iid) {
           delete x.phasedOut;
           delete x.phasedUntil;
@@ -2690,6 +2698,7 @@ function matchesAnyTurn(ev) {
           return;
         }
         if (trig.self && c.iid === ev.iid) out.push({ src: c, trig, thatPlayer: ev.player, amount: ev.amount });
+        else if (trig.commander === 'own') { if (atk && atk.isCommander && atk.owner === c.controller) out.push({ src: c, trig, thatPlayer: ev.player, amount: ev.amount, it: { iid: ev.iid } }); }
         else if (trig.anyOfMine && c.controller === ev.controller && !(trig.other && c.iid === ev.iid) && !(trig.commander && !(atk && atk.isCommander)) && (!trig.kind || (atk && matchesFilter(atk, trig.kind))) && (!trig.faceUpTurn || (atk && atk.turnedUpTurn === G.s.turn)) && (!trig.enchanted || (atk && Object.values(G.s.cards).some((a) => a.attachedTo === atk.iid && a.zone === 'battlefield' && /Aura/.test(typeLine(a))))) && (!trig.withCounter || (atk && Object.entries(atk.counters || {}).some(([k, v]) => v > 0 && (trig.withCounter === 'any' || k === trig.withCounter))))) out.push({ src: c, trig, thatPlayer: ev.player, it: { iid: ev.iid }, amount: ev.amount });
         else if (trig.attachedTo && c.attachedTo === ev.iid) out.push({ src: c, trig, thatPlayer: ev.player, it: { iid: ev.iid }, amount: ev.amount });
       });
@@ -2724,6 +2733,7 @@ function matchesAnyTurn(ev) {
         if (trig.event !== 'attacks') return;
         if (trig.self && c.iid === ev.iid) {
           if (!trig.minAttackers || ((G.s.combat && G.s.combat.attackers.length) || 0) >= trig.minAttackers) out.push({ src: c, trig, thatPlayer: ev.defender });
+        } else if (trig.commander === 'own') { const a = card(ev.iid); if (a && a.isCommander && a.owner === c.controller) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } });
         } else if (trig.anyOfMine && c.controller === ev.controller && (trig.chosenType ? c.chosenType && hasSubtype(card(ev.iid), c.chosenType) : !trig.kind || matchesFilter(card(ev.iid), trig.kind)) && !(trig.other && c.iid === ev.iid) && !(trig.commander && !(card(ev.iid) || {}).isCommander)) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } });
         else if (trig.attachedTo && c.attachedTo === ev.iid) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } });
         else if (trig.anyAttackerType) { const a = card(ev.iid); if (a && hasSubtype(a, trig.anyAttackerType)) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } }); }
@@ -3264,7 +3274,7 @@ async function specialEvent(ev) {
     log(card(ev.iid).controller, `${nameTag(card(ev.iid))} gets a +1/+1 counter (Love on the Battlefield).`);
   }
   // Jocasta: "Whenever you attack with your commander, if this card is in your graveyard, you may return it to the battlefield tapped and attacking."
-  if (ev.type === 'attacks' && card(ev.iid) && card(ev.iid).isCommander && G.s.combat) {
+  if (ev.type === 'attacks' && card(ev.iid) && card(ev.iid).isCommander && card(ev.iid).owner === ev.controller && G.s.combat) {
     for (const x of cardsIn(ev.controller, 'graveyard')) {
       if (!/Whenever you attack with your commander, if (?:this card|~|[^,]+) is in your graveyard, you may return it to the battlefield tapped and attacking/i.test(oracle({ ...x, zone: 'battlefield' }))) continue;
       if (G.s.combat.jocasta === G.s.turn + ':' + x.iid) continue;

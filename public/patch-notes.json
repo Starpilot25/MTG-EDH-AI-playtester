@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.436",
+    "title": "Quiet misses, part one",
+    "notes": [
+      "Hundreds of cards had a line that quietly did nothing. The big ones: \"They gain haste\", \"those tokens\", \"that land's controller\" (Ankh of Mishra, Zo-Zu), \"Dragon creatures\", end-of-combat effects, and amounts the game couldn't count. If something still can't be read, the log now says so.",
+      "Combat rules: \"can't attack unless\", \"can't attack alone\", \"can't be blocked by more than one creature\", and creatures that can block several attackers all work. To block a second attacker, click the blocker again, then the attacker.",
+      "Tome of Legends and similar cards only count a commander you own, not one you've stolen.",
+      "Temple of Cultivation and the other Ojer temples can transform again.",
+      "New Planet and other land, Vehicle and Equipment tokens are no longer made as 1/1 creatures."
+    ]
+  },
+  {
     "version": "1.3.435",
     "title": "Liquid Glass menu fix",
     "notes": [

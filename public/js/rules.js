@@ -813,6 +813,8 @@ export function isProtectedFrom(inst, src) {
 // Serra's Emissary: "You … have protection from the chosen type"
 export function playerProtectedFrom(pid, src) {
   if (!src || !G.s) return false;
+  // Seht's Tiger: "you gain protection from the color of your choice until end of turn"
+  if ((G.s.playerProt || []).some((x) => x.pid === pid && x.until > G.s.turn && colorsOf(src).some((k) => x.colors.includes(k)))) return true;
   const list = playerFlag(pid, 'protection');
   return !!(list && list.length && protectedByList(list, src));
 }
@@ -2019,7 +2021,7 @@ export function canBlock(blocker, attacker) {
   if (attacker && blocker.dutyVs && (blocker.counters || {}).duty > 0 && attacker.controller === blocker.dutyVs) return false; // Immortal Obligation
   if (G.s && G.s.noBlocksTurn === G.s.turn) return false;
   const bo = oracle(blocker);
-  if ((/(?:^|\n|\. )(?:~|This creature|[A-Z][^.\n]*?) can't block\.?/.test(bo) && !/can't block (?:creatures with|unless|alone)/i.test(bo)) || hasKw(blocker, 'decayed') || blocker.suspected) return false;
+  if ((/(?:^|\n|\. )(?:~|This creature|[A-Z][^.\n]*?) can't block\.?/.test(bo) && !/can't block (?:creatures with|unless|alone|[a-z]+ creatures)/i.test(bo)) || hasKw(blocker, 'decayed') || blocker.suspected) return false;
   if ((blocker.grants || []).includes('unleashed') && (blocker.counters || {})['+1/+1']) return false;
   // Bedlam: "Creatures can't block." (also "Creatures your opponents control can't block", "Creatures you control can't block")
   if (G.s && Object.values(G.s.players).some((P) => (P.zones.battlefield || []).some((i) => {
@@ -2028,11 +2030,19 @@ export function canBlock(blocker, attacker) {
     const bm = oracle(x).match(/(?:^|\n)(?:All )?creatures( your opponents control| you control)? can't block(?: this turn)?\.?(?:$|\n)/i);
     return !!bm && (!bm[1] || (/opponents/i.test(bm[1]) ? blocker.controller !== x.controller : blocker.controller === x.controller));
   }))) return false;
-  if (blocker.goaded && false) return false;
+  if (/can't (?:attack or )?block/.test(bo)) {
+    if (/can't (?:attack or )?block unless/i.test(bo) && G.blockUnless && !G.blockUnless(blocker)) return false;
+    if (/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't attack or block\.?(?:$|\n)/.test(bo) && !/(?:^|\n)(?:Enchanted|Equipped|Each|Creatures) [^.\n]*can't attack or block/.test(bo)) return false;
+    // Gibbering Hyenas: "can't block black creatures"; Spitfire Handler: "can't block creatures with power greater than its power"
+    const nb = attacker && bo.match(/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't block (white|blue|black|red|green|artifact) creatures(?: with power (\d+) or greater)?/);
+    if (nb && (COLOR_WORDS[nb[1]] ? colorsOf(attacker).includes(COLOR_WORDS[nb[1]]) : isType(attacker, 'Artifact')) && (!nb[2] || power(attacker) >= +nb[2])) return false;
+    const np = attacker && bo.match(/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't block creatures with power (?:(\d+) or (greater|less)|(greater) than)/);
+    if (np && (np[3] ? power(attacker) > power(blocker) : np[2] === 'greater' ? power(attacker) >= +np[1] : power(attacker) <= +np[1])) return false;
+  }
   if (/can block only creatures with flying/i.test(bo) && !hasKw(attacker, 'flying')) return false;
   if (hasKw(blocker, 'shadow') && !hasKw(attacker, 'shadow')) return false;
   const ao = oracle(attacker);
-  if (hasKw(attacker, 'flying') && !hasKw(blocker, 'flying') && !hasKw(blocker, 'reach')) return false;
+  if (hasKw(attacker, 'flying') && !hasKw(blocker, 'flying') && !hasKw(blocker, 'reach') && !((bo.match(/can block ([A-Z][a-z]+?)s as though it had reach/) || [])[1] && hasSubtype(attacker, bo.match(/can block ([A-Z][a-z]+?)s as though it had reach/)[1]))) return false;
   if (hasKw(attacker, 'shadow') && !hasKw(blocker, 'shadow')) return false;
   if (hasKw(attacker, 'horsemanship') && !hasKw(blocker, 'horsemanship')) return false;
   if (hasKw(attacker, 'fear') && !isType(blocker, 'Artifact') && !colorsOf(blocker).includes('B')) return false;
@@ -2082,6 +2092,9 @@ export function canBlock(blocker, attacker) {
   }
   if ((m = ao.match(/can't be blocked by (\w+) creatures/i)) && COLOR_WORDS[m[1]] && colorsOf(blocker).includes(COLOR_WORDS[m[1]])) return false;
   if ((m = ao.match(/can't be blocked by ([A-Z]\w+)s\b/)) && hasSubtype(blocker, m[1])) return false;
+  if (/(?:~|This creature) can't be blocked by creature tokens/.test(ao) && blocker.token) return false;
+  if ((m = ao.match(/can't be blocked by non-([A-Z]\w+) creatures/)) && !hasSubtype(blocker, m[1])) return false;
+  if ((m = ao.match(/can't be blocked by (\w+) and\/or (\w+) creatures/i)) && [m[1], m[2]].some((k) => COLOR_WORDS[k] && colorsOf(blocker).includes(COLOR_WORDS[k]))) return false;
   if (isProtectedFrom(attacker, blocker)) return false;
   return true;
 }
@@ -2104,7 +2117,9 @@ export function canAttack(inst) {
   if (G.s && G.s.onlyAttackers && G.s.onlyAttackers.turn === G.s.turn && (G.s.combatNo || {})[inst.controller] >= 1 && !G.s.onlyAttackers.ids.includes(inst.iid) && (G.s.ts[inst.controller] || {}).attacked) return false; // Last Night Together
   if (hasKw(inst, 'defender') && inst.ignoreDefenderTurn !== (G.s && G.s.turn) && !/can attack as though it didn't have defender/i.test(oracle(inst)) && !defenderAttackFrom(inst)) return false;
   if (/(?:^|\n|\. )[^.\n]*can't attack\.?(?:$|\n)/.test(oracle(inst)) && !/can't attack (?:alone|unless)/i.test(oracle(inst))) return false;
+  if (/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't attack or block\.?(?:$|\n)/.test(oracle(inst)) && !/(?:^|\n)(?:Enchanted|Equipped|Each|Creatures) [^.\n]*can't attack or block/.test(oracle(inst))) return false;
   if (inst.sick && !hasKw(inst, 'haste')) return false;
+  if (G.s && G.attackUnless && !G.attackUnless(inst)) return false; // "can't attack unless defending player controls an Island"
   return true;
 }
 
@@ -2293,6 +2308,9 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
   for (const step of steps) {
     const deals = (i) => (step === 'first' ? fs(i) : !fs(i) || ds(i));
     const pending = [];
+    // a creature blocking several attackers divides its damage: enough to kill each in turn, the rest to the last
+    const facing = {}, leftOf_ = {};
+    for (const aid of attackers) if (alive(aid)) for (const bid of blocks[aid] || []) (facing[bid] = facing[bid] || []).push(aid);
     for (const aid of attackers) {
       const a = cards[aid];
       if (!alive(aid)) continue;
@@ -2346,7 +2364,14 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
       }
       for (const bid of bl) {
         const b = cards[bid];
-        if (deals(b) && combatDmgOf(b) > 0) pending.push({ type: 'creature', from: bid, to: aid, amount: combatDmgOf(b) });
+        if (!deals(b) || !(combatDmgOf(b) > 0)) continue;
+        if ((facing[bid] || []).length < 2) { pending.push({ type: 'creature', from: bid, to: aid, amount: combatDmgOf(b) }); continue; }
+        if (leftOf_[bid] === undefined) leftOf_[bid] = combatDmgOf(b);
+        const last = facing[bid][facing[bid].length - 1] === aid;
+        const need = hasKw(b, 'deathtouch') ? 1 : Math.max(0, toughness(a) - (a.damage || 0));
+        const give = last ? leftOf_[bid] : Math.min(leftOf_[bid], need);
+        leftOf_[bid] -= give;
+        if (give > 0) pending.push({ type: 'creature', from: bid, to: aid, amount: give });
       }
     }
     for (const ev of pending) {
@@ -2355,7 +2380,10 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
       if (!src) continue;
       {
         const vp = ev.type === 'player' ? ev.to || defender : cards[ev.to] ? cards[ev.to].controller : null;
-        const rd = vp && (ev.type === 'player' || (cards[ev.to] && isCreature(cards[ev.to]))) ? redirectTarget(vp, ev.type === 'player' ? null : ev.to) : null;
+        // Sivvi's Valor: damage to the chosen creature is dealt to its protector instead
+        const tf = ev.type === 'creature' && (G.s.takeFor || []).find((x) => x.iid === ev.to && x.turn === G.s.turn);
+        if (tf) { ev.type = 'player'; ev.to = tf.pid; }
+        const rd = !tf && vp && (ev.type === 'player' || (cards[ev.to] && isCreature(cards[ev.to]))) ? redirectTarget(vp, ev.type === 'player' ? null : ev.to) : null;
         if (rd) {
           ev.type = 'creature';
           ev.to = rd.iid;

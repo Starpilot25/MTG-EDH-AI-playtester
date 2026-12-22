@@ -118,9 +118,6 @@
  "Airtight Alibi": [
   "trigger: untap enchanted creature. It gains hexproof until end of turn. If it's suspected, it's no longer suspected."
  ],
- "Ajani, Caller of the Pride": [
-  "ability: Create X 2/2 white Cat creature tokens, where X is your life total."
- ],
  "Akal Pakal, First Among Equals": [
   "trigger: if an artifact entered the battlefield under your control this turn, look at the top two cards of your library. Put one of them into your hand and the other int"
  ],
@@ -185,9 +182,6 @@
  ],
  "Anticognition": [
   "spell: Counter target creature or planeswalker spell unless its controller pays {2}. If an opponent has eight or more cards in their graveyard, instead counter that sp"
- ],
- "Anurid Swarmsnapper": [
-  "ability: ~ can block an additional creature this turn."
  ],
  "Apple of Eden, Isu Relic": [
   "ability: Look at target opponent's hand and exile those cards face down. You may play those cards this turn, and mana of any type can be spent to cast them. Until end of"
@@ -403,9 +397,6 @@
  ],
  "Barrel Down Sokenzan": [
   "spell: Sweep — Return any number of Mountains you control to their owner's hand. ~ deals damage to target creature equal to twice the number of Mountains returned this"
- ],
- "Barrin's Spite": [
-  "spell: Choose two target creatures controlled by the same player. Their controller chooses and sacrifices one of them. Return the other to its owner's hand."
  ],
  "Bathe in Light": [
   "spell: Radiance — Choose a color. Target creature and each other creature that shares a color with it gain protection from the chosen color until end of turn."
@@ -683,9 +674,6 @@
  ],
  "Brink of Madness": [
   "trigger: if you have no cards in hand, sacrifice ~ and target opponent discards their hand."
- ],
- "Broken Visage": [
-  "spell: Destroy target nonartifact attacking creature. It can't be regenerated. Create a black Spirit creature token. Its power is equal to that creature's power and it"
  ],
  "Bronzebeak Foragers": [
   "trigger: for each opponent, exile up to one target nonland permanent that player controls until ~ leaves the battlefield."
@@ -1032,9 +1020,6 @@
  "Cloudspire Coordinator": [
   "ability: Create X 1/1 colorless Pilot creature tokens, where X is the number of Mounts and/or Vehicles that entered the battlefield under your control this turn. The tok"
  ],
- "Coastline Chimera": [
-  "ability: ~ can block an additional creature this turn."
- ],
  "Coax from the Blind Eternities": [
   "spell: You may reveal an Eldrazi card you own from outside the game or choose a face-up Eldrazi card you own in exile. Put that card into your hand."
  ],
@@ -1214,10 +1199,6 @@
  ],
  "Culmination of Studies": [
   "spell: Exile the top X cards of your library. For each land card exiled this way, create a Treasure token. For each blue card exiled this way, draw a card. For each re"
- ],
- "Cunning": [
-  "trigger: sacrifice ~ at the beginning of the next cleanup step.",
-  "trigger: sacrifice ~ at the beginning of the next cleanup step."
  ],
  "Cunning Wish": [
   "spell: You may reveal an instant card you own from outside the game and put it into your hand. Exile ~."
@@ -1958,9 +1939,6 @@
  "Forbidden Ritual": [
   "spell: Sacrifice a nontoken permanent. If you do, target opponent loses 2 life unless that player sacrifices a permanent of their choice or discards a card. You may re"
  ],
- "Force of Rage": [
-  "spell: If it's not your turn, you may exile a red card from your hand rather than pay ~'s mana cost.\nCreate two 3/1 red Elemental creature tokens with trample and hast"
- ],
  "Forcefield": [
   "ability: The next time an unblocked creature of your choice would deal combat damage to you this turn, prevent all but 1 of that damage."
  ],
@@ -2109,9 +2087,6 @@
  ],
  "Gem of Becoming": [
   "ability: Search your library for an Island card, a Swamp card, and a Mountain card. Reveal those cards, put them into your hand, then shuffle."
- ],
- "Gemini Engine": [
-  "trigger: create a colorless Construct artifact creature token named Twin that's attacking. Its power is equal to ~'s power and its toughness is equal to ~'s toughness. S"
  ],
  "General Jarkeld": [
   "ability: Choose two target blocked attacking creatures. If each of those creatures could be blocked by all creatures that the other is blocked by, each creature that's b"
@@ -2945,14 +2920,8 @@
  "Kathari Bomber": [
   "trigger: create two 1/1 red Goblin creature tokens and sacrifice ~."
  ],
- "Kathril, Aspect Warper": [
-  "trigger: put a flying counter on any creature you control if a creature card in your graveyard has flying. Repeat this process for first strike, double strike, deathtouc"
- ],
  "Kav Landseeker": [
   "trigger: create a Lander token. At the beginning of the end step on your next turn, sacrifice that token."
- ],
- "Kavaron Harrier": [
-  "trigger: you may pay {2}. If you do, create a 2/2 colorless Robot artifact creature token that's tapped and attacking. Sacrifice that token at end of combat."
  ],
  "Kaya, Ghost Assassin": [
   "ability: Exile ~ or up to one target creature. Return that card to the battlefield under its owner's control at the beginning of your next upkeep. You lose 2 life."
@@ -3105,9 +3074,6 @@
  ],
  "Lancers en-Kor": [
   "ability: The next 1 damage that would be dealt to ~ this turn is dealt to target creature you control instead."
- ],
- "Land Grant": [
-  "spell: If you have no land cards in hand, you may reveal your hand rather than pay ~'s mana cost.\nSearch your library for a Forest card, reveal that card, put it into "
  ],
  "Landscape Painter // Vibrant Idea": [
   "ability: Cast a copy of Vibrant Idea"
@@ -3281,9 +3247,6 @@
  ],
  "Luminate Primordial": [
   "trigger: for each opponent, exile up to one target creature that player controls and that player gains life equal to its power."
- ],
- "Luminous Guardian": [
-  "ability: ~ can block an additional creature this turn."
  ],
  "Lwaxana Troi, Charming Guest": [
   "ability: Choose another target creature you control. For as long as ~ remains tapped, if a triggered ability of that creature triggers, that ability triggers an addition"
@@ -3627,9 +3590,6 @@
  "Morbid Bloom": [
   "spell: Exile target creature card from a graveyard, then create X 1/1 green Saproling creature tokens, where X is the exiled card's toughness."
  ],
- "Mordor Trebuchet": [
-  "trigger: create a 2/1 colorless Construct artifact creature token with flying named Ballistic Boulder that's tapped and attacking. Sacrifice that token at end of combat."
- ],
  "Morgue Burst": [
   "spell: Return target creature card from your graveyard to your hand. ~ deals damage to any target equal to the power of the card returned this way."
  ],
@@ -3644,9 +3604,6 @@
  ],
  "Motion Sickness": [
   "missing-trigger: When this Aura enters, tap enchanted creature. | Whenever you visit an Attraction, you may attach this Aura to target tapped creature."
- ],
- "Mounted Archers": [
-  "ability: ~ can block an additional creature this turn."
  ],
  "Mr. House, President and CEO": [
   "trigger: create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead create that token and a Treasure token."
@@ -4272,9 +4229,6 @@
  "Pyrewild Shaman": [
   "trigger: if ~ is in your graveyard, you may pay {3}. If you do, return ~ to your hand."
  ],
- "Pyric Salamander": [
-  "ability: ~ gets +1/+0 until end of turn. Sacrifice ~ at the beginning of the next end step."
- ],
  "Pyromancer Ascension": [
   "missing-trigger: Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment. | Whenever yo"
  ],
@@ -4500,9 +4454,6 @@
  "Restore Balance": [
   "spell: Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Play"
  ],
- "Retribution": [
-  "spell: Choose two target creatures controlled by the same opponent. That player chooses and sacrifices one of those creatures. Put a -1/-1 counter on the other."
- ],
  "Return of the Mole Man": [
   "ability: Create X 1/1 green Minion creature tokens named Moloid, where X is the number of permanent cards in your graveyard. The tokens have \"Whenever this token attacks"
  ],
@@ -4611,9 +4562,6 @@
  ],
  "Rith, the Awakener": [
   "trigger: you may pay {2}{G}. If you do, choose a color, then create a 1/1 green Saproling creature token for each permanent of that color."
- ],
- "Ritual of the Returned": [
-  "spell: Exile target creature card from your graveyard. Create a black Zombie creature token. Its power is equal to that card's power and its toughness is equal to that"
  ],
  "Rivals' Duel": [
   "spell: Choose two target creatures that share no creature types. Those creatures fight each other. "
@@ -5075,9 +5023,6 @@
  "Sivriss, Nightmare Speaker": [
   "ability: For each opponent, you mill a card, then return that card from your graveyard to your hand unless that player pays 3 life."
  ],
- "Sivvi's Valor": [
-  "spell: If you control a Plains, you may tap an untapped creature you control rather than pay ~'s mana cost.\nAll damage that would be dealt to target creature this turn"
- ],
  "Six-Sided Die": [
   "spell: Choose target creature. Roll a six-sided die.\n1 — It has base toughness 1 until end of turn.\n2 — Put two -1/-1 counters on it.\n3 — ~ deals 3 damage to it and yo"
  ],
@@ -5333,9 +5278,6 @@
  ],
  "Standardize": [
   "spell: Choose a creature type other than Wall. Each creature becomes that type until end of turn."
- ],
- "Stangg": [
-  "trigger: create ~ Twin, a legendary 3/4 red and green Human Warrior creature token. Exile that token when ~ leaves the battlefield. Sacrifice ~ when that token leaves th"
  ],
  "Starfall Invocation": [
   "spell: Destroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control."
@@ -5805,9 +5747,6 @@
  "Thoughtbound Primoc": [
   "trigger: if a player controls more Wizards than each other player, the player who controls the most Wizards gains control of ~."
  ],
- "Thoughtpicker Witch": [
-  "ability: Look at the top two cards of target opponent's library, then exile one of them."
- ],
  "Thran Tome": [
   "ability: Reveal the top three cards of your library. Target opponent chooses one of those cards. Put that card into your graveyard, then draw two cards."
  ],
@@ -5965,9 +5904,6 @@
  "Tri-Sentinel, Act of Vengeance": [
   "trigger: for each opponent, ~ deals 3 damage to up to one target creature that player controls."
  ],
- "Trial of Agony": [
-  "spell: Choose two target creatures controlled by the same opponent. That player chooses one of those creatures. ~ deals 5 damage to that creature, and the other can't "
- ],
  "Trial of a Time Lord": [
   "trigger: Starting with you, each player votes for innocent or guilty. If guilty gets more votes, the owner of each card exiled with ~ puts that card on the bottom of the"
  ],
@@ -6119,23 +6055,16 @@
   "trigger: for each Aura and Equipment attached to ~, create a 3/1 red Elemental creature token with trample and haste. Exile those tokens at the beginning of the next end"
  ],
  "Valki, God of Lies // Tibalt, Cosmic Impostor": [
-  "trigger: each opponent reveals their hand. For each opponent, exile a creature card they revealed this way until ~ leaves the battlefield.",
   "ability: Choose a creature card exiled with ~ with mana value X. ~ becomes a copy of that card."
  ],
  "Valleymaker": [
   "ability: Choose a player. That player adds {G}{G}{G}."
- ],
- "Valor Made Real": [
-  "spell: Target creature can block any number of creatures this turn."
  ],
  "Vance's Blasting Cannons // Spitfire Bastion": [
   "missing-trigger: At the beginning of your upkeep, exile the top card of your library. If it's a nonland card, you may cast that card this turn. | Whenever you cast your third sp"
  ],
  "Vanille, Cheerful l'Cie": [
   "trigger: if you both own and control ~ and a creature named Fang, Fearless l'Cie, you may pay {3}{B}{G}. If you do, exile them, then meld them into Ragnarok, Divine Deli"
- ],
- "Varchild's Crusader": [
-  "ability: ~ can't be blocked this turn except by Walls. Sacrifice ~ at the beginning of the next end step."
  ],
  "Variable Chaser // Arc of Fortune": [
   "ability: Cast a copy of Arc of Fortune"
@@ -6440,9 +6369,6 @@
  "Wildfire Howl": [
   "spell: ~ deals 2 damage to each creature. If the gift was promised, instead ~ deals 1 damage to any target and 2 damage to each creature."
  ],
- "Will Riker, First in the Field": [
-  "trigger: reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield and the rest on the bottom of your library "
- ],
  "Will of the All-Hunter": [
   "spell: Target creature gets +2/+2 until end of turn. If it's blocking, instead put two +1/+1 counters on it."
  ],
@@ -6451,9 +6377,6 @@
  ],
  "Windbrisk Heights": [
   "ability: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."
- ],
- "Wine of Blood and Iron": [
-  "ability: Target creature gets +X/+0 until end of turn, where X is its power. Sacrifice ~ at the beginning of the next end step."
  ],
  "Winter's Chill": [
   "spell: X can't be greater than the number of snow lands you control.\nChoose X target attacking creatures. For each of those creatures, its controller may pay {1} or {2"

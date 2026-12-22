@@ -739,6 +739,7 @@ export function countPhrase(pid, phrase, helpers, srcIid) {
 function countPhraseRaw(pid, phrase, helpers, srcIid) {
   let p = String(phrase || '').toLowerCase().replace(/^(?:the )?(?:total )?number of /, '').replace(/\.$/, '').trim()
     .replace(/\b(?:defending player|that player|the defending player) controls$/, 'an opponent controls'); // two players: the only one it can be
+  if (/^(?:your )?life total$/.test(p) && G.s) return Math.max(0, G.s.players[pid].life);
   // Jeleva: "the amount of mana spent to cast ~" (0 when it was put onto the battlefield or cast for free)
   if (/^the amount of mana spent to cast (?:~|this creature|this spell|it|[a-z][a-z' ,-]*)$/.test(p) && srcIid && G.s && G.s.cards[srcIid]) return G.s.cards[srcIid].manaSpent || 0;
   // Chong and Lily, Tom Bombadil: "lore counter among Sagas you control"
@@ -820,6 +821,7 @@ function countPhraseRaw(pid, phrase, helpers, srcIid) {
           const neg = /^non/.test(w);
           const t = (neg ? w.slice(3) : w).replace(/s$/, '');
           if (t === 'permanent') return true;
+          if (t === 'other') return c.iid !== srcIid;
           const has = new RegExp('\\b' + t + '\\b', 'i').test(tl);
           return neg ? !has : has;
         });
