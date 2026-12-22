@@ -5,6 +5,7 @@ import * as T from '../lib.mjs';
 const [seed0, pairs] = [Number(process.argv[2]) || 1, Number(process.argv[3]) || 10];
 const style = process.argv[4] || 'casual';
 const feats = process.argv[5] ? process.argv[5].split(',') : undefined;
+const rival = process.argv[6] ? process.argv[6].split(',') : []; // what the other side uses (nothing = the old AI)
 T.loadPool();
 const { S, D } = T;
 console.error = () => {};
@@ -51,7 +52,7 @@ for (let g = 0; g < pairs; g++) {
   let mine = 0;
   for (const me of ['ai', 'ai2']) {
     const foe = me === 'ai' ? 'ai2' : 'ai';
-    const x = await play(seed, a, b, { [me]: feats, [foe]: [] }, 'ai');
+    const x = await play(seed, a, b, { [me]: feats, [foe]: rival }, 'ai');
     turns += x.turn; if (x.w === 'ai') first++;
     if (x.w === me) { win++; mine++; } else if (x.w) { loss++; mine--; } else draw++;
     if (x.life) margin += Math.max(-40, Math.min(40, x.life[me] - x.life[foe]));

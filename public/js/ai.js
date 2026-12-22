@@ -965,7 +965,7 @@ const oddSpell = (o) => {
   if (o.perm || a.counterspell || a.fog || o.pump) return false;
   if (a.wipe || a.massDamage || a.steal || a.edict) return true;
   return !(a.removal || a.burn || a.bounce || a.draw || a.ramp || a.token || a.tutor || a.drain || a.reanimate || a.regrowth || a.counters || a.teamPump || a.pump || a.gain || a.venture || a.initiative || a.extraTurn)
-    && !/until end of turn/i.test(o.text) && !/extra turn|take control of target player|control target player/i.test(o.text);
+    && (!/until end of turn/i.test(o.text) || /(?:all|each) (?:other )?creatures? gets? -/i.test(o.text)) && !/extra turn|take control of target player|control target player/i.test(o.text);
 };
 const lifeValue = (l) => (l <= 0 ? -300 : 0.35 * l + 12 * Math.log(l + 1));
 export function standing(pid) {

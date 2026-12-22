@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.444",
+    "title": "Smarter AI",
+    "notes": [
+      "New setting: AI thinking. Normal keeps the AI as it is, with the fastest turns. Smarter plans harder",
+      "On Smarter, the AI tries big or unusual spells in its head before casting them. It saves Wrath of God when it is ahead, uses it when it is behind, and can finally cast cards like Curse of the Swine, Living Death and Toxic Deluge",
+      "On Smarter, it also decides better when to hold mana for a counterspell and when to tap out, and which land to play first",
+      "In 600 test games between the two, Smarter won 318 and Normal 282"
+    ]
+  },
+  {
     "version": "1.3.443",
     "title": "Overnight update, part five: real costs, and an AI that uses its lands",
     "notes": [

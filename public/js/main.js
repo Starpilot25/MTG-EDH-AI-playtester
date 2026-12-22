@@ -373,6 +373,7 @@ function readSettings() {
   G.settings.stopOnPriority = $('#set-prio').checked;
   G.settings.aiSpeed = +$('#set-speed').value;
   G.settings.aiStyle = $('#set-aistyle').value;
+  G.settings.aiThinking = $('#set-aibrain').value;
   G.settings.aiVoice = $('#set-voice').value;
   G.settings.boardLayout = $('#set-layout').value;
   G.settings.commanderZone = $('#set-cmdzone').value;
@@ -386,6 +387,7 @@ function readSettings() {
     arenaMode: G.settings.arenaMode,
     aiSpeed: G.settings.aiSpeed,
     aiStyle: G.settings.aiStyle,
+    aiThinking: G.settings.aiThinking,
     aiVoice: G.settings.aiVoice,
     boardLayout: G.settings.boardLayout,
     commanderZone: G.settings.commanderZone,
@@ -560,6 +562,7 @@ function initSetup() {
   $('#set-prio').checked = st.stopOnPriority ?? true;
   $('#set-speed').value = st.aiSpeed ?? 650;
   $('#set-aistyle').value = st.aiStyle ?? 'casual';
+  $('#set-aibrain').value = st.aiThinking ?? 'normal';
   $('#set-voice').value = st.aiVoice ?? 'off';
   if (!voiceSupported()) for (const id of ['#set-voice', '#gm-voice']) { const el = $(id); if (el) { el.value = 'off'; el.disabled = true; el.title = "This browser can't speak."; } }
   $('#set-voice').addEventListener('change', (e) => { if (e.target.value !== 'off') { stopSpeaking(); speak(e.target.value === 'read' ? 'A.I. announcements on. I will also read you the cards I cast.' : 'A.I. announcements on.'); } });
@@ -798,6 +801,11 @@ document.addEventListener('DOMContentLoaded', () => {
     stopSpeaking();
     if (e.target.value !== 'off') speak(e.target.value === 'read' ? 'A.I. announcements on. I will also read you the cards I cast.' : 'A.I. announcements on.');
   });
+  $('#gm-aibrain').addEventListener('change', (e) => {
+    G.settings.aiThinking = e.target.value;
+    store.set('settings', { ...store.get('settings', {}), aiThinking: e.target.value });
+    $('#set-aibrain').value = e.target.value;
+  });
   $('#gm-aistyle').addEventListener('change', (e) => {
     G.settings.aiStyle = e.target.value;
     store.set('settings', { ...store.get('settings', {}), aiStyle: e.target.value });
@@ -816,6 +824,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#gm-arena').checked = G.settings.arenaMode;
     $('#gm-speed').value = G.settings.aiSpeed;
     $('#gm-aistyle').value = G.settings.aiStyle || 'casual';
+    $('#gm-aibrain').value = G.settings.aiThinking || 'normal';
     $('#gm-voice').value = G.settings.aiVoice || 'off';
     $('#gm-layout').value = G.settings.boardLayout || 'organized';
     $('#gm-theme').value = currentTheme();
