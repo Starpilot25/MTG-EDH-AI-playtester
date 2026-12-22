@@ -288,6 +288,9 @@
  "Cloud's Limit Break": [
   "spell-mode: +{3}{W} — Destroy all tapped creatures."
  ],
+ "Codie, Vociferous Codex": [
+  "ability: Add {W}{U}{B}{R}{G}. When you next cast a spell this turn, exile cards from the top of your library until you exile an instant or sorcery card with lesser mana "
+ ],
  "Coercive Portal": [
   "trigger: starting with you, each player votes for carnage or homage. If carnage gets more votes, sacrifice ~ and destroy all nonland permanents. If homage gets more vote"
  ],

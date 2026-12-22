@@ -878,9 +878,9 @@ function entering(c, opts) {
       try { v = G.countPhraseHook(c.controller, mm[4].replace(/^ for each /i, ''), c.iid); } catch (e) { v = null; }
       if (typeof v === 'number') k *= v;
     }
-    if (mm[5] && G.evalCondHook) {
+    if (mm[5] && condHook()) {
       let v = null;
-      try { v = G.evalCondHook(mm[6].trim().toLowerCase(), { me: c.controller, src: c, did: [], unknown: [] }); } catch (e) { v = null; }
+      try { v = condHook()(mm[6].trim().toLowerCase(), { me: c.controller, src: c, did: [], unknown: [] }); } catch (e) { v = null; }
       if (v !== null && v !== undefined && (mm[5].toLowerCase() === 'if' ? !v : !!v)) k = 0;
     }
     if (k) addCounters(c, mm[2].toLowerCase(), k, { silent: true });
@@ -2078,3 +2078,6 @@ export function attackersTotalPower() {
 }
 
 export { def };
+
+// effects.js's evalCond, for the files it imports (state.js, rules.js)
+export function condHook(fn) { if (fn) condHook.fn = fn; return condHook.fn; }

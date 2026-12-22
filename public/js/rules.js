@@ -2,7 +2,7 @@
 import { DB } from './data.js';
 import { G, readCache, cacheTwin, queueEvent, nextStamp, ringLevel, addCounters as addCountersFn } from './state.js';
 import { staticMods, setTextFn, countPhrase, playerFlag } from './statics.js';
-import { seats, opponents, isPlayer } from './state.js';
+import { seats, opponents, isPlayer, condHook } from './state.js';
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
 const COLOR_WORDS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
@@ -1363,11 +1363,53 @@ function grantedManaText(inst) {
   }
   return out.join('\n');
 }
+// Reads "{T}: Add …" lines one by one: which are free now (conditions met), which cost mana first (a filter), which cost something
+// else (a sacrifice, tapping a creature: the player uses those by hand). null = nothing to correct, or a line it can't read.
+function usableMana(inst) {
+  if (!G.s || inst.zone !== 'battlefield' || grantedManaText(inst).trim() || /\b(?:Plains|Island|Swamp|Mountain|Forest)\b/.test(typeLine(inst).split('—')[1] || '') || /\b(?:Saga|Class)\b/.test(typeLine(inst))) return null;
+  const nm = DB[inst.def].name.split(' // ')[0], ALL = ['W', 'U', 'B', 'R', 'G'];
+  const lines = oracle(inst).replace(/"[^"]*"/g, '""').replace(/\([^)]*\)/g, '').split('\n').map((l) => l.trim()).filter((l) => /^[^:]*:[^"]*\bAdd\b/.test(l));
+  if (!lines.length) return null;
+  const colors = new Set(), dropped = []; let any = false, filter = null, odd = false;
+  for (const l of lines) {
+    const m = l.match(/^(?:[A-Z][\w' ]*? — )?([^:]+): (.+)$/); if (!m) return null;
+    const cost = m[1].trim(), eff = m[2], add = (eff.match(/\bAdd ([^.]+)\./) || [])[1]; if (!add) return null;
+    const cond = (eff.match(/Activate only if ([^.]+)\./) || [])[1];
+    const off = cond && condHook() && condHook()(cond.replace(/\bthis (?:creature|land|artifact|enchantment|permanent)\b/gi, '~'), { me: inst.controller, src: inst, did: [], unknown: [] }) === false;
+    const syms = (add.match(/\{[WUBRGC]\}/g) || []).map((x) => x[1]);
+    let cols = /any color|any one color|combination of colors|different colors/i.test(add) && !/ among /.test(add) ? ALL : syms;
+    const amb = add.match(/^one mana of any color among (legendary creatures and planeswalkers|legendary permanents|permanents) you control$/);
+    if (amb) { const set = new Set(); for (const i of G.s.players[inst.controller].zones.battlefield) { const x = G.s.cards[i]; if (!x || x.phasedOut) continue; const tl = typeLine(x); if (/^permanents/.test(amb[1]) || (/Legendary/.test(tl) && (/permanents/.test(amb[1]) || /Creature|Planeswalker/.test(tl)))) for (const k of colorsOf(x)) set.add(k); } cols = [...set]; }
+    if (/^\{T\}$/.test(cost) || /^\{T\}, (?:Pay |Remove an? [a-z]+ counter from (?:this|~))/.test(cost) || cost.split(nm).join('~').replace(/this [a-z]+/i, '~').replace(/^\{T\}, /, '') === 'Sacrifice ~') {
+      if (off || (amb && !cols.length) || (/Sacrifice/.test(cost) && lines.length > 1) || (/Remove/.test(cost) && /Spend this mana only/.test(eff))) { dropped.push(l); continue; }
+      if (!cols.length || /could produce|any type|chosen|commander|that color/i.test(add)) return null; // read elsewhere
+      if (/\bfor each\b|\bX\b|equal to|twice/.test(add)) { odd = true; continue; }
+      any = true;
+      if (/^\{T\}$/.test(cost) && /^If you played a land this turn, add \{([WUBRG])\} instead/.test((eff.split('. ')[1] || ''))) { const alt = eff.split('. ')[1].match(/add \{([WUBRG])\}/)[1]; colors.add(G.s.active === inst.controller && (G.s.landsPlayed || 0) > 0 ? alt : cols[0]); continue; }
+      cols.forEach((x) => colors.add(x)); continue;
+    }
+    if (/\bfor each\b|\bX mana\b|equal to/.test(add)) { odd = true; if (/^(?:\{\d\}, )?\{T\}$/.test(cost) && /for each/.test(add)) continue; }
+    dropped.push(l);
+    const g = cost.match(/^\{(\d)\}, \{T\}$/);
+    if (!g || off || filter || !cols.length || /Spend this mana only/.test(eff) || /\bX\b|for each|equal to/.test(add)) continue;
+    const word = (add.match(/^(one|two|three|four|five) mana/) || [])[1], n = word ? { one: 1, two: 2, three: 3, four: 4, five: 5 }[word] : /\bor\b/.test(add) ? 1 : syms.length;
+    filter = { colors: [...new Set(cols)], amount: n, activation: +g[1], ...(n > 1 && !word ? { each: syms } : n > 1 ? { combo: true } : {}) };
+  }
+  if (odd && !any) return null;
+  return { any, colors, dropped, filter };
+}
+let rawUse = null;
 function manaAbilityRaw(inst) {
+  rawUse = null;
+  const r = manaAbilityRaw0(inst), use = rawUse;
+  rawUse = null;
+  return r && use && use.any && use.filter && r.amount === 1 && !r.filterAlt && !r.activation && !r.sac ? { ...r, filterAlt: use.filter } : r;
+}
+function manaAbilityRaw0(inst) {
   if (inst.tapped || inst.faceDown || inst.phasedOut) return null;
   const d = DB[inst.def];
   // quoted text is an ability something else has (Warren Soultrader's Treasure reminder: "{T}, Sacrifice this token: Add …"), not this card's
-  const o = grantedManaText(inst) + '\n' + oracle(inst).replace(/"[^"]*"/g, '""'); // granted ones first: "any color" beats a Forest's {G}
+  let o = grantedManaText(inst) + '\n' + oracle(inst).replace(/"[^"]*"/g, '""'); // granted ones first: "any color" beats a Forest's {G}
   // Resonating Lute: lands also have "{T}: Add two mana of any one color. Spend this mana only to cast instant and sorcery spells."
   const lute = o.match(/\{T\}: Add two mana of any one color\. Spend this mana only to cast instant and sorcery spells\./);
   if (lute && noGrantFor !== inst.iid) {
@@ -1463,6 +1505,14 @@ function manaAbilityRaw(inst) {
       return { colors: [fm[1][1]], amount: 1, filterAlt: { colors: paid, amount: 1, activation: +pm[1] } };
     }
   }
+  // what its printed lines can really make right now (Mox Opal's metalcraft, Study Hall's {1}, Phyrexian Tower's sacrifice)
+  const use = usableMana(inst);
+  rawUse = use;
+  if (use) {
+    if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+    if (!use.any) return use.filter ? { ...use.filter } : null;
+    for (const l of use.dropped) o = o.replace(l, '');
+  }
   // Signets and other filters: "{1}, {T}: Add {W}{U}." — pay {1} from another source, get both colors
   {
     const sg = o.match(/(?:^|\n)\{(\d)\}, \{T\}: Add ((?:\{[WUBRGC]\}){2,3})\./);
@@ -1519,7 +1569,7 @@ function manaAbilityRaw(inst) {
     return [...set];
   })();
   // mana abilities other permanents give it (Abundant Growth on a Forest: {G} or any color)
-  const produced = (() => {
+  let produced = (() => {
     const g = grantedManaText(inst);
     if (!g) return produced0;
     const adds = (g.match(/Add [^.\n]*/g) || []).join(' ');
@@ -1527,6 +1577,7 @@ function manaAbilityRaw(inst) {
     if (/mana of any (?:one )?color|any combination of colors/i.test(adds)) ['W', 'U', 'B', 'R', 'G'].forEach((x) => set.add(x));
     return [...set];
   })();
+  if (use) produced = produced.filter((x) => use.colors.has(x));
   // Selvala, Heart of the Wilds: "{G}, {T}: Add X mana in any combination of colors, where X is the greatest power among creatures you control."
   {
     const xm = o.match(/(?:^|\n)((?:\{[^}]+\})*),? ?\{T\}: Add X mana in any combination of colors, where X is ([^.]+)\./);
@@ -1545,7 +1596,7 @@ function manaAbilityRaw(inst) {
     const fe = o.match(/(?:^|\n)(?:\{(\d+)\}, )?\{T\}: Add (\{[WUBRGC]\}) for each ([^.]+)\./);
     if (fe && G.s) {
       const k = (countPhrase(inst.controller, fe[3], helpers, inst.iid) || 0) - (+fe[1] || 0);
-      return k > 0 ? { colors: [fe[2][1]], amount: k } : null;
+      if (k > 0 || !(use && use.any)) return k > 0 ? { colors: [fe[2][1]], amount: k } : null;
     }
   }
   // Exotic Orchard, Fellwar Stone, Reflecting Pool: "Add one mana of any color that a land an opponent controls could produce."

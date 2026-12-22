@@ -262,6 +262,7 @@ export { anyColorCost };
 export function emptyPools(endOfTurn = false) {
   if (!G.s || !G.s.pool) return;
   if (G.s.opalPool) G.s.opalPool = {};
+  if (G.s.studyPool) G.s.studyPool = {};
   G.s.artPool = {}; // Chaos Control: mana an artifact put in the pool is gone with the pool
   const next = Object.fromEntries(seats().map((k) => [k, []]));
   for (const pid of seats()) {
@@ -1303,6 +1304,15 @@ async function castSpellInner(pid, iid, opt, env) {
       log(pid, `Opal Palace: ${nameTag(c)} will enter with ${n} additional +1/+1 counter${n === 1 ? '' : 's'}.`);
     }
     if (viaPool) s.opalPool[pid] = 0;
+    // Study Hall: "When you spend this mana to cast your commander, scry X, where X is the number of times it's been cast from the command zone this game."
+    const studyText = /When you spend this mana to cast your commander, scry X/i;
+    const byPool = !!(s.studyPool && s.studyPool[pid] > 0) && (pay.special || []).some((x) => x.kind === 'pool');
+    if (byPool || (pay.filtersOn || []).some((i) => card(i) && studyText.test(oracle(card(i))))) {
+      if (byPool) s.studyPool[pid] = 0;
+      const n = (s.players[pid].tax[c.iid] || 0) + 1;
+      log(pid, `Study Hall: scry ${n}.`);
+      await resolveEffects(`Scry ${n}.`, c, ctxFor(pid, env));
+    }
   }
   c.manaSpent = env.free || opt.free ? 0 : ((pay.payers || []).length + (pay.special || []).filter((x) => x.kind === 'pool' || x.kind === 'convoke').length);
   if (opt.removeCounters) removeCountersAmong(pid, opt.removeCounters, c);
@@ -2188,9 +2198,10 @@ export async function payOtherCost(pid, text, src, env) {
       queueEvent({ type: 'foraged', pid });
       continue;
     }
-    if ((m = p.match(/^tap (a|an|one|two|three|four|five|six|\d+) untapped ([a-z ]+?)s? you control(?: with ([a-z ]+))?$/))) {
+    if ((m = p.match(/^tap (a|an|one|two|three|four|five|six|\d+) untapped ([a-z\/ ]+?)s? you control(?: with ([a-z ]+))?( other than ~)?(?: you control)?$/))) {
       const k = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }[m[1]] || +m[1];
-      const pool = cardsIn(pid, 'battlefield').filter((x) => !x.tapped && (!/\bother\b/.test(m[2]) || x.iid !== src.iid) && matchesFilter(x, m[2].replace(/^other /, '')) && (!m[3] || hasKw(x, m[3])));
+      const kinds = m[2].replace(/^other /, '').split(/ and\/or | or /).map((q) => q.replace(/s$/, ''));
+      const pool = cardsIn(pid, 'battlefield').filter((x) => !x.tapped && ((!/\bother\b/.test(m[2]) && !m[4]) || x.iid !== src.iid) && kinds.some((q) => matchesFilter(x, q)) && (!m[3] || hasKw(x, m[3])));
       if (pool.length < k) return false;
       const picks = await ch.pickCards({ prompt: `Tap ${k} untapped ${m[2]}`, cards: pool.map((x) => x.iid), min: k, max: k, purpose: 'tap', src, aiScore: (x) => -cardValue(x) });
       picks.forEach((i) => tapPerm(card(i)));
@@ -2247,6 +2258,16 @@ export async function payOtherCost(pid, text, src, env) {
     }
     if (/^exert ~$/.test(p)) {
       noteExert(src);
+      continue;
+    }
+    if (/^put ~ from your graveyard on the bottom of your library$/.test(p)) { if (src.zone !== 'graveyard') return false; move(src.iid, 'library', { to: 'bottom' }); continue; }
+    // Shuriken: the equipped creature's own ability unattaches the Equipment
+    if ((m = p.match(/^unattach (.+)$/))) {
+      const eq = cardsIn(pid, 'battlefield').find((x) => (/^~$/.test(m[1]) ? x.iid === src.iid : x.attachedTo === src.iid && cardName(x).toLowerCase() === m[1]));
+      if (!eq || !eq.attachedTo) return false;
+      const h = card(eq.attachedTo); if (h && h.auraBuffs) delete h.auraBuffs[eq.iid];
+      eq.attachedTo = null; G.s.bfv = (G.s.bfv || 0) + 1;
+      G.s.costInfo = { iid: src.iid, turn: G.s.turn, chosen: eq.iid };
       continue;
     }
     // unknown cost: let the player pay it by hand
@@ -2394,7 +2415,7 @@ export async function useZoneAbility(pid, iid, ab, env) {
       if (!(await payM(ab.mana))) return false;
       if (ab.kind === 'channel') discardCard(iid);
       const did = await resolveEffects(ab.text, c, { me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env) });
-      log(pid, `${ab.label} — ${nameTag(c)}: ${did.join('; ') || 'apply by hand'}.`);
+      log(pid, `${ab.label} — ${nameTag(c)}: ${did.join('; ') || (did.handled || did.skipped ? 'nothing happens' : 'apply by hand')}.`);
       return true;
     }
     case 'transmute': {
@@ -2645,7 +2666,7 @@ export async function activateAbility(pid, c, ab, env) {
       } finally {
         if (env.choosers[pid] && env.choosers[pid].plan) env.choosers[pid].plan = null;
       }
-      log(pid, `${nameTag(c)}: ${did.join('; ') || (did.handled || /up to (?:one|two|three|x) /i.test(ab.text) ? 'nothing happens' : '<i>' + esc(ab.text.slice(0, 90)) + '</i> — apply by hand')}.`);
+      log(pid, `${nameTag(c)}: ${did.join('; ') || (did.handled || did.skipped || /up to (?:one|two|three|x) /i.test(ab.text) ? 'nothing happens' : '<i>' + esc(ab.text.slice(0, 90)) + '</i> — apply by hand')}.`);
       await copyAbility(pid, ab.text, c, ctx({ x }), copiers); // loyalty abilities aren't mana abilities either
       return true;
     }
@@ -2987,7 +3008,7 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
   } finally {
     if (env.choosers[pid] && env.choosers[pid].plan) env.choosers[pid].plan = null;
   }
-  log(pid, did.length ? `${nameTag(srcSnap)}: ${did.join('; ')}.` : did.handled ? `${nameTag(srcSnap)}: nothing happens.` : `Apply “${esc(ab.text.slice(0, 90))}” by hand.`);
+  log(pid, did.length ? `${nameTag(srcSnap)}: ${did.join('; ')}.` : did.handled || did.skipped ? `${nameTag(srcSnap)}: nothing happens.` : `Apply “${esc(ab.text.slice(0, 90))}” by hand.`);
   await copyAbility(pid, ab.text.replace(/Activate only (?:as a sorcery|once each turn|during your upkeep)[^.]*\.?/gi, '').trim(), srcSnap, ctx({ x }), copiers);
   return true;
 }

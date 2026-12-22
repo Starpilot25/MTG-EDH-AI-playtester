@@ -21,7 +21,7 @@ export function bindTriggerHooks(t) {
   T = t;
 }
 // state.js asks conditions through this hook (it can't import effects.js directly): "enters with … counter on it if …"
-queueMicrotask(() => { G.evalCondHook = (cond, env) => evalCond(cond, env); });
+condHook((cond, env) => evalCond(cond, env)); // a function property, so a new game can't wipe it
 import('./triggers.js').then((m) => {
   T = m.T;
 }).catch(() => {});
@@ -57,6 +57,7 @@ import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame, sea
 import { nextTurnNumber, noteBend, eventHooks, bindTo } from './state.js';
 import { joinAttack } from './state.js';
 import { canBlock } from './rules.js';
+import { condHook } from './state.js';
 import { goad, goadUntil, isGoaded } from './state.js';
 import { leftOf, rightOf, turnOrderFrom } from './state.js';
 import { seatNameCap, seatPoss } from './state.js';
@@ -286,7 +287,7 @@ export function activatedAbilities(c) {
     if (/^Copy target (?:activated or )?triggered ability you control/i.test(m[2])) continue;
     if (/^Add\b/.test(m[2]) && !/\bfor each\b|\bX\b/.test(m[2])) {
       // mana abilities are paid automatically, except odd ones the player may want by hand
-      if (!/Sacrifice|Pay|Remove/i.test(cost)) continue;
+      if (!/Sacrifice|Pay|Remove|Tap an? (?:un|other)|\{[2-9]\}|\{[WUBRG]\}/i.test(cost)) continue;
     }
     out.push({
       kind: 'ability',
@@ -436,7 +437,7 @@ export function subtypeWords(phrase) {
   const out = [];
   for (const raw of String(phrase).toLowerCase().split(/[^a-z'-]+/)) {
     if (!raw) continue;
-    const cands = [PLURAL_SUB[raw], raw, raw.replace(/ies$/, 'y'), raw.replace(/es$/, ''), raw.replace(/s$/, '')].filter(Boolean);
+    const cands = [PLURAL_SUB[raw], raw, raw.replace(/ies$/, 'y'), raw.replace(/es$/, ''), raw.replace(/s$/, ''), raw + 's'].filter(Boolean); // "plain", "locu", "pegasu": a singular that lost its own s
     for (const w of cands) {
       if (SUBTYPES.has(w) && (!NOT_SUBTYPE.has(w) || (w === 'mount' && /\bmounts?\b/.test(phrase) && !/\bmount(?:ed|ing)\b/.test(phrase)) || (w === 'case' && /\bcases?\b/.test(phrase)) || (w === 'class' && /\bclass(?:es)?\b/.test(phrase)) || (w === 'role' && /\broles?\b/.test(phrase)))) {
         out.push(SUBTYPES.get(w));
@@ -18300,7 +18301,7 @@ async function runText(text, env) {
   text = text.replace(/(^|\n|\. ?)(?:[A-Z][a-z]+(?: [a-z]+| \d+)?) — (?=If )/g, '$1'); // ability words: "Metalcraft — If …", "Void — If …"
   // "choose up to X, where X is the number of Lesson cards in your graveyard —" (Bumi, Riku of Many Paths)
   text = text.replace(/(^|\n|\. )choose up to X, where X is ([^\n]+?) —\s*/i, (x, pre, ph) => { let k; try { k = /times you chose a mode for that spell/i.test(ph) ? modesOfSpell(env) : amountOf('equal to ' + ph.toLowerCase(), env); } catch { k = 0; } return `${pre}Choose up to ${['zero', 'one', 'two', 'three', 'four', 'five'][Math.min(5, k || 0)]} —\n`; });
-  if (/(^|\n|\. )Choose up to zero —/.test(text)) { env.did.push('chooses no modes'); return; }
+  if (/(^|\n|\. )Choose up to zero —/i.test(text)) { env.did.push('chooses no modes'); return; }
   // Zuko, Conflicted: "choose one that hasn't been chosen and you lose 2 life —"
   text = text.replace(/Choose one that hasn't been chosen and you lose (\w+) life ?—/i, "You lose $1 life. Choose one that hasn't been chosen —");
   text = text.replace(/(^|\n)choose one or both\. Each mode must target a different player\.\s*/i, '$1Choose one or both —\n'); // Splinter & Leo
@@ -18988,6 +18989,7 @@ async function runSentence(sentence, env) {
   // "gets +1/+1 for each creature you control and gains trample until end of turn"
   s = s.replace(/^(.+? gets? [+-]\d+\/[+-]\d+) for each ([^".]+?) and gains ([a-z, ]+?) until end of turn$/i, '$1 and gains $3 for each $2 until end of turn');
   s = fillX(s, env);
+  s = s.replace(/^(it|they) also (?=gains?|gets?|has|have|becomes?)/i, '$1 ');
   const low = s.toLowerCase();
   // conditions
   let m = low.match(/^if (.+?), (.+)$/);
@@ -19201,6 +19203,7 @@ async function runSentence(sentence, env) {
     try { ran = await h.run(mm, env, s); } finally { G.curEnv = curEnv0; }
     if (ran === 'pass') continue;
     // it used an amount nobody could count (and so 0): say so
+    if (G.countMiss && /^(?:that (?:card|creature|permanent|spell)'s|the (?:sacrificed|exiled|discarded|returned|destroyed) (?:card|creature|permanent|artifact)'s) (?:power|toughness|mana value)$/.test(String(G.countMiss).toLowerCase().trim()) && !(env.it && env.it.iid && card(env.it.iid)) && !(env.them_ || []).length) G.countMiss = null;
     if (G.countMiss && !env.unknown.includes(sentence)) { if (globalThis.__missHook) globalThis.__missHook(G.countMiss, sentence, env.did.slice(before)); env.unknown.push(sentence); }
     G.countMiss = null;
     // it matched the words but couldn't tell what they act on, and did nothing: that isn't reading the sentence
@@ -29088,7 +29091,7 @@ on(/^(~|it|that creature) deals (\d+|x) damage to (you|each opponent|the player 
   if (m[3] === 'the player or planeswalker it\'s attacking') { const me = lastThing(env) || card(env.src.iid), d = ((G.s.combat || {}).targets || {})[(card(env.src.iid) || me || {}).iid]; const p = G.s.players[d] ? d : d && card(d) ? card(d).controller : env.thatPlayer || opp(env.me); env.thatPlayer = p; return runSentence(`~ deals ${m[2]} damage to that player`, env); }
   return 'pass';
 }, { first: true });
-on(/^(?:~|it) doesn't untap during (?:your|its controller's) next untap step$/, async (m, env) => { const c = card(env.src.iid); if (c) { c.skipUntap = Math.max(1, (c.skipUntap || 0)); env.did.push(`${nameTag(c)} won't untap next time`); } }, { first: true });
+on(/^(?:~|it) doesn't untap during (?:your|its controller's) next untap step$/, async (m, env) => { const c = card(env.src.iid); if (c) { c.noUntapUntil = skipNextUntapTurn(c); env.did.push(`${nameTag(c)} won't untap next time`); } }, { first: true });
 
 on(/^(?:then )?investigate (that many times|an additional time)$/, async (m, env) => { const k = /that many/.test(m[1]) ? env.thatMuch || env.lastAmount || 0 : 1; for (let j = 0; j < k; j++) await runSentence('investigate', env); if (!k) env.did.push('investigates 0 times'); }, { first: true });
 on(/^(manifest dread|populate|proliferate|(?:it|~) explores|incubate \w+) (twice|three times|x times)$/, async (m, env) => {
@@ -32282,6 +32285,7 @@ function fillX(s, env) {
   if (typeof env.x !== 'number' || !/\bx\b/i.test(s) || !/\b(?:target|each|all)\b/i.test(s) || /\bwhere x is\b/i.test(s)) return s;
   const s2 = xIn(s, env.x);
   if (s2 === s) return s;
+  const l2 = s2.toLowerCase().replace(/^you may /, ''); if (!H.some((q) => !q.never && q.re.test(l2))) return s;
   const low = s.toLowerCase(), h = H.find((q) => !q.never && q.re.test(low));
   if (h && /(?:mana value|power|toughness)[^a-z]* (?:[^a-z]*(?:less than|equal to)[^a-z]*)?x\b/.test(h.re.source)) return s;
   return s2;
@@ -32295,10 +32299,10 @@ export function aimedX(text, max, me, src) {
   if (!m || /spell/.test(m[1]) || /\bup to\b|any number/.test(t.slice(0, m.index).slice(-20))) return undefined;
   if (m[3] && (t.match(/\bx\b/g) || []).length > 1) return undefined;
   const size = (c) => (m[2] === 'mana value' ? (DB[c.def] || {}).cmc || 0 : m[2] === 'power' ? power(c) : toughness(c));
-  const gy = /\bcards?$/.test(m[1]) && /from your graveyard/.test(m[4]);
+  const gy = /\bcards?$/.test(m[1]) && (m[4].match(/from (your|a) graveyard/) || [])[1];
   if (/\bcards?$/.test(m[1]) && !gy) return undefined;
   const mine = /you control$/.test(m[1]) || /you control/.test(m[4]);
-  const pool = gy ? cardsIn(me, 'graveyard').filter((c) => c.iid !== (src || {}).iid && matchesFilter(c, m[1].replace(/ ?cards?$/, '').trim() || 'card'))
+  const pool = gy ? (gy === 'a' ? seats() : [me]).flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => c.iid !== (src || {}).iid && matchesFilter(c, m[1].replace(/ ?cards?$/, '').trim() || 'card'))
     : legalTargets(m[1] + (/an opponent controls/.test(m[4]) ? ' an opponent controls' : ''), me, src).filter((c) => (c.controller === me) === mine && !(/^[^.]*\bdestroy /.test(t.slice(0, m.index)) && hasKw(c, 'indestructible')));
   const best = pool.filter((c) => size(c) >= 1 && size(c) <= max).sort((a, b) => cardValue(b) + size(b) / 2 - cardValue(a) - size(a) / 2)[0];
   return best ? size(best) : null;
@@ -32458,3 +32462,83 @@ CARD_FX['Volo, Itinerant Scholar'] = [[/^create ~'s Journal|^create Volo's Journ
   }
   createToken(id, env.me, 1); env.did.push("creates Volo's Journal");
 }]];
+
+// "That creature loses flying …" when nothing was chosen before it: nothing happens
+fx(/^(?:that (?:creature|dragon|permanent)|it) (?:loses|gains) [a-z ,]+ until end of turn$/, async (m, env) => {
+  if ((env.it && env.it.iid && card(env.it.iid)) || (env.them_ || []).length || !/\btarget\b|\bsearch your library\b/.test(env.text || '')) return 'pass';
+  env.did.handled = true;
+});
+fx(/^(?:then )?another player of your choice may gain control of that permanent$/, async (m, env) => {
+  const c = lastThing(env); if (!c || c.zone !== 'battlefield') return;
+  const os = opponents(env.me).filter(inGame); if (!os.length) return;
+  const k = await env.choosers[env.me].choose({ prompt: `Offer ${cardName(c)} to which player?`, options: os.map((o) => ({ label: seatName(o) })), aiPick: () => 0 });
+  const o = os[k] || os[0];
+  if (!(await env.choosers[o].confirm(cardName(env.src), `Gain control of ${cardName(c)}?`, { aiPick: () => cardValue(c) > 0 }))) return env.did.push(`${who(o)} ${s_(o, 'decline')}`);
+  move(c.iid, 'battlefield', { controller: o }); c.controller = o; env.did.push(`${who(o)} ${s_(o, 'gain')} control of ${nameTag(c)}`);
+});
+fx(/^that player draws up to (two|three|\d+) cards$/, async (m, env) => {
+  const p = env.thatPlayer || (env.it && env.it.player) || opponents(env.me).filter(inGame)[0]; if (!p) return;
+  const k = Math.min(n(m[1]), Math.max(0, zoneOf(p, 'library').length - 1));
+  const x = await env.choosers[p].chooseNumber({ prompt: `Draw how many cards? (0–${n(m[1])})`, min: 0, max: n(m[1]), ai: k });
+  const sub = Object.assign(Object.create(null), env, { me: p, did: env.did, unknown: env.unknown });
+  if (x) await runSentence(`draw ${x} card${x === 1 ? '' : 's'}`, sub);
+});
+fx(/^(?:until end of turn, )?your opponents and creatures your opponents control with hexproof can be the targets of spells and abilities you control as though they didn't have hexproof(?: until end of turn)?$/, async (m, env) => {
+  G.s.loseKw = [...(G.s.loseKw || []), { turn: G.s.turn, kws: ['hexproof'], by: env.me, creatures: true }]; env.did.push("opponents' hexproof doesn't stop you this turn");
+});
+fx(/^until end of turn, ~ becomes a ([a-z]+) and ([a-z]+) plant zombie creature with "~'s power and toughness are each equal to the number of creature cards in your graveyard\."(?:\.? it's still a land)?$/, async (m, env) => {
+  const k = cardsIn(env.me, 'graveyard').filter((c) => /Creature/.test(DB[c.def].faces[0].typeLine || '')).length;
+  await runSentence(`~ becomes a ${k}/${k} ${m[1]} and ${m[2]} plant zombie creature until end of turn`, env);
+});
+fx(/^you gain life equal to the damage dealt, but not more (?:life )?than .+$/, async (m, env) => {
+  const t = env.it && env.it.iid && card(env.it.iid), pl = env.it && env.it.player;
+  const cap = t ? (/Creature/.test(typeLine(t)) ? (t.zone === 'battlefield' ? toughness(t) : lkiPT(t).t) : Infinity) : pl ? Math.max(0, G.s.players[pl].life + (env.lastAmount || 0)) : Infinity;
+  const k = Math.max(0, Math.min(cap, env.lastAmount ?? 0)); if (k) { changeLife(env.me, k); env.did.push(`${who(env.me)} ${s_(env.me, 'gain')} ${k} life`); }
+});
+
+fx(/^when you spend this mana to cast your commander, scry x(?:, where x is [^.]+)?$/, async (m, env) => { G.s.studyPool = { ...(G.s.studyPool || {}), [env.me]: 1 }; });
+fx(/^shuriken deals 2 damage to target creature\. that creature's controller gains control of shuriken unless it was unattached from a ninja$/, async (m, env) => {
+  const eq = card((G.s.costInfo || {}).chosen) || cardsIn(env.me, 'battlefield').find((c) => cardName(c) === 'Shuriken');
+  const [t] = await objects(env, 'target creature', { harm: true, amount: 2 }); if (!t || !eq) return;
+  const o = t.controller, ninja = env.src && hasSubtype(env.src, 'Ninja');
+  damagePermanent(env, eq, t, 2); env.did.push(`Shuriken deals 2 damage to ${nameTag(t)}`);
+  if (!ninja && eq.zone === 'battlefield' && o !== eq.controller) { move(eq.iid, 'battlefield', { controller: o }); eq.controller = o; env.did.push(`${who(o)} ${s_(o, 'gain')} control of Shuriken`); }
+});
+
+
+fx(/^~ has base power and toughness x\/x$/, async (m, env) => {
+  const c = card((env.src || {}).iid); if (!c) return;
+  c.animated = null; addLayerFx(c, { ts: nextStamp(), until: true, base: { p: env.x || 0, t: env.x || 0 } }); env.did.push(`${nameTag(c)} is now ${env.x || 0}/${env.x || 0}`);
+});
+fx(/^(?:drag below — )?tap it and up to one target creature an opponent controls\. they don't untap during their controllers' next untap steps$/, async (m, env) => {
+  const me = card((env.src || {}).iid), [t] = await objects(env, 'up to one target creature an opponent controls', { harm: true });
+  const l = [me, t].filter((c) => c && c.zone === 'battlefield');
+  for (const c of l) { tapPerm(c); c.noUntapUntil = skipNextUntapTurn(c); }
+  env.did.push(`taps ${listTags(l.map((c) => c.iid))}; they stay tapped through the next untap step`);
+});
+// Codie: the next spell brings a cheaper instant or sorcery with it
+fx(/^exile cards from the top of your library until you exile an instant or sorcery card with lesser mana value\. until end of turn, you may cast that card without paying its mana cost\. put each other card exiled this way on the bottom of your library in a random order$/, async (m, env) => {
+  const sp = card((env.event || {}).iid) || lastThing(env), cap = sp ? DB[sp.def].cmc || 0 : 0, lib = zoneOf(env.me, 'library'), rest = []; let hit = null;
+  while (lib.length && !hit) { const i = lib[lib.length - 1]; move(i, 'exile'); const d = DB[card(i).def]; if (/Instant|Sorcery/.test(d.faces[0].typeLine || '') && (d.cmc || 0) < cap) hit = i; else rest.push(i); }
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  for (const i of rest) move(i, 'library', { to: 'bottom' });
+  if (!hit) return env.did.push('finds no cheaper instant or sorcery');
+  env.did.push(`exiles ${nameTag(card(hit))}`);
+  await castFromPool(env, [hit], { max: 1, prompt: `Cast ${cardName(card(hit))} without paying its mana cost?`, free: true });
+});
+
+CARD_FX['Codie, Vociferous Codex'] = [[/^add \{w\}/i, async (env) => {
+  await runSentence('add {W}{U}{B}{R}{G}', env);
+  addTempTrigger(env, 'Whenever you cast a spell, exile cards from the top of your library until you exile an instant or sorcery card with lesser mana value. Until end of turn, you may cast that card without paying its mana cost. Put each other card exiled this way on the bottom of your library in a random order.', { once: true });
+}]];
+fx(/^target (player|opponent) mills twice x cards$/, async (m, env) => runSentence(`target ${m[1]} mills ${2 * (env.x || 0)} cards`, env));
+
+fx(/^you gain life equal to the mana value of the exiled card used to craft it$/, async (m, env) => {
+  const c = card((env.src || {}).iid), k = ((c && c.craftedFrom) || []).reduce((t, x) => t + ((DB[x.def] || {}).cmc || 0), 0);
+  if (k) { changeLife(env.me, k); env.did.push(`${who(env.me)} ${s_(env.me, 'gain')} ${k} life`); }
+});
+fx(/^the next time an? ([a-z-]+) creature would deal damage to you this turn, prevent that damage$/, async (m, env) => runSentence('the next time a creature of the chosen type would deal damage to you this turn, prevent that damage', env));
+fx(/^(?:then )?put a stun counter on either of them$/, async (m, env) => {
+  if (!(env.pickedSoFar || []).length && !(env.them_ || []).length) { env.did.handled = true; return; }
+  return 'pass';
+});
