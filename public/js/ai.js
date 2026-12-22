@@ -12,6 +12,7 @@ import {
 import {
   spellFilterOk, hostileAura, analyze, etbText, spellText, costOf, legalTargets, activatedAbilities, aiHelpers, knownEffect, zoneAbilities, understood, matchesFilter,
   Cancelled, _wardCost, _wardPayableNow,
+  aimedX,
 } from './effects.js';
 import { fire, settle, unstick, T as TRG } from './triggers.js';
 import { maxHandSize } from './statics.js';
@@ -137,7 +138,8 @@ const cmcOf = (cost) => {
 export async function aiPay(pid, cost, label, opts = {}) {
   const src = sources(pid, opts).filter((m) => !(opts.exclude || []).includes(m.iid));
   const hasX = /\{X\}/.test(cost);
-  const fixed = opts.xFixed;
+  const most = hasX && opts.xFixed === undefined && opts.xText ? payCost(cost, src, { extraGeneric: opts.extraGeneric || 0, maxX: 20, minX: 1 }) : null;
+  const fixed = opts.xFixed !== undefined ? opts.xFixed : most ? aimedX(opts.xText, most.x, pid, opts.self && card(opts.self)) ?? undefined : undefined;
   if (!hasX) return payCostKeep(cost, src, { extraGeneric: opts.extraGeneric || 0, waterbend: opts.waterbend || 0, self: opts.self }, pid);
   return payCost(cost, src, {
     extraGeneric: opts.extraGeneric || 0,
@@ -852,8 +854,13 @@ function options(filter = () => true) {
       if (!cost && !opt.free && !opt.other) continue; // uncastable (no mana cost)
       const eff = effectiveCost(AI, c, opt);
       const hasX = /\{X\}/.test(cost);
-      const pay = payCost(cost, sources(AI, { convoke: hasKw(c, 'convoke'), improvise: hasKw(c, 'improvise'), delve: hasKw(c, 'delve'), self: c.iid }), { extraGeneric: eff.generic, maxX: hasX ? 20 : 0, minX: 1 });
+      let pay = payCost(cost, sources(AI, { convoke: hasKw(c, 'convoke'), improvise: hasKw(c, 'improvise'), delve: hasKw(c, 'delve'), self: c.iid }), { extraGeneric: eff.generic, maxX: hasX ? 20 : 0, minX: 1 });
       if (!pay) continue;
+      if (hasX) { // "target creature with mana value X": only the X that fits something worth it
+        const ax = aimedX(spellText({ ...c, face: opt.face || 0 }), pay.x, AI, c);
+        if (ax === null) continue;
+        if (ax !== undefined) { pay = payCost(cost, sources(AI, { convoke: hasKw(c, 'convoke'), improvise: hasKw(c, 'improvise'), delve: hasKw(c, 'delve'), self: c.iid }), { extraGeneric: eff.generic, maxX: ax, minX: ax }); if (!pay) continue; }
+      }
       const f = DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0];
       const fc = { ...c, face: opt.face || 0 };
       const perm = isPermanentCard({ faces: [f] }) && opt.mode !== 'adventure';

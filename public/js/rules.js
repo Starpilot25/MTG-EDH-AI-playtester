@@ -223,6 +223,8 @@ function omoOut() {
 export function everythingCounter(inst) {
   return !!(inst && inst.zone === 'battlefield' && inst.counters && inst.counters.everything > 0 && omoOut());
 }
+// what "every creature type" doesn't cover
+const NOT_CREATURE_TYPE = /^(aura|equipment|vehicle|saga|class|case|room|food|treasure|clue|attraction|blood|map|powerstone|gold|junk|incubator|fortification|contraption|spacecraft|planet|book|cartouche|curse|rune|shard|role|background|shrine|lesson|trap|arcane|adventure|omen|chorus|siege|lander|mutagen|bobblehead|communicator|jace|chandra|liliana|garruk|ajani|plains|island|swamp|mountain|forest|desert|gate|cave|lair|locus|mine|power-plant|tower|urza's|sphere|town|cloud)$/i;
 const LAND_TYPES = /^(plains|island|swamp|mountain|forest|desert|gate|cave|lair|locus|mine|power-plant|tower|urza's|sphere|town|cloud)$/i;
 const lanternCache = { v: -1, s: null, m: {} };
 function landsAnyColor(pid) {
@@ -260,19 +262,19 @@ function maskwood(inst) {
   return inst.zone === 'battlefield' ? isCreature(inst) : /\bCreature\b/.test(((DB[inst.def].faces[inst.face || 0] || DB[inst.def].faces[0]).typeLine || '').split('—')[0]);
 }
 export function hasSubtype(inst, t) {
-  if (maskwood(inst) && /^[A-Za-z][\w' -]*$/.test(t) && !/^(aura|equipment|vehicle|saga|class|case|room|food|treasure|clue)$/i.test(t) && !LAND_TYPES.test(t)) {
+  if (maskwood(inst) && /^[A-Za-z][\w' -]*$/.test(t) && !NOT_CREATURE_TYPE.test(t) && !LAND_TYPES.test(t)) {
     if (!/^(creature|artifact|enchantment|land|planeswalker|instant|sorcery|battle|kindred|tribal|legendary|token|basic|snow|nonland|noncreature|card|spell|permanent)$/i.test(t)) return true;
   }
   if (everythingCounter(inst)) {
     if (isLand(inst) && LAND_TYPES.test(t)) return true;
-    if (!isLand(inst) && isCreature(inst) && !/^(aura|equipment|vehicle|saga|class|case|room|food|treasure|clue)$/i.test(t) && !LAND_TYPES.test(t)) return true;
+    if (!isLand(inst) && isCreature(inst) && !NOT_CREATURE_TYPE.test(t) && !LAND_TYPES.test(t)) return true;
   }
   const parts = typeLine(inst).split('—');
   if (!/^[A-Za-z][\w' -]*$/.test(t)) return false; // "+1/+3" from a grant line is not a type (and would break the RegExp)
   if (parts.length > 1 && new RegExp('\\b' + t + 's?\\b', 'i').test(parts.slice(1).join(' '))) return true;
   // changeling (intrinsic only, so lords can't loop back into themselves)
   if (!inst.faceDown && (isCreature(inst) || /\b(?:Kindred|Tribal)\b/.test(typeLine(inst).split('—')[0])) && (DB[inst.def].keywords.includes('changeling') || (inst.grants || []).includes('changeling') || (inst.eotGrants || []).includes('changeling') || (inst.allTypesTurn != null && G.s && inst.allTypesTurn === G.s.turn) || /(?:^|\n)Changeling\b/.test((DB[inst.def].faces[inst.face || 0] || {}).oracle || '')) &&
-      !/^(aura|equipment|vehicle|saga|class|case|room|food|treasure|clue)$/i.test(t)) return true;
+      !NOT_CREATURE_TYPE.test(t)) return true;
   // Don Andres ("…is a Pirate in addition to its other types"), Laughing Jasper Flint ("…are Mercenaries…"):
   // creatures you control but don't own gain a creature type
   if (G.s && inst.zone === 'battlefield' && inst.owner && inst.controller && inst.owner !== inst.controller && !inst.token && isCreature(inst)) {
@@ -2286,6 +2288,7 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   if (src && G.s.colorHush && G.s.colorHush.turn === G.s.turn && !(G.s.noPreventTurn === G.s.turn) && (src.zone === 'battlefield' ? colorsOf(src) : DB[src.def] ? DB[src.def].colors || [] : []).some((k) => k === G.s.colorHush.color || k === G.s.colorHush.also)) return 0; // Prismatic Strands
   if ((G.s.hushes || []).length && src && amount > 0 && G.s.noPreventTurn !== G.s.turn && G.s.hushes.some((h) => (h.until ? h.until > G.s.turn : h.turn === G.s.turn) && (!h.combat || opts.combat) && (!h.player || (victimPid === h.player && !opts.victim)) && (!h.iid || (opts.victim && opts.victim.iid === h.iid)) && (!h.src || src.iid === h.src)
     && (!h.color || colorsOf(src).includes(h.color)) && (!h.colors || colorsOf(src).some((k) => h.colors.includes(k))) && (!h.fly || hasKw(src, 'flying')) && (!h.noFly || (src.attacking && !hasKw(src, 'flying'))) && (!h.notType || !hasSubtype(src, h.notType)))) return 0;
+  if (G.s.tripleDmg && G.s.tripleDmg.turn === G.s.turn && src && src.controller === G.s.tripleDmg.pid && (victimPid || (opts.victim && opts.victim.controller)) !== src.controller) amount *= 3; // Isengard Unleashed
   if (G.s.equalTreatment === G.s.turn && amount > 0) amount = 2; // Equal Treatment
   if (src && src.dealsNoDamage) return 0;
   if (opts.combat && opts.victim && src && src.dblVsCreatures === G.s.turn && isCreature(opts.victim)) a *= 2; // Blind Fury

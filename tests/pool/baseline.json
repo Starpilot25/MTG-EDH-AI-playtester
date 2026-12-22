@@ -108,9 +108,6 @@
  "Bane's Contingency": [
   "spell: Counter target spell. If that spell targets a commander you control, instead counter that spell, scry 2, then draw a card."
  ],
- "Banon, the Returners' Leader": [
-  "trigger: you may pay {1} and discard a card. If you do, draw a card."
- ],
  "Barrel Down Sokenzan": [
   "spell: Sweep — Return any number of Mountains you control to their owner's hand. ~ deals damage to target creature equal to twice the number of Mountains returned this"
  ],
@@ -135,9 +132,6 @@
  ],
  "Biblioplex Tomekeeper": [
   "trigger-mode: Target creature becomes unprepared."
- ],
- "Bilbo's Burglaring": [
-  "spell: For each opponent, gain control of up to one target artifact that player controls."
  ],
  "Bilbo's Gambit": [
   "spell: Return target spell to its owner's hand. If the gift was promised, players can't cast spells this turn."
@@ -321,9 +315,6 @@
  ],
  "Confront the Past": [
   "spell-mode: Remove twice X loyalty counters from target planeswalker an opponent controls."
- ],
- "Conspiracy Theorist": [
-  "trigger: you may pay {1} and discard a card. If you do, draw a card."
  ],
  "Cosmos Elixir": [
   "trigger: draw a card if your life total is greater than your starting life total. Otherwise, you gain 2 life."
@@ -645,9 +636,6 @@
  "Gwen Stacy // Ghost-Spider": [
   "trigger: exile the top card of your library. You may play that card for as long as you control ~."
  ],
- "Gwenna, Eyes of Gaea": [
-  "trigger: put a +1/+1 counter on ~ and untap it."
- ],
  "HYDRA Troopers": [
   "trigger: create a tapped 2/1 black Villain creature token with menace if there are two or more creature cards in your graveyard. Otherwise, mill two cards."
  ],
@@ -813,9 +801,6 @@
  "Kianne, Dean of Substance // Imbraham, Dean of Theory": [
   "ability: Exile the top card of your library. If it's a land card, put it into your hand. Otherwise, put a study counter on it."
  ],
- "Killer Service": [
-  "trigger: you may pay {2} and sacrifice a token. If you do, create a 4/4 green Rhino Warrior creature token."
- ],
  "Kimahri, Valiant Guardian": [
   "trigger: put a +1/+1 counter on ~ and tap target creature an opponent controls. Then you may have ~ become a copy of that creature, except its name is ~ and it has vigil"
  ],
@@ -852,9 +837,6 @@
  "Lady Loki, Agent of Chaos": [
   "trigger: exile it, then exile cards from the top of your library until you exile a nonland card. ~ deals damage to each opponent equal to the difference between that spe"
  ],
- "Leave No Trace": [
-  "spell: Radiance — Destroy target enchantment and each other enchantment that shares a color with it."
- ],
  "Lieutenant Hikaru Sulu": [
   "trigger: he explores."
  ],
@@ -885,9 +867,6 @@
  ],
  "Lumaret's Favor": [
   "spell: Infusion — When you cast ~, copy it if you gained life this turn. You may choose new targets for the copy.\nTarget creature gets +2/+4 until end of turn."
- ],
- "Luminate Primordial": [
-  "trigger: for each opponent, exile up to one target creature that player controls and that player gains life equal to its power."
  ],
  "Maelstrom Djinn": [
   "trigger: put two time counters on it and it gains vanishing."
@@ -993,9 +972,6 @@
  ],
  "Nylea's Intervention": [
   "spell-mode: ~ deals twice X damage to each creature with flying."
- ],
- "Oblation": [
-  "spell: The owner of target nonland permanent shuffles it into their library, then draws two cards."
  ],
  "Ocelot Pride": [
   "trigger: if you gained life this turn, create a 1/1 white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, cr"
@@ -1144,9 +1120,6 @@
  "Ral, Monsoon Mage // Ral, Leyline Prodigy": [
   "trigger: flip a coin. If you lose the flip, ~ deals 1 damage to you. If you win the flip, you may exile ~. If you do, return him to the battlefield transformed under his"
  ],
- "Rally the Righteous": [
-  "spell: Radiance — Untap target creature and each other creature that shares a color with it. Those creatures get +2/+0 until end of turn."
- ],
  "Rankle and Torbran": [
   "trigger-mode: If a source would deal damage to a player or battle this turn, it deals that much damage plus 2 instead."
  ],
@@ -1201,9 +1174,6 @@
  "Robot Domination": [
   "trigger: sacrifice it and create three 2/2 colorless Robot Villain artifact creature tokens."
  ],
- "Rousing of Souls": [
-  "spell: Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you create a 1/1 white Spirit creature token with flying. T"
- ],
  "Roving Actuator": [
   "trigger: if a nonland permanent left the battlefield this turn or a spell was warped this turn, exile up to one target instant or sorcery card with mana value 2 or less "
  ],
@@ -1218,9 +1188,6 @@
  ],
  "Rumbling Aftershocks": [
   "trigger: you may have ~ deal damage to any target equal to the number of times that spell was kicked."
- ],
- "Sabertooth Mauler": [
-  "trigger: if a creature died this turn, put a +1/+1 counter on ~ and untap it."
  ],
  "Safana, Calimport Cutthroat": [
   "trigger: if you have the initiative, create a Treasure token. Create three of those tokens instead if you've completed a dungeon."
@@ -1255,12 +1222,6 @@
  ],
  "Selesnya Eulogist": [
   "ability: Exile target creature card from a graveyard, then populate."
- ],
- "Selvala's Charge": [
-  "spell: Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you create a 3/3 green Elephant creature token. Then each p"
- ],
- "Selvala's Enforcer": [
-  "trigger: each player reveals the top card of their library. For each nonland card revealed this way, put a +1/+1 counter on ~. Then each player draws a card."
  ],
  "Sentinel of Lost Lore": [
   "trigger-mode: Return target card you own in exile that has an Adventure to your hand."
@@ -1318,9 +1279,6 @@
  ],
  "Sokenzan Renegade": [
   "trigger: if a player has more cards in hand than each other player, the player who has the most cards in hand gains control of ~."
- ],
- "Sokenzan Smelter": [
-  "trigger: you may pay {1} and sacrifice an artifact. If you do, create a 3/1 red Construct artifact creature token with haste."
  ],
  "Sontaran General": [
   "trigger: for each opponent, goad up to one target creature that player controls. Those creatures can't block this turn."
@@ -1670,9 +1628,6 @@
  ],
  "Wedding Announcement // Wedding Festivity": [
   "trigger: put an invitation counter on ~. If you attacked with two or more creatures this turn, draw a card. Otherwise, create a 1/1 white Human creature token. Then if ~"
- ],
- "Welcome to the Fold": [
-  "spell: Gain control of target creature if its toughness is 2 or less. If ~'s madness cost was paid, instead gain control of that creature if its toughness is X or less"
  ],
  "White Tiger, Ava Ayala": [
   "ability: Put a +1/+1 counter on ~ and create The Tiger God, a legendary 4/4 green Cat God creature token with \"The Tiger God can't be blocked by more than one creature.\""

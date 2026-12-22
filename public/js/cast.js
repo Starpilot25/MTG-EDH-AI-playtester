@@ -589,7 +589,7 @@ function castOptionsRaw(pid, c) {
     if (c.onAdventure) add({ mode: 'normal', label: `Cast ${f0.name} (from Adventure)`, cost: f0.manaCost });
     const anyMana = c.anyColorMana || (c.owner !== pid && cardsIn(pid, 'battlefield').some((x) => /You may spend mana as though it were mana of any color to cast spells you don't own/i.test(oracle(x))));
     // Ian Malcolm: only while he's on the battlefield, and one spell each turn
-    if (c.playWhileType && !cardsIn(pid, 'battlefield').some((x) => hasSubtype(x, c.playWhileType) && isType(x, 'Planeswalker'))) return out; // Lukka
+    if (c.playWhileType && !cardsIn(pid, 'battlefield').some((x) => hasSubtype(x, c.playWhileType) && isType(x, 'Planeswalker'))) return opts; // Lukka
     const ianOk = (!c.playFrom || s.turn >= c.playFrom) && (!c.ianSrc || (card(c.ianSrc) && card(c.ianSrc).zone === 'battlefield' && (s.ianUsed || {})[pid + ':' + c.ianSrc] !== s.turn));
     const neyaliOk = (!c.playIfTokenAttacked || !!(s.ts[pid] || {}).tokenAttacked) && (!c.playIfNtSac || !!(s.ts[pid] || {}).ntSac) && (!c.playIfCmdAttacked || !!(s.ts[pid] || {}).cmdAttacked);
     if (c.mayPlay === pid && (c.mayPlayUntil || 0) >= s.turn && !isLandFace(f0) && (!c.myTurnOnly || s.active === pid) && ianOk && neyaliOk) add({ mode: 'impulse', label: anyMana ? 'Cast from exile (mana of any color)' : 'Cast from exile', cost: anyMana ? anyColorCost(f0.manaCost || d.manaCost) : f0.manaCost || d.manaCost });
@@ -1199,7 +1199,7 @@ async function castSpellInner(pid, iid, opt, env) {
   const extraGeneric = eff.generic + info.extraGeneric;
   const pay = await env.pay(pid, costStr, label, {
     extraGeneric, convoke: hasKw(c, 'convoke') || ((s.convokeNext || {})[pid] === s.turn), improvise: hasKw(c, 'improvise') || ((s.improviseNext || {})[pid] === s.turn), delve: hasKw(c, 'delve'), self: c.iid, waterbend: info.waterbend || 0,
-    xFixed: info.lifeX !== undefined ? info.lifeX : env.x,
+    xFixed: info.lifeX !== undefined ? info.lifeX : env.x, xText: /\{X\}/.test(costStr) ? spellText({ ...c, face: fIdx }) : undefined,
   });
   if (!pay) throw new Cancelled();
   // Carnelian Orb of Dragonkind: "If that mana is spent on a Dragon creature spell, it gains haste until end of turn."
@@ -1318,6 +1318,7 @@ async function castSpellInner(pid, iid, opt, env) {
   const ts = s.ts[pid];
   ts.spells++;
   s.players[pid].castGame = (s.players[pid].castGame || 0) + 1; // Once Upon a Time
+  { const g = s.players[pid].castNamesGame || (s.players[pid].castNamesGame = {}), nm = cardName(c); g[nm] = (g[nm] || 0) + 1; } // Approach of the Second Sun
   ts.castSpells = [...(ts.castSpells || []), { mv: d.cmc || 0, tl: (d.faces[fIdx] || d.faces[0]).typeLine || d.typeLine || '' }]; // Rootha: "greatest mana value among instant and sorcery spells you've cast this turn"
   ts.castIids = [...(ts.castIids || []), iid]; // "your first instant or sorcery spell each turn"
   if (fromZone === 'hand') ts.spellsFromHand = (ts.spellsFromHand || 0) + 1; // Jem Lightfoote
@@ -1769,6 +1770,7 @@ async function resolveSpell(pid, c, opt, info, env) {
       log(pid, `${nameTag(l)} awakens.`);
     }
   }
+  const zoneBefore = card(c.iid) ? card(c.iid).zone : c.zone; // it stays where it was cast from until it's done
   const did = await resolveEffects(text, { ...c, face: fIdx }, ctx);
   // Throes of Chaos: a spell that's only keywords (cascade, retrace) has nothing left to do as it resolves
   const onlyKw = !did.length && !did.handled && !String(spellText({ ...c, face: fIdx }) || '').trim();
@@ -1842,7 +1844,8 @@ async function resolveSpell(pid, c, opt, info, env) {
       cc.counters = { ...(cc.counters || {}), time: k };
       log(pid, `${nameTag(cc)} is exiled with ${k} time counters (suspended).`);
     }
-  } else move(c.iid, 'graveyard');
+  } else if (!c.copyCard && card(c.iid).zone !== zoneBefore && ['library', 'hand', 'exile', 'battlefield'].includes(card(c.iid).zone)) { /* its own text already put it there (Approach of the Second Sun) */ }
+  else move(c.iid, 'graveyard');
 }
 
 function mergeMutate(c, host, onTop, pid) {
@@ -2826,7 +2829,7 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
     }
     x = fixedX;
   } else if (/\{X\}/.test(ab.mana)) {
-    const p = await env.pay(pid, ab.mana, name, { ability: true, exclude: ab.tap ? [c.iid] : [], waterbend: /Waterbend/i.test(ab.costText || '') ? +((ab.costText.match(/Waterbend \{(\d+)\}/i) || [])[1] || 0) : 0, self: ab.tap ? c.iid : undefined });
+    const p = await env.pay(pid, ab.mana, name, { ability: true, exclude: ab.tap ? [c.iid] : [], waterbend: /Waterbend/i.test(ab.costText || '') ? +((ab.costText.match(/Waterbend \{(\d+)\}/i) || [])[1] || 0) : 0, self: ab.tap ? c.iid : undefined, xText: ab.text });
     if (!p) return false;
     applyPayment(pid, p);
     x = p.x || 0;

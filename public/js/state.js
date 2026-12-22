@@ -633,7 +633,7 @@ export function move(iid, zone, opts = {}) {
   // last known power and toughness, with counters and pumps (Swords to Plowshares: "life equal to its power")
   if (fromZone === 'battlefield' && zone !== 'battlefield' && isCreature(c)) (s.lki = s.lki || {})[iid] = { p: power(c), t: toughness(c), wasLand: isLand(c), counters: { ...(c.counters || {}) }, tapped: !!c.tapped, attachedTo: c.attachedTo || null, attacking: !!c.attacking, blocking: c.blocking || null, controller: fromCtl || c.controller, lifeLostOnEnter: c.lifeLostOnEnter };
   else if (fromZone === 'battlefield' && zone !== 'battlefield') (s.lki = s.lki || {})[iid] = { counters: { ...(c.counters || {}) }, tapped: !!c.tapped, attachedTo: c.attachedTo || null, controller: fromCtl || c.controller };
-  else if (fromZone === 'battlefield' && zone !== 'battlefield' && c.becameLand) (s.lki = s.lki || {})[iid] = { wasLand: true }; // Princess Yue dying as Moon
+  if (fromZone === 'battlefield' && zone !== 'battlefield' && c.becameLand) s.lki[iid].wasLand = true; // Princess Yue dying as Moon
   // Gwen Stacy: "You may play that card for as long as you control this creature" ends when it leaves or changes control
   if (fromZone === 'battlefield' && (zone !== 'battlefield' || (opts.controller && opts.controller !== c.controller)))
     for (const x of Object.values(s.cards)) if (x.playWhileCtl === iid) {
@@ -1663,6 +1663,11 @@ export function stateBased() {
     }
     // auras fall off when what they enchant leaves; equipment just unattaches
     for (const a of Object.values(s.cards)) {
+      // an Aura that never found anything to enchant (it gets until the turn is over: one that's just entering is still being attached)
+      if (a.zone === 'battlefield' && !a.attachedTo && !a.enchantedPlayer && !a.attachedPlayer && !a.phasedOut && !a.faceDown && /\bAura\b/.test(typeLine(a)) && !/Creature/.test(typeLine(a))) {
+        if (a.looseTurn === undefined) a.looseTurn = s.turn;
+        else if (a.looseTurn !== s.turn) { delete a.looseTurn; log(a.controller, `${nameTag(a)} goes to the graveyard (nothing to enchant).`); move(a.iid, 'graveyard'); changed = true; continue; }
+      } else if (a.looseTurn !== undefined) delete a.looseTurn;
       if (a.zone === 'battlefield' && a.attachedTo && (!s.cards[a.attachedTo] || s.cards[a.attachedTo].zone !== 'battlefield' || s.cards[a.attachedTo].phasedOut)) {
         if (s.cards[a.attachedTo] && s.cards[a.attachedTo].phasedOut) continue;
         a.attachedTo = null;

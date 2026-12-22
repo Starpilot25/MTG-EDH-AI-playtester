@@ -30,7 +30,7 @@ function interveningIfFails(hit, ev) {
 }
 import { damagePlayer, damagePermanent } from './effects.js';
 import { OLD_SETS } from './oldsets.js';
-import { manaAbility } from './rules.js';
+import { manaAbility, colorsOf } from './rules.js';
 import { venture, takeInitiative } from './dungeon.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame } from './state.js';
 import { isGoaded, noteBend, noteExert } from './state.js';
@@ -2025,7 +2025,7 @@ function keywordTriggersRaw(c) {
     const pick = await ctx.choosers[c.controller].target({ forced: true, prompt: 'Mentor: put a +1/+1 counter on an attacking creature with lesser power', candidates: atk.map((a) => a.iid), harm: false, src: c });
     if (pick && pick.iid) {
       addCounters(card(pick.iid), '+1/+1', 1);
-      queueEvent({ type: 'mentored', iid: pick.iid, by: src && src.iid ? src.iid : null });
+      queueEvent({ type: 'mentored', iid: pick.iid, by: c.iid });
       return [`mentors ${nameTag(card(pick.iid))}`];
     }
     return [];

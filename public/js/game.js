@@ -669,6 +669,7 @@ async function endStepThings(pid) {
     // Foe-Razer Regent: counters at the beginning of the next end step
     if (d.kind === 'landBites') { // Swooping Pteranodon: "target land deals 3 damage to that creature"
       if (c && c.zone === 'battlefield' && isCreature(c)) {
+        const { resolveEffects } = await import('./effects.js');
         const did = await resolveEffects(`~ deals ${d.n} damage to target creature.`, { def: c.def, controller: d.pid, zone: 'none' }, { ...hooks.envFor(d.pid), me: d.pid, forcePick: c.iid });
         log(d.pid, `End step: ${did.join('; ')}.`);
       }

@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.3.445",
+    "title": "Cards that follow their own rules",
+    "notes": [
+      "Approach of the Second Sun no longer wins on its first cast. It goes seventh from the top and wins on the second cast, as printed",
+      "Mirage Mirror, Thespian's Stage and similar cards copy things again, and only what they're allowed to copy",
+      "Tutors respect what they say: Goblin Matron finds Goblins, and size, color, keyword and name limits all count",
+      "Spells that say \"mana value X\" (Repeal, Entrancing Melody, Stir the Grave and about 80 more) only hit things of the right size, and the AI picks the X it needs",
+      "Mentor no longer errors when it triggers",
+      "Cards with two conditions (Blood Baron of Vizkopa, Grond) now need both",
+      "Cards that care about Armies, Servos, Germs and 48 other creature types no longer count every creature",
+      "Around 45 rarer cards that did the wrong thing now do what they say, including Primal Surge, Jodah, Oblation, Hellion Eruption, Wedding Announcement and the radiance and parley cards",
+      "Auras left with nothing to enchant go to the graveyard"
+    ]
+  },
+  {
     "version": "1.3.444",
     "title": "Smarter AI",
     "notes": [
