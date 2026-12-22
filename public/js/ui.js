@@ -1,4 +1,5 @@
 // The tabletop: rendering, drag and drop, menus, dialogs and shortcuts.
+import { reportHtml, reportText, wireChart, recordResult } from './report.js';
 import { applyTheme, themeDoc, decorate } from './theme.js';
 import { DB, searchTokens, imageHooks, forgetCachedCard } from './data.js';
 // A card picture that doesn't load (the saved address went stale, e.g. Scryfall replaced the scan): try once more through
@@ -1287,10 +1288,20 @@ function bindBannerDrag() {
 }
 bindBannerDrag();
 
+// the end-of-game report (report.js); also in the game menu while a game is going
+export function openReport() {
+  if (!G.s) return;
+  const dlg = openDialog(reportHtml(G.s), { wide: true });
+  wireChart(dlg);
+  $('.gr-copy', dlg).addEventListener('click', async (e) => {
+    try { await navigator.clipboard.writeText(reportText(G.s)); e.target.textContent = 'Copied'; } catch (err) { e.target.textContent = "Couldn't copy"; }
+  });
+}
 function renderBanner() {
   const s = G.s;
   const el = $('#banner');
   let html = '';
+  if (recordResult(s) && s.winner) setTimeout(() => { if (G.s === s && !$('#dialog .dlg')) openReport(); }, 1600);
   const over = s.winner && !s.continueAfterWin;
   if (over && multiplayer()) {
     // pods: you win, you're out (the AIs can play on), or an AI won the table
@@ -1300,11 +1311,11 @@ function renderBanner() {
     const why = youOut ? s.players.p.lost : s.lastLoss || '';
     html = `<div class="combat-bar ${s.winner === 'p' ? 'win' : 'danger'}"><span class="eyebrow">${youOut && left.length > 1 ? `${left.length} players left` : 'Game over'}</span>
       <h3>${esc(head)}</h3><p>${esc(why)}</p>
-      <div class="btns"><button class="primary" data-act="rematch">Rematch</button>${youOut && left.length > 1 ? '<button data-act="watch">Watch the rest</button>' : ''}<button data-act="newdecks">Change decks</button></div></div>`;
+      <div class="btns"><button class="primary" data-act="rematch">Rematch</button>${youOut && left.length > 1 ? '<button data-act="watch">Watch the rest</button>' : ''}<button data-act="report">Game report</button><button data-act="newdecks">Change decks</button></div></div>`;
   } else if (over) {
     html = `<div class="combat-bar ${s.winner === 'p' ? 'win' : 'danger'}"><span class="eyebrow">Game over</span>
       <h3>${s.winner === 'p' ? 'You win' : 'The AI wins'}</h3><p>${esc(s.players[opp(s.winner)].lost || '')}</p>
-      <div class="btns"><button class="primary" data-act="rematch">Rematch</button><button data-act="continue">Keep playing</button><button data-act="newdecks">Change decks</button></div></div>`;
+      <div class="btns"><button class="primary" data-act="rematch">Rematch</button><button data-act="continue">Keep playing</button><button data-act="report">Game report</button><button data-act="newdecks">Change decks</button></div></div>`;
   } else if (pendingTarget) {
     const r = pendingTarget.req;
     const srcName = r.src ? cardName(card(r.src.iid) || r.src) : '';
@@ -2264,7 +2275,7 @@ async function castInner(iid, opts = {}) {
   if (G.s.pstack) return toast('Finish the spell you are casting first.');
   const name = cardName(c);
   // lands (and the land side of modal double-faced cards)
-  const lands = c.zone === 'hand' || (c.zone === 'exile' && c.mayPlay === 'p' && !c.castOnly && (c.mayPlayUntil || 0) >= G.s.turn && (!c.myTurnOnly || G.s.active === 'p') && (!c.playIfTokenAttacked || (G.s.ts.p || {}).tokenAttacked) && (!c.playIfNtSac || (G.s.ts.p || {}).ntSac)) || (c.zone === 'library' && isLibraryTop('p', c) && topAccess('p').lands) || (c.zone === 'graveyard' && c.owner === 'p' && gyLandsOk('p')) ? landOptions('p', c) : [];
+  const lands = c.zone === 'hand' || (c.zone === 'exile' && c.mayPlay === 'p' && !c.castOnly && (c.mayPlayUntil || 0) >= G.s.turn && (!c.myTurnOnly || G.s.active === 'p') && !(c.playFrom > G.s.turn) && (!c.playIfTokenAttacked || (G.s.ts.p || {}).tokenAttacked) && (!c.playIfNtSac || (G.s.ts.p || {}).ntSac)) || (c.zone === 'library' && isLibraryTop('p', c) && topAccess('p').lands) || (c.zone === 'graveyard' && c.owner === 'p' && gyLandsOk('p')) ? landOptions('p', c) : [];
   const casts = castOptions('p', c);
   const options = [
     ...lands.map((l) => ({ ...l, land: true, label: l.label })),
@@ -2939,7 +2950,7 @@ function menuForCard(c, x, y) {
     }
   }
   if ((mine || c.mayPlay === 'p' || c.mayPlayFree === 'p' || c.mayCastFromGy === 'p') && (['hand', 'command', 'graveyard', 'exile'].includes(c.zone) || (c.zone === 'library' && isLibraryTop('p', c))) && G.settings.arenaMode) {
-    const lands = c.zone === 'hand' || (c.zone === 'exile' && c.mayPlay === 'p' && !c.castOnly && (c.mayPlayUntil || 0) >= G.s.turn && (!c.myTurnOnly || G.s.active === 'p') && (!c.playIfTokenAttacked || (G.s.ts.p || {}).tokenAttacked) && (!c.playIfNtSac || (G.s.ts.p || {}).ntSac)) || (c.zone === 'library' && isLibraryTop('p', c) && topAccess('p').lands) || (c.zone === 'graveyard' && c.owner === 'p' && gyLandsOk('p')) ? landOptions('p', c) : [];
+    const lands = c.zone === 'hand' || (c.zone === 'exile' && c.mayPlay === 'p' && !c.castOnly && (c.mayPlayUntil || 0) >= G.s.turn && (!c.myTurnOnly || G.s.active === 'p') && !(c.playFrom > G.s.turn) && (!c.playIfTokenAttacked || (G.s.ts.p || {}).tokenAttacked) && (!c.playIfNtSac || (G.s.ts.p || {}).ntSac)) || (c.zone === 'library' && isLibraryTop('p', c) && topAccess('p').lands) || (c.zone === 'graveyard' && c.owner === 'p' && gyLandsOk('p')) ? landOptions('p', c) : [];
     for (const l of lands) items.push({ label: esc(l.label), fn: () => castByPlayer(c.iid, { option: { ...l, land: true } }) });
     for (const o of castOptions('p', c)) items.push({ label: `${esc(o.label)}${o.cost && !/\{/.test(o.label) ? ' ' + manaSymbols(displayCost('p', c, o)) : ''}`, fn: () => castByPlayer(c.iid, { option: o }) });
     for (const ab of zoneAbilities(c)) items.push({ label: `<span class="ab">${esc(ab.label)}</span>`, fn: () => zoneAbility(c, ab) });
@@ -3488,6 +3499,7 @@ export function bindEvents() {
       if (isAI(G.s.active) && !run.aiBusy) beginTurn('p');
       return;
     }
+    if (a === 'report') return openReport();
     if (a === 'rematch' || a === 'newdecks') return window.dispatchEvent(new CustomEvent('edh:' + a));
   });
 

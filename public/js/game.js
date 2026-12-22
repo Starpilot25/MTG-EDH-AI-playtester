@@ -8,7 +8,7 @@ import {
 } from './rules.js';
 import {
   G, card, cardsIn, allOnField, zoneOf, move, draw, log, nameTag, aiSlaved, untapAll, cleanupDamage, stateBased, shuffle, opp, checkLoss,
-  freshTurnStats, changeLife, setLife, sacrifice, addCounters, toBattlefield, cardName, queueEvent, discard as discardCard,
+  freshTurnStats, changeLife, setDayNight, setLife, sacrifice, addCounters, toBattlefield, cardName, queueEvent, discard as discardCard,
   tappedHook, inkshieldFlush, destroy, createToken, genericTokenDef, loseGame, nextStamp,
 } from './state.js';
 import { maxHandSize } from './statics.js';
@@ -234,13 +234,14 @@ export function phasing(pid) {
     if (c.phasedOut) {
       if (c.phasedWith || c.phasedUntil) continue;
       delete c.phasedOut;
+      queueEvent({ type: 'phasedIn', iid: c.iid, controller: c.controller });
       for (const a of seats().flatMap(allOnField)) if (a.phasedWith === c.iid) {
         delete a.phasedOut;
         delete a.phasedWith;
       }
       log(pid, `${nameTag(c)} phases in.`);
     } else if (hasKw(c, 'phasing')) {
-      c.phasedOut = true;
+      c.phasedOut = true; queueEvent({ type: 'phasedOut', iid: c.iid, controller: c.controller });
       for (const a of seats().flatMap(allOnField)) if (a.attachedTo === c.iid) {
         a.phasedOut = true;
         a.phasedWith = c.iid;
@@ -254,14 +255,14 @@ function dayNight(prevSpells) {
   const s = G.s;
   const any = seats().flatMap(allOnField).some((c) => /\b(?:Daybound|Nightbound)\b/.test(DB[c.def].faces.map((f) => f.oracle).join('\n')));
   if (!s.dayNight && any) {
-    s.dayNight = 'day';
+    setDayNight('day');
     log('sys', 'It becomes day.');
   } else if (s.dayNight && prevSpells >= 0 && s.turn > 1) {
     if (s.dayNight === 'day' && prevSpells === 0) {
-      s.dayNight = 'night';
+      setDayNight('night');
       log('sys', 'No spells were cast last turn — it becomes night.');
     } else if (s.dayNight === 'night' && prevSpells >= 2) {
-      s.dayNight = 'day';
+      setDayNight('day');
       log('sys', 'Two or more spells were cast last turn — it becomes day.');
     }
   }
@@ -600,6 +601,13 @@ async function endStepThings(pid) {
       continue;
     }
     // Foe-Razer Regent: counters at the beginning of the next end step
+    if (d.kind === 'landBites') { // Swooping Pteranodon: "target land deals 3 damage to that creature"
+      if (c && c.zone === 'battlefield' && isCreature(c)) {
+        const did = await resolveEffects(`~ deals ${d.n} damage to target creature.`, { def: c.def, controller: d.pid, zone: 'none' }, { ...hooks.envFor(d.pid), me: d.pid, forcePick: c.iid });
+        log(d.pid, `End step: ${did.join('; ')}.`);
+      }
+      continue;
+    }
     if (d.kind === 'counters') {
       if (c && c.zone === 'battlefield') { addCounters(c, d.counter || '+1/+1', d.n || 1); log(c.controller, `${nameTag(c)} gets ${d.n || 1} ${d.counter || '+1/+1'} counter${(d.n || 1) === 1 ? '' : 's'}.`); }
       continue;
@@ -637,7 +645,7 @@ async function endStepThings(pid) {
       continue;
     }
     if (d.kind === 'toHandFromExile') {
-      if (c.zone === 'exile') { c.faceDown = false; delete c.hiddenExile; move(d.iid, 'hand'); log(d.pid, `${d.pid === 'p' ? 'You put' : seatName(d.pid) + ' puts'} a card exiled with Necropotence into ${d.pid === 'p' ? 'your' : 'its'} hand.`); }
+      if (c.zone === 'exile') { c.faceDown = false; delete c.hiddenExile; move(d.iid, 'hand'); log(d.pid, `${d.pid === 'p' ? 'You put' : seatName(d.pid) + ' puts'} ${d.why ? nameTag(c) : 'a card exiled with Necropotence'} into ${d.pid === 'p' ? 'your' : 'its'} hand.`); }
       continue;
     }
     // U.S.S. Farragut: "At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card."
@@ -663,6 +671,7 @@ async function endStepThings(pid) {
       }
       log(c.owner, `${nameTag(c)} returns to the battlefield.`);
     } else if (d.kind === 'sacrifice' && c.zone === 'battlefield') sacrifice(d.iid);
+    else if (d.kind === 'exile' && c.zone === 'battlefield') { log(c.controller, `${nameTag(c)} is exiled.`); move(d.iid, 'exile'); } // Sauron, the Necromancer
     else if (d.kind === 'destroyIfAttacked' && c.zone === 'battlefield' && c.attackedTurn === d.turn) destroy(d.iid); // Berserk
     else if (d.kind === 'revival' && c.zone === 'graveyard') { toBattlefield(d.iid, c.owner); const r = card(d.iid); if (r && d.n > 0) r.counters.revival = d.n; log(c.owner, `${nameTag(c)} returns to the battlefield with ${d.n} revival counter${d.n === 1 ? '' : 's'}.`); } // Nine-Lives Familiar
     else if (d.kind === 'toHandEnd' && c.zone === 'battlefield') { move(d.iid, 'hand'); log(c.owner, `${nameTag(c)} returns to its owner's hand.`); } // Ilharg
@@ -1292,6 +1301,18 @@ async function endCombat(pid) {
   if (!skipped) fire({ type: 'endCombat', active: pid });
   for (const c of seats().flatMap(allOnField)) {
     if (skipped) { c.attacking = false; c.blocking = false; delete c.provokedBy; continue; }
+    if (c.destroyEndCombat && c.zone === 'battlefield') { // Infinite Authority
+      const { turn, grow } = c.destroyEndCombat;
+      delete c.destroyEndCombat;
+      if (turn === s.turn) {
+        destroy(c.iid);
+        if (card(c.iid) && c.zone !== 'battlefield') {
+          log(c.controller, `${nameTag(c)} is destroyed at end of combat.`);
+          if (grow) (s.delayed = s.delayed || []).push({ at: 'endStep', kind: 'counters', iid: grow, pid: c.controller, n: 1 });
+          continue;
+        }
+      }
+    }
     if (c.endOfCombat === 'hand' && c.zone === 'battlefield') {
       delete c.endOfCombat;
       log(c.controller, `${nameTag(c)} returns to its owner's hand at end of combat.`);

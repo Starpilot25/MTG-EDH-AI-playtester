@@ -2,6 +2,8 @@
 // edit the list, copy it, delete it, or send it straight to your seat or an AI's.
 import { parseDecklist, cachedCardIndex } from './data.js';
 import { esc } from './state.js';
+import { recordFor, recordLabel, renameRecord, dropRecord } from './report.js';
+import { openTestHands } from './testhands.js';
 import { openBuilder, builderOpen, builderEvent, closeBuilder } from './builder.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -62,7 +64,7 @@ function tile(d) {
     <div class="lib-meta">
       <h3><button type="button" class="linkish" data-open="${esc(d.id)}">${esc(d.name)}</button></h3>
       <p class="lib-cmd">${esc(d.commander || 'Commander not marked')}</p>
-      <p class="lib-sub">${countCards(d.text)} cards${when(d.updated || d.saved) ? ' · ' + when(d.updated || d.saved) : ''}</p>
+      <p class="lib-sub">${countCards(d.text)} cards${when(d.updated || d.saved) ? ' · ' + when(d.updated || d.saved) : ''}${recordLabel(d.name) ? ` · <span class="lib-rec" title="Your wins and losses with this deck">${recordLabel(d.name)}</span>` : ''}</p>
     </div>
     <div class="lib-acts">${seatButtons(d.id)}</div>
   </article>`;
@@ -74,6 +76,7 @@ function sorted() {
   const by = {
     updated: (a, b) => String(b.updated || b.saved || '').localeCompare(String(a.updated || a.saved || '')),
     name: (a, b) => a.name.localeCompare(b.name),
+    wins: (a, b) => recordFor(b.name).w - recordFor(a.name).w || recordFor(a.name).l - recordFor(b.name).l || a.name.localeCompare(b.name),
     commander: (a, b) => String(a.commander || '~').localeCompare(String(b.commander || '~')) || a.name.localeCompare(b.name),
     colour: (a, b) => {
       const k = (d) => { const c = identity(d); return c == null ? 9 : c.length; };
@@ -97,6 +100,11 @@ const costOf = (name) => {
 };
 const line = (e) => `<li><span class="lib-q">${e.qty}</span><span class="lib-cn" data-name="${esc(e.name)}" tabindex="0">${esc(e.name)}</span><span class="lib-cost">${costOf(e.name)}</span></li>`;
 
+function recordLine(name) {
+  const r = recordFor(name), mine = recordLabel(name);
+  const ai = r.aw + r.al ? `${mine ? ' · ' : ''}${r.aw}–${r.al} when an AI plays it` : '';
+  return mine || ai ? `<p class="lib-sub lib-rec-line">Record: ${mine ? `<b>${mine}</b> for you` : ''}${ai}</p>` : '';
+}
 function detail(d) {
   const p = parseDecklist(d.text);
   const cmds = commandersOf(d);
@@ -119,11 +127,12 @@ function detail(d) {
         ${editing ? `<label>Deck name <input class="lib-name" maxlength="120" value="${esc(d.name)}"></label>` : `<h2>${esc(d.name)}</h2>`}
         <p class="cmd-names">${esc(d.commander || 'Commander not marked in the list')} ${pips(identity(d))}</p>
         <p class="lib-sub">${countCards(d.text)} cards · saved ${esc(when(d.saved))}${d.updated && d.updated !== d.saved ? ` · changed ${esc(when(d.updated))}` : ''}</p>
+        ${recordLine(d.name)}
         <div class="lib-acts">${editing ? '' : seatButtons(d.id)}</div>
         <div class="lib-acts">
           ${editing
             ? '<button type="button" class="primary lib-save">Save changes</button><button type="button" class="lib-cancel">Cancel</button>'
-            : '<button type="button" class="lib-build primary">Edit deck</button><button type="button" class="lib-edit">Rename / edit as text</button><button type="button" class="lib-copy">Copy list</button><button type="button" class="lib-del danger">Delete</button>'}
+            : '<button type="button" class="lib-build primary">Edit deck</button><button type="button" class="lib-hands">Test hands</button><button type="button" class="lib-edit">Rename / edit as text</button><button type="button" class="lib-copy">Copy list</button><button type="button" class="lib-del danger">Delete</button>'}
         </div>
         <p class="status lib-msg" aria-live="polite"></p>
       </div>
@@ -160,7 +169,7 @@ export function renderLibrary() {
       <button type="button" class="lib-import">Import list</button>
       <input type="search" class="lib-q-in" placeholder="Search decks or commanders…" value="${esc(view.q)}" aria-label="Search saved decks">
       <label class="lib-sort">Sort <select class="lib-sort-in">
-        ${[['updated', 'Recently changed'], ['name', 'Name'], ['commander', 'Commander'], ['colour', 'Colours']].map(([v, l]) => `<option value="${v}" ${view.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
+        ${[['updated', 'Recently changed'], ['name', 'Name'], ['wins', 'Most wins'], ['commander', 'Commander'], ['colour', 'Colours']].map(([v, l]) => `<option value="${v}" ${view.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
       </select></label>
       <span class="hint">${all.length ? `${list.length === all.length ? all.length : list.length + ' of ' + all.length} deck${all.length === 1 ? '' : 's'}` : ''}</span>
     </div>
@@ -215,6 +224,7 @@ async function saveEdit(d) {
   const btn = $('.lib-save', root);
   btn.disabled = true;
   try {
+    renameRecord(d.name, name);
     await H.save({ id: d.id, name, text, commander, source: d.source || '' });
     editing = false;
     await H.refresh(d.id);
@@ -261,6 +271,7 @@ export function initLibrary(hooks) {
     if (t.classList.contains('lib-back')) { openId = null; editing = false; zoom(e, false); return renderLibrary(); }
     if (!d) return;
     if (t.classList.contains('lib-build')) { zoom(e, false); return openBuilder(d, bhooks()); }
+    if (t.classList.contains('lib-hands')) { zoom(e, false); return openTestHands(d, { lookup, imgOf }); }
     if (t.classList.contains('lib-edit')) { editing = true; zoom(e, false); return renderLibrary(); }
     if (t.classList.contains('lib-cancel')) { editing = false; return renderLibrary(); }
     if (t.classList.contains('lib-save')) return saveEdit(d);
@@ -269,6 +280,7 @@ export function initLibrary(hooks) {
       if (!window.confirm(`Delete the saved deck “${d.name}”? This can't be undone.`)) return;
       try {
         await H.del(d.id);
+        dropRecord(d.name);
         openId = null;
         await H.refresh();
         H.toast(`Deleted “${d.name}”.`);

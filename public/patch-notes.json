@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.3.434",
+    "title": "The big one: halves, multipliers and a game report",
+    "notes": [
+      "Fixed: effects with a second half that was being skipped. Lightning Helix and similar cards now gain the life, Sword of Feast and Famine untaps your lands, Geth's Verdict drains, and many more.",
+      "Fixed: \"for each\" life gain and life loss (Fumigate, Aetherflux Reservoir, Wellwisher, Shepherd of Rot…) only counted once. They now count properly.",
+      "Around 700 more cards work, about 95.5% of the pool: 400+ triggered abilities that never went off, name-exile spells like Surgical Extraction, cards that counter abilities, piles, processors, Adversaries and many singles.",
+      "New: Game report. When a game ends you get the card of the match, a life chart and stats for every player. It's also in the game menu while you play.",
+      "New: Library decks keep your win/loss record on this computer, and you can sort by most wins.",
+      "New: Test hands. Open a deck in the Library to draw sample hands, mulligan, and see your land odds.",
+      "Voracious Tome-Skimmer and other \"during an opponent's turn\" cards no longer trigger on your own turn."
+    ]
+  },
+  {
     "version": "1.3.433",
     "title": "Whose turn is it?",
     "notes": [

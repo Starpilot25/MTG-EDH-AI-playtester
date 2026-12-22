@@ -1235,3 +1235,42 @@ body.banner-dragging, body.banner-dragging * { cursor: grabbing !important; user
 .bd-qty button { padding: 0 7px; font-size: 14px; line-height: 1.5; min-width: 0; }
 .bd-text { font-family: var(--f-mono); font-size: 14px; min-height: 420px; }
 @media (max-width: 860px) { .bd-cols { grid-template-columns: 1fr; } }
+
+/* --- game report, deck records, test hands --- */
+.gr { display: grid; gap: 14px; }
+.gr h3 { margin: 0; } .gr h3 small { color: var(--muted); font-size: 0.6em; font-weight: 500; margin-left: 8px; }
+.gr > .hint { margin: -8px 0 0; }
+.gr-mvp { display: flex; gap: 18px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--felt-2); }
+.gr-mvp img { width: 132px; border-radius: 7px; flex: none; }
+.gr .gr-mvp h4 { color: var(--ink); text-transform: none; letter-spacing: 0.01em; margin: 2px 0 4px; font: 800 24px/1.15 var(--f-display); }
+.gr-mvp p { margin: 0 0 4px; }
+.gr-chart { margin: 0; position: relative; }
+.gr-chart figcaption, .gr .gr-h, .th-stats h4 { text-transform: none; margin: 0 0 6px; font: 700 15px var(--f-display); color: var(--brass); letter-spacing: 0.03em; }
+.gr-chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.gr-chart text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; } .gr-chart text.n { fill: var(--ink); font-size: 13px; }
+.gr-chart polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.gr-chart circle { stroke: var(--felt); stroke-width: 2; }
+.gr-chart line.g { stroke: var(--line); stroke-width: 1; opacity: 0.55; } .gr-chart line.b { stroke: var(--line); stroke-width: 1; } .gr-chart line.x { stroke: var(--muted); stroke-width: 1; }
+.gr-chart line[hidden] { display: none; }
+.gr-tip { position: absolute; top: 28px; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--felt); color: var(--ink); font-size: 13px; pointer-events: none; white-space: nowrap; }
+.gr-tip[hidden] { display: none; }
+.gr-tip span { display: flex; align-items: center; gap: 6px; } .gr-tip span b { margin-left: auto; padding-left: 10px; }
+.gr i, .gr-tip i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.gr-scroll { overflow-x: auto; }
+.gr-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.gr-table th, .gr-table td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 500; }
+.gr-table thead th { color: var(--muted); font-size: 13px; }
+.gr-table th[scope=row] { text-align: left; } .gr-table th i { margin-right: 7px; } .gr-table th small { display: block; margin-left: 16px; color: var(--muted); font-weight: 400; }
+.gr-table tr.win th { font-weight: 800; }
+.gr-top { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.gr-top li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .gr-top span { color: var(--muted); }
+.lib-rec { color: var(--ink); font-variant-numeric: tabular-nums; }
+.th-wrap { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgb(0 0 0 / 0.6); }
+.th { position: relative; }
+.th .mull-hand { margin: 10px 0 14px; } .th-new img { box-shadow: 0 0 0 2px var(--brass); }
+.th-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.th-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.th-bars li { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; } .th-bars li span { width: 1em; color: var(--muted); }
+.th-bars i { height: 12px; background: var(--you); border-radius: 0 4px 4px 0; } .th-bars b { font-weight: 500; font-size: 13px; }
+.th-stats dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; margin: 0; align-content: start; } .th-stats dt { color: var(--muted); } .th-stats dd { margin: 0; text-align: right; font-weight: 700; }
+@media (max-width: 640px) { .th-stats { grid-template-columns: 1fr; } .gr-mvp img { width: 92px; } .th .mull-card { width: 86px; } }

@@ -11,7 +11,7 @@ import {
 import {
   G, card, cardsIn, zoneOf, move, draw, log, nameTag, toBattlefield, createToken, genericTokenDef, stateBased,
   commanderTax, shuffle, opp, cardName, addCounters, queueEvent, sacrifice, discard as discardCard, mill as millCards,
-  libTop, esc, makeCard, changeLife, aiSlaved,
+  libTop, esc, makeCard, changeLife, payLife, aiSlaved,
   tappedHook,
 } from './state.js';
 import { tapPerm } from './state.js';
@@ -155,7 +155,7 @@ function colorsSpentBy(manaCost, payerOptions) {
 export function applyPayment(pid, pay) {
   if (!pay) return;
   if (pay.phyLife) {
-    changeLife(pid, -pay.phyLife, false);
+    payLife(pid, pay.phyLife, false);
     log(pid, `${pid === 'p' ? 'You pay' : 'The AI pays'} ${pay.phyLife} life for Phyrexian mana.`);
   }
   // Jeweled Amulet: remember what kind of mana paid for this
@@ -201,7 +201,7 @@ export function applyPayment(pid, pay) {
     if (f) { tapPerm(f); log(pid, `${nameTag(c)}: ${pid === 'p' ? 'you tap' : seatName(pid) + ' taps'} ${nameTag(f)}.`); }
   }
   for (const sp of pay.special || []) {
-    if (sp.kind === 'lifeC') { changeLife(pid, -1, false); continue; }
+    if (sp.kind === 'lifeC') { payLife(pid, 1, false); continue; }
     if (sp.kind === 'pool') usedPool.push(+String(sp.iid).slice(5));
     else if (sp.kind === 'delve') move(sp.iid, 'exile');
     else if (card(sp.iid)) tapPerm(card(sp.iid));
@@ -463,6 +463,7 @@ function castOptionsRaw(pid, c) {
       }
       if (altPayable(pid, c, rest)) add({ mode: 'altcost', label: `Alternative cost: ${m[1]}`, cost: mana, other: rest || undefined, free: !mana && !rest ? true : undefined });
     }
+    if (!(s.players[pid].castGame > 0) && /If this spell is the first spell you've cast this game, you may cast it without paying its mana cost/i.test(o0) && c.zone === 'hand') add({ mode: 'alt', label: 'Cast for free (first spell of the game)', cost: '', free: true });
     // Invigorate: "If you control a Forest, rather than pay this spell's mana cost, you may have an opponent gain 3 life."
     if ((m = o0.match(/(?:^|\n)If ([^,\n]+), rather than pay (?:this spell's|~'s) mana cost, you may (have an opponent gain \d+ life)\./i))) {
       let ok = false;
@@ -564,7 +565,8 @@ function castOptionsRaw(pid, c) {
     if (c.onAdventure) add({ mode: 'normal', label: `Cast ${f0.name} (from Adventure)`, cost: f0.manaCost });
     const anyMana = c.anyColorMana || (c.owner !== pid && cardsIn(pid, 'battlefield').some((x) => /You may spend mana as though it were mana of any color to cast spells you don't own/i.test(oracle(x))));
     // Ian Malcolm: only while he's on the battlefield, and one spell each turn
-    const ianOk = !c.ianSrc || (card(c.ianSrc) && card(c.ianSrc).zone === 'battlefield' && (s.ianUsed || {})[pid + ':' + c.ianSrc] !== s.turn);
+    if (c.playWhileType && !cardsIn(pid, 'battlefield').some((x) => hasSubtype(x, c.playWhileType) && isType(x, 'Planeswalker'))) return out; // Lukka
+    const ianOk = (!c.playFrom || s.turn >= c.playFrom) && (!c.ianSrc || (card(c.ianSrc) && card(c.ianSrc).zone === 'battlefield' && (s.ianUsed || {})[pid + ':' + c.ianSrc] !== s.turn));
     const neyaliOk = (!c.playIfTokenAttacked || !!(s.ts[pid] || {}).tokenAttacked) && (!c.playIfNtSac || !!(s.ts[pid] || {}).ntSac) && (!c.playIfCmdAttacked || !!(s.ts[pid] || {}).cmdAttacked);
     if (c.mayPlay === pid && (c.mayPlayUntil || 0) >= s.turn && !isLandFace(f0) && (!c.myTurnOnly || s.active === pid) && ianOk && neyaliOk) add({ mode: 'impulse', label: anyMana ? 'Cast from exile (mana of any color)' : 'Cast from exile', cost: anyMana ? anyColorCost(f0.manaCost || d.manaCost) : f0.manaCost || d.manaCost });
     if (c.mayPlayFree === pid && (c.mayPlayFreeUntil ?? 1e9) >= s.turn && !isLandFace(f0)) add({ mode: 'hideaway', label: c.lifeOnCast ? `Cast for ${d.cmc || 0} life` : 'Cast for free', cost: '', free: true });
@@ -738,6 +740,13 @@ export function timingOk(pid, c, opt) {
  * Returns true when the spell was cast.
  */
 // spells cast "from your graveyard … if that spell would be put into your graveyard, exile it instead" (Helmut Zemo, Snapcaster-likes)
+// Goliath Daydreamer (a dream counter), Lilah (plotted): what happens to a spell exiled as it resolved
+function exiledAsItResolved(iid) {
+  const s = G.s, c = card(iid);
+  if (!c || c.zone !== 'exile') return;
+  if (s.exileCounter && s.exileCounter[iid]) { c.counters = { ...(c.counters || {}), [s.exileCounter[iid]]: 1 }; delete s.exileCounter[iid]; }
+  if (s.plotOnExile && s.plotOnExile[iid]) { Object.assign(c, { plotted: true, plottedTurn: s.turn }); delete s.plotOnExile[iid]; }
+}
 function exileInstead(iid) {
   const m = G.s.exileOnResolve;
   if (!m || !m[iid]) return false;
@@ -1054,7 +1063,7 @@ async function castSpellInner(pid, iid, opt, env) {
       for (const y of tgts) if (aiX + toughness(y) <= cap) aiX += toughness(y);
     }
     const X = await ch.chooseNumber({ prompt: `${label}: choose X (you pay X life)`, min: 0, max: Math.max(0, life), ai: aiX });
-    if (X) changeLife(pid, -X);
+    if (X) payLife(pid, X);
     info.lifeX = X;
     info.additionalPaid = true;
   } else if (addl && /^(.+?) or pay ((?:\{[^}]+\})+)$/i.test(addl[1])) {
@@ -1119,7 +1128,7 @@ async function castSpellInner(pid, iid, opt, env) {
       // the AI only pays life when it needs the discount to cast the spell
       const yes = isAI(pid) ? s.players[pid].life >= 12 && !payCost(costStr, manaSources(pid, { spell: c }), { self: c.iid, extraGeneric: genericAdjust(pid, c, opt) }) : await ch.confirm(cardName(df), `Pay ${life} life so ${label} costs {${dm[3]}} less?`, {});
       if (!yes) continue;
-      changeLife(pid, -life, false);
+      payLife(pid, life, false);
       costStr = costStr.replace(`{${dm[3]}}`, '');
       log(pid, `${pid === 'p' ? 'You pay' : 'The AI pays'} ${life} life (${nameTag(df)}): ${label} costs {${dm[3]}} less.`);
     }
@@ -1152,7 +1161,7 @@ async function castSpellInner(pid, iid, opt, env) {
   // Unlucky Witness: "you may play one of those cards"
   useOneOf(c);
   // Xander's Pact: pay life equal to its mana value instead
-  if (c.lifeOnCast && opt.mode === 'hideaway') { const lv = DB[c.def].cmc || 0; changeLife(pid, -lv, false); log(pid, `${pid === 'p' ? 'You pay' : 'The AI pays'} ${lv} life for ${nameTag(c)}.`); c.lifeOnCast = null; }
+  if (c.lifeOnCast && opt.mode === 'hideaway') { const lv = DB[c.def].cmc || 0; payLife(pid, lv, false); log(pid, `${pid === 'p' ? 'You pay' : 'The AI pays'} ${lv} life for ${nameTag(c)}.`); c.lifeOnCast = null; }
   // what paid for it, for "if mana from a Treasure / three or more mana from creatures / no mana was spent to cast it"
   {
     const payers = (pay && pay.payers) || [];
@@ -1177,7 +1186,7 @@ async function castSpellInner(pid, iid, opt, env) {
     }
   }
   applyPayment(pid, pay);
-  if (opt.payLife) { changeLife(pid, -opt.payLife, false); log(pid, `${pid === 'p' ? 'You pay' : seatName(pid) + ' pays'} ${opt.payLife} life for ${nameTag(c)}.`); } // Bolas's Citadel
+  if (opt.payLife) { payLife(pid, opt.payLife, false); log(pid, `${pid === 'p' ? 'You pay' : seatName(pid) + ' pays'} ${opt.payLife} life for ${nameTag(c)}.`); } // Bolas's Citadel
   // Expend: the total mana spent on spells this turn
   { const sp = (pay.payers || []).length + (pay.special || []).filter((x) => x.kind !== 'delve').length; if (sp && s.ts && s.ts[pid] && !opt.copy) { const b0 = s.ts[pid].expended || 0; s.ts[pid].expended = b0 + sp; for (let k = b0 + 1; k <= b0 + sp; k++) queueEvent({ type: 'expend', pid, n: k }); } }
   // Ancient Cellarspawn / Alex Wilder: what was paid, and when
@@ -1238,6 +1247,7 @@ async function castSpellInner(pid, iid, opt, env) {
   if (fromZone === 'command' && c.isCommander) s.players[pid].tax[c.iid] = (s.players[pid].tax[c.iid] || 0) + 1;
   const ts = s.ts[pid];
   ts.spells++;
+  s.players[pid].castGame = (s.players[pid].castGame || 0) + 1; // Once Upon a Time
   ts.castSpells = [...(ts.castSpells || []), { mv: d.cmc || 0, tl: (d.faces[fIdx] || d.faces[0]).typeLine || d.typeLine || '' }]; // Rootha: "greatest mana value among instant and sorcery spells you've cast this turn"
   ts.castIids = [...(ts.castIids || []), iid]; // "your first instant or sorcery spell each turn"
   if (fromZone === 'hand') ts.spellsFromHand = (ts.spellsFromHand || 0) + 1; // Jem Lightfoote
@@ -1321,6 +1331,7 @@ async function castSpellInner(pid, iid, opt, env) {
       }
     }
   }
+  if (!opt.copy && fromZone === 'hand' && s.players[pid].cascadeTurn === s.turn) cascades++; // Yidris
   // Zhulodok, Void Gorger: "Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, cascade.""
   if (!opt.copy && fromZone === 'hand' && (DB[c.def].cmc || 0) >= 7 && !((d.faces[fIdx] || d.faces[0]).colors || d.colors || []).length) {
     for (const z of cardsIn(pid, 'battlefield').filter((x) => /Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, cascade\."/i.test(oracle(x)))) {
@@ -1385,6 +1396,7 @@ async function castSpellInner(pid, iid, opt, env) {
   let counteredEarlier = false; // already logged by the counterspell that did it (Spell Swindle cast in response)
   if (s.counteredIids && s.counteredIids.includes(iid)) { countered = true; counteredEarlier = true; s.counteredIids = s.counteredIids.filter((x) => x !== iid); }
   if (countered) {
+    queueEvent({ type: 'spellCountered', iid, owner: pid, controller: pid }); // Multani's Presence
     if (isAI(pid) && !counteredByEffect && !counteredEarlier) log(opp(pid), `You counter ${nameTag(c)}.`);
     if (exileCountered && s.suspendOnCounter && s.suspendOnCounter[iid]) {
       // Delay: suspended with three time counters
@@ -1395,6 +1407,19 @@ async function castSpellInner(pid, iid, opt, env) {
       if (cc) { cc.counters = { ...(cc.counters || {}), time: k }; cc.suspended = true; }
       log(pid, `${nameTag(c)} is exiled with ${k} time counters (suspend).`);
     } else
+    if (s.stealOnCounter && s.stealOnCounter[iid]) { // Desertion
+      const to = s.stealOnCounter[iid];
+      delete s.stealOnCounter[iid];
+      toBattlefield(iid, to);
+      log(to, `${nameTag(card(iid))} enters under ${to === 'p' ? 'your' : seatName(to) + "'s"} control.`);
+    } else
+    if (s.libOnCounter && s.libOnCounter[iid]) { // Hinder, Spell Crumple, Neera, Press the Enemy
+      const to = s.libOnCounter[iid];
+      delete s.libOnCounter[iid];
+      if (to === 'hand') move(iid, 'hand', { fromStack: true }); else move(iid, 'library', { fromStack: true, to });
+      log(pid, `${nameTag(c)} goes ${to === 'hand' ? "to its owner's hand" : `on the ${to} of its owner's library`}.`);
+    } else
+    if (s.exileOnCounter && s.exileOnCounter[iid]) { delete s.exileOnCounter[iid]; move(iid, 'exile', { fromStack: true }); } else // Possibility Storm
     if (topLib && !exileCountered) { move(iid, 'library', { fromStack: true }); log(pid, `${nameTag(c)} goes on top of its owner's library.`); } else
     move(iid, bounced ? 'hand' : exileCountered || exileInstead(iid) || /^(flashback|escape|jumpstart|disturb)$/.test(opt.mode) ? 'exile' : 'graveyard', { fromStack: true });
     // Aven Interrupter: the exiled spell becomes plotted
@@ -1698,6 +1723,9 @@ async function resolveSpell(pid, c, opt, info, env) {
     move(c.iid, 'library');
     shuffle(c.owner);
   } else if (info.buyback) move(c.iid, 'hand');
+  else if (s.handOnResolve && s.handOnResolve[c.iid]) { delete s.handOnResolve[c.iid]; move(c.iid, 'hand'); } // Unexpected Results
+  else if (s.bottomOnResolve && s.bottomOnResolve[c.iid]) { delete s.bottomOnResolve[c.iid]; move(c.iid, 'library', { to: 'bottom' }); } // Spell Crumple
+  else if (!c.copyCard && c.castFrom === 'hand' && s.players[pid].handBackTurn === s.turn) { delete s.players[pid].handBackTurn; move(c.iid, 'hand'); log(pid, `${nameTag(c)} goes back to its owner's hand.`); } // Soulfire Grand Master
   else if (s.suspendOnResolve && s.suspendOnResolve[c.iid] && !c.copyCard) {
     // Gandalf of the Secret Fire: exiled with time counters, and it gains suspend
     const k = s.suspendOnResolve[c.iid];
@@ -1707,7 +1735,7 @@ async function resolveSpell(pid, c, opt, info, env) {
     c.suspended = true;
     log(pid, `${nameTag(c)} is exiled with ${k} time counters (suspend).`);
   } else if (s.returnToHandOnResolve && s.returnToHandOnResolve[c.iid]) { delete s.returnToHandOnResolve[c.iid]; move(c.iid, 'hand'); // Haunting Imitation
-  } else if (/^(flashback|escape|jumpstart|disturb|aftermath|harmonize)$/.test(opt.mode) || exileInstead(c.iid)) move(c.iid, 'exile'); // "If that spell would be put into your graveyard, exile it instead"
+  } else if (/^(flashback|escape|jumpstart|disturb|aftermath|harmonize)$/.test(opt.mode) || exileInstead(c.iid)) { move(c.iid, 'exile'); exiledAsItResolved(c.iid); } // "If that spell would be put into your graveyard, exile it instead"
   else if (/^Paradigm\b/m.test(o) && !c.copyCard) {
     // Paradigm: exile it; from now on, at the beginning of each of your first main phases you may cast a copy of it for free
     move(c.iid, 'exile');
@@ -1858,14 +1886,14 @@ export async function payOtherCost(pid, text, src, env) {
     }
     if ((m = p.match(/^pay (\d+) life$/))) {
       if (G.s.players[pid].life < +m[1]) return false;
-      changeLife(pid, -m[1]);
+      payLife(pid, +m[1]);
       continue;
     }
     // War Room: "Pay life equal to the number of colors in your commanders' color identity"
     if (/^pay life equal to the number of colors in your commanders?'? color identity$/.test(p)) {
       const k = identityColors(pid);
       if (G.s.players[pid].life < k) return false;
-      if (k) changeLife(pid, -k);
+      if (k) payLife(pid, k);
       continue;
     }
     if ((m = p.match(/^pay ((?:\{[^}]+\})+)$/))) {
@@ -1904,6 +1932,7 @@ export async function payOtherCost(pid, text, src, env) {
       }
       if (total < need) return false;
       used.forEach((i) => move(i, 'exile'));
+      queueEvent({ type: 'evidence', pid, n: need });
       continue;
     }
     if (/^forage$/.test(p)) {
@@ -1915,6 +1944,7 @@ export async function payOtherCost(pid, text, src, env) {
         const picks = await ch.pickCards({ prompt: 'Forage: exile three cards from your graveyard', cards: gy.map((x) => x.iid), min: 3, max: 3, purpose: 'exileGy', src, aiScore: (x) => -DB[x.def].cmc });
         picks.forEach((i) => move(i, 'exile'));
       }
+      queueEvent({ type: 'foraged', pid });
       continue;
     }
     if ((m = p.match(/^tap (a|an|one|two|three|four|five|six|\d+) untapped ([a-z ]+?)s? you control(?: with ([a-z ]+))?$/))) {
@@ -2435,6 +2465,7 @@ export async function activateAbility(pid, c, ab, env) {
         if ((c.counters.charge || 0) >= max && /\d+\/\d+/.test((face(c).oracle || '').split(/STATION \d+\+/).pop())) c.stationCreature = true;
       }
       log(pid, `${nameTag(c)} is ${ab.kind === 'crew' ? 'crewed' : ab.kind === 'saddle' ? 'saddled' : 'stationed (+' + total + ' charge)'}.`);
+      if (ab.kind !== 'station') { queueEvent({ type: 'crewed', iid: c.iid, by: [...picks], saddle: ab.kind === 'saddle', controller: pid }); await settle(); }
       return true;
     }
     case 'craft': {
@@ -2565,7 +2596,7 @@ export async function activateAbility(pid, c, ab, env) {
     tappedHook(c);
   }
   if (ab.untap) c.tapped = false;
-  if (ab.payLife && lifeCost) changeLife(pid, -lifeCost);
+  if (ab.payLife && lifeCost) payLife(pid, lifeCost);
   if (ab.payEnergy) { s.players[pid].counters.energy -= ab.payEnergy; if (s.ts && s.ts[pid]) s.ts[pid].energyPaid = (s.ts[pid].energyPaid || 0) + ab.payEnergy; }
   if (ab.removeAmong) {
     // Iron Spider: "Remove two +1/+1 counters from among artifacts you control" — take from non-creatures and the biggest piles first
@@ -2660,7 +2691,7 @@ export async function activateAbility(pid, c, ab, env) {
     await settle();
     return true;
   }
-  queueEvent({ type: 'activated', iid: c.iid, controller: pid, def: c.def, powerUp: /^Power-up\b/i.test(ab.raw || '') }); // Harsh Mentor, Avalanche of Sector 7, Marvel Boy
+  queueEvent({ type: 'activated', iid: c.iid, controller: pid, def: c.def, powerUp: /^Power-up\b/i.test(ab.raw || ''), exhaust: !!ab.exhaust, label: (String(ab.raw || '').match(/^(Boast|Outlast|Exhaust)\b/i) || [])[1] }); // Harsh Mentor, Avalanche of Sector 7, Marvel Boy
   if (ab.sac) sacrifice(c.iid);
   if (ab.returnToHand) move(c.iid, 'hand');
   if (ab.exileSelf && c.zone !== 'exile') move(c.iid, 'exile');
@@ -2717,7 +2748,7 @@ async function activationCopies(pid, src, ab, text, lifePaid) {
     } else if (/Whenever you activate an ability that isn't a mana ability, if life was paid to activate it, you may pay that much life again\. If you do, copy that ability/i.test(o)) {
       if (!lifePaid || G.s.players[pid].life <= lifePaid || (ai && G.s.players[pid].life - lifePaid < 15)) continue;
       if (!(await ask(x, `${cardName(x)}: pay ${lifePaid} life again to copy ${cardName(src)}'s ability?`))) continue;
-      changeLife(pid, -lifePaid, false);
+      payLife(pid, lifePaid, false);
       log(pid, `${nameTag(x)} copies ${nameTag(src)}'s ability (${lifePaid} life).`);
       n++;
     } else if (/Whenever you activate an ability of an artifact or creature that isn't a mana ability, if one or more permanents were sacrificed to activate it, you may copy that ability/i.test(o)) {

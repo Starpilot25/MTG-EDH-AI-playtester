@@ -56,8 +56,10 @@ function deathTick() {
   if (!dArmed) { dArmed = true; dTick++; queueMicrotask(() => { dArmed = false; }); }
   return dTick;
 }
+export const statHook = { fn: null }; // report.js counts what happens for the end-of-game report
 export function queueEvent(ev) {
   if (G.s && G.s.phase === 'play') eventQueue.push({ ...ev, turn: G.s.turn });
+  if (statHook.fn && G.s && G.s.phase === 'play') { try { statHook.fn(ev); } catch (e) { /* the game report never stops a game */ } }
 }
 const uid = () => 'c' + nextId++;
 
@@ -579,7 +581,7 @@ export function move(iid, zone, opts = {}) {
         wasBlitzed: c.castMode === 'blitz', wasGoaded: isGoaded(c), wasAttacking: !!c.attacking, wasBlocking: !!c.blocking, dmgBy: c.dmgByTurn === s.turn ? c.dmgBy || [] : [], attached: attachedHere.map((a) => a.iid), attachedCtl: Object.fromEntries(attachedHere.map((a) => [a.iid, a.controller])),
       });
     } else if (requested === 'graveyard') queueEvent({ type: 'putIntoGraveyard', iid, def: c.def, controller: c.controller, owner: c.owner, token: c.token, fromBattlefield: true, counters: { ...(c.counters || {}) } });
-    queueEvent({ type: 'leaves', iid, def: c.def, face: c.face || 0, controller: c.controller, owner: c.owner, token: c.token, to: zone, craft: !!s.craftExileNow, wasAttacking: !!c.attacking, power: isCreature(c) ? power(c) : undefined, creature: isCreature(c), artifact: isType(c, 'Artifact'), counters: { ...(c.counters || {}) }, attached: attachedHere.map((a) => a.iid) });
+    queueEvent({ type: 'leaves', iid, def: c.def, face: c.face || 0, controller: c.controller, owner: c.owner, token: c.token, to: zone, by: s.effectCtl || null, craft: !!s.craftExileNow, wasAttacking: !!c.attacking, power: isCreature(c) ? power(c) : undefined, creature: isCreature(c), artifact: isType(c, 'Artifact'), counters: { ...(c.counters || {}) }, attached: attachedHere.map((a) => a.iid) });
     if (requested === 'graveyard' && isCreature(c)) (s.ts[c.controller].diedTypes = s.ts[c.controller].diedTypes || []).push(typeLine(c));
   }
   if (fromZone === 'graveyard' && zone !== 'graveyard') {
@@ -698,6 +700,7 @@ export function move(iid, zone, opts = {}) {
   if (opts.face !== undefined && DB[c.def] && DB[c.def].faces && DB[c.def].faces.length > opts.face) c.face = opts.face; // enters transformed: its back face's enter rules apply (Esper Terra's lore counter)
   if (opts.x !== undefined) c.x = opts.x;
   if (opts.y !== undefined) c.y = opts.y;
+  if (s.way && fromZone !== zone) s.way.push({ iid, def: c.def, from: fromZone, to: zone, ctl: fromCtl });
   c.zone = zone;
   const owner = zone === 'battlefield' ? c.controller : c.owner;
   const arr = s.players[owner].zones[zone];
@@ -1138,6 +1141,7 @@ export function draw(pid, n = 1, silent = false, opts = {}) {
 
 export function shuffle(pid) {
   shuffleArr(zoneOf(pid, 'library'));
+  if (G.s && G.s.phase === 'play') queueEvent({ type: 'shuffled', pid }); // Psychogenic Probe
 }
 
 export function mill(pid, n) {
@@ -1160,7 +1164,7 @@ export function discard(iid) {
     c.madness = true;
     queueEvent({ type: 'madness', iid, pid });
   } else move(iid, 'graveyard');
-  queueEvent({ type: 'discard', iid, pid });
+  queueEvent({ type: 'discard', iid, pid, by: G.s.effectCtl || null });
 }
 
 export function setLife(pid, value, reason) {
@@ -1245,6 +1249,17 @@ export function handControl(by, of) {
   return !!(h && h.turn === s.turn && h.by === by && (!of || h.of === of));
 }
 
+// paying life is losing life, but some cards care about the payment itself (Font of Agonies)
+export function payLife(pid, n, reason) {
+  if (!(n > 0)) return;
+  changeLife(pid, -n, reason);
+  queueEvent({ type: 'paidLife', pid, amount: n });
+}
+export function setDayNight(v) {
+  const was = G.s.dayNight;
+  G.s.dayNight = v;
+  if (was && was !== v) queueEvent({ type: 'dayNight', to: v });
+}
 export function changeLife(pid, delta, reason) {
   // Bilbo, Birthday Celebrant & co.: "If you would gain life, you gain that much life plus 1 instead."
   if (delta > 0 && G.s && G.s.phase === 'play') {
@@ -1273,9 +1288,17 @@ function hasLoseImmunity(pid) {
 
 export function loseGame(pid, why) {
   why = why || 'lost the game';
-  if (G.s && G.s.players[pid] && !G.s.players[pid].lost) queueEvent({ type: 'playerLost', pid }); // Share the Spoils, Ramses
+  if (G.s && G.s.players[pid] && !G.s.players[pid].lost && G.s.players[pid].stunningTurn !== G.s.turn) queueEvent({ type: 'playerLost', pid }); // Share the Spoils, Ramses
   const pl = G.s.players[pid];
   if (pl.lost || G.s.winner) return;
+  if (pl.stunningTurn === G.s.turn) { // Stunning Reversal
+    delete pl.stunningTurn;
+    draw(pid, 7, true);
+    if (pl.life !== 1) setLife(pid, 1);
+    pl.poison = Math.min(pl.poison || 0, 9);
+    log('sys', `${pid === 'p' ? 'You draw' : seatName(pid) + ' draws'} seven cards instead of losing; life total becomes 1.`);
+    return;
+  }
   pl.lost = why;
   if (!multiplayer()) {
     G.s.winner = opp(pid);
@@ -1604,6 +1627,11 @@ export function stateBased() {
           return s.cards[k] && s.cards[k].zone === 'battlefield' && s.cards[k].attachedTo === c.iid;
         });
         if (keep.length !== c.layerFx.length) c.layerFx = keep;
+      }
+      // Tishana's Tidebinder: only while the creature that did it is still here
+      if (String(c.lostAbilities || '').startsWith('src:')) {
+        const k = c.lostAbilities.slice(4);
+        if (!s.cards[k] || s.cards[k].zone !== 'battlefield') delete c.lostAbilities;
       }
       // the Aura that took its abilities / set its type is gone
       if (String(c.lostAbilities || '').startsWith('aura:')) {

@@ -699,6 +699,7 @@ export function hasKw(inst, kw) {
   if (!inst) return false;
   kw = kw.toLowerCase();
   if (kw === 'indestructible' && G.s && inst.loseIndestructibleTurn === G.s.turn) return false; // Exterminatus, Smite the Deathless
+  if (kw === 'defender' && inst.lostDefender) return false; // Guardian of the Ages
   if (G.s && inst.eotLoses && inst.eotLoses.turn === G.s.turn && inst.eotLoses.kws.includes(kw)) return false; // "target creature loses flying until end of turn"
   // Shadowspear / Arcane Lighthouse: "Permanents your opponents control lose hexproof and indestructible until end of turn"
   if ((kw === 'hexproof' || kw === 'indestructible' || kw === 'shroud' || kw === 'ward') && G.s && (G.s.loseKw || []).some((x) => x.turn === G.s.turn && x.kws.includes(kw) && inst.controller && inst.controller !== x.by && (!x.creatures || isCreature(inst) || (x.vehicles && hasSubtype(inst, 'Vehicle'))))) return false;
@@ -1996,6 +1997,18 @@ export function sculptors() {
   return out;
 }
 
+// "can't be blocked this turn except by artifact creatures and/or red creatures / by Walls / by black creatures / by creatures with flying"
+function blockerFits(b, phrase) {
+  if (hasKw(b, phrase)) return true;
+  return String(phrase).split(/\s*(?:and\/or|,|\bor\b)\s*/).filter(Boolean).some((p) => {
+    if (/^creature tokens?$/.test(p.trim())) return !!b.token;
+    const q = p.trim().replace(/^(?:creatures? with )/, '').replace(/\s*creatures?$/, '').trim();
+    const col = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[q];
+    if (col) return colorsOf(b).includes(col);
+    if (/^(?:artifact|enchantment|legendary|snow)$/.test(q)) return new RegExp('\\b' + q + '\\b', 'i').test(typeLine(b));
+    return hasKw(b, q) || hasSubtype(b, (q[0] || '').toUpperCase() + q.slice(1).replace(/s$/, ''));
+  });
+}
 export function canBlock(blocker, attacker) {
   if (!isCreature(blocker) || blocker.tapped || blocker.pacifiedBy || blocker.phasedOut) return false;
   if (G.s && blocker.detainedUntil && blocker.detainedUntil > G.s.turn) return false;
@@ -2045,7 +2058,8 @@ export function canBlock(blocker, attacker) {
   // Whispersilk Cloak, Rogue's Passage-style grants: "Equipped creature can't be blocked and has shroud." / "Enchanted creature can't be blocked."
   if (G.s && Object.values(G.s.cards).some((x) => x.attachedTo === attacker.iid && x.zone === 'battlefield' && !abilitiesGone(x) && /(?:^|\n)(?:Equipped|Enchanted) creature (?:gets [+-]\d+\/[+-]\d+,? (?:and )?)?can't be blocked(?:\.| and )/i.test(oracle(x)))) return false;
   if (attacker.unblockableUntil && G.s && attacker.unblockableUntil > G.s.turn) return false; // Sly Instigator: until your next turn
-  if (attacker.unblockableTurn === (G.s && G.s.turn) && !(attacker.unblockableExcept && hasKw(blocker, attacker.unblockableExcept))) return false;
+  if (G.s && attacker.notBlockedBy && attacker.notBlockedBy.turn === G.s.turn && blockerFits(blocker, attacker.notBlockedBy.by)) return false; // Legion Loyalist
+  if (attacker.unblockableTurn === (G.s && G.s.turn) && !(attacker.unblockableExcept && blockerFits(blocker, attacker.unblockableExcept))) return false;
   if (attacker.unblockableColor && G.s && attacker.unblockableColor.turn === G.s.turn && colorsOf(blocker).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[attacker.unblockableColor.color])) return false; // Skrelv
   if (attacker.unblockableBy && G.s && attacker.unblockableBy.turn === G.s.turn && attacker.unblockableBy.pid === blocker.controller) return false; // The Black Gate
   let m;
@@ -2186,6 +2200,7 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   // Obscuring Haze: "Prevent all damage that would be dealt this turn by creatures your opponents control."
   if (G.s.hazePrevent && src && srcCtl && isCreature(src) && Object.entries(G.s.hazePrevent).some(([p, t]) => t === G.s.turn && p !== srcCtl)) return 0;
   let a = amount;
+  if (srcCtl && G.s.players[srcCtl] && G.s.players[srcCtl].doubleDamageTurn === G.s.turn) a *= 2; // Quest for Pure Flame
   // Jeska, Thrice Reborn: "if that creature would deal combat damage to one of your opponents, it deals triple that damage"
   if (opts.combat && src && src.tripleVs && src.tripleVs.until > G.s.turn && victimPid && !opts.victim && victimPid !== src.tripleVs.pid) a *= 3;
   // Lightning, Army of One (Stagger): damage to that player or their permanents is doubled until your next turn
@@ -2430,6 +2445,7 @@ function defenderAttackFrom(c) {
 // combat damage a creature assigns: its power, or its toughness (Kingpin of Crime, "assigns combat damage equal to its toughness")
 export function combatDmgOf(c) {
   if (c && c.noCombatDamageTurn === (G.s && G.s.turn)) return 0; // Master of Cruelties
+  if (c && G.s && c.doubleCombatTurn === G.s.turn) return 2 * power(c); // Impulsive Maneuvers
   if (/assigns combat damage equal to its toughness/i.test(oracle(c))) return toughness(c);
   if (toughnessDamageFrom(c)) return toughness(c); // Doran, Arcades, High Alert, Assault Formation, Belligerent Brontodon
   if (c.toughDmgTurn === (G.s && G.s.turn)) return toughness(c); // Walking Bulwark
@@ -2458,6 +2474,7 @@ function namers(re) {
 // Pithing Needle / Phyrexian Revoker / Sorcerous Spyglass: can this ability of c be activated?
 export function nameLockedAbility(c, ab) {
   if (!c || c.faceDown) return null;
+  if (c.noActivateTurn === G.s.turn && !(ab && ab.kind === 'mana')) return c; // Trickbind
   const names = namesOfCard(c);
   for (const { x, m } of namers(/Activated abilities of sources with the chosen name can't be activated( unless they're mana abilities)?/i)) {
     if (!names.includes(x.chosenName)) continue;

@@ -295,3 +295,8 @@ body.glass-sweep .board::after {
   .life .lval.glass-hit, .life .lval.glass-heal, body.glass-sweep .board::after { animation: none !important; }
   #hand .card:hover, #hand .card:hover + .card, #hand .card:has(+ .card:hover) { transform: translateY(-6px); }
 }
+
+/* the close button sits in the corner, not in the text; the chart's tooltip has to be readable over the lines */
+.dlg > .dlg-x { position: absolute; }
+.gr-tip { background: #1d2140; }
+.th-wrap { backdrop-filter: blur(14px); }

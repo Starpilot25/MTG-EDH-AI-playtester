@@ -15,6 +15,7 @@ import {
   resolveEffects, stripName, knownEffect, bindTriggerHooks, addMana, Cancelled, attachTo, matchesFilter, spellText, pumpEOT, subtypeWords, evalCond, activatedAbilities,
 } from './effects.js';
 import { kwList } from './statics.js';
+import { grammarTriggers } from './triggergrammar.js';
 // Intervening "if" (rule 603.4): "At the beginning of your end step, if you gained life this turn, …" doesn't trigger at all
 // when the condition is false (it's checked again when it resolves)
 function interveningIfFails(hit, ev) {
@@ -121,20 +122,36 @@ const P = {
 const trigParseCache = new Map();
 // A trigger limited to a turn ("Whenever another creature dies during your turn, …") that no rule reads with those words in it:
 // read it without them and keep the limit (turnClause / turnOk).
+const readByParts = (line) => grammarTriggers(line, (event, effect, extra) => mkTrig(line, event, effect, extra));
 function parseTriggerText(text, speed) {
   const out = parseTriggerLines(text, speed);
   for (const line of text.split('\n').map((l) => l.trim())) {
     // Voice of Resurgence: "Whenever an opponent casts a spell during your turn and when ~ dies, …"
     const two = line.match(/^Whenever [^,]* during (?:your|an opponent's|each opponent's) turn and (when ~ dies), (.+)$/i);
     if (two) { out.push(...parseTriggerLines(`W${two[1].slice(1)}, ${two[2]}`, speed)); continue; }
+    if (!/^(?:[^"]{1,42} — )?(?:When|Whenever|At the beginning) /.test(line) || parseTriggerLines(line, speed).length) continue;
+    // no rule for the whole sentence: read it by its parts (triggergrammar.js)
+    const byParts = readByParts(line);
+    if (byParts.length) { out.push(...byParts); continue; }
     const lim = turnClause(line, '');
-    if (!lim.turnOf || parseTriggerLines(line, speed).length) continue;
+    if (!lim.turnOf) continue;
     const bare = line.replace(/^([^,]*?) during (?:your turn|each of your turns|an opponent's turn|each opponent's turn|their turn|each of their turns)\b/i, '$1');
     const both = bare.match(/^Whenever you gain or lose life, (.+)$/i); // Moonstone Harbinger, Wax-Wane Witness
     const lines = both ? [`Whenever you gain life, ${both[1]}`, `Whenever you lose life, ${both[1]}`] : [bare];
-    for (const l of lines) for (const t of parseTriggerLines(l, speed)) out.push({ ...t, raw: line, ...lim });
+    for (const l of lines) { const ts = parseTriggerLines(l, speed); for (const t of ts.length ? ts : readByParts(l)) out.push({ ...t, raw: line, ...lim }); }
   }
   return out;
+}
+// one parsed trigger: { event, text, … }
+function mkTrig(line, event, effect, extra = {}) {
+  let t = extra.fn ? '' : effect.trim().replace(/ ¶•/g, '\n•');
+  // Adaptive Training Post: "if this artifact has fewer than three charge counters on it, put a charge counter on it" — "it" is the artifact
+  t = t.replace(/^(if (?:this [a-z]+|~) has [^,]*counters? on it, put [^.]*?counters? on) it\b/i, '$1 ~');
+  const oncePerTurn = /This ability triggers only once each turn\.?|Do this only once each turn\.?/i.test(t);
+  t = t.replace(/\s*(?:This ability triggers|Do this) only once each turn\.?/i, '');
+  // Bloodghast, Darklight Phoenix, Interceptor: abilities that work while the card is in its owner's graveyard
+  const fromGy = !extra.self && !extra.attachedTo && /\b(?:return|put|exile) (?:~|this card) from your graveyard\b|\bif (?:~|this card) is in your graveyard\b/i.test(t) && !/return it to the battlefield tapped and attacking/i.test(t);
+  return { event, text: t, optional: /^you may\b/i.test(t), raw: line, oncePerTurn, ...(/Do this only once each turn/i.test(effect) ? { doOnce: true } : {}), ...(fromGy ? { fromGy } : {}), ...turnClause(line, event), ...extra };
 }
 function parseTriggerLines(text, speed) {
   const out = [];
@@ -146,24 +163,21 @@ function parseTriggerLines(text, speed) {
       if (speed < 4) continue;
       line = line.replace(/^Max speed — /i, '');
     }
-    line = line.replace(/^[A-Z][A-Za-z0-9',.!?&\-:/ ~]{1,40} — (?=When|At|Whenever|As )/, ''); // ability words: "Landfall — …", "Allons-y! — …"
+    line = line.replace(/^[A-Z~][A-Za-z0-9',.!?&\-:/ ~]{1,40} — (?=When|At|Whenever|As )/, ''); // ability words: "Landfall — …", "Allons-y! — …"
     // "is put into a graveyard from the battlefield" said of a creature is "dies" (Boggart Shenanigans, Nether Traitor)
     line = line.replace(/^Whenever (another (?:[A-Z][\w-]+|creature|nontoken creature)) you control is put into (?:a|your) graveyard from the battlefield, /, 'Whenever $1 you control dies, ')
       .replace(/^Whenever another creature is put into your graveyard from the battlefield, /, 'Whenever another creature you own dies, ');
     if (/^"/.test(line)) continue;
     let m;
-    const add = (event, effect, extra = {}) => {
-      let t = extra.fn ? '' : effect.trim().replace(/ ¶•/g, '\n•');
-      // Adaptive Training Post: "if this artifact has fewer than three charge counters on it, put a charge counter on it" — "it" is the artifact
-      t = t.replace(/^(if (?:this [a-z]+|~) has [^,]*counters? on it, put [^.]*?counters? on) it\b/i, '$1 ~');
-      const oncePerTurn = /This ability triggers only once each turn\.?|Do this only once each turn\.?/i.test(t);
-      t = t.replace(/\s*(?:This ability triggers|Do this) only once each turn\.?/i, '');
-      // Bloodghast, Darklight Phoenix, Interceptor: abilities that work while the card is in its owner's graveyard
-      const fromGy = !extra.self && !extra.attachedTo && /\b(?:return|put|exile) (?:~|this card) from your graveyard\b|\bif (?:~|this card) is in your graveyard\b/i.test(t) && !/return it to the battlefield tapped and attacking/i.test(t);
-      out.push({ event, text: t, optional: /^you may\b/i.test(t), raw: line, oncePerTurn, ...(/Do this only once each turn/i.test(effect) ? { doOnce: true } : {}), ...(fromGy ? { fromGy } : {}), ...turnClause(line, event), ...extra });
-    };
+    const add = (event, effect, extra = {}) => { out.push(mkTrig(line, event, effect, extra)); };
     {
       let q;
+      // Kiora, Thurid: "Whenever you cast a Kraken, Leviathan, Octopus, or Serpent spell from your hand" (three or more types)
+      if ((q = line.match(/^Whenever you cast an? ((?:[A-Z]\w+, ){2,}(?:and\/)?or [A-Z]\w+)( creature)? spell( from your hand)?, (.+)$/))) {
+        const ks = q[1].split(/,\s*(?:(?:and\/)?or\s+)?/).filter(Boolean), cr = !!q[2], fromHand = !!q[3];
+        add('p:cast', q[4], { pred: (c, ev) => { const t = card(ev.iid); if (ev.controller !== c.controller || !t || (fromHand && ev.from && ev.from !== 'hand') || (fromHand && t.castFrom && t.castFrom !== 'hand')) return false; const tl = ((DB[ev.def] || {}).faces || [{}])[t.castFace || 0].typeLine || ''; return (!cr || /Creature/.test(tl)) && (ks.some((k) => new RegExp('\\b' + k + '\\b').test(tl)) || hasKw(t, 'changeling')) && { it: { iid: ev.iid } }; } });
+        continue;
+      }
       // Syr Konrad, the Grim
       if ((q = line.match(/^Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, (.+)$/i))) {
         const isCr = (def) => /Creature/.test(((DB[def] || {}).faces || [{}])[0].typeLine || '');
@@ -615,6 +629,8 @@ function parseTriggerLines(text, speed) {
       // Overencumbered
       if ((q = line.match(/^At the beginning of combat on enchanted opponent's turn, (.+)$/i))) { add('beginCombat', q[1], { whose: 'enchanted' }); continue; }
       // Parnesse (first ability: like ward, handled where targets are chosen)
+      // Kira, the Glasskites, Unsettled Mariner: done while the target is being chosen (effects.js pickTargets)
+      if (/^Whenever (?:~|this creature|you|you or a permanent you control) becomes? the target of a spell or ability(?: for the first time each turn| an opponent controls)?, counter that spell or ability(?: unless its controller pays \{\d+\})?\.$/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; }
       if (/^Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays (\d+) life\.$/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; }
       // Unbound Flourishing
       if ((q = line.match(/^Whenever you cast an instant or sorcery spell or activate an ability, if that spell's mana cost or that ability's activation cost contains \{X\}, (.+)$/i))) { add('cast', q[1], { spell: 'instant or sorcery', mine: true, hasX: true }); continue; }
@@ -1770,8 +1786,16 @@ function stateTriggerCheck() {
   if (!G.s) return;
   for (const pid of seats()) for (const iid of G.s.players[pid].zones.battlefield) {
     const c = G.s.cards[iid];
-    if (!c || c.phasedOut || !/ has (?:no|\w+ or more) [a-z+\/1-]+ counters on it/.test(oracle(c))) continue;
+    if (!c || c.phasedOut || !/ has (?:no|\w+ or more) [a-z+\/1-]+ counters on it|(?:^|\n)(?:[^\n]{1,40} — )?When(?:ever)? (?:you (?:have|control|don't)|an opponent has|a player (?:has|other than)|there are |[^\n,]+(?:'s (?:power|toughness) is| has ))/.test(oracle(c))) continue;
     for (const trig of triggersOf(c)) {
+      if (trig.event === 'stateCond') {
+        let on = false;
+        try { on = evalCond(trig.cond, { me: c.controller, src: c, did: [], unknown: [] }) === true; } catch (e) { on = false; }
+        c.stFired = c.stFired || {};
+        if (on && !c.stFired[trig.raw]) { c.stFired[trig.raw] = true; queueEvent({ type: 'stateCounters', iid: c.iid, raw: trig.raw }); }
+        else if (!on) c.stFired[trig.raw] = false;
+        continue;
+      }
       if (trig.event !== 'stateCounters') continue;
       const k = (c.counters || {})[trig.kind] || 0;
       const on = trig.cmp === 'none' ? k === 0 && c.hadCtr && c.hadCtr[trig.kind] : k >= trig.n;
@@ -2375,7 +2399,7 @@ function gyTriggerCards() {
         const txt = (DB[c.def].faces || []).map((f) => f.oracle || '').join('\n');
         const nm = String(DB[c.def].name || '').split(' // ')[0];
         const names = [nm, nm.split(',')[0]].filter(Boolean).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-        k = new RegExp(`(?:^|\\n)(?:[^\\n]* — )?(?:When|Whenever|At)\\b[^\\n]*\\b(?:(?:return|put|exile) (?:this card|${names}) from your graveyard|is in your graveyard)`, 'i').test(txt);
+        k = new RegExp(`(?:^|\\n)(?:[^\\n]* — )?(?:When|Whenever|At)\\b[^\\n]*\\b(?:(?:return|put|exile) (?:this card|${names}) from your graveyard|is in your graveyard|(?:this card|${names}) is put into (?:your|a) graveyard from your library)`, 'i').test(txt);
         gyTrigCache.set(c.def, k);
       }
       if (k) out.push(c);
@@ -2423,9 +2447,15 @@ function matchesAnyTurn(ev) {
   };
   // selfGone triggers also fire from the battlefield ("~ or another creature you control dies": the "another" half);
   // their predicates check the event's iid, so the "when ~ leaves" kind never matches a live source
-  each((c, trig) => { if (trig.event === 'p:' + ev.type && trig.pred) pushPred(c, trig); });
+  const hung = new Set(ev.attached && (ev.type === 'leaves' || ev.type === 'dies') ? ev.attached : []);
+  each((c, trig) => { if (trig.event === 'p:' + ev.type && trig.pred && !(trig.byParts && hung.has(c.iid))) pushPred(c, trig); });
+  // an Aura on something that just left, wherever the Aura is by now (Valor of the Worthy, the Genju)
+  for (const iid of hung) {
+    const g = card(iid);
+    if (g) for (const trig of triggersOf({ ...g, zone: 'battlefield' }, g.def)) if (trig.event === 'p:' + ev.type && trig.byParts) pushPred(g, trig, { controller: (ev.attachedCtl || {})[iid] || g.controller });
+  }
   // the permanent itself just left the battlefield (Ordeal of Nylea: "When you sacrifice ~", Psychomancer)
-  if (ev.iid && (ev.type === 'leaves' || ev.type === 'sacrificed' || ev.type === 'dies')) {
+  if (ev.iid && (ev.type === 'leaves' || ev.type === 'sacrificed' || ev.type === 'dies' || ev.type === 'cycle' || ev.type === 'discard')) {
     const g = card(ev.iid);
     if (g && g.zone !== 'battlefield') for (const trig of triggersOf({ ...g, zone: 'battlefield', controller: ev.controller || g.controller }, ev.def)) if (trig.event === 'p:' + ev.type && trig.pred && trig.selfGone) pushPred({ ...g, controller: ev.controller || g.controller }, trig, { controller: ev.controller || g.controller });
   }
@@ -3122,7 +3152,7 @@ function matchesAnyTurn(ev) {
     // Dark Depths, Darksteel Reactor: a state trigger noticed by settle()
     case 'stateCounters': {
       const sc = card(ev.iid);
-      if (sc && sc.zone === 'battlefield') for (const trig of triggersOf(sc)) if (trig.event === 'stateCounters' && trig.raw === ev.raw) out.push({ src: sc, trig });
+      if (sc && sc.zone === 'battlefield') for (const trig of triggersOf(sc)) if ((trig.event === 'stateCounters' || trig.event === 'stateCond') && trig.raw === ev.raw) out.push({ src: sc, trig });
       break;
     }
     case 'giftGiven':
@@ -3814,6 +3844,7 @@ function readAheadPick(c) {
 async function resolveTriggerRaw(hit, controller, ev) {
   const { src, trig } = hit;
   // a graveyard ability whose card has left the graveyard since it triggered (Endless Ranks of HYDRA already returned)
+  if (trig.fromGy && trig.byParts && src.iid && card(src.iid) && card(src.iid).zone === 'battlefield') stateBased(); // the Genju: the Aura follows its land to the graveyard first
   if (trig.fromGy && src.iid && card(src.iid) && card(src.iid).zone !== 'graveyard') return;
   // "Do this only once each turn": the ability still triggers, but does nothing after the first time
   if (trig.oncePerTurn && trig.doOnce) {
@@ -3844,7 +3875,7 @@ async function resolveTriggerRaw(hit, controller, ev) {
   if (trig.optional) {
     text = text.replace(/^you may /i, '');
     // the AI takes optional triggers unless they cost it something
-    const yes = isAI(controller) ? /^pay that much life\. if you do, draw that many cards/i.test(text) /* Niv-Mizzet, Ghost Counsel: the effect decides */ || /^sacrifice one of them\. If you do, reveal cards/i.test(text) /* Descendants' Fury */ || /^sacrifice up to (?:one|two|three) [A-Za-z]+\. When you sacrifice/i.test(text) /* Ravenous Rotbelly: the handler decides */ || /^draw cards equal to the number of opponents dealt damage this way/i.test(text) /* Hordewing Skaab: looting */ || /^discard (?:any number of|one or more) land cards\./i.test(text) /* Nantuko Cultivator, Loamcrafter Faun: the handler decides */ || /^remove a counter from a creature or planeswalker you control\. If you do, draw/i.test(text) /* Sanctuary Warden */ || /^sacrifice an artifact, creature, enchantment, land, or planeswalker\. If you do, each opponent/i.test(text) /* Braids */ || (/^pay life equal to its mana value\. If you do, put it onto the battlefield/i.test(text) && G.s.players[controller].life >= 20) /* Lorcan */ || /^pay (?:\{[^}]+\})+\. (?:If|When) you do, (?!sacrifice|discard|exile [^.]*you control)/i.test(text) || /^pay any amount of \{[WUBRGC]\}\. (?:If|When) you do, /i.test(text) || knownEffect(text) || !/sacrifice|discard|(?:^|\byou )lose \d+ life|\bpay\b|exile [^.]*you control|return [^.]*you control to/i.test(text) : await T.confirm(cardName(src), `${trig.raw.replace(/~/g, cardName(src))}${ctx.thatMuch && /\bthat (?:much|many)\b/i.test(text) ? `\n\n(That's ${ctx.thatMuch}: ${text.replace(/\bthat much\b|\bthat many\b/gi, String(ctx.thatMuch)).replace(/^./, (x) => x.toUpperCase())})` : ''}\n\nDo it?`);
+    const yes = isAI(controller) ? /^pay that much life\. if you do, draw that many cards/i.test(text) /* Niv-Mizzet, Ghost Counsel: the effect decides */ || /^sacrifice one of them\. If you do, reveal cards/i.test(text) /* Descendants' Fury */ || /^sacrifice up to (?:one|two|three) [A-Za-z]+\. When you sacrifice/i.test(text) /* Ravenous Rotbelly: the handler decides */ || /^draw cards equal to the number of opponents dealt damage this way/i.test(text) /* Hordewing Skaab: looting */ || /^discard (?:any number of|one or more) land cards\./i.test(text) /* Nantuko Cultivator, Loamcrafter Faun: the handler decides */ || /^remove a counter from a creature or planeswalker you control\. If you do, draw/i.test(text) /* Sanctuary Warden */ || /^sacrifice an artifact, creature, enchantment, land, or planeswalker\. If you do, each opponent/i.test(text) /* Braids */ || (/^pay life equal to its mana value\. If you do, put it onto the battlefield/i.test(text) && G.s.players[controller].life >= 20) /* Lorcan */ || /^pay (?:\{[^}]+\})+\. (?:If|When) you do, (?!sacrifice|discard|exile [^.]*you control)/i.test(text) || /^pay any amount of \{[WUBRGC]\}\. (?:If|When) you do, /i.test(text) || /^pay (?:\{[^}]+\})+ (?:any number of|up to \w+) times\./i.test(text) /* the Adversaries */ || knownEffect(text) || !/sacrifice|discard|(?:^|\byou )lose \d+ life|\bpay\b|exile [^.]*you control|return [^.]*you control to/i.test(text) : await T.confirm(cardName(src), `${trig.raw.replace(/~/g, cardName(src))}${ctx.thatMuch && /\bthat (?:much|many)\b/i.test(text) ? `\n\n(That's ${ctx.thatMuch}: ${text.replace(/\bthat much\b|\bthat many\b/gi, String(ctx.thatMuch)).replace(/^./, (x) => x.toUpperCase())})` : ''}\n\nDo it?`);
     if (!yes) return;
     ctx.lastMay = true; // "you may discard a card. If you do, draw two cards."
   }
