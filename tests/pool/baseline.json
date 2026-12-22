@@ -2507,9 +2507,6 @@
  "Flying Drone": [
   "ability: Draw a card, then discard a card. This ability costs {1}{U} less to activate if another creature with flying entered the battlefield under your control this tur"
  ],
- "Foe-liage": [
-  "missing-trigger: Whenever a land enters during your turn, put a +1/+1 counter on this creature."
- ],
  "Fog Patch": [
   "spell: Attacking creatures become blocked. "
  ],
@@ -4659,9 +4656,6 @@
  "Moonring Mirror": [
   "trigger: you may exile all cards from your hand face down. If you do, put all other cards you own exiled with ~ into your hand."
  ],
- "Moonstone Harbinger": [
-  "missing-trigger: Whenever you gain or lose life during your turn, Bats you control get +1/+0 and gain deathtouch until end of turn. This ability triggers only once each turn."
- ],
  "Morality Shift": [
   "spell: Exchange your graveyard and library. Then shuffle your library."
  ],
@@ -5136,9 +5130,6 @@
  ],
  "Overwrite the Multiverse": [
   "spell: Exile all creatures. Empower Jace X, where X is the number of creatures exiled this way. "
- ],
- "Overzealous Muscle": [
-  "missing-trigger: Whenever you commit a crime during your turn, this creature gains indestructible until end of turn. (Targeting opponents, anything they control, and/or cards in"
  ],
  "Owen Grady, Raptor Trainer": [
   "ability: Put your choice of a reach, menace, trample, or haste counter on target Dinosaur. Activate only as a sorcery."
@@ -7038,9 +7029,6 @@
  "Starfall Invocation": [
   "spell: Destroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control."
  ],
- "Starfleet Security": [
-  "missing-trigger: When this creature dies during your turn, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"
- ],
  "Starlight Spectacular": [
   "trigger: choose creatures you control one at a time until each creature you control has been chosen. Each of those creatures gets +1/+1 until end of turn for each creatu"
  ],
@@ -7073,9 +7061,6 @@
  ],
  "Stomping Slabs": [
   "spell: Reveal the top seven cards of your library, then put those cards on the bottom of your library in any order. If a card named ~ was revealed this way, ~ deals 7 "
- ],
- "Stonebinder's Familiar": [
-  "missing-trigger: Whenever one or more cards are put into exile during your turn, put a +1/+1 counter on this creature. This ability triggers only once each turn."
  ],
  "Stonesplitter Bolt": [
   "spell: ~ deals X damage to target creature or planeswalker. If ~ was bargained, it deals twice X damage to that permanent instead."
@@ -8102,9 +8087,6 @@
  "Valor of the Worthy": [
   "missing-trigger: When enchanted creature leaves the battlefield, create a 1/1 white Spirit creature token with flying."
  ],
- "Vampire Scrivener": [
-  "missing-trigger: Whenever you gain life during your turn, put a +1/+1 counter on this creature. | Whenever you lose life during your turn, put a +1/+1 counter on this creature."
- ],
  "Vampire Slayer": [
   "missing-trigger: Whenever this creature deals damage to a Vampire, destroy that creature."
  ],
@@ -8252,9 +8234,6 @@
  "Vizkopa Confessor": [
   "trigger: pay any amount of life. Target opponent reveals that many cards from their hand. You choose one of them and exile it."
  ],
- "Vogar, Necropolis Tyrant": [
-  "missing-trigger: Whenever another creature dies during your turn, put a +1/+1 counter on Vogar. | When Vogar dies, draw a card for each +1/+1 counter on it."
- ],
  "Void": [
   "spell: Choose a number. Destroy all artifacts and creatures with mana value equal to that number. Then target player reveals their hand and discards all nonland cards "
  ],
@@ -8385,9 +8364,6 @@
  ],
  "Wave of Vitriol": [
   "spell: Each player sacrifices all artifacts, enchantments, and nonbasic lands they control. For each land sacrificed this way, its controller may search their library "
- ],
- "Wax-Wane Witness": [
-  "missing-trigger: Whenever you gain or lose life during your turn, this creature gets +1/+0 until end of turn."
  ],
  "Waxing Moon": [
   "spell: Transform up to one target Werewolf you control. Creatures you control gain trample until end of turn."

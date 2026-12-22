@@ -119,7 +119,24 @@ const P = {
   joinAttack: (iid, d) => { const t = card(iid); const cb = G.s.combat; if (!t) return; t.tapped = true; if (!cb) return; t.attacking = true; cb.attackers = [...(cb.attackers || []), iid]; cb.targets = { ...(cb.targets || {}), [iid]: d }; },
 };
 const trigParseCache = new Map();
+// A trigger limited to a turn ("Whenever another creature dies during your turn, …") that no rule reads with those words in it:
+// read it without them and keep the limit (turnClause / turnOk).
 function parseTriggerText(text, speed) {
+  const out = parseTriggerLines(text, speed);
+  for (const line of text.split('\n').map((l) => l.trim())) {
+    // Voice of Resurgence: "Whenever an opponent casts a spell during your turn and when ~ dies, …"
+    const two = line.match(/^Whenever [^,]* during (?:your|an opponent's|each opponent's) turn and (when ~ dies), (.+)$/i);
+    if (two) { out.push(...parseTriggerLines(`W${two[1].slice(1)}, ${two[2]}`, speed)); continue; }
+    const lim = turnClause(line, '');
+    if (!lim.turnOf || parseTriggerLines(line, speed).length) continue;
+    const bare = line.replace(/^([^,]*?) during (?:your turn|each of your turns|an opponent's turn|each opponent's turn|their turn|each of their turns)\b/i, '$1');
+    const both = bare.match(/^Whenever you gain or lose life, (.+)$/i); // Moonstone Harbinger, Wax-Wane Witness
+    const lines = both ? [`Whenever you gain life, ${both[1]}`, `Whenever you lose life, ${both[1]}`] : [bare];
+    for (const l of lines) for (const t of parseTriggerLines(l, speed)) out.push({ ...t, raw: line, ...lim });
+  }
+  return out;
+}
+function parseTriggerLines(text, speed) {
   const out = [];
   for (let line of text.split('\n')) {
     line = line.trim();
@@ -143,7 +160,7 @@ function parseTriggerText(text, speed) {
       t = t.replace(/\s*(?:This ability triggers|Do this) only once each turn\.?/i, '');
       // Bloodghast, Darklight Phoenix, Interceptor: abilities that work while the card is in its owner's graveyard
       const fromGy = !extra.self && !extra.attachedTo && /\b(?:return|put|exile) (?:~|this card) from your graveyard\b|\bif (?:~|this card) is in your graveyard\b/i.test(t) && !/return it to the battlefield tapped and attacking/i.test(t);
-      out.push({ event, text: t, optional: /^you may\b/i.test(t), raw: line, oncePerTurn, ...(/Do this only once each turn/i.test(effect) ? { doOnce: true } : {}), ...(fromGy ? { fromGy } : {}), ...extra });
+      out.push({ event, text: t, optional: /^you may\b/i.test(t), raw: line, oncePerTurn, ...(/Do this only once each turn/i.test(effect) ? { doOnce: true } : {}), ...(fromGy ? { fromGy } : {}), ...turnClause(line, event), ...extra });
     };
     {
       let q;
@@ -1152,7 +1169,7 @@ function parseTriggerText(text, speed) {
     else if ((m = line.match(/^Whenever you cast a spell that shares a creature type with (?:this creature|~), (.+)$/i)))
       add('cast', m[1], { spell: '', mine: true, sharesType: true });
     else if ((m = line.match(/^Whenever you cast (?:a|an|another|your first|your second) ([^,]*?)spell(?: each turn| during [^,]+| from [^,]+| with [^,]+| that [^,]+| this turn)?, (.+)$/i)))
-      add('cast', m[2], { spell: (m[1].toLowerCase().trim() + ((line.match(/spell with (power \d+ or (?:greater|less))/i) || [])[1] ? ' ' + line.match(/spell with (power \d+ or (?:greater|less))/i)[1] : '')).trim(), mine: true, first: /your first/i.test(line), second: /your second/i.test(line), notSelf: /another/i.test(line), from: (line.match(/spell from (your hand|your graveyard|exile|anywhere other than your hand)/i) || [])[1],
+      add('cast', m[2], { spell: (m[1].toLowerCase().trim() + ((line.match(/spell with (power \d+ or (?:greater|less))/i) || [])[1] ? ' ' + line.match(/spell with (power \d+ or (?:greater|less))/i)[1] : '')).trim(), mine: true, first: /(?<!other than )your first/i.test(line), second: /your second/i.test(line), notSelf: /another/i.test(line), from: (line.match(/spell from (your hand|your graveyard|exile|anywhere other than your hand)/i) || [])[1],
         ...mvLimit(line) });
     else if ((m = line.match(/^Whenever you cast an? ((?:Aura|Equipment|Vehicle|historic|[A-Z]\w+)(?:(?:,|, or| or) (?:Aura|Equipment|Vehicle|[A-Z]\w+))*)(?: spell)?, (.+)$/)))
       add('cast', m[2], { spell: m[1].toLowerCase(), mine: true });
@@ -2366,7 +2383,28 @@ function gyTriggerCards() {
   return out;
 }
 
+// "Whenever you cast a spell during an opponent's turn, …" (Voracious Tome-Skimmer): whose turn it has to be, for any kind of trigger
+function turnClause(line, event) {
+  const m = String(line).match(/^(?:When|Whenever) [^,]*?\bduring (your turn|each of your turns|an opponent's turn|each opponent's turn|their turn|each of their turns)\b([^,]*),/i);
+  if (!m) return {};
+  // Voice of Resurgence: "…casts a spell during your turn and when this creature dies" — the second half has no turn limit
+  if (/\band when\b/i.test(m[2]) && /dies|leaves/.test(event)) return {};
+  const w = m[1].toLowerCase();
+  return { turnOf: /your/.test(w) ? 'mine' : /opponent/.test(w) ? 'opp' : 'actor', ...(/other than your first spell that turn/i.test(m[2]) ? { notFirstSpell: true } : {}) };
+}
+function turnOk(hit, ev) {
+  const t = hit.trig.turnOf;
+  if (!t) return true;
+  const me = hit.controller || hit.src.controller;
+  if (t === 'mine') return G.s.active === me;
+  if (t === 'opp') return G.s.active !== me;
+  const actor = ev.controller || ev.pid || ev.player;
+  return !actor || G.s.active === actor;
+}
 function matches(ev) {
+  return matchesAnyTurn(ev).filter((h) => turnOk(h, ev));
+}
+function matchesAnyTurn(ev) {
   const out = [];
   const each = (fn) => {
     for (const c of onField()) for (const trig of triggersOf(c)) if (!trig.fromGy) fn(c, trig);
@@ -2938,6 +2976,7 @@ function matches(ev) {
         // "your first instant or sorcery spell each turn": the first of that kind, not the first spell overall
         const nthOfKind = () => (ts.castIids || [ev.iid]).filter((i) => card(i) && spellMatches(trig.spell, DB[card(i).def], card(i))).length;
         if (trig.first && (trig.spell ? nthOfKind() !== 1 : ts.spells !== 1)) return;
+        if (trig.notFirstSpell && ts.spells < 2) return; // Geralf, the Fleshwright
         if (trig.firstNotHand && (ts.spellsNotHand || 0) !== 1) return;
         if (trig.second && (trig.spell ? nthOfKind() !== 2 : ts.spells !== 2)) return;
         if (trig.nth && ts.spells !== trig.nth) return; // Captain Ripley Vance: your third spell

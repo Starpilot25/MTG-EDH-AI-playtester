@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.433",
+    "title": "Whose turn is it?",
+    "notes": [
+      "Voracious Tome-Skimmer and every other \"during an opponent's turn\" ability now only trigger on opponents' turns: Alela, Cunning Conqueror, Brineborn Cutthroat, Wavebreak Hippocamp, Nymris, Katara, The Watcher in the Water, Faerie Tauntings, Dreamspoiler Witches and more.",
+      "\"During your turn\" triggers check the turn too, and some that did nothing now work: Vogar, Moonstone Harbinger, Wax-Wane Witness, Stonebinder's Familiar, Overzealous Muscle, Foe-liage, Starfleet Security, and Voice of Resurgence when it dies.",
+      "Geralf, the Fleshwright makes Zombies for your second and later spells each turn (it was counting the first)."
+    ]
+  },
+  {
     "version": "1.3.432",
     "title": "Cloud of Faeries and land untappers",
     "notes": [
