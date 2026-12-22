@@ -828,9 +828,6 @@
  "Kinscaer Harpoonist": [
   "trigger: you may have target creature lose flying until end of turn."
  ],
- "Kogla and Yidaro": [
-  "ability: Destroy up to one target artifact or enchantment. Shuffle ~ into your library from your graveyard, then draw a card."
- ],
  "Korvold, Gleeful Glutton": [
   "trigger: put X +1/+1 counters on ~ and draw X cards, where X is the number of permanent types among cards in your graveyard."
  ],
@@ -955,12 +952,6 @@
  "Moogles' Valor": [
   "spell: For each creature you control, create a 1/2 white Moogle creature token with lifelink. Then creatures you control gain indestructible until end of turn."
  ],
- "Morbid Bloom": [
-  "spell: Exile target creature card from a graveyard, then create X 1/1 green Saproling creature tokens, where X is the exiled card's toughness."
- ],
- "Moss-Pit Skeleton": [
-  "trigger: if ~ is in your graveyard, you may put ~ on top of your library."
- ],
  "Mosswort Bridge": [
   "ability: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater."
  ],
@@ -1008,9 +999,6 @@
  ],
  "Ocelot Pride": [
   "trigger: if you gained life this turn, create a 1/1 white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, cr"
- ],
- "Odric, Blood-Cursed": [
-  "trigger: create X Blood tokens, where X is the number of abilities from among flying, first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink,"
  ],
  "Omega, Heartless Evolution": [
   "trigger: for each opponent, tap up to one target nonland permanent that opponent controls. Put X stun counters on each of those permanents and you gain X life, where X i"
@@ -1717,9 +1705,6 @@
  ],
  "Witch's Oven": [
   "ability: Create a Food token. If the sacrificed creature's toughness was 4 or greater, create two Food tokens instead."
- ],
- "Wolfcaller's Howl": [
-  "trigger: create X 2/2 green Wolf creature tokens, where X is the number of your opponents with four or more cards in hand."
  ],
  "Worf, Intelligence Contractor": [
   "trigger: for each opponent, gain control of up to one target creature that player controls with mana value 3 or less until end of turn. Untap those creatures. Until end "

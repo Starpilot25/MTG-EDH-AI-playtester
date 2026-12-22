@@ -8,14 +8,14 @@ import {
 } from './rules.js';
 import {
   G, card, cardsIn, zoneOf, move, log, nameTag, libTop, opp, cardName, checkLoss, discard as discardCard, restoreInPlace, eventQueue, entersTapped,
- casualAI, withReadCache, handControl } from './state.js';
+ casualAI, withReadCache, handControl, idea, freshRead } from './state.js';
 import {
-  spellFilterOk, analyze, etbText, spellText, costOf, legalTargets, activatedAbilities, aiHelpers, knownEffect, zoneAbilities, understood, matchesFilter,
+  spellFilterOk, hostileAura, analyze, etbText, spellText, costOf, legalTargets, activatedAbilities, aiHelpers, knownEffect, zoneAbilities, understood, matchesFilter,
   Cancelled, _wardCost, _wardPayableNow,
 } from './effects.js';
-import { fire, settle } from './triggers.js';
+import { fire, settle, unstick, T as TRG } from './triggers.js';
 import { maxHandSize } from './statics.js';
-import { threat, planBlocks, planAttack, scoreAttack, fight, pumpOf, evasive, lifeWeight } from './aicombat.js';
+import { threat, planBlocks, planAttack, scoreAttack, fight, pumpOf, evasive, lifeWeight, engineValue, crackBack } from './aicombat.js';
 import {
   manaSources, castOptions, castSpell as castThrough, effectiveCost, landOptions, playLand as playLandThrough, landsAllowed,
   activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk, reducedAbilityCost, freeFirstEquip,
@@ -606,13 +606,21 @@ function neededColors() {
   return out;
 }
 
+// Is one more untapped mana worth something this turn? If not, this is the turn for the land that enters tapped.
+let landWanted = true;
+function oneMoreManaHelps() {
+  const u = totalMana(sources(AI));
+  const costs = [...cardsIn(AI, 'hand').filter((c) => !isLand(c)), ...cardsIn(AI, 'command').filter((c) => c.isCommander)].map((c) => { const k = cmcOf(costOf(c)); return k + (c.zone === 'command' ? effectiveCost(AI, c, { cost: costOf(c), mode: 'normal' }).generic : 0); }).filter((k) => k > 0);
+  const best = (n) => { let r = new Set([0]); for (const k of costs) { const add = [...r].map((x) => x + k).filter((x) => x <= n); for (const x of add) r.add(x); } return Math.max(...r); };
+  return best(u + 1) > best(u);
+}
 function scoreLandForColors(c, want) {
   const m = manaAbility({ ...c, tapped: false });
-  if (!m) return -1;
+  if (!m) return idea(AI, 'fetch') && isFetch(c) ? 0.6 + Object.values(want).reduce((a, b) => a + b, 0) * 0.8 : -1;
   let s = 0;
   m.colors.forEach((col) => (s += want[col] || 0));
   const et = entersTapped({ ...c, controller: AI }, undefined, true);
-  if (et === true) s -= 0.5;
+  if (et === true) s -= idea(AI, 'lands') ? (landWanted ? 1.6 : -0.8) : 0.5;
   return s + m.colors.length * 0.1;
 }
 
@@ -627,6 +635,7 @@ function scoreSpell(c, pay, opt = {}) {
   }
 }
 function scoreSpellRaw(c, pay, opt = {}) {
+  { const sim = imagined.get(`${c.iid}|${opt.mode || ''}`); if (sim && sim.turn === G.s.turn && sim.s === G.s) return sim.score; }
   const d = DB[c.def];
   const f = d.faces[opt.face || 0] || d.faces[0];
   const turn = G.s.turn;
@@ -636,6 +645,7 @@ function scoreSpellRaw(c, pay, opt = {}) {
   const a = analyze(text, pay.x);
   let s = d.cmc + 1;
   if (c.zone === 'command') s += 6;
+  if (perm && idea(AI, 'engine')) s += Math.min(5, engineValue(fc, oracle(fc)) * 0.6);
   const isRamp = (d.produced.length && !isLand(c)) || a.ramp;
   if (isRamp) s += turn <= 6 ? 5 + Math.max(0, 4 - d.cmc) : 0.5;
   if (perm && /Creature/.test(f.typeLine)) s += (power(fc) + toughness(fc)) / 3;
@@ -646,7 +656,7 @@ function scoreSpellRaw(c, pay, opt = {}) {
     const useful = a.removal || a.bounce || a.burn || a.wipe || a.massDamage || a.copy || a.venture || a.initiative || a.draw || a.token || a.ramp || a.tutor || a.drain || a.gain || a.edict || a.reanimate || a.regrowth || a.counters;
     if (!useful) {
       // pump spells, tricks, counters, unknown effects: hold them unless nothing else to do
-      if (/until end of turn/i.test(text)) return -1;
+      if (/until end of turn/i.test(text)) return idea(AI, 'finisher') ? finisherScore(text, pay) : -1;
       s -= 3;
     }
   }
@@ -705,15 +715,21 @@ function scoreSpellRaw(c, pay, opt = {}) {
     if (best) s += cardValue(best) / 2;
   }
   if (a.regrowth && !perm && !cardsIn(AI, 'graveyard').length) return -1;
-  if (a.draw) s += a.draw * (cardsIn(AI, 'hand').length < 3 ? 1.5 : 0.8);
+  if (a.draw) s += a.draw * (cardsIn(AI, 'hand').length < 3 ? 1.5 : idea(AI, 'engine') && cardsIn(AI, 'hand').length < 6 ? 1.2 : 0.8);
   if (a.initiative) s += G.s.initiative === AI ? 1 : 4;
   if (a.venture) s += 1.5 * a.venture;
   if (hasSubtype(fc, 'Aura') && opt.mode !== 'bestow') {
-    const buff = /enchanted creature gets \+/i.test(oracle(fc));
-    const lock = /enchanted creature can't attack|enchanted creature can't block|enchanted creature doesn't untap/i.test(oracle(fc));
-    if (buff && !cardsIn(AI, 'battlefield').some(isCreature)) return -1;
-    if (lock && !bestTarget(FOES(), 'creature')) return -1;
-    if (!buff && !lock && /^Enchant creature/m.test(oracle(fc))) return -1;
+    const ao = oracle(fc), hostile = hostileAura(ao);
+    const buff = /enchanted creature (?:gets \+|has )/i.test(ao);
+    if (hostile) {
+      const what = (ao.match(/^Enchant ([^\n(]+)/m) || [])[1] || 'creature';
+      const tgt = bestTarget(FOES(), what.trim().toLowerCase().replace(/ you don't control| an opponent controls/, ''));
+      if (!tgt || removalWorth(tgt) < removalBar(c, f) - 1.5) return -1;
+      s += Math.min(8, removalWorth(tgt) * 0.8);
+    } else {
+      if (buff && !cardsIn(AI, 'battlefield').some(isCreature)) return -1;
+      if (!buff && /^Enchant creature/m.test(ao) && !engineValue(fc, ao)) return -1;
+    }
   }
   if (hasSubtype(fc, 'Equipment') && !cardsIn(AI, 'battlefield').some(isCreature)) s -= 2;
   // alternative ways of casting
@@ -820,7 +836,8 @@ function options(filter = () => true) {
     if (c.aiSkip === G.s.turn) continue;
     let best = null;
     for (const opt of castOptions(AI, c)) {
-      if (!AI_MODES.has(opt.mode) || opt.other) continue;
+      const extra = opt.other && idea(AI, 'costs') ? otherCostPrice(opt.other, c) : 0;
+      if ((!AI_MODES.has(opt.mode) && !(opt.mode === 'altcost' && idea(AI, 'costs'))) || (opt.other && !(extra > 0))) continue;
       if (opt.mode === 'handPermit' && (!permitCard || permitCard.iid !== c.iid)) continue;
       if (opt.payLife && G.s.players[AI].life - opt.payLife < 12) continue; // Bolas's Citadel: don't pay itself into danger
       if (!timingOk(AI, c, opt)) continue;
@@ -832,7 +849,7 @@ function options(filter = () => true) {
         if (!handLands || !((G.s.landsPlayed || 0) >= landsAllowed(AI) || handLands > 1 || out >= 6)) continue;
       }
       const cost = opt.cost || '';
-      if (!cost && !opt.free) continue; // uncastable (no mana cost)
+      if (!cost && !opt.free && !opt.other) continue; // uncastable (no mana cost)
       const eff = effectiveCost(AI, c, opt);
       const hasX = /\{X\}/.test(cost);
       const pay = payCost(cost, sources(AI, { convoke: hasKw(c, 'convoke'), improvise: hasKw(c, 'improvise'), delve: hasKw(c, 'delve'), self: c.iid }), { extraGeneric: eff.generic, maxX: hasX ? 20 : 0, minX: 1 });
@@ -844,6 +861,7 @@ function options(filter = () => true) {
       const o = { c, pay, opt, perm, text, a: analyze(text, pay.x), pump: perm ? null : pumpOf(text), u: pay.payers.length + pay.special.length };
       o.role = roleOf(o, f);
       o.score = scoreSpell(c, pay, opt);
+      if (extra && o.score > 0) o.score = Math.max(-1, o.score - extra);
       o.spare = units - o.u;
       if (!filter(o)) continue;
       if (!best || o.score > best.score || (o.score === best.score && o.u < best.u)) best = o; // the same spell for less mana
@@ -866,7 +884,10 @@ function roleOf(o, f) {
 }
 
 // Mana the AI keeps open on its own turn for counterspells and instant-speed removal.
-function reserveMana() {
+function endStepNeed() {
+  return reserveMana(true);
+}
+function reserveMana(onlyEnd = false) {
   // Ultimecia, Time Sorceress: keep the mana for "at the beginning of your end step, you may pay {4}{U}{U}{B}{B} and exile
   // eight cards from your graveyard. If you do, transform ~" (an extra turn) once the graveyard is ready
   let endStep = 0;
@@ -877,6 +898,7 @@ function reserveMana() {
     const pc = parseCost(m[1]); const cost = pc.generic + pc.pips.length;
     if (cardsIn(AI, 'graveyard').length >= need && totalMana(sources(AI)) >= cost) endStep = Math.max(endStep, cost);
   }
+  if (onlyEnd) return endStep;
   const held = options((o) => ['counter', 'removal', 'fog'].includes(o.role));
   if (!held.length) return endStep;
   let r = endStep;
@@ -903,6 +925,8 @@ function planMain(post) {
     if (o.role === 'flash' || o.role === 'value') return false; // cast at the end of the opponent's turn instead
     return true;
   });
+  if (idea(AI, 'finisher') && !post) { const f = now.find((o) => o.score >= 500); if (f) return f; }
+  if (idea(AI, 'mana')) return planWithHeld(now, all, units);
   if (!now.length) return null;
   const budget = Math.max(0, units - (G.s.turn <= 3 ? 0 : reserveMana()));
   const cand = now.sort((x, y) => y.score - x.score).slice(0, 10);
@@ -930,6 +954,143 @@ function planMain(post) {
   bestSet.sort((x, y) => y.u - x.u);
   const ramp = bestSet.find((o) => o.a.ramp || (o.perm && DB[o.c.def].produced.length && !isCreature({ ...o.c, zone: 'battlefield' })));
   return ramp || bestSet[0];
+}
+
+// ------------------------------------------------------------ trying a spell out
+// Some spells can't be judged from a few keywords (Toxic Deluge, Living Death, Curse of the Swine, Insurrection, a sweeper when it is
+// about to die). The AI plays those on the spot in its head: cast it, look at the table, put everything back.
+const imagined = new Map(); // "iid|mode" → { turn, score }
+const oddSpell = (o) => {
+  const a = o.a;
+  if (o.perm || a.counterspell || a.fog || o.pump) return false;
+  if (a.wipe || a.massDamage || a.steal || a.edict) return true;
+  return !(a.removal || a.burn || a.bounce || a.draw || a.ramp || a.token || a.tutor || a.drain || a.reanimate || a.regrowth || a.counters || a.teamPump || a.pump || a.gain || a.venture || a.initiative || a.extraTurn)
+    && !/until end of turn/i.test(o.text) && !/extra turn|take control of target player|control target player/i.test(o.text);
+};
+const lifeValue = (l) => (l <= 0 ? -300 : 0.35 * l + 12 * Math.log(l + 1));
+export function standing(pid) {
+  const side = (p) => {
+    let v = lifeValue(G.s.players[p].life) - (G.s.players[p].poison || 0) * 3 + Math.min(8, cardsIn(p, 'hand').length) * 2;
+    for (const c of cardsIn(p, 'battlefield')) if (!c.phasedOut) v += isLand(c) && !isCreature(c) ? 1.8 : threat(c) * (c.pacifiedBy ? 0.2 : 1);
+    return v;
+  };
+  if (!inGame(pid)) return -1000;
+  const foes = opponents(pid).filter(inGame).map(side).sort((a, b) => b - a);
+  if (!foes.length) return 1000;
+  const hit = crackBack(pid, []), life = G.s.players[pid].life;
+  return side(pid) - foes[0] - foes.slice(1).reduce((a, b) => a + b, 0) * 0.45 - (hit >= life ? 45 : hit * lifeWeight(life) * 0.4) - (opponents(pid).length - foes.length) * -60;
+}
+async function imagine(h, o) {
+  const s = G.s, before = withReadCache(() => standing(AI));
+  const snap = JSON.stringify({ s, nextId: 0 }), queued = eventQueue.slice(), rnd = Math.random;
+  const hooksWere = { ...h }, choosersWere = TRG.choosers, budgetWas = CH().budget;
+  const all = seatChoosers(chooserFor('p'));
+  for (const k of Object.keys(h)) if (typeof h[k] === 'function') h[k] = async () => {};
+  h.render = () => {}; h.say = () => false; h.playerChooser = all.p; h.attackTargets = hooksWere.attackTargets; h.envFor = null; h.payFor = null;
+  TRG.choosers = all;
+  G.simming = true;
+  let val = null, timer;
+  try {
+    CH().budget = Math.max(0, o.spare || 0);
+    const env = { ...aiEnv(h, { x: o.pay.x || undefined }), choosers: all, respond: undefined, aiCounter: undefined };
+    const run = (async () => { await castThrough(AI, o.c.iid, o.opt, env); await settle(); return true; })();
+    const ok = await Promise.race([run.catch(() => false), new Promise((r) => { timer = setTimeout(() => r('late'), 2500); })]);
+    if (ok === 'late') unstick();
+    if (ok === true) val = withReadCache(() => standing(AI)) - before;
+  } catch (e) { val = null; } finally {
+    clearTimeout(timer);
+    const bfv = (G.s.bfv || 0) + 1;
+    if (G.s !== s) G.s = s;
+    restoreInPlace(snap);
+    G.s.bfv = bfv; // nothing worked out about the imagined board may be mistaken for the real one
+    eventQueue.length = 0; eventQueue.push(...queued);
+    Object.assign(h, hooksWere); for (const k of Object.keys(h)) if (!(k in hooksWere)) delete h[k];
+    TRG.choosers = choosersWere; CH().budget = budgetWas; Math.random = rnd;
+    G.simming = false;
+  }
+  return val;
+}
+async function tryOdd(h) {
+  if (!idea(AI, 'imagine') || G.simming) return;
+  for (const [k, v] of imagined) if (v.turn !== G.s.turn || v.s !== G.s) imagined.delete(k);
+  const list = options((o) => oddSpell(o)).filter((o) => !(imagined.get(`${o.c.iid}|${o.opt.mode || ''}`) || {}).fresh).sort((a, b) => (DB[b.c.def].cmc || 0) - (DB[a.c.def].cmc || 0)).slice(0, 3);
+  for (const o of list) {
+    const v = await imagine(h, o);
+    const bar = casualAI() ? 3 : 1.5;
+    imagined.set(`${o.c.iid}|${o.opt.mode || ''}`, { turn: G.s.turn, s: G.s, fresh: true, score: v === null || v < bar ? -1 : Math.min(30, v + 2) });
+  }
+}
+
+// Everything competes for the same mana: spells to cast now, and instants worth more on somebody else's turn.
+// If the best use of the mana is to hold it, hold it; if a big play is worth more than a counterspell, tap out.
+let heldMana = 0;
+function planWithHeld(now, all, units) {
+  heldMana = 0;
+  const nowSet = new Set(now);
+  const holdValue = (o) => {
+    if (o.role === 'counter') return 4.5 + Math.min(3, FOES().length);
+    if (o.role === 'removal') { const t = o.a.removal ? bestTarget(FOES(), o.a.removal.phrase) : null; return t ? Math.min(7, 2 + removalWorth(t) * 0.5) : 2.5; }
+    if (o.role === 'flash' || o.role === 'value') return o.score * 0.95;
+    if (o.role === 'fog') return G.s.players[AI].life < 15 ? 4 : 0.5;
+    return o.role === 'trick' ? 1.5 : 0;
+  };
+  const end = Math.min(units, endStepNeed());
+  const cards = [...now.sort((x, y) => y.score - x.score).slice(0, 9).map((o) => ({ o, v: o.score, now: true })),
+    ...[...options((o) => o.role === 'counter' || o.role === 'fog'), ...all.filter((o) => !nowSet.has(o) && !['counter', 'fog', 'sorcery'].includes(o.role))]
+      .map((o) => ({ o, v: holdValue(o), now: false })).filter((x) => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 3)];
+  let best = null;
+  for (let mask = 1; mask < 1 << cards.length; mask++) {
+    let u = end, v = 0, held = 0;
+    for (let k = 0; k < cards.length; k++) if (mask & (1 << k)) { u += cards[k].o.u; if (u > units) break; v += cards[k].v; if (!cards[k].now) held += cards[k].o.u; }
+    if (u <= units && (!best || v > best.v + 1e-9)) best = { v, mask, held };
+  }
+  if (!best) return null;
+  heldMana = best.held + end;
+  const set = cards.filter((x, k) => x.now && best.mask & (1 << k)).map((x) => x.o).sort((x, y) => y.u - x.u);
+  if (!set.length) return null;
+  const ramp = set.find((o) => o.a.ramp || (o.perm && DB[o.c.def].produced.length && !isCreature({ ...o.c, zone: 'battlefield' })));
+  return ramp || set[0];
+}
+
+// What it costs to pay for a spell with something other than mana (0 or less: the AI would rather not).
+function otherCostPrice(text, c) {
+  const t = String(text).toLowerCase().replace(/\.$/, '');
+  const W = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  let m;
+  if ((m = t.match(/^pay (\d+) life$/))) return G.s.players[AI].life - +m[1] >= 15 ? Math.max(0.1, +m[1] * lifeWeight(G.s.players[AI].life)) : -1;
+  if ((m = t.match(/^exile (\w+) (?:other )?cards? from your graveyard$/))) return cardsIn(AI, 'graveyard').filter((x) => x.iid !== c.iid).length >= (W[m[1]] || +m[1] || 99) ? 0.3 : -1;
+  if (/^sacrifice a(?:nother)? creature$/.test(t)) { const f = cardsIn(AI, 'battlefield').filter((x) => isCreature(x) && x.iid !== c.iid).sort((x, y) => cardValue(x) - cardValue(y))[0]; return f && cardValue(f) < 4 ? Math.max(0.5, cardValue(f)) : -1; }
+  if (/^discard a card$/.test(t)) { const h = cardsIn(AI, 'hand').filter((x) => x.iid !== c.iid); const spare = h.some(isLand) && cardsIn(AI, 'battlefield').filter(isLand).length >= 6; return h.length ? (spare ? 1 : 3) : -1; }
+  return -1;
+}
+
+// Overrun, Overwhelming Stampede, Akroma's Will: what the attack looks like with the pump, against what it looks like without
+function finisherScore(text, pay) {
+  if (G.s.active !== AI || G.s.step === 'main2' || G.s.combat) return -1;
+  const t = text.toLowerCase();
+  const m = t.match(/creatures you control (?:get|gain|have) ([^.]*?)(?: until end of turn|\.)/) || (/^until end of turn/m.test(t) && t.match(/creatures you control (?:get|gain|have) ([^.]*)/));
+  if (!m) return -1;
+  const mine = cardsIn(AI, 'battlefield').filter(isCreature);
+  if (!mine.length) return -1;
+  const q = m[1].match(/\+(\d+|x)\/\+(\d+|x)/);
+  const x = /number of creatures you control/.test(t) ? mine.length : /greatest power/.test(t) ? Math.max(...mine.map(power)) : pay.x || 0;
+  const num = (z) => (z === 'x' ? x : +z || 0);
+  const kws = ['trample', 'flying', 'double strike', 'first strike', 'menace', 'haste', 'indestructible', 'deathtouch', 'lifelink'].filter((k) => t.includes(k));
+  if (!q && !kws.length) return -1;
+  const foes = FOES().filter(inGame);
+  const swing = () => Math.max(...foes.map((d) => { const ids = planAttack(AI, d); return ids.length ? scoreAttack(AI, ids, d).score : 0; }));
+  const before = swing();
+  if (before >= 1000) return -1; // already winning without it
+  const was = mine.map((c) => [c, c.eot, c.eotGrants]);
+  let after;
+  try {
+    after = freshRead(() => {
+      for (const c of mine) { c.eot = { p: ((c.eot || {}).p || 0) + (q ? num(q[1]) : 0), t: ((c.eot || {}).t || 0) + (q ? num(q[2]) : 0) }; c.eotGrants = [...(c.eotGrants || []), ...kws]; }
+      return swing();
+    });
+  } finally { for (const [c, e, g] of was) { if (e === undefined) delete c.eot; else c.eot = e; if (g === undefined) delete c.eotGrants; else c.eotGrants = g; } G.s.bfv = (G.s.bfv || 0) + 1; }
+  if (after >= 1000) return 500;
+  return after - before > 9 ? Math.min(12, (after - before) * 0.5) : -1;
 }
 
 // kept for tests and the end-of-turn window
@@ -974,6 +1135,7 @@ function playLand(h) {
   for (const o of FOES()) if (handControl(AI, o) && s.handControl.lands) for (const c of cardsIn(o, 'hand')) if (landOptions(AI, c).length) lands.push(c);
   if (!lands.length) return false;
   const want = neededColors();
+  landWanted = !idea(AI, 'lands') || oneMoreManaHelps();
   const landsOnField = cardsIn(AI, 'battlefield').filter(isLand).length;
   // bounce lands: great with a land to pick back up, useless with none
   const karoo = (c) => /When [^.]+ enters, return a land you control to its owner's hand/i.test(oracle(c));
@@ -1147,10 +1309,14 @@ async function safely(h, fn) {
 
 // Move unattached equipment onto the best creature when the AI can pay the equip cost.
 async function equipGear(h) {
-  const creatures = () => cardsIn(AI, 'battlefield').filter((c) => isCreature(c)).sort((a, b) => cardValue(b) - cardValue(a));
+  // the best wearer is the best attacker: one that can swing now, evasive if possible
+  const wear = (c) => cardValue(c) + (canAttack(c) ? 4 : 0) + (evasive(c) ? 3 : 0) + (c.isCommander ? 2 : 0) - (c.pacifiedBy ? 20 : 0);
+  const creatures = () => cardsIn(AI, 'battlefield').filter((c) => isCreature(c)).sort((a, b) => (idea(AI, 'gear') ? wear(b) - wear(a) : cardValue(b) - cardValue(a)));
   if (!creatures().length) return;
   for (const eq of cardsIn(AI, 'battlefield').filter((c) => hasSubtype(c, 'Equipment') && !isCreature(c))) {
-    if (eq.attachedTo && card(eq.attachedTo) && card(eq.attachedTo).zone === 'battlefield') continue;
+    const worn = eq.attachedTo && card(eq.attachedTo) && card(eq.attachedTo).zone === 'battlefield' ? card(eq.attachedTo) : null;
+    if (worn && !idea(AI, 'gear')) continue;
+    if (worn && !((worn.pacifiedBy || !isCreature(worn) || worn.controller !== AI) || (canAttack(worn) ? false : creatures().some((x) => canAttack(x) && power(x) >= 1 && G.s.step !== 'main2')))) continue;
     // the cheapest equip ability after reductions (Puresteel Paladin's granted equip {0}, Fighter Class, Auriok Steelshaper …)
     const free = freeFirstEquip(AI);
     const best = creatures().find((x) => x.iid !== eq.iid);
@@ -1161,6 +1327,112 @@ async function equipGear(h) {
     if (!ab || (cost(ab) && !payCost(cost(ab), sources(AI, { ability: true, equip: true })))) continue;
     await safely(h, () => activateAbility(AI, eq, ab, aiEnv(h)));
     h.render();
+  }
+}
+
+// Fetch lands, Evolving Wilds, Terramorphic Expanse: "Sacrifice ~: Search your library for a … land card, put it onto the battlefield"
+const FETCH = /^search your library for [^.]*?\b(?:land|plains|island|swamp|mountain|forest)\b[^.]*? put (?:it|that card|them|those cards|one)[^.]*? onto the battlefield/i;
+const isFetch = (c) => /[^\n:]*Sacrifice (?:~|this \w+)[^\n:]*: Search your library for [^.]*?\b(?:land|Plains|Island|Swamp|Mountain|Forest)\b[^.]*?onto the battlefield/i.test(oracle(c));
+async function crackLands(h, spare = Infinity) {
+  const s0 = G.s;
+  for (const c of cardsIn(AI, 'battlefield').filter((x) => !x.tapped && (isLand(x) || spare < Infinity))) {
+    if (G.s !== s0) return;
+    const ab = activatedAbilities(c).find((x) => x.kind === 'ability' && x.sac && FETCH.test(x.text || ''));
+    if (!ab || (ab.tap && isCreature(c) && c.sick && !hasKw(c, 'haste'))) continue;
+    if (ab.payLife && G.s.players[AI].life <= +ab.payLife + 4) continue;
+    if (/discard|exile|another|other/i.test(ab.costText)) continue;
+    if (ab.mana && (!payCost(ab.mana, sources(AI).filter((x) => x.iid !== c.iid)) || cmcOf(ab.mana) > (spare < Infinity ? spare : 0))) continue;
+    await safely(h, () => activateAbility(AI, c, ab, aiEnv(h)));
+    h.render();
+    await h.wait(G.settings.aiSpeed);
+  }
+}
+
+// What an activated ability is worth right now, after its costs. Covers what useAbilities() leaves alone:
+// abilities that sacrifice their own permanent or cost life, and removal, bounce, tutors and recursion.
+function abilityWorth(c, ab) {
+  if (ab.kind !== 'ability' || ab.sorcery && !(G.s.active === AI && /main/.test(G.s.step))) return -1;
+  if (ab.untap || ab.removeCounters || ab.removeAll || ab.removeXFrom || ab.removeOneFrom || ab.removeAmong || ab.exileFromGy || ab.forage || ab.returnToHand || ab.exileSelf || ab.payEnergy || ab.tapOther || ab.tapXUntapped || ab.putCounters || ab.exert) return -1;
+  if (/discard|exile|reveal|return|remove|\{X\}/i.test(ab.costText)) return -1;
+  if (ab.tap && (c.tapped || (isCreature(c) && c.sick && !hasKw(c, 'haste')))) return -1;
+  c.usedAbilities = c.usedAbilities || {};
+  if (c.usedAbilities[ab.raw] === 'ever' || c.aiAbilityTurn === `${G.s.turn}|${ab.raw}`) return -1;
+  const life = G.s.players[AI].life, text = ab.text || '', a = analyze(text), t = text.toLowerCase();
+  if (/activate only (?:if|during|when)/i.test(ab.raw || '') && !/as a sorcery/i.test(ab.raw || '')) return -1;
+  let v = 0;
+  if (/\btarget\b/i.test(text) && !targetsAvailable(text, c)) return -1;
+  if (FETCH.test(text)) v += 7;
+  else if (/search your library/.test(t) && /into your hand/.test(t)) v += /land/.test(t) ? 3.5 : 6;
+  if (a.draw && zoneOf(AI, 'library').length > 8) v += a.draw * (cardsIn(AI, 'hand').length >= 7 ? 0.5 : 3);
+  if (a.removal) { const x = bestTarget(FOES(), a.removal.phrase, (k) => !(a.removal.verb === 'destroy' && hasKw(k, 'indestructible'))); const w = x ? removalWorth(x) : 0; v += w > (casualAI() ? 5 : 3) ? w : 0; }
+  else if (a.burn) {
+    const n1 = a.burn.amount || 0, x = /creature|any target/.test(a.burn.to || '') ? bestTarget(FOES(), 'creature', (k) => toughness(k) - (k.damage || 0) <= n1 && !hasKw(k, 'indestructible')) : null;
+    const face = /any target|player|opponent/.test(a.burn.to || '');
+    if (face && FOES().some((o) => n1 >= G.s.players[o].life)) v += 100;
+    else v += Math.max(x ? removalWorth(x) : 0, face ? n1 * 0.4 : 0);
+  } else if (a.bounce) { const x = bestTarget(FOES(), a.bounce.phrase); v += x && removalWorth(x) > 5 ? removalWorth(x) / 2 : 0; }
+  if (a.token) { const q = t.match(/creates? [^.]*?(\d+)\/(\d+)/); v += q ? (+q[1] + +q[2]) * 0.8 : 2; }
+  const gm = t.match(/return target ([a-z ]*?)cards? [^.]*?from your graveyard to (your hand|the battlefield)/);
+  if (gm) { const g = cardsIn(AI, 'graveyard').filter((x) => !gm[1].trim() || matchesFilter(x, gm[1].trim())).sort((x, y) => cardValue(y) - cardValue(x))[0]; v += g ? cardValue(g) * (/battlefield/.test(gm[2]) ? 0.9 : 0.6) : 0; }
+  if (a.drain) v += 1.5;
+  if (!(v > 0)) return -1;
+  // costs
+  if (ab.mana) v -= cmcOf(ab.mana) * 0.35;
+  if (ab.payLife) { if (life - (+ab.payLife || 99) < 10) return -1; v -= +ab.payLife * lifeWeight(life); }
+  if (ab.sac) {
+    const lands = cardsIn(AI, 'battlefield').filter(isLand).length;
+    if (isLand(c)) v -= FETCH.test(text) ? 0 : lands >= 8 ? 3 : 9;
+    else if (DB[c.def].produced.length) v -= lands >= 7 ? 1.5 : 8;
+    else v -= Math.max(0.5, isCreature(c) ? threat(c) * 0.8 : engineValue(c, oracle(c)) + 0.5);
+  }
+  if (ab.sacOther) {
+    const what = ab.sacOther[2].replace(/s$/, ''), k = { a: 1, an: 1, another: 1, two: 2, three: 3 }[ab.sacOther[1].toLowerCase()] || 9;
+    const fodder = cardsIn(AI, 'battlefield').filter((x) => x.iid !== c.iid && matchesFilter(x, what)).sort((x, y) => cardValue(x) - cardValue(y)).slice(0, k);
+    if (fodder.length < k) return -1;
+    v -= fodder.reduce((p, x) => p + (isLand(x) ? 6 : threat(x) + 0.5), 0);
+  }
+  return v;
+}
+async function bestAbilities(h) {
+  const s0 = G.s;
+  for (let guard = 0; guard < 6 && G.s === s0 && !s0.winner; guard++) {
+    let best = null;
+    const units = totalMana(sources(AI));
+    for (const c of cardsIn(AI, 'battlefield')) for (const ab of activatedAbilities(c)) {
+      const v = withReadCache(() => abilityWorth(c, ab));
+      if (!(v > 1.2) || (best && v <= best.v)) continue;
+      const own = ab.tap || ab.sac ? sources(AI).filter((x) => x.iid !== c.iid) : sources(AI);
+      if (ab.mana && (!payCost(ab.mana, own) || units - cmcOf(ab.mana) < heldMana)) continue;
+      best = { c, ab, v };
+    }
+    if (!best) return;
+    best.c.aiAbilityTurn = `${G.s.turn}|${best.ab.raw}`;
+    await safely(h, () => activateAbility(AI, best.c, best.ab, aiEnv(h)));
+    if (G.s === s0 && card(best.c.iid)) best.c.aiAbilityTurn = card(best.c.iid).aiAbilityTurn = `${G.s.turn}|${best.ab.raw}`; // a cancelled one isn't tried again
+    h.render();
+    await h.wait(G.settings.aiSpeed);
+  }
+}
+// "{R}: ~ gets +1/+0 until end of turn": pour the leftover mana into an attacker that gets through (or wins its fight)
+async function firebreathe(h) {
+  const s0 = G.s;
+  if (!s0.combat) return;
+  for (const i of [...s0.combat.attackers]) {
+    const c = card(i);
+    if (!c || c.controller !== AI || c.zone !== 'battlefield') continue;
+    const ab = activatedAbilities(c).find((x) => x.kind === 'ability' && !x.tap && !x.sac && !x.sacOther && !x.payLife && /^(?:\{[^}]+\})+$/.test(x.costText || '') && /^~ gets \+\d+\/[+-]\d+ until end of turn\.?$/i.test(x.text || ''));
+    if (!ab) continue;
+    const bl = (s0.combat.blocks[i] || []).map(card).filter(Boolean);
+    const q = ab.text.match(/\+(\d+)\/([+-]\d+)/);
+    for (let guard = 0; guard < 12 && G.s === s0 && card(i) && card(i).zone === 'battlefield'; guard++) {
+      if (!payCost(ab.mana, sources(AI)) || (+q[2] < 0 && toughness(c) + +q[2] <= 0)) break;
+      const was = fight(c, bl), next = fight(c, bl, { [c.iid]: { p: +q[1], t: +q[2] } });
+      if (!(next.through > was.through || next.dead.length > was.dead.length || (was.aDies && !next.aDies) || (bl.length && !was.dead.length && !guard))) break;
+      const p0 = power(c);
+      await safely(h, () => activateAbility(AI, card(i), ab, aiEnv(h)));
+      if (G.s !== s0 || !card(i) || power(card(i)) <= p0) break;
+      h.render();
+    }
   }
 }
 
@@ -1333,11 +1605,15 @@ export async function aiMainPhase(h, post = false) {
   const s0 = G.s;
   const wait = () => h.wait(G.settings.aiSpeed);
   if (playLand(h)) await wait();
+  if (idea(AI, 'fetch')) await crackLands(h);
   await upgrades(h);
   // with The Chain Veil out, use the planeswalkers (and the Veil) before mana goes to spells
   if (!post && cardsIn(AI, 'battlefield').some((c) => isType(c, 'Planeswalker')) && cardsIn(AI, 'battlefield').some((c) => /activate one of its loyalty abilities once this turn/i.test(oracle(c)))) await planeswalkers(h);
   if (G.s === s0) await gyCastPermits(h);
   for (let guard = 0; guard < 20 && G.s === s0 && !G.s.winner; guard++) {
+    for (const v of imagined.values()) v.fresh = false; // the board moved on: look again
+    await tryOdd(h);
+    if (G.s !== s0) return;
     const plan = withReadCache(() => planMain(post));
     if (!plan) break;
     await castSpell(h, plan);
@@ -1349,6 +1625,7 @@ export async function aiMainPhase(h, post = false) {
   await planeswalkers(h);
   if (G.s === s0) await equipGear(h);
   if (G.s === s0) await zoneActions(h, post);
+  if (G.s === s0 && post && idea(AI, 'abilities')) await bestAbilities(h);
   if (G.s === s0 && post) await useAbilities(h);
 }
 
@@ -1376,6 +1653,9 @@ export async function aiInstantWindow(h, kind) {
     h.render();
     await h.wait(Math.min(600, G.settings.aiSpeed));
   }
+  if (kind === 'ownBlocked' && G.s === s0 && idea(AI, 'firebreath')) await firebreathe(h);
+  if (kind === 'endStep') heldMana = 0;
+  if (kind === 'endStep' && G.s === s0 && idea(AI, 'abilities')) await bestAbilities(h);
   if (kind === 'endStep' && G.s === s0) await useAbilities(h);
 }
 

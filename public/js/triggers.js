@@ -3557,6 +3557,7 @@ export function finalChapter(c) {
 
 // ------------------------------------------------------------ settling
 let running = false;
+export const unstick = () => { running = false; };
 
 // A spell cast while a trigger is resolving (Commander Spock casting the card it revealed) is resolved right there, so
 // settle() can't run again for it: its own "When you cast this spell" triggers (Starfleet Communicator, cascade-like

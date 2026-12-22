@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.3.443",
+    "title": "Overnight update, part five: real costs, and an AI that uses its lands",
+    "notes": [
+      "The AI now cracks fetch lands and Evolving Wilds. It never did before, so those lands were dead cards for it",
+      "The AI also uses abilities that sacrifice their own permanent (Mind Stone, Commander's Sphere), moves its Equipment to a better attacker, pumps attackers with spare mana, and casts Overrun-style spells when they win",
+      "The AI no longer puts Faith's Fetters, Imprisoned in the Moon and similar Auras on its own creatures",
+      "Activated abilities with rarer costs now charge them in full: Fauna Shaman, Seismic Assault, Volrath, Quirion Ranger and about 300 more. Some were free",
+      "Berserk, Hadana's Climb and other \"where X is its power\" effects no longer count as 0",
+      "AI turns are worked out in about half the time on big boards"
+    ]
+  },
+  {
     "version": "1.3.442",
     "title": "Quick fix: may pay {3}",
     "notes": [

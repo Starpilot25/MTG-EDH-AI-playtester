@@ -1065,6 +1065,18 @@ export function tapFodder(pid, kind, exclude = []) {
   return pool.sort((a, b) => busy(a) - busy(b) || power(a) - power(b));
 }
 export function manaAbility(inst) {
+  if (readCache.on && inst && inst.zone === 'battlefield') {
+    const t = cacheTwin(inst);
+    if (t && t.grants === inst.grants && t.eotGrants === inst.eotGrants && t.auraBuffs === inst.auraBuffs) {
+      const m = readCache.mana || (readCache.mana = new Map()), k = `${t.iid}|${inst.tapped ? 1 : 0}${inst.sick ? 1 : 0}${inst.phasedOut ? 1 : 0}`;
+      let v = m.get(k);
+      if (v === undefined) m.set(k, (v = manaAbilityNow(inst) || null));
+      return v && { ...v, colors: v.colors && [...v.colors] };
+    }
+  }
+  return manaAbilityNow(inst);
+}
+function manaAbilityNow(inst) {
   // Yedora, Grave Gardener: a face-down Forest land
   if (inst.faceDown && inst.faceDownTypes && /\bLand\b/.test(inst.faceDownTypes)) { const cols = Object.entries(BASIC_COLOR).filter(([k]) => inst.faceDownTypes.includes(k)).map(([, v]) => v); return inst.tapped || inst.phasedOut || !cols.length ? null : { colors: cols, amount: 1 }; }
   if (inst.becameLand && inst.zone === 'battlefield') return inst.tapped || inst.phasedOut ? null : withExtraC(inst, { colors: ['C'], amount: 1 });
@@ -1208,7 +1220,7 @@ export function manaAbility(inst) {
   })) r = { ...r, colors: ['W', 'U', 'B', 'R', 'G'], amount: 2 };
   // Utopia Sprawl, Wild Growth, Fertile Ground, Wolfwillow Haven: "Whenever enchanted land is tapped for mana, its controller adds an additional …"
   if (G.s && isLand(inst)) {
-    for (const a of Object.values(G.s.cards)) {
+    for (const a of Object.values(G.s.players).flatMap((P) => (P.zones.battlefield || []).map((i) => G.s.cards[i]).filter(Boolean))) {
       if (a.attachedTo !== inst.iid || a.zone !== 'battlefield') continue;
       const ao = oracle(a);
       const am = ao.match(/Whenever enchanted (?:land|[A-Z]\w+) is tapped for mana, its controller adds an additional ([^.]+?)( \(in addition to the mana the land produces\))?(?: during your turn)?\./i)
@@ -2032,7 +2044,37 @@ function blockerFits(b, phrase) {
     return hasKw(b, q) || hasSubtype(b, (q[0] || '').toUpperCase() + q.slice(1).replace(/s$/, ''));
   });
 }
+// While a plan is being made the same pairs are asked about hundreds of times
 export function canBlock(blocker, attacker) {
+  if (readCache.on && blocker && attacker) {
+    const b = cacheTwin(blocker), a = cacheTwin(attacker);
+    const same = (x, y) => x === y || (x.grants === y.grants && x.eotGrants === y.eotGrants && x.ntGrants === y.ntGrants && x.auraBuffs === y.auraBuffs && x.eot === y.eot);
+    if (b && a && same(b, blocker) && same(a, attacker)) {
+      const m = readCache.block || (readCache.block = new Map()), k = `${b.iid}|${a.iid}|${blocker.tapped ? 1 : 0}${blocker.attacking ? 1 : 0}${attacker.attacking ? 1 : 0}${attacker.tapped ? 1 : 0}`;
+      let v = m.get(k);
+      if (v === undefined) m.set(k, (v = canBlockRaw(blocker, attacker)));
+      return v;
+    }
+  }
+  return canBlockRaw(blocker, attacker);
+}
+const NO_BLOCKS = /(?:^|\n)(?:All )?creatures( your opponents control| you control)? can't block(?: this turn)?\.?(?:$|\n)/i;
+// Bedlam & co. on the battlefield (worked out once per plan)
+function blockBans() {
+  if (readCache.on && readCache.bans) return readCache.bans;
+  const l = [];
+  for (const P of Object.values(G.s.players)) for (const i of P.zones.battlefield || []) {
+    const x = G.s.cards[i];
+    if (!x || x.phasedOut) continue;
+    const o = oracle(x);
+    if (!o.includes("can't block")) continue;
+    const bm = o.match(NO_BLOCKS);
+    if (bm && !abilitiesGone(x)) l.push({ x, who: bm[1] ? (/opponents/i.test(bm[1]) ? 'foes' : 'mine') : 'all' });
+  }
+  if (readCache.on) readCache.bans = l;
+  return l;
+}
+function canBlockRaw(blocker, attacker) {
   if (!isCreature(blocker) || blocker.tapped || blocker.pacifiedBy || blocker.phasedOut) return false;
   if (G.s && blocker.detainedUntil && blocker.detainedUntil > G.s.turn) return false;
   if (G.s && G.s.sectorBlockTurn === G.s.turn && attacker && blocker.sector !== attacker.sector) return false;
@@ -2048,12 +2090,7 @@ export function canBlock(blocker, attacker) {
   if ((/(?:^|\n|\. )(?:~|This creature|[A-Z][^.\n]*?) can't block\.?/.test(bo) && !/can't block (?:creatures with|unless|alone|[a-z]+ creatures)/i.test(bo)) || hasKw(blocker, 'decayed') || blocker.suspected) return false;
   if ((blocker.grants || []).includes('unleashed') && (blocker.counters || {})['+1/+1']) return false;
   // Bedlam: "Creatures can't block." (also "Creatures your opponents control can't block", "Creatures you control can't block")
-  if (G.s && Object.values(G.s.players).some((P) => (P.zones.battlefield || []).some((i) => {
-    const x = G.s.cards[i];
-    if (!x || x.phasedOut || abilitiesGone(x)) return false;
-    const bm = oracle(x).match(/(?:^|\n)(?:All )?creatures( your opponents control| you control)? can't block(?: this turn)?\.?(?:$|\n)/i);
-    return !!bm && (!bm[1] || (/opponents/i.test(bm[1]) ? blocker.controller !== x.controller : blocker.controller === x.controller));
-  }))) return false;
+  if (G.s && blockBans().some((q) => q.who === 'all' || (q.who === 'foes' ? blocker.controller !== q.x.controller : blocker.controller === q.x.controller))) return false;
   if (/can't (?:attack or )?block/.test(bo)) {
     if (/can't (?:attack or )?block unless/i.test(bo) && G.blockUnless && !G.blockUnless(blocker)) return false;
     if (/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't attack or block\.?(?:$|\n)/.test(bo) && !/(?:^|\n)(?:Enchanted|Equipped|Each|Creatures) [^.\n]*can't attack or block/.test(bo)) return false;
@@ -2077,6 +2114,7 @@ export function canBlock(blocker, attacker) {
   if (G.s && attacker.controller && G.s.players[attacker.controller].zones.battlefield.some((i) => {
     const x = G.s.cards[i];
     if (!x || x.phasedOut || abilitiesGone(x)) return false;
+    if (!((attacker.counters || {})['+1/+1'] > 0)) return false;
     const um = oracle(x).match(/(?:^|\n)(Other )?creatures you control with (?:a |one or more )?\+1\/\+1 counters? on (?:them|it) can't be blocked/i);
     return !!um && !(um[1] && x.iid === attacker.iid) && ((attacker.counters || {})['+1/+1'] || 0) > 0;
   })) return false; // the Ring: can't be blocked by creatures with greater power

@@ -32,7 +32,7 @@ export async function playGames({ seed = 1, games = 1, turns = 10, pod = 2 } = {
       T.TR.T.choosers = ch;
       T.GM.hooks.playerChooser = ch.p;
       for (const p of T.S.seats()) {
-        const z = s.players[p].zones;
+        const z = s.players[p].zones; while (z.hand.length) T.S.move(z.hand[0], 'library');
         z.library.sort(() => rnd() - 0.5);
         for (let i = 0; i < 7; i++) T.S.move(z.library[z.library.length - 1], 'hand');
       }

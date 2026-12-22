@@ -50,7 +50,7 @@ for (let g = 0; g < games; g++) {
   S.newGame(...Array.from({ length: pod + 1 }, deck));
   const s = S.G.s, ch = T.AI.seatChoosers(T.AI.chooserFor('p'));
   T.TR.T.choosers = ch; T.GM.hooks.playerChooser = ch.p;
-  for (const p of S.seats()) { const z = s.players[p].zones; for (let i = z.library.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [z.library[i], z.library[j]] = [z.library[j], z.library[i]]; } for (let i = 0; i < 7; i++) S.move(z.library[z.library.length - 1], 'hand'); }
+  for (const p of S.seats()) { const z = s.players[p].zones; while (z.hand.length) S.move(z.hand[0], 'library'); for (let i = z.library.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [z.library[i], z.library[j]] = [z.library[j], z.library[i]]; } for (let i = 0; i < 7; i++) S.move(z.library[z.library.length - 1], 'hand'); }
   s.phase = 'play'; s.turn = 1; s.active = 'p';
   let slow = 0;
   try {

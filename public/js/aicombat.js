@@ -7,7 +7,7 @@ import {
   isCreature, isType, isLand, oracle, hasKw, power, toughness, canBlock, canAttack, mustAttack, manaAbility, kwNum, cardValue,
   mustBeBlockedNow,
 } from './rules.js';
-import { G, card, cardsIn, opp, casualAI, readCache, cacheTwin } from './state.js';
+import { G, card, cardsIn, opp, casualAI, readCache, cacheTwin, idea } from './state.js';
 import { opponents, isAI, multiplayer } from './state.js';
 import { minBlockers, maxBlockers } from './blockrules.js';
 
@@ -73,7 +73,7 @@ function threatRaw(c) {
 
 // What a permanent's rules text does for its controller over time, beyond its body: card-draw engines, token and
 // Treasure makers, doublers, drain, cost reducers, Equipment and Auras, win conditions. Read off the oracle text.
-function engineValue(c, o) {
+export function engineValue(c, o) {
   const repeat = /(?:^|\n)(?:[A-Z][\w' ]+ — )?(?:Whenever|At the beginning)[^\n]*|(?:^|\n)[^\n:]*\{T\}[^\n:]*:[^\n]*/g;
   const lines = (o.match(repeat) || []).join('\n').replace(/(?:an opponent|a player|that player|each player|target player|the player) draws? (?:a|an|their|\w+) (?:\w+ )?cards?/gi, '');
   const ongoing = o.split('\n').filter((l) => !/^When (?!ever)/.test(l)).join('\n'); // not one-shot "When ~ enters" text
@@ -405,7 +405,9 @@ export function planAttack(pid, def = opp(pid)) {
   let chosen = bestUp > best ? up : down;
   // Casual AI: no all-in swings. Unless the attack is lethal, keep enough creatures home to block
   // (the best blockers stay back), the way a friendly pod plays.
-  if (casualAI() && isAI(pid) && chosen.length && !scoreAttack(pid, chosen, def).lethal) {
+  // (with nothing much coming back, there is nobody to stay home for)
+  const calm = idea(pid, 'attack') && chosen.length && crackBack(pid, chosen.filter((i) => !hasKw(card(i), 'vigilance'))) <= G.s.players[pid].life * 0.15;
+  if (casualAI() && isAI(pid) && chosen.length && !calm && !scoreAttack(pid, chosen, def).lethal) {
     // the biggest board among the opponents decides how many stay home (in 1v1, the opponent's)
     const foes = opponents(pid).map((o) => cardsIn(o, 'battlefield').filter((c) => isCreature(c) && !hasKw(c, 'defender'))).sort((a, b) => b.length - a.length)[0] || [];
     const keep = Math.min(Math.ceil(foes.length / 2), Math.max(0, mine.length - 1));

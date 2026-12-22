@@ -500,6 +500,7 @@ export function log(who, html) {
   if (multiplayer() && isAI(who) && typeof html === 'string') html = seatWords(html, who);
   G.s.log.push({ who, html, turn: G.s.turn });
   if (G.s.log.length > 500) G.s.log.shift();
+  if (G.simming) return; // the AI is only imagining this
   for (const fn of logListeners) { try { fn(who, html); } catch (e) { /* a helper must never stop the game */ } }
   if (G.voiceHook) { try { G.voiceHook(who, html); } catch (e) { /* speech is a nicety */ } } // AI announcements (voice.js)
 }
@@ -1258,6 +1259,17 @@ export function cacheTwin(inst) {
     && o.extraText === inst.extraText && o.unlocked === inst.unlocked && o.chosenType === inst.chosenType && o.chosenMode === inst.chosenMode && o.def === inst.def && o.lostAbilities === inst.lostAbilities) return o;
   return null;
 }
+// The arena (tests/games/arena.mjs) plays the AI against itself with some ideas switched on or off for one seat.
+// In the app only the safe, simple ones are on; 'mana', 'attack', 'engine', 'lands' and 'imagine' wait until the arena shows they win more.
+const READY = ['fetch', 'abilities', 'gear', 'firebreath', 'finisher', 'costs'];
+export const idea = (pid, k) => { const b = G.aiBrain && G.aiBrain[pid]; return (b || READY).includes(k); };
+// Read the board as it is this instant, even while a plan is cached ("what if my creatures had +3/+3?")
+export function freshRead(fn) {
+  const was = { ...readCache };
+  readCache.on = false;
+  G.s.bfv = (G.s.bfv || 0) + 1;
+  try { return withReadCache(fn); } finally { Object.assign(readCache, was); G.s.bfv++; }
+}
 export function withReadCache(fn) {
   if (readCache.on) return fn();
   readCache.on = true;
@@ -1267,6 +1279,9 @@ export function withReadCache(fn) {
   readCache.anthems = null;
   readCache.statics = null;
   readCache.threat = null;
+  readCache.block = null;
+  readCache.mana = null;
+  readCache.bans = null;
   readCache.kw = null;
   readCache.layerFx = null;
   readCache.manaGrants = null;
