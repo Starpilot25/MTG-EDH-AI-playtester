@@ -18,7 +18,9 @@
     "test": "node --no-warnings --test \"tests/**/*.test.mjs\"",
     "test:cards": "node --no-warnings --test \"tests/cards/*.test.mjs\"",
     "coverage": "node --no-warnings tests/pool/coverage.mjs",
-    "sim": "node --no-warnings tests/games/sim.mjs"
+    "sim": "node --no-warnings tests/games/sim.mjs",
+    "ship": "node tools/ship.mjs",
+    "card": "node --no-warnings tools/dev/card.mjs"
   },
   "devDependencies": {
     "electron": "^44.5.1",
