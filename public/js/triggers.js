@@ -2595,6 +2595,12 @@ function matchesAnyTurn(ev) {
       });
       // championed / exiled-until cards come back; Oubliette's creature phases back in
       for (const x of Object.values(G.s.cards)) {
+        // Mechtitan: "When that token leaves the battlefield, return all cards exiled with ~ …"
+        if (G.s.onLeave && G.s.onLeave.some((r) => r.iid === ev.iid)) {
+          const rs = G.s.onLeave.filter((r) => r.iid === ev.iid);
+          G.s.onLeave = G.s.onLeave.filter((r) => r.iid !== ev.iid);
+          for (const r of rs) for (const i of r.ids) if (card(i) && card(i).zone === 'exile') { toBattlefield(i, card(i).owner, { tapped: !!r.tapped }); log(card(i).owner, `${nameTag(card(i))} returns to the battlefield.`); }
+        }
         // Mysterio, Stangg: "Exile those tokens when ~ leaves the battlefield"
         if (x.tiedTo && x.tiedTo.src === ev.iid && x.zone === 'battlefield') {
           const { verb } = x.tiedTo;

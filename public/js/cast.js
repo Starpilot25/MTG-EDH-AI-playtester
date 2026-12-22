@@ -639,7 +639,7 @@ function genericAdjust(pid, c, opt) {
     if (td.turn !== G.s.turn) continue;
     const tl = f.typeLine || d.typeLine || '';
     const cols = (d.colors || []);
-    const ok = td.kind === 'historic' ? /\b(?:Artifact|Legendary|Saga)\b/.test(tl)
+    const ok = td.kind === 'all' ? true : td.kind === 'fromExile' ? c.zone === 'exile' : td.kind === 'ids' ? td.ids.includes(c.iid) : td.kind === 'historic' ? /\b(?:Artifact|Legendary|Saga)\b/.test(tl)
       : td.colors ? td.colors.some((x) => cols.includes(x))
       : td.types.some((t) => new RegExp('\\b' + t + '\\b', 'i').test(tl));
     if (ok) delta -= td.n;
@@ -1206,7 +1206,10 @@ async function castSpellInner(pid, iid, opt, env) {
   if (s.lifeCostNext && s.lifeCostNext[pid] === s.turn && !opt.copy) delete s.lifeCostNext[pid]; // Marshland Bloodcaster: only the next spell
   if (s.freeNext && s.freeNext[pid] && s.freeNext[pid].turn === s.turn && !opt.copy && matchesAny(c, s.freeNext[pid].filter)) delete s.freeNext[pid]; // World War Hulk: only the next matching spell
   if (opt.mode === 'faceDown' && s.faceDownDiscount && s.faceDownDiscount[pid] && !opt.copy) delete s.faceDownDiscount[pid]; // Panoptic Projektor
-  if (s.flashNextType && s.flashNextType[pid] && s.flashNextType[pid].turn === s.turn && !opt.copy && ((d.faces[fIdx] || d.faces[0]).typeLine || '').includes(s.flashNextType[pid].type)) delete s.flashNextType[pid];
+  if (s.flashNextType && s.flashNextType[pid] && s.flashNextType[pid].turn === s.turn && !opt.copy && ((d.faces[fIdx] || d.faces[0]).typeLine || '').includes(s.flashNextType[pid].type)) {
+    if (s.flashNextType[pid].savage) { c.enterExtra = { ...(c.enterExtra || {}), plus: ((c.enterExtra || {}).plus || 0) + 1 }; s.uncounterable = [...(s.uncounterable || []), c.iid]; }
+    delete s.flashNextType[pid];
+  }
   if (s.avalanche && s.avalanche[pid] === s.turn && !opt.copy) {
     delete s.avalanche[pid];
     const k = DB[c.def].cmc || 0;
@@ -2285,7 +2288,8 @@ export async function activateAbility(pid, c, ab, env) {
     applyPayment(pid, p);
     return p;
   };
-  const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && s.stack ? s.stack.iid : null, ...extra });
+  let tappedForCost = null; // Cryptic Gateway: "each creature tapped this way"
+  const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && s.stack ? s.stack.iid : null, ...(tappedForCost ? { tappedThisWay: tappedForCost } : {}), ...extra });
   if (c && c.noAbilitiesTurn === s.turn && ab.kind !== 'mana') return env.say("That permanent's activated abilities can't be activated this turn.");
   { const lk = c && nameLockedAbility(c, ab); if (lk) return env.say(`${cardName(c)}'s activated abilities can't be activated (${cardName(lk)} named it).`); }
   if (s.noAbilities && (s.noAbilities.pids || [s.noAbilities.pid]).includes(pid) && s.noAbilities.turn === s.turn && ab.kind !== 'mana') {
@@ -2467,7 +2471,7 @@ export async function activateAbility(pid, c, ab, env) {
       await settle();
       if (G.s !== s) return true;
       if (ab.kind === 'crew') { c.crewedTurn = s.turn; c.crewedBy = { turn: s.turn, ids: [...((c.crewedBy && c.crewedBy.turn === s.turn && c.crewedBy.ids) || []), ...picks] }; }
-      else if (ab.kind === 'saddle') c.saddledTurn = s.turn;
+      else if (ab.kind === 'saddle') { c.saddledTurn = s.turn; c.saddledBy = { turn: s.turn, ids: [...((c.saddledBy && c.saddledBy.turn === s.turn && c.saddledBy.ids) || []), ...picks] }; }
       else {
         addCounters(c, 'charge', total);
         const thresholds = [...(face(c).oracle || '').matchAll(/^STATION (\d+)\+/gm)].map((m) => +m[1]);
@@ -2590,7 +2594,9 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
   { const rm = (ab.costText || '').match(/Roll an? d(\d+)/i); if (rm) { const sides = +rm[1]; const r = 1 + Math.floor(Math.random() * sides); queueEvent({ type: 'dieRolled', pid, sides, result: r }); log(pid, `${nameTag(c)}: ${pid === 'p' ? 'you roll' : seatName(pid) + ' rolls'} a d${sides}: ${r}.`); x = r; } }
   // other costs
   if (ab.tapOther) {
+    const before = cardsIn(pid, 'battlefield').filter((x) => !x.tapped).map((x) => x.iid);
     if (!(await payOtherCost(pid, `tap ${tapK} untapped ${/^another$/i.test(ab.tapOther[1]) ? 'other ' : ''}${ab.tapOther[2].toLowerCase().replace(/ you control$/, '')} you control`, c, env))) throw new Cancelled();
+    tappedForCost = before.filter((i) => card(i) && card(i).tapped);
   }
   if (ab.sacOther) {
     const k = { a: 1, an: 1, another: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }[ab.sacOther[1].toLowerCase()] || +ab.sacOther[1] || 1;

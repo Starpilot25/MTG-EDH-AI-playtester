@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.437",
+    "title": "Quiet misses, part two",
+    "notes": [
+      "About 170 more cards work in full, including Oath of Druids, Hypergenesis, Brutal Hordechief, Wave of Vitriol, Calamity, Wyll's Reversal, Alania, Urianger, Karn Silver Golem and Mystic Barrier.",
+      "New: a Do by hand list above the game log. If the game can't finish part of a card, it lists what's left so you don't miss it, and you tick it off when it's done.",
+      "New: Report a problem. Right-click any card to copy a report with the card's text and the last few log lines, ready to paste into the Discord. It's in the game menu too.",
+      "New: Find. Press / to search every battlefield, graveyard and exile pile, your own hand and library, and the game log.",
+      "\"Activate only if\" conditions are checked properly, and Treasure and creature mana now count for cards that ask what mana was spent."
+    ]
+  },
+  {
     "version": "1.3.436",
     "title": "Quiet misses, part one",
     "notes": [

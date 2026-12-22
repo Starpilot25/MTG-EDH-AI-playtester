@@ -468,11 +468,14 @@ export function tappedHook(c) {
   c.tapped = false;
   log(c.controller, `${nameTag(cap)}: ${nameTag(c)} untaps.`);
 }
+const logListeners = [];
+export const onLog = (fn) => logListeners.push(fn);
 export function log(who, html) {
   // pods: lines an AI seat logs about itself say "The AI …" in places; name the seat instead ("AI 2 …")
   if (multiplayer() && isAI(who) && typeof html === 'string') html = seatWords(html, who);
   G.s.log.push({ who, html, turn: G.s.turn });
   if (G.s.log.length > 500) G.s.log.shift();
+  for (const fn of logListeners) { try { fn(who, html); } catch (e) { /* a helper must never stop the game */ } }
   if (G.voiceHook) { try { G.voiceHook(who, html); } catch (e) { /* speech is a nicety */ } } // AI announcements (voice.js)
 }
 
@@ -500,6 +503,7 @@ export function move(iid, zone, opts = {}) {
   let requested = zone;
   // Samwise the Stouthearted: "a permanent card in your graveyard that was put there from the battlefield this turn"
   if (fromZone === 'battlefield' && zone === 'graveyard') c.fromBfTurn = s.turn;
+  if (fromZone === 'library' && zone === 'graveyard') c.milledTurn = s.turn; // The Master, Transcendent
   const libToGy = fromZone === 'library' && zone === 'graveyard'; // The Fourteenth Doctor: "put there from your library this turn"
   if (zone === 'graveyard') c.gyTurn = s.turn; // Garna: "put there from anywhere this turn"
   // Lynde, Cheerful Tormentor: a Curse put into your graveyard from the battlefield returns attached to you at the next end step

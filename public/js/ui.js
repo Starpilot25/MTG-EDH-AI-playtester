@@ -1,5 +1,6 @@
 // The tabletop: rendering, drag and drop, menus, dialogs and shortcuts.
 import { reportHtml, reportText, wireChart, recordResult } from './report.js';
+import { openProblem, openFind, renderTodo, todoClick } from './tabletools.js';
 import { applyTheme, themeDoc, decorate } from './theme.js';
 import { blockCapacity, minBlockers, maxBlockers } from './blockrules.js';
 import { DB, searchTokens, imageHooks, forgetCachedCard } from './data.js';
@@ -507,6 +508,7 @@ function renderAll() {
   }
   renderHand();
   renderBanner();
+  renderTodo($('#byhand'));
   renderLog();
   renderPreview();
   // highlight a player who's being attacked directly
@@ -2602,7 +2604,7 @@ const dialogOpen = () => !$('#dialog').hidden;
 
 function zoneViewer(pid, zone, opts = {}) {
   const ids = opts.ids || [...zoneOf(pid, zone)].reverse(); // top first
-  const title = opts.title || `${pid === 'p' ? 'Your' : "AI's"} ${zone}`;
+  const title = opts.title || `${pid === 'p' ? 'Your' : seatPoss(pid)} ${zone}`;
   const dlg = openDialog(`
     <h3>${esc(title)} <small>${ids.length} card${ids.length === 1 ? '' : 's'}</small></h3>
     ${opts.filter !== false && ids.length > 8 ? '<input class="filter" id="zv-filter" placeholder="Filter by name or type…" autocomplete="off">' : ''}
@@ -2787,6 +2789,7 @@ export function helpDialog() {
     ['Hover + F', 'Flip (double-faced) / turn face up'],
     ['Hover + = / −', 'Add / remove a +1/+1 counter'],
     ['Double-click', 'Cast a card from your hand or command zone (pays mana, asks for targets)'],
+    ['/ or Ctrl/⌘ + F', 'Find a card or a line in the log'],
     ['Esc', 'Cancel the spell you are casting'],
     ['Right-click', 'Card and pile menus'],
     ['?', 'This list'],
@@ -3023,7 +3026,20 @@ function menuForCard(c, x, y) {
       }),
     });
   }
+  items.push('-', { label: 'Report a problem with this card', fn: () => openProblem(c.iid, { openDialog, closeDialog, toast }) });
   openMenu(x, y, items);
+}
+
+// Find: pulse the cards on the table that match
+function flashCards(ids) {
+  const els = ids.map((i) => document.querySelector(`.card[data-iid="${i}"]`)).filter(Boolean);
+  if (!els.length) return toast('It’s on the table, but in a pile or another window.');
+  els[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  for (const el of els) { el.classList.remove('found'); void el.offsetWidth; el.classList.add('found'); setTimeout(() => el.classList.remove('found'), 3200); }
+}
+function findDialog() {
+  if (!G.s) return;
+  openFind({ openDialog, closeDialog, flash: flashCards, openPile: (pid, zone, ids) => { const dlg = zoneViewer(pid, zone); for (const i of ids) { const el = dlg.querySelector(`.zv-item[data-iid="${i}"] .card`); if (el) el.classList.add('found'); } } });
 }
 
 function kill(c, zone, verb, opts = {}) {
@@ -3508,6 +3524,8 @@ export function bindEvents() {
       return;
     }
     if (a === 'report') return openReport();
+    if (a === 'find') return findDialog();
+    if (a === 'problem') return openProblem(null, { openDialog, closeDialog, toast });
     if (a === 'rematch' || a === 'newdecks') return window.dispatchEvent(new CustomEvent('edh:' + a));
   });
 
@@ -3554,6 +3572,8 @@ export function bindEvents() {
   $('#btn-token').addEventListener('click', tokenDialog);
   $('#btn-tidy').addEventListener('click', tidy);
   $('#btn-help').addEventListener('click', helpDialog);
+  $('#btn-find').addEventListener('click', findDialog);
+  $('#byhand').addEventListener('click', (e) => todoClick(e, { openDialog, closeDialog, toast }));
   $('#btn-reveal').addEventListener('click', (e) => {
     revealAiHand = !revealAiHand;
     e.currentTarget.setAttribute('aria-pressed', revealAiHand);
@@ -3837,6 +3857,10 @@ function onKey(e) {
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') {
     e.preventDefault();
     return !run.aiBusy && redo();
+  }
+  if ((k === '/' || ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'f')) && !dialogOpen() && !pendingTarget && !casting) {
+    e.preventDefault();
+    return findDialog();
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (dialogOpen() || pendingTarget || casting) return;

@@ -305,3 +305,4 @@ body.glass-sweep .board::after {
    on top of the game log. The menu can't blur what's behind the bar's edge, so its glass is nearly solid to stay readable. */
 .topbar { position: relative; z-index: 65; }
 #game-menu { background: rgb(22 28 54 / 0.96) !important; max-height: calc(100vh - 96px); overflow-y: auto; }
+.log-head .linkish { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--brass); }

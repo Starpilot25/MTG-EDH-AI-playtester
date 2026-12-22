@@ -1,4 +1,5 @@
 // Setup screen, game start, mulligans.
+import { setVersion } from './tabletools.js';
 import {
   DB, parseDecklist, importFromUrl, resolveDeck, legendaryCandidates, secondCandidates, canPair, wantsPair, SAMPLE_DECKS, PRECON_DECKS,
   listSaved, saveDeck, deleteSaved, deckToText, fetchHooks, loadStats,
@@ -535,6 +536,7 @@ function initSetup() {
   fetch('/api/version')
     .then((r) => r.json())
     .then((v) => {
+      setVersion(v.version);
       const el = $('#version');
       if (el && v.version) {
         el.innerHTML = `<button type="button" class="linkish" data-v="new" title="See what's new">Version ${esc(v.version)}${v.source === 'just updated' ? ' · just updated' : ''} · What's new</button> · <button type="button" class="linkish" data-v="log" title="Every update so far">Full update log</button>`;

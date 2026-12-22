@@ -2103,6 +2103,7 @@ export function canAttack(inst) {
   if (inst.cantAttackWhile && G.s && G.s.cards[inst.cantAttackWhile] && G.s.cards[inst.cantAttackWhile].zone === 'battlefield' && G.s.cards[inst.cantAttackWhile].controller === inst.cantAttackWhileCtl) return false; // Possession Engine
   if (!isCreature(inst) || inst.tapped || inst.pacifiedBy || inst.phasedOut) return false;
   if (G.s && inst.cantAttackTurn === G.s.turn) return false;
+  { const lc = G.s && G.s.landCombat; if (lc && lc.turn === G.s.turn && lc.pid === inst.controller && lc.n === (G.s.combatNo || {})[inst.controller] && !isLand(inst)) return false; } // Bumi, Unleashed
   // Lovestruck Beast: "This creature can't attack unless you control a 1/1 creature."
   if (G.s && /(?:^|\n)(?:~|This creature) can't attack unless you control a 1\/1 creature\./.test(oracle(inst).replace(new RegExp(DB[inst.def].faces[inst.face || 0].name.split(' // ')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '~')) && !G.s.players[inst.controller].zones.battlefield.some((i) => { const x = G.s.cards[i]; return x && isCreature(x) && power(x) === 1 && toughness(x) === 1; })) return false;
   // Call for Aid: "You can't attack that player this turn" (with one opponent, that's no attacks at all)
@@ -2181,6 +2182,7 @@ export function damageMods(amount, src, victimPid, opts = {}) {
 function damageModsRaw(amount, src, victimPid, opts = {}) {
   if (!G.s || amount <= 0) return amount;
   const srcCtl = src ? src.controller || src.owner : null;
+  if (!opts.combat) for (const x of G.s.noncombatPlus || []) if (x.turn === G.s.turn && x.pid === srcCtl) amount += x.n; // Taii Wakeen
   // general prevention shields ("prevent the next 3 damage that would be dealt to target creature this turn",
   // "prevent all damage target creature would deal this turn", "prevent all combat damage that would be dealt to you…")
   if (G.s.shields && G.s.shields.length) {
@@ -2373,6 +2375,13 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
         leftOf_[bid] -= give;
         if (give > 0) pending.push({ type: 'creature', from: bid, to: aid, amount: give });
       }
+    }
+    // Nomads en-Kor: the next N damage to it goes to another creature
+    if (cards === (G.s && G.s.cards)) for (const x of G.s.nextDmgTo || []) for (const ev of [...pending]) {
+      if (x.turn !== G.s.turn || !(x.n > 0) || ev.type !== 'creature' || ev.to !== x.from || !alive(x.to)) continue;
+      const k = Math.min(x.n, ev.amount);
+      x.n -= k; ev.amount -= k;
+      pending.push({ type: 'creature', from: ev.from, to: x.to, amount: k });
     }
     for (const ev of pending) {
       if (ev.amount <= 0) continue;

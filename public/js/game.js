@@ -21,7 +21,7 @@ import { emptyPools, castFree, applyPayment } from './cast.js';
 import { combatDmgOf, cardValue, mustBeBlockedNow } from './rules.js';
 import { illegalAttackers, legalizeBlocks, attackUnless, mustBlockEach, extraBlockTargets } from './blockrules.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, nextSeat, inGame, seatName } from './state.js';
-import { isGoaded, goadersOf, expireGoads, goadOk } from './state.js';
+import { isGoaded, goadersOf, expireGoads, goadOk, leftOf, rightOf } from './state.js';
 
 // UI hooks, filled in by ui.js
 export const hooks = {
@@ -715,7 +715,10 @@ function nextTurnOf(pid) {
     s.extraTurnNow = true;
     return pid;
   }
-  return nextSeat(pid); // the player to the left (in 1v1, the opponent)
+  let nx = nextSeat(pid); // the player to the left (in 1v1, the opponent)
+  // Ral Zarek, Guest Lecturer: "skips their next X turns"
+  for (let i = 0; i < 40 && (s.skipTurns || {})[nx] > 0; i++) { s.skipTurns[nx]--; log(nx, `${seatName(nx)} ${nx === 'p' ? 'skip your' : 'skips their'} turn.`); nx = nextSeat(nx); }
+  return nx;
 }
 
 // Let the AI seats act at instant speed during someone else's turn, in turn order after the active player.
@@ -1035,11 +1038,18 @@ export function toggleAttacker(iid) {
   hooks.render();
 }
 
+// Teyo, Mystic Barrier: "each player may attack only the nearest opponent in the last chosen direction"
+function attackableOpps(pid) {
+  const d = G.s.attackDir;
+  if (!d || (d.until ? G.s.turn >= d.until : !(card(d.src) && card(d.src).zone === 'battlefield'))) return opponents(pid);
+  const only = d.dir === 'left' ? leftOf(pid) : rightOf(pid);
+  return opponents(pid).filter((o) => o === only);
+}
 // Planeswalkers and battles the attacker could go after instead of the player.
 // In a pod: every opponent, and each of their planeswalkers and battles.
 export function attackOptions(attackerPid) {
   const out = [];
-  for (const def of opponents(attackerPid)) {
+  for (const def of attackableOpps(attackerPid)) {
     out.push({ id: def, label: def === 'p' ? 'You' : multiplayer() ? seatName(def) : 'The AI' });
     const jaceSafe = G.s.noAttackJace && G.s.noAttackJace.turn === G.s.turn && G.s.noAttackJace.owner === def;
     for (const c of cardsIn(def, 'battlefield')) if (isType(c, 'Planeswalker') && !(jaceSafe && hasSubtype(c, 'Jace'))) out.push({ id: c.iid, label: `${cardName(c)} (${c.counters.loyalty || 0} loyalty)${multiplayer() ? ` — ${seatName(def)}` : ''}` });
@@ -1100,6 +1110,10 @@ function attackRestrictions(attackers, targets) {
 }
 // "can't attack unless defending player controls an Island": send it at a player it can attack instead
 function legalTargetsFor(cb) {
+  {
+    const ok = cb.attackers.length && card(cb.attackers[0]) ? attackableOpps(card(cb.attackers[0]).controller) : [];
+    if (ok.length) for (const i of cb.attackers) { const t = cb.targets[i], tp = isPlayer(t) ? t : card(t) && (card(t).protector || card(t).controller); if (tp && !ok.includes(tp)) cb.targets[i] = ok[0]; }
+  }
   for (const x of illegalAttackers(cb.attackers, cb.targets)) {
     const other = opponents(card(x.iid).controller).filter(inGame).find((o) => attackUnless(card(x.iid), o));
     if (other && isPlayer(cb.targets[x.iid]) && !attackUnless(card(x.iid), cb.targets[x.iid])) cb.targets[x.iid] = other;
@@ -1340,6 +1354,13 @@ async function endCombat(pid) {
   if (!skipped) fire({ type: 'endCombat', active: pid });
   for (const c of seats().flatMap(allOnField)) {
     if (skipped) { c.attacking = false; c.blocking = false; delete c.provokedBy; continue; }
+    if ((s.endCombatBlink || []).includes(c.iid) && c.zone === 'battlefield') { // Fortune, Loyal Steed
+      s.endCombatBlink = s.endCombatBlink.filter((i) => i !== c.iid);
+      const o = c.owner;
+      move(c.iid, 'exile');
+      if (card(c.iid) && card(c.iid).zone === 'exile') { toBattlefield(c.iid, o); log(o, `${nameTag(card(c.iid))} is exiled and returns to the battlefield.`); }
+      continue;
+    }
     if (c.countersEndCombat && c.zone === 'battlefield') { // Clockwork Beetle, Frostweb Spider
       for (const x of c.countersEndCombat) if (x.k > 0) addCounters(c, x.kind, x.k); else { c.counters[x.kind] = Math.max(0, (c.counters[x.kind] || 0) + x.k); if (!c.counters[x.kind]) delete c.counters[x.kind]; }
       delete c.countersEndCombat;
