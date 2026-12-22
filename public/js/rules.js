@@ -872,6 +872,11 @@ function cda(inst) {
     const v = countPhrase(inst.controller, m[1], helpers, inst.iid);
     if (v !== null) return { p: v + (+m[2] || 0), t: v + (+m[2] || 0) };
   }
+  // "~'s power is equal to X and its toughness is equal to that number plus 1 / 7 minus that number / their total toughness"
+  if ((m = o.match(/~'s power is equal to (?:the (?:total )?number of |your )?([^.]+?) and its toughness is equal to (that number plus (\d+)|(\d+) minus that number|their total toughness)\./i))) {
+    const v = countPhrase(inst.controller, m[1], helpers, inst.iid);
+    if (v !== null && v !== undefined) return { p: v, t: m[3] ? v + +m[3] : m[4] ? +m[4] - v : countPhrase(inst.controller, m[1].replace('power', 'toughness'), helpers, inst.iid) || 0 };
+  }
   if ((m = o.match(/~'s power is equal to (?:the (?:total )?number of |your )?([^.]+?)\./i))) {
     const v = countPhrase(inst.controller, m[1], helpers, inst.iid);
     if (v !== null) return { p: v, t: null };
@@ -929,6 +934,9 @@ export function basePT(inst) {
   }
   let p = num(f.power);
   let t = num(f.toughness);
+  const loose = { p, t }; // "1+*" and "7-*" read as numbers: count them if the text says how
+  if (p !== null && /\*/.test(f.power)) p = null;
+  if (t !== null && /\*/.test(f.toughness)) t = null;
   // Colossal Clone Master: a copy that "has 'This creature's power and toughness are each equal to …'" (granted CDA wins over the copied numbers)
   if (G.s && inst.extraText && /power and toughness are each equal to/i.test(inst.extraText)) {
     const c = cda(inst);
@@ -944,8 +952,8 @@ export function basePT(inst) {
       const m = String(v || '').match(/^\*\+(\d+)$/);
       return m ? +m[1] : 0;
     };
-    if (p === null) p = (c && c.p !== null ? c.p : 1) + plus(f.power);
-    if (t === null) t = (c && c.t !== null ? c.t : 1) + plus(f.toughness);
+    if (p === null) p = c && c.p !== null ? c.p : (loose.p !== null ? loose.p : 1 + plus(f.power));
+    if (t === null) t = c && c.t !== null ? c.t : (loose.t !== null ? loose.t : 1 + plus(f.toughness));
   }
   return { p: p || 0, t: t || 0 };
 }
@@ -2238,6 +2246,8 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   if (victimPid && !opts.victim && G.s.shieldUntil && G.s.shieldUntil[victimPid] > G.s.turn && !(G.s.noPreventTurn === G.s.turn)) return 0; // Morningtide's Light
   if (src && G.s.hushBy && G.s.hushBy.turn === G.s.turn && !(G.s.noPreventTurn === G.s.turn) && (G.s.hushBy.not ? !hasSubtype(src, G.s.hushBy.not) : isCreature(src))) { if (G.s.hushBy.gain && opts.real && amount > 0) G.s.hushGain = (G.s.hushGain || 0) + amount; return 0; } // Repel the Abominable, Chant of Vitu-Ghazi
   if (src && G.s.colorHush && G.s.colorHush.turn === G.s.turn && !(G.s.noPreventTurn === G.s.turn) && (src.zone === 'battlefield' ? colorsOf(src) : DB[src.def] ? DB[src.def].colors || [] : []).some((k) => k === G.s.colorHush.color || k === G.s.colorHush.also)) return 0; // Prismatic Strands
+  if ((G.s.hushes || []).length && src && amount > 0 && G.s.noPreventTurn !== G.s.turn && G.s.hushes.some((h) => (h.until ? h.until > G.s.turn : h.turn === G.s.turn) && (!h.combat || opts.combat) && (!h.player || (victimPid === h.player && !opts.victim)) && (!h.iid || (opts.victim && opts.victim.iid === h.iid)) && (!h.src || src.iid === h.src)
+    && (!h.color || colorsOf(src).includes(h.color)) && (!h.colors || colorsOf(src).some((k) => h.colors.includes(k))) && (!h.fly || hasKw(src, 'flying')) && (!h.noFly || (src.attacking && !hasKw(src, 'flying'))) && (!h.notType || !hasSubtype(src, h.notType)))) return 0;
   if (G.s.equalTreatment === G.s.turn && amount > 0) amount = 2; // Equal Treatment
   if (src && src.dealsNoDamage) return 0;
   if (opts.combat && opts.victim && src && src.dblVsCreatures === G.s.turn && isCreature(opts.victim)) a *= 2; // Blind Fury

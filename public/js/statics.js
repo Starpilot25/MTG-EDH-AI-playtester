@@ -183,7 +183,7 @@ function parseStatics(text, selfName) {
       pushAnthem({ who: 'mine', other: !!m[1], f: { ...filterFrom(m[2]), chosenColorOf: true }, p: +m[3], t: +m[4], grants: kwList(m[5]) });
       continue;
     }
-    if ((m = l.match(/^(other )?((?:[\w-]+ ){0,3}?)creatures you control get ([+-]\d+)\/([+-]\d+)(?: and (?:have|gain) (.+?))?(?: for each ([^.]+))?\.?$/))) {
+    if ((m = l.replace(/^(creatures you control get \S+)( for each [^.]+?)( and have [a-z ,]+?)(\.?)$/, '$1$3$2$4').match(/^(other )?((?:[\w-]+ ){0,3}?)creatures you control get ([+-]\d+)\/([+-]\d+)(?: and (?:have|gain) (.+?))?(?: for each ([^.]+))?\.?$/))) {
       // Minthara: "Creatures you control get +1/+0 for each experience counter you have."
       pushAnthem({ who: 'mine', other: !!m[1], f: filterFrom(m[2]), p: +m[3], t: +m[4], grants: kwList(m[5]), ...(m[6] ? { each: m[6] } : {}) });
       continue;
@@ -649,7 +649,10 @@ export function costDelta(pid, c, fromZone, faceIdx = 0) {
         continue;
       }
       if (cm.each) {
-        const k = countPhrase(src.controller, cm.each, rulesHelpersObj, src.iid) || 0;
+        let k;
+        if (/^card with the same name as that spell in your graveyard$/i.test(cm.each)) k = G.s.players[pid].zones.graveyard.map((i) => G.s.cards[i]).filter((x) => x.iid !== c.iid && DB[x.def].name === DB[c.def].name).length; // Locket of Yesterdays
+        else if (/^target$/i.test(cm.each)) k = [...((DB[c.def].faces[faceIdx] || DB[c.def].faces[0]).oracle || '').replace(/\([^)]*\)/g, '').matchAll(/\b(?:(two|three|four|five) (?:other )?)?target\b(?! of|s)/gi)].reduce((a, x) => a + ({ two: 2, three: 3, four: 4, five: 5 }[(x[1] || '').toLowerCase()] || 1), 0); // Hinata: read from the spell's own words
+        else k = countPhrase(src.controller, cm.each, rulesHelpersObj, src.iid) || 0;
         delta += cm.delta * k;
         continue;
       }
@@ -727,7 +730,18 @@ export function playerFlag(pid, flag) {
 // "the number of creatures you control", "cards in your hand", "your devotion to black"…
 queueMicrotask(() => { G.countPhraseHook = (pid, phrase, srcIid) => countPhrase(pid, phrase, rulesHelpersObj, srcIid); });
 // "creature with defender you control" (Wingmantle Chaplain) reads the same as "creature you control with defender"
+// effects.js counts a few more things (parties, stickers, "of its colors"…) and plugs them in here
+var moreCounts; // var: effects.js may plug in before this file has run
+export function plugCounts(f) { moreCounts = f; }
 export function countPhrase(pid, phrase, helpers, srcIid) {
+  if (moreCounts && G.s && /^(?:the number of )?(?:other )?(?:creature|permanent)s? you control with (?:an? )?\S+ counters? on (?:it|them)$/i.test(phrase)) return moreCounts(pid, String(phrase).toLowerCase().replace(/^the number of /, ''), srcIid) || 0;
+  const r = countPhraseTop(pid, phrase, helpers, srcIid);
+  if (r !== null && r !== undefined) return r;
+  const k = moreCounts && G.s ? moreCounts(pid, String(phrase || '').toLowerCase().replace(/^(?:the )?(?:total )?number of /, '').replace(/\.$/, '').trim(), srcIid) : null;
+  if (k === null && globalThis.__staticMiss) globalThis.__staticMiss(phrase);
+  return k === null || k === undefined ? r : k;
+}
+function countPhraseTop(pid, phrase, helpers, srcIid) {
   const r = countPhraseRaw(pid, phrase, helpers, srcIid);
   if (r) return r;
   const p = String(phrase || '').trim();
@@ -1002,6 +1016,8 @@ function countPhraseRaw(pid, phrase, helpers, srcIid) {
   {
     const tm = p.match(/^([a-z-]+) cards in your graveyard$/);
     if (tm && G.s && !/^(?:creature|land|artifact|enchantment|instant|sorcery|planeswalker|battle|legendary|nonland|noncreature)$/.test(tm[1])) {
+      if (/^permanent$/.test(tm[1])) return gy(pid).filter((c) => !/\b(?:Instant|Sorcery)\b/.test((DB[c.def].typeLine || '').split('//')[0])).length;
+      if (/^historic$/.test(tm[1])) return gy(pid).filter((c) => /\b(?:Artifact|Legendary|Saga)\b/.test(DB[c.def].typeLine || '')).length;
       const re = new RegExp('\\b' + tm[1] + 's?\\b', 'i');
       return gy(pid).filter((c) => re.test((DB[c.def].faces[c.face || 0] || DB[c.def].faces[0]).typeLine || '')).length;
     }

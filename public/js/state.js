@@ -505,7 +505,7 @@ export function log(who, html) {
 }
 
 // ------------------------------------------------------------ zone movement
-const RESET = ['noCountersWhile', 'takesForTeam', 'regenSteal', 'tapOnLose', 'qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
+const RESET = ['noActUntil', 'onRegen', 'noCountersWhile', 'takesForTeam', 'regenSteal', 'tapOnLose', 'qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
   'blocking', 'animated', 'crewedTurn', 'saddledTurn', 'stationCreature', 'regen', 'goaded', 'detainedUntil', 'monstrous',
   'renowned', 'classLevel', 'proto', 'setPT', 'modesUsed', 'chosenColor', 'lostAbilities', 'endOfTurn', 'endOfTurnWho', 'eotUnlessBlessing', 'blightLand', 'becameLand', 'exileIfLeaves', 'noUntapUntil', 'phasedOut', 'phasedUntil', 'phaseInTapped', 'exiledLinked', 'sector', 'chosenType', 'floated',
   'cantBlockTurn', 'unblockableTurn', 'suspected', 'mutated', 'usedAbilities', 'kicked', 'bargained', 'castMode', 'xPaid', 'impending',
@@ -629,7 +629,8 @@ export function move(iid, zone, opts = {}) {
   // "Its controller …" after it left (Path to Exile on a creature you'd stolen): remember who controlled it
   if (fromZone === 'battlefield' && zone !== 'battlefield') (s.lastCtl = s.lastCtl || {})[iid] = c.controller;
   // last known power and toughness, with counters and pumps (Swords to Plowshares: "life equal to its power")
-  if (fromZone === 'battlefield' && zone !== 'battlefield' && isCreature(c)) (s.lki = s.lki || {})[iid] = { p: power(c), t: toughness(c), wasLand: isLand(c) };
+  if (fromZone === 'battlefield' && zone !== 'battlefield' && isCreature(c)) (s.lki = s.lki || {})[iid] = { p: power(c), t: toughness(c), wasLand: isLand(c), counters: { ...(c.counters || {}) }, tapped: !!c.tapped, attachedTo: c.attachedTo || null, attacking: !!c.attacking, blocking: c.blocking || null, controller: fromCtl || c.controller, lifeLostOnEnter: c.lifeLostOnEnter };
+  else if (fromZone === 'battlefield' && zone !== 'battlefield') (s.lki = s.lki || {})[iid] = { counters: { ...(c.counters || {}) }, tapped: !!c.tapped, attachedTo: c.attachedTo || null, controller: fromCtl || c.controller };
   else if (fromZone === 'battlefield' && zone !== 'battlefield' && c.becameLand) (s.lki = s.lki || {})[iid] = { wasLand: true }; // Princess Yue dying as Moon
   // Gwen Stacy: "You may play that card for as long as you control this creature" ends when it leaves or changes control
   if (fromZone === 'battlefield' && (zone !== 'battlefield' || (opts.controller && opts.controller !== c.controller)))
@@ -1521,7 +1522,7 @@ export function destroy(iid, opts = {}) {
     return false;
   }
   if (c.regen > 0 && !opts.noRegen) {
-    c.regen--;
+    c.regen--; c.regenTurn = G.s.turn; if (c.onRegen) { if (c.onRegen.kind) addCounters(c, c.onRegen.kind, 1); else draw(opp(c.controller), 1, true); delete c.onRegen; }
     if (c.regenSteal && c.regenSteal.turn === G.s.turn && c.regenSteal.pid !== c.controller) { const np = c.regenSteal.pid; delete c.regenSteal; queueMicrotask(() => { if (c.zone === 'battlefield') { move(c.iid, 'battlefield', { controller: np }); c.controller = np; c.sick = true; log(np, `${nameTag(c)} changes sides.`); } }); } // Debt of Loyalty
     c.tapped = true;
     c.damage = 0;
@@ -1555,6 +1556,7 @@ export function sacrifice(iid) {
   }
   queueEvent({ type: 'sacrificed', iid, def: c.def, controller: c.controller, token: c.token, types: typeLine(c) });
   if (G.s.ts && G.s.ts[c.controller]) (G.s.ts[c.controller].sacTypes = G.s.ts[c.controller].sacTypes || []).push(typeLine(c));
+  G.s.sacDefs = G.s.sacDefs && G.s.sacDefs.turn === G.s.turn ? G.s.sacDefs : { turn: G.s.turn }; (G.s.sacDefs[c.controller] = G.s.sacDefs[c.controller] || []).push(c.def);
   if (G.s.ts && G.s.ts[c.controller]) G.s.ts[c.controller].sacrificed = (G.s.ts[c.controller].sacrificed || 0) + 1;
   if (G.s.ts && G.s.ts[c.controller] && !c.token) G.s.ts[c.controller].ntSac = true; // Evendo Brushrazer
   move(iid, 'graveyard');

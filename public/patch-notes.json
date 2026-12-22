@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.441",
+    "title": "Overnight update, part four: abilities and creatures that count",
+    "notes": [
+      "Ran every triggered and activated ability in the game on a full board and fixed about 470 cards that had something left to do by hand",
+      "Creatures whose size counts something (Terravore, Consuming Aberration, Magnivore, Multani, about 80 in all) now have the right power and toughness; they were stuck at 1/1 or missing their bonus",
+      "Spells that get cheaper by counting (Emrakul the Promised End, Hinata, Blood for the Blood God!, Search Party Captain and more) now get their discount",
+      "Auras and Equipment that count the creature they are on (Luxior, Alpha Status, Blessing of the Nephilim) now give their bonus"
+    ]
+  },
+  {
     "version": "1.3.440",
     "title": "Overnight update, part three: every spell cast for real",
     "notes": [

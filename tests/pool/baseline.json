@@ -1,8 +1,4 @@
 {
- "Aang and Katara": [
-  "trigger: create X 1/1 white Ally creature tokens, where X is the number of tapped artifacts and/or creatures you control.",
-  "trigger: create X 1/1 white Ally creature tokens, where X is the number of tapped artifacts and/or creatures you control."
- ],
  "Aang's Journey": [
   "spell: Search your library for a basic land card. If ~ was kicked, instead search your library for a basic land card and a Shrine card. Reveal those cards, put them in"
  ],
@@ -216,9 +212,6 @@
   "trigger: exile the top card of your library. If it's a land card, create a 2/2 white Ox creature token. Otherwise, you may cast it until the end of your next turn.",
   "trigger: exile the top card of your library. If it's a land card, create a 2/2 white Ox creature token. Otherwise, you may cast it until the end of your next turn."
  ],
- "Bumi's Feast Lecture": [
-  "spell: Create a Food token. Then earthbend X, where X is twice the number of Foods you control. "
- ],
  "Burning Curiosity": [
   "spell: Exile the top two cards of your library. If ~'s additional cost was paid, exile the top three cards instead. Until the end of your next turn, you may play those"
  ],
@@ -268,9 +261,6 @@
  "Ceta Sanctuary": [
   "trigger: if you control a red or green permanent, draw a card, then discard a card. If you control a red permanent and a green permanent, instead draw two cards, then di"
  ],
- "Chainer's Torment": [
-  "trigger: Create an X/X black Nightmare Horror creature token, where X is half your life total, rounded up. It deals X damage to you."
- ],
  "Champions of Minas Tirith": [
   "trigger: if you're the monarch, that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."
  ],
@@ -304,9 +294,6 @@
  "Cloud's Limit Break": [
   "spell-mode: +{3}{W} — Destroy all tapped creatures."
  ],
- "Cloudspire Coordinator": [
-  "ability: Create X 1/1 colorless Pilot creature tokens, where X is the number of Mounts and/or Vehicles that entered the battlefield under your control this turn. The tok"
- ],
  "Coercive Portal": [
   "trigger: starting with you, each player votes for carnage or homage. If carnage gets more votes, sacrifice ~ and destroy all nonland permanents. If homage gets more vote"
  ],
@@ -337,9 +324,6 @@
  ],
  "Conspiracy Theorist": [
   "trigger: you may pay {1} and discard a card. If you do, draw a card."
- ],
- "Corpseweft": [
-  "ability: Create a tapped X/X black Zombie Horror creature token, where X is twice the number of cards exiled this way."
  ],
  "Cosmos Elixir": [
   "trigger: draw a card if your life total is greater than your starting life total. Otherwise, you gain 2 life."
@@ -479,9 +463,6 @@
  "Endless Ranks of HYDRA": [
   "spell: For each opponent, you create a 2/1 black Villain creature token with menace."
  ],
- "Endless Ranks of the Dead": [
-  "trigger: create X 2/2 black Zombie creature tokens, where X is half the number of Zombies you control, rounded down."
- ],
  "Entish Restoration": [
   "spell: Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If you control a creature with power 4"
  ],
@@ -595,9 +576,6 @@
  "Galvanoth": [
   "trigger: you may look at the top card of your library. You may cast it without paying its mana cost if it's an instant or sorcery spell."
  ],
- "Gandalf, Party Guest": [
-  "trigger: you may cast an instant or sorcery spell with mana value X or less from your hand without paying its mana cost, where X is twice the number of legendary Wizards"
- ],
  "Garna, Bloodfist of Keld": [
   "trigger: draw a card if it was attacking. Otherwise, ~ deals 1 damage to each opponent."
  ],
@@ -624,9 +602,6 @@
  ],
  "Giant Opportunity": [
   "spell: You may sacrifice two Foods. If you do, create a 7/7 green Giant creature token. Otherwise, create three Food tokens. "
- ],
- "Glissa, Herald of Predation": [
-  "trigger-mode: Transform all Incubator tokens you control."
  ],
  "Goblin Charbelcher": [
   "ability: Reveal cards from the top of your library until you reveal a land card. ~ deals damage equal to the number of nonland cards revealed this way to any target. If "
@@ -959,9 +934,6 @@
  "Midnight Ritual": [
   "spell: Exile X target creature cards from your graveyard. For each creature card exiled this way, create a 2/2 black Zombie creature token."
  ],
- "Mister Hyde, Monster Within": [
-  "trigger-mode: Remove a counter from a creature you control. If you do, draw a card."
- ],
  "Misthios's Fury": [
   "spell: ~ deals 3 damage to target creature. If you control an Equipment, ~ also deals 2 damage to that creature's controller."
  ],
@@ -1022,9 +994,6 @@
  "Nissa's Triumph": [
   "spell: Search your library for up to two basic Forest cards. If you control a Nissa planeswalker, instead search your library for up to three land cards. Reveal those "
  ],
- "Nissa, Ascended Animist": [
-  "ability: Create an X/X green Phyrexian Horror creature token, where X is ~'s loyalty."
- ],
  "Nita, Forum Conciliator": [
   "ability: Exile target instant or sorcery card from an opponent's graveyard. You may cast it this turn, and mana of any type can be spent to cast that spell. If that spel"
  ],
@@ -1064,9 +1033,6 @@
  ],
  "Oskar, Rubbish Reclaimer": [
   "trigger: you may cast it from your graveyard."
- ],
- "Overwrite the Multiverse": [
-  "spell: Exile all creatures. Empower Jace X, where X is the number of creatures exiled this way. "
  ],
  "Painful Truths": [
   "spell: Converge — You draw X cards and lose X life, where X is the number of colors of mana spent to cast ~."
@@ -1169,9 +1135,6 @@
  "Purphoros's Intervention": [
   "spell-mode: ~ deals twice X damage to target creature or planeswalker."
  ],
- "Pyramids": [
-  "ability-mode: The next time target land would be destroyed this turn, remove all damage marked on it instead."
- ],
  "Pyre of Heroes": [
   "ability: Search your library for a creature card that shares a creature type with the sacrificed creature and has mana value equal to 1 plus that creature's mana value. "
  ],
@@ -1230,14 +1193,10 @@
   "trigger: create a Treasure token, then look at the top card of that player's library and exile it face down. You may cast that card for as long as it remains exiled."
  ],
  "Rikala, Homarid King": [
-  "trigger: put a tide counter on ~. Then if there are four or more tide counters on ~, remove them.",
-  "trigger: if there are three or more tide counters on ~, add an additional {U}."
+  "trigger: put a tide counter on ~. Then if there are four or more tide counters on ~, remove them."
  ],
  "Riptide Gearhulk": [
   "trigger: for each opponent, put up to one target nonland permanent that player controls into its owner's library third from the top."
- ],
- "Rise of the Dread Marn": [
-  "spell: Create X 2/2 black Zombie Berserker creature tokens, where X is the number of nontoken creatures that died this turn."
  ],
  "Rite of Ascension": [
   "trigger: for each opponent you attacked this turn, create a tapped and attacking 2/1 red Klingon Warrior creature token with haste."
@@ -1253,9 +1212,6 @@
  ],
  "Robot Domination": [
   "trigger: sacrifice it and create three 2/2 colorless Robot Villain artifact creature tokens."
- ],
- "Rootwire Amalgam": [
-  "ability: Create an X/X colorless Golem artifact creature token, where X is three times ~'s power. It gains haste until end of turn."
  ],
  "Rousing of Souls": [
   "spell: Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you create a 1/1 white Spirit creature token with flying. T"
@@ -1401,9 +1357,6 @@
  ],
  "Split Decision": [
   "spell: Will of the council — Choose target instant or sorcery spell. Starting with you, each player votes for denial or duplication. If denial gets more votes, counter"
- ],
- "Spoils of Blood": [
-  "spell: Create an X/X black Horror creature token, where X is the number of creatures that died this turn."
  ],
  "Starfall Invocation": [
   "spell: Destroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control."
@@ -1688,9 +1641,6 @@
   "trigger: For each opponent, you create a 1/1 white Human Soldier creature token.",
   "trigger: Each player secretly votes for up to one creature, then those votes are revealed. If no creature got votes, each player draws a card. Otherwise, destroy each cr"
  ],
- "Vault 12: The Necropolis": [
-  "trigger: Create X 2/2 black Zombie Mutant creature tokens, where X is the total number of rad counters among players."
- ],
  "Victor Mancha, Runaway": [
   "trigger: exile target card from your graveyard. You may play it for as long as you control ~."
  ],
@@ -1732,9 +1682,6 @@
  ],
  "Wedding Announcement // Wedding Festivity": [
   "trigger: put an invitation counter on ~. If you attacked with two or more creatures this turn, draw a card. Otherwise, create a 1/1 white Human creature token. Then if ~"
- ],
- "Welcome the Dead": [
-  "spell: Draw two cards, then discard a card and you lose 2 life. Create X tapped 2/2 black Zombie Druid creature tokens, where X is the number of cards that were put in"
  ],
  "Welcome to the Fold": [
   "spell: Gain control of target creature if its toughness is 2 or less. If ~'s madness cost was paid, instead gain control of that creature if its toughness is X or less"
@@ -1785,9 +1732,6 @@
  ],
  "Yidaro, Wandering Monster": [
   "trigger: shuffle it into your library from your graveyard. If you've cycled a card named ~ four or more times this game, put it onto the battlefield from your graveyard "
- ],
- "You Find Some Prisoners": [
-  "spell-mode: Exile the top three cards of target opponent's library. Choose one of them. Until the end of your next turn, you may play that card, and you may spend mana as t"
  ],
  "You Find a Cursed Idol": [
   "spell-mode: Create a Treasure token and venture into the dungeon. "

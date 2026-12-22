@@ -653,7 +653,8 @@ function genericAdjust(pid, c, opt) {
     if (/you control (a|an|two or more) /i.test(m[2]) && cardsIn(pid, 'battlefield').some((x) => matchesFilter(x, m[2].replace(/^.*?you control (?:a|an|two or more) /i, '')))) delta -= +m[1];
     else if (/it targets/i.test(m[2])) delta -= +m[1];
   }
-  if ((m = o.match(/Affinity for ([^\n(]+)/i))) delta -= countPhrase(pid, m[1].trim() + ' you control', helpers, c.iid) || 0;
+  if (/for each other artifact or creature you've sacrificed this turn/i.test(o)) delta -= 2 * (((G.s.ts || {})[pid] || {}).sacTypes || []).filter((t) => /Artifact|Creature/.test(t)).length; // Dargo
+  if ((m = o.match(/(?:^|\n|, )Affinity for ([^\n(]+)/i))) delta -= countPhrase(pid, m[1].trim() + ' you control', helpers, c.iid) || 0;
   // Ballad of the Black Flag, Will Scion of Peace: "<Kind> spells you cast this turn cost {N} less to cast."
   for (const td of ((G.s.turnDiscounts || {})[pid] || [])) {
     if (td.turn !== G.s.turn) continue;
@@ -740,6 +741,7 @@ export function timingOk(pid, c, opt) {
   const s = G.s;
   { const sk = (s.skipPart || {})[pid]; if (sk && sk.turn === s.turn && sk.part === 'main' && s.active === pid && !instantFace(DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]) && !hasKw(c, 'flash')) return false; } // Fatespinner: no main phase this turn
   if (s.noCreatureTurn && s.noCreatureTurn[pid] === s.turn && /\bCreature\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return false; // Cease-Fire
+  if (s.noNoncreature && s.noNoncreature[pid] > s.turn && !/\bCreature\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return false; // Hope of Ghirapur
   if (s.noSpellsTurn && s.noSpellsTurn[pid] === s.turn) return false; // Revel in Silence
   if (s.noISTurn && s.noISTurn[pid] === s.turn && /\b(?:Instant|Sorcery)\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return false; // Azor, Abeyance
   if (s.noSpellsUntil && s.noSpellsUntil[pid] > s.turn) return false; // Innocuous Researcher
@@ -1872,6 +1874,32 @@ const NUMRE = 'a|an|one|two|three|four|five|six|seven|eight|nine|ten';
 async function oddCost(pid, t, src, env) {
   const ch = env.choosers[pid], s = G.s, ai = isAI(pid), nm = cardName(src);
   const note = (o) => { const old = s.costInfo && s.costInfo.iid === src.iid ? s.costInfo : {}; s.costInfo = { ...old, iid: src.iid, turn: s.turn, ...o }; return true; };
+  {
+    let r;
+    if ((r = t.match(/^pay ((?:\{[^}]+\})+) before that (?:[a-z]+ )?step$/))) return !!(await T.payMana(pid, r[1].toUpperCase(), nm));
+    if ((r = t.match(/^pay \{(\d+|[wubrg])\} for each (?:([+-]\d+\/[+-]\d+|[a-z]+) counter on (?:~|it)|(other )?([a-z]+) you control)$/))) {
+      const live = card(src.iid) || src;
+      const k = r[2] ? (live.counters || {})[r[2]] || 0 : cardsIn(pid, 'battlefield').filter((x) => (!r[3] || x.iid !== src.iid) && matchesFilter(x, r[4])).length;
+      const c1 = /\d/.test(r[1]) ? `{${+r[1] * k}}` : `{${r[1].toUpperCase()}}`.repeat(k);
+      return !k || !!(await T.payMana(pid, c1, nm));
+    }
+    if ((r = t.match(/^pay \{(\d+)\} or (\d+) life$/))) {
+      if (await T.payMana(pid, `{${r[1]}}`, nm)) return true;
+      if (s.players[pid].life <= +r[2]) return false;
+      changeLife(pid, -r[2], false); return true;
+    }
+    if (/^sacrifices? that (?:artifact|creature|land|enchantment|permanent)$/.test(t)) {
+      const h = card((card(src.iid) || src).attachedTo) || (env.it && card(env.it.iid));
+      if (!h || h.zone !== 'battlefield' || h.controller !== pid) return false;
+      sacrifice(h.iid); return true;
+    }
+    if (/^sacrifices a nonland permanent of (?:your|their) choice or discards a card$/.test(t)) return payOtherCost(pid, 'sacrifice a nonland permanent or discard a card', src, env);
+    if (/^put a card from your hand on top of your library$/.test(t)) {
+      const h = cardsIn(pid, 'hand'); if (!h.length) return false;
+      const [i] = await ch.pickCards({ prompt: 'Put a card on top of your library', cards: h.map((x) => x.iid), min: 1, max: 1, forced: true, purpose: 'top', src, aiScore: (x) => (x.faces ? 0 : -1) });
+      if (!i) return false; move(i, 'library', { to: 'top' }); return true;
+    }
+  }
   const others = (z) => cardsIn(pid, z).filter((x) => x.iid !== src.iid);
   // "artifacts, creatures, and/or lands", "red or green", "non-Lair land", "enchantment, instant, or sorcery"
   const fits = (x, what) => {
@@ -2506,6 +2534,7 @@ export async function activateAbility(pid, c, ab, env) {
   const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && s.stack ? s.stack.iid : null, ...(tappedForCost ? { tappedThisWay: tappedForCost } : {}), ...extra });
   if (c && c.noAbilitiesTurn === s.turn && ab.kind !== 'mana') return env.say("That permanent's activated abilities can't be activated this turn.");
   if (c && G.s.noAbilTurn && G.s.noAbilTurn[c.controller] === G.s.turn && ab.kind !== 'mana') return env.say("You can't activate abilities this turn."); // Abeyance
+  if (c && c.noActUntil > G.s.turn && ab.kind !== 'mana') return env.say(`${cardName(c)}'s abilities can't be activated right now.`);
   if (c && G.s.noLoyaltyTurn && G.s.noLoyaltyTurn[c.controller] === G.s.turn && ab.kind === 'loyalty') return env.say("You can't use planeswalkers this turn."); // Revel in Silence
   { const lk = c && nameLockedAbility(c, ab); if (lk) return env.say(`${cardName(c)}'s activated abilities can't be activated (${cardName(lk)} named it).`); }
   if (s.noAbilities && (s.noAbilities.pids || [s.noAbilities.pid]).includes(pid) && s.noAbilities.turn === s.turn && ab.kind !== 'mana') {
