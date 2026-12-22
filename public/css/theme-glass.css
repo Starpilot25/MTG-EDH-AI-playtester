@@ -300,3 +300,8 @@ body.glass-sweep .board::after {
 .dlg > .dlg-x { position: absolute; }
 .gr-tip { background: #1d2140; }
 .th-wrap { backdrop-filter: blur(14px); }
+
+/* The bar at the top is its own layer (frosted glass always is), so it has to sit above the board for the menu that hangs from it to be
+   on top of the game log. The menu can't blur what's behind the bar's edge, so its glass is nearly solid to stay readable. */
+.topbar { position: relative; z-index: 65; }
+#game-menu { background: rgb(22 28 54 / 0.96) !important; max-height: calc(100vh - 96px); overflow-y: auto; }
