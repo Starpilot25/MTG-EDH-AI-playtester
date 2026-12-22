@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.442",
+    "title": "Quick fix: may pay {3}",
+    "notes": [
+      "Fixed a slip from the last update: Mirari, the Talisman cycle, Inheritance and a few others asked for {3} without doing their thing",
+      "Wand of Ith, Wizard's Spellbook and Woodwraith Corrupter work fully"
+    ]
+  },
+  {
     "version": "1.3.441",
     "title": "Overnight update, part four: abilities and creatures that count",
     "notes": [

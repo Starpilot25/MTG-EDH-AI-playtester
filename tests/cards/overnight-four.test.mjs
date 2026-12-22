@@ -41,3 +41,10 @@ test('Hold the Gates gives toughness and vigilance', () => {
   assert.equal(pt(b), '2/3');
   assert.ok(R.hasKw(T.card(b), 'vigilance'));
 });
+test('"you may pay {3}. If you do" still pays and does it', async () => {
+  start();
+  for (let i = 0; i < 4; i++) T.put('Forest', 'ai');
+  const c = T.put('Inheritance', 'ai'), n = T.count('ai', 'hand');
+  await T.resolve('you may pay {3}. If you do, draw a card.', c, 'ai');
+  assert.equal(T.count('ai', 'hand'), n + 1);
+});
