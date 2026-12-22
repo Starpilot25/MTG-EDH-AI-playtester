@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.440",
+    "title": "Overnight update, part three: every spell cast for real",
+    "notes": [
+      "The checker now really casts every one of the 31,500 nonland cards in the game on a full board and looks at what happened, instead of only checking that the text was understood. That turned up about 475 cards that still had something to do by hand.",
+      "All but a handful are fixed, including Inquisition of Kozilek, Tidehollow Sculler, Brain Maggot, Blightning, Savage Punch, Cataclysm, Wildfire, Mind Grind, Warp World, Fading Hope, Molten Primordial and Timely Reinforcements.",
+      "Temporary abilities in quotes (\"when this creature dies, return it\") now work on any creature that is given them.",
+      "Cards that say \"if it was a token\", \"if you controlled it\", \"if its mana value was 3 or less\" and similar now check."
+    ]
+  },
+  {
     "version": "1.3.439",
     "title": "Overnight update, part two: Attractions, stickers and costs that are really paid",
     "notes": [

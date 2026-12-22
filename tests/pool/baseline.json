@@ -9,9 +9,6 @@
  "Abstruse Appropriation": [
   "spell: Exile target nonland permanent. You may cast that card for as long as it remains exiled, and you may spend colorless mana as though it were mana of any color to"
  ],
- "Academic Probation": [
-  "spell-mode: Choose a nonland card name. Opponents can't cast spells with the chosen name until your next turn."
- ],
  "Adeline, Resplendent Cathar": [
   "trigger: for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control."
  ],
@@ -81,9 +78,6 @@
  ],
  "Arcane Omens": [
   "spell: Converge — Target player discards X cards, where X is the number of colors of mana spent to cast ~."
- ],
- "Arcane Proxy": [
-  "trigger: if you cast it, exile target instant or sorcery card with mana value less than or equal to ~'s power from your graveyard. Copy that card. You may cast the copy "
  ],
  "Archdruid's Charm": [
   "spell-mode: Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then sh"
@@ -188,9 +182,6 @@
  "Bold Biochemist": [
   "ability: Put a +1/+1 counter on ~ and draw two cards."
  ],
- "Bortuk Bonerattle": [
-  "trigger: if you cast it, choose target creature card in your graveyard. Return that card to the battlefield if its mana value is less than or equal to the number of basi"
- ],
  "Brallin, Skyshark Rider": [
   "trigger: put a +1/+1 counter on ~ and it deals 1 damage to each opponent."
  ],
@@ -259,9 +250,6 @@
  "Cataclysmic Prospecting": [
   "spell: ~ deals X damage to each creature. For each mana from a Desert spent to cast ~, create a tapped Treasure token."
  ],
- "Cauldron's Gift": [
-  "spell: If at least three black mana was spent to cast ~, mill four cards.\nYou may choose a creature card in your graveyard. If you do, return it to the battlefield wit"
- ],
  "Caustic Bronco": [
   "trigger: reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if ~ isn't saddled. Otherwise, each opponent loses "
  ],
@@ -306,9 +294,6 @@
   "trigger: put a +1/+1 counter on ~ and create a tapped Treasure token.",
   "trigger: put a +1/+1 counter on ~ and create a tapped Treasure token.",
   "trigger: put a +1/+1 counter on ~ and create a tapped Treasure token."
- ],
- "Choreographed Sparks": [
-  "spell-mode: Copy target creature spell you control. The copy gains haste and \"At the beginning of the end step, sacrifice this token.\""
  ],
  "Cleansing Beam": [
   "spell: Radiance — ~ deals 2 damage to target creature and each other creature that shares a color with it."
@@ -436,9 +421,6 @@
  ],
  "Dispelling Exhale": [
   "spell: Counter target spell unless its controller pays {2}. If a Dragon was beheld, counter that spell unless its controller pays {4} instead."
- ],
- "Display of Dominance": [
-  "spell-mode: Permanents you control can't be the targets of blue or black spells your opponents control this turn."
  ],
  "Djinn of Wishes": [
   "ability: Reveal the top card of your library. You may play that card without paying its mana cost. If you don't, exile it."
@@ -618,9 +600,6 @@
  ],
  "Garna, Bloodfist of Keld": [
   "trigger: draw a card if it was attacking. Otherwise, ~ deals 1 damage to each opponent."
- ],
- "Gather the Pack": [
-  "spell: Reveal the top five cards of your library. You may put a creature card from among them into your hand. Put the rest into your graveyard.\nIf there are two or mor"
  ],
  "Gather the Townsfolk": [
   "spell: Create two 1/1 white Human creature tokens.\nIf you have 5 or less life, create five of those tokens instead."
@@ -817,9 +796,6 @@
  "Jodah, the Unifier": [
   "trigger: exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost. P"
  ],
- "Jon Irenicus, Shattered One": [
-  "trigger: target opponent gains control of up to one target creature you control. Put two +1/+1 counters on it and tap it. It's goaded for the rest of the game and it gai"
- ],
  "Journey to Eternity // Atzal, Cave of Eternity": [
   "trigger: return it to the battlefield under your control, then return ~ to the battlefield transformed under your control."
  ],
@@ -953,9 +929,6 @@
  "Malcolm, Alluring Scoundrel": [
   "trigger: put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on ~, you may cast the discarded card without paying its"
  ],
- "Malicious Affliction": [
-  "spell: When you cast ~, if a creature died this turn, you may copy ~ and may choose a new target for the copy.\nDestroy target nonblack creature."
- ],
  "Mana Sculpt": [
   "spell: Counter target spell. If you control a Wizard, add an amount of {C} equal to the amount of mana spent to cast that spell at the beginning of your next main phas"
  ],
@@ -985,9 +958,6 @@
  ],
  "Midnight Ritual": [
   "spell: Exile X target creature cards from your graveyard. For each creature card exiled this way, create a 2/2 black Zombie creature token."
- ],
- "Mishra's Command": [
-  "spell-mode: Choose target player. They may discard up to X cards. Then they draw a card for each card discarded this way."
  ],
  "Mister Hyde, Monster Within": [
   "trigger-mode: Remove a counter from a creature you control. If you do, draw a card."
@@ -1033,9 +1003,6 @@
  ],
  "Nadir Kraken": [
   "trigger: you may pay {1}. If you do, put a +1/+1 counter on ~ and create a 1/1 blue Tentacle creature token."
- ],
- "Necromantic Summons": [
-  "spell: Put target creature card from a graveyard onto the battlefield under your control.\nIf there are two or more instant and/or sorcery cards in your graveyard, that"
  ],
  "Necron Monolith": [
   "trigger: mill three cards. For each creature card milled this way, create a 2/2 black Necron Warrior artifact creature token."
@@ -1196,9 +1163,6 @@
  "Psionic Ritual": [
   "spell: Exile target instant or sorcery card from a graveyard and copy it. You may cast the copy without paying its mana cost.\nExile ~."
  ],
- "Psychic Rebuttal": [
-  "spell: Counter target instant or sorcery spell that targets you.\nIf there are two or more instant and/or sorcery cards in your graveyard, you may copy the spell counte"
- ],
  "Pulling Teeth": [
   "spell: Clash with an opponent. If you win, target player discards two cards. Otherwise, that player discards a card. "
  ],
@@ -1238,9 +1202,6 @@
  "Rassilon, the War President": [
   "trigger: you lose 2 life and exile the top card of your library. You may play that card for as long as it remains exiled."
  ],
- "Ravaging Blaze": [
-  "spell: ~ deals X damage to target creature.\nIf there are two or more instant and/or sorcery cards in your graveyard, ~ also deals X damage to that creature's controlle"
- ],
  "Redcap Gutter-Dweller": [
   "trigger: you may sacrifice another creature. If you do, put a +1/+1 counter on ~ and exile the top card of your library. You may play that card this turn."
  ],
@@ -1258,9 +1219,6 @@
  ],
  "Rent Is Due": [
   "trigger: you may tap two untapped creatures and/or Treasures you control. If you do, draw a card. Otherwise, sacrifice ~."
- ],
- "Repeating Barrage": [
-  "spell: ~ deals 3 damage to any target.\n{3}{R}{R}: Return ~ from your graveyard to your hand."
  ],
  "Repulsor Blast": [
   "spell: ~ deals 5 damage to target creature. If ~ was cast using teamwork, it also deals 2 damage to that creature's controller."
@@ -1312,8 +1270,7 @@
   "trigger: you may have it deal damage to any target equal to the number of land cards in your graveyard."
  ],
  "Rules of Acquisition": [
-  "spell-mode: Follow the 3rd Rule — Gain control of target nonland permanent an opponent controls. That opponent draws three cards.",
-  "spell-mode: Follow the 98th Rule — Target opponent gains control of target nonland permanent you control. If they do, you draw three cards."
+  "spell-mode: Follow the 3rd Rule — Gain control of target nonland permanent an opponent controls. That opponent draws three cards."
  ],
  "Rumbling Aftershocks": [
   "trigger: you may have ~ deal damage to any target equal to the number of times that spell was kicked."
@@ -1498,7 +1455,6 @@
  ],
  "Summon: Primal Odin": [
   "trigger: Gungnir — Destroy target creature an opponent controls.",
-  "trigger: Zantetsuken — ~ gains \"Whenever ~ deals combat damage to a player, that player loses the game.\"",
   "trigger: Hall of Sorrow — Draw two cards. Each player loses 2 life."
  ],
  "Summon: Shiva": [
@@ -1507,9 +1463,6 @@
  ],
  "Summon: Valefor": [
   "trigger: Sonic Wings — Each opponent chooses a creature with the greatest mana value among creatures they control. Return those creatures to their owners' hands."
- ],
- "Suncleanser": [
-  "trigger-mode: Remove all counters from target creature. It can't have counters put on it for as long as ~ remains on the battlefield."
  ],
  "Sundering Stroke": [
   "spell: ~ deals 7 damage divided as you choose among one, two, or three targets. If at least seven red mana was spent to cast ~, instead ~ deals 7 damage to each of tho"
@@ -1532,9 +1485,6 @@
  "Sweep the Skies": [
   "spell: Converge — Create a 1/1 colorless Thopter artifact creature token with flying for each color of mana spent to cast ~."
  ],
- "Swift Reckoning": [
-  "spell: If there are two or more instant and/or sorcery cards in your graveyard, you may cast ~ as though it had flash. \nDestroy target tapped creature."
- ],
  "Sylvan Hierophant": [
   "trigger: exile it, then return another target creature card from your graveyard to your hand."
  ],
@@ -1552,9 +1502,6 @@
  ],
  "Taigam, Ojutai Master": [
   "trigger: if ~ attacked this turn, that spell gains rebound."
- ],
- "Talent of the Telepath": [
-  "spell: Target opponent reveals the top seven cards of their library. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that p"
  ],
  "Tallyman of Nurgle": [
   "trigger: if a creature died this turn, you draw a card and you lose 1 life. If seven or more creatures died this turn, instead you draw seven cards and you lose 7 life."
@@ -1631,9 +1578,6 @@
  ],
  "Tifa's Limit Break": [
   "spell-mode: +{6}{G} — Triple target creature's power and toughness until end of turn."
- ],
- "Timothar, Baron of Bats": [
-  "trigger: you may pay {1} and exile it. If you do, create a 1/1 black Bat creature token with flying. It gains \"When this token deals combat damage to a player, sacrifice"
  ],
  "Tivit, Seller of Secrets": [
   "trigger: starting with you, each player votes for evidence or bribery. For each evidence vote, investigate. For each bribery vote, create a Treasure token.",
@@ -1729,9 +1673,6 @@
  "Unified Front": [
   "spell: Converge — Create a 1/1 white Kor Ally creature token for each color of mana spent to cast ~."
  ],
- "Unstable Glyphbridge // Sandswirl Wanderglyph": [
-  "trigger: if you cast it, for each player, choose a creature with power 2 or less that player controls. Then destroy all creatures except creatures chosen this way."
- ],
  "V'Ger, the Intruder": [
   "trigger-mode: Look at target opponent's hand, then draw a card.",
   "trigger-mode: Look at target opponent's hand, then draw a card."
@@ -1750,16 +1691,8 @@
  "Vault 12: The Necropolis": [
   "trigger: Create X 2/2 black Zombie Mutant creature tokens, where X is the total number of rad counters among players."
  ],
- "Verdant Command": [
-  "spell-mode: Counter target loyalty ability of a planeswalker."
- ],
  "Victor Mancha, Runaway": [
   "trigger: exile target card from your graveyard. You may play it for as long as you control ~."
- ],
- "Vincent's Limit Break": [
-  "spell-mode: 3/2.",
-  "spell-mode: 5/2.",
-  "spell-mode: 7/2."
  ],
  "Vision Charm": [
   "spell-mode: Choose a land type and a basic land type. Each land of the first chosen type becomes the second chosen type until end of turn."
@@ -1800,17 +1733,11 @@
  "Wedding Announcement // Wedding Festivity": [
   "trigger: put an invitation counter on ~. If you attacked with two or more creatures this turn, draw a card. Otherwise, create a 1/1 white Human creature token. Then if ~"
  ],
- "Weftwalking": [
-  "trigger: if you cast it, shuffle your hand and graveyard into your library, then draw seven cards."
- ],
  "Welcome the Dead": [
   "spell: Draw two cards, then discard a card and you lose 2 life. Create X tapped 2/2 black Zombie Druid creature tokens, where X is the number of cards that were put in"
  ],
  "Welcome to the Fold": [
   "spell: Gain control of target creature if its toughness is 2 or less. If ~'s madness cost was paid, instead gain control of that creature if its toughness is X or less"
- ],
- "What Must Be Done": [
-  "spell-mode: Return target historic permanent card from your graveyard to the battlefield. It enters with two additional +1/+1 counters on it if it's a creature. "
  ],
  "White Tiger, Ava Ayala": [
   "ability: Put a +1/+1 counter on ~ and create The Tiger God, a legendary 4/4 green Cat God creature token with \"The Tiger God can't be blocked by more than one creature.\""

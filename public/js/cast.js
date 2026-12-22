@@ -739,6 +739,9 @@ export function effectiveCost(pid, c, opt) {
 export function timingOk(pid, c, opt) {
   const s = G.s;
   { const sk = (s.skipPart || {})[pid]; if (sk && sk.turn === s.turn && sk.part === 'main' && s.active === pid && !instantFace(DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]) && !hasKw(c, 'flash')) return false; } // Fatespinner: no main phase this turn
+  if (s.noCreatureTurn && s.noCreatureTurn[pid] === s.turn && /\bCreature\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return false; // Cease-Fire
+  if (s.noSpellsTurn && s.noSpellsTurn[pid] === s.turn) return false; // Revel in Silence
+  if (s.noISTurn && s.noISTurn[pid] === s.turn && /\b(?:Instant|Sorcery)\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return false; // Azor, Abeyance
   if (s.noSpellsUntil && s.noSpellsUntil[pid] > s.turn) return false; // Innocuous Researcher
   if (nameSpellBanned(c)) return false; // Meddling Mage, Nevermore
   if (s.noNoncreatureTurn && s.noNoncreatureTurn.turn === s.turn && s.noNoncreatureTurn.pids.includes(pid) && !/\bCreature\b/.test(((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '').split('—')[0])) return false; // Ranger-Captain of Eos
@@ -1222,6 +1225,7 @@ async function castSpellInner(pid, iid, opt, env) {
   // what paid for it, for "if mana from a Treasure / three or more mana from creatures / no mana was spent to cast it"
   {
     const payers = (pay && pay.payers) || [];
+    c.paidBy = payers.filter((i) => !String(i).startsWith('pool:'));
     const kindOf = (i) => (String(i).startsWith('pool:') ? null : card(i));
     // (manaBy: who the mana came from; manaSpent, below, is just how much)
     const subs = (t) => payers.filter((i) => { const x = kindOf(i); return x && hasSubtype(x, t); }).length;
@@ -1536,6 +1540,7 @@ async function castSpellInner(pid, iid, opt, env) {
 }
 
 function cantBeCountered(c) {
+  if (G.s.uncounterTurn && G.s.uncounterTurn[c.controller] === G.s.turn) return true; // Determined
   if (/(?:This spell|~) can't be countered|can't be countered\./i.test(face(c).oracle || '')) return true;
   // Veil of Summer: "Spells you control can't be countered this turn." / Mistrise Village: "The next spell you cast this turn can't be countered."
   if (G.s && (G.s.noCounter || []).some((x) => x.turn === G.s.turn && x.pid === c.controller && (!x.next || x.iid === c.iid))) return true;
@@ -1791,6 +1796,7 @@ async function resolveSpell(pid, c, opt, info, env) {
   } else if (info.buyback) move(c.iid, 'hand');
   else if (s.handOnResolve && s.handOnResolve[c.iid]) { delete s.handOnResolve[c.iid]; move(c.iid, 'hand'); } // Unexpected Results
   else if (s.bottomOnResolve && s.bottomOnResolve[c.iid]) { delete s.bottomOnResolve[c.iid]; move(c.iid, 'library', { to: 'bottom' }); } // Spell Crumple
+  else if (!c.copyCard && s.bounceOnResolve && s.bounceOnResolve[c.iid]) { delete s.bounceOnResolve[c.iid]; move(c.iid, 'hand'); log(pid, `${nameTag(c)} returns to its owner's hand.`); } // the Pulses
   else if (!c.copyCard && c.castFrom === 'hand' && s.players[pid].handBackTurn === s.turn) { delete s.players[pid].handBackTurn; move(c.iid, 'hand'); log(pid, `${nameTag(c)} goes back to its owner's hand.`); } // Soulfire Grand Master
   else if (s.suspendOnResolve && s.suspendOnResolve[c.iid] && !c.copyCard) {
     // Gandalf of the Secret Fire: exiled with time counters, and it gains suspend
@@ -1977,6 +1983,11 @@ async function oddCost(pid, t, src, env) {
   if ((m = t.match(new RegExp(`^put (${NUMRE}) cards? from your graveyard on the bottom of your library$`)))) { const k = NUM[m[1]], pool = others('graveyard'); if (pool.length < k) return false; const ids = await pick(pool, k, k, t, 'bottom'); if (ids.length < k) return false; for (const i of ids) move(i, 'library', { to: 'bottom' }); return true; }
   if ((m = t.match(/^choose a number between (\d+) and (\d+)$/))) { const X = ai ? +m[2] : await ch.chooseNumber({ prompt: `${nm}: ${t}`, min: +m[1], max: +m[2], ai: +m[2] }); return note({ x: X }); }
   if (/^choose a creature type$/.test(t)) { const cnt = {}; for (const x of seats().flatMap((q) => cardsIn(q, 'battlefield')).filter(isCreature)) for (const y of (typeLine(x).split('—')[1] || '').trim().split(/\s+/)) if (y) cnt[y] = (cnt[y] || 0) + 1; const ty = ai || !ch.chooseType ? Object.keys(cnt).sort((a, z) => cnt[z] - cnt[a])[0] || 'Human' : await ch.chooseType({ prompt: `${nm}: choose a creature type` }); src.chosenType = ty; return note({ type: ty }); }
+  if (/^attacked this turn$/.test(t)) return !!((s.ts[pid] || {}).attacked);
+  if (/^pay \{1\} for each card in your hand$/.test(t)) { const k = others('hand').length; if (!k) return true; const pay = await env.pay(pid, `{${k}}`, nm, {}); if (!pay) return false; if (pay.payers) applyPayment(pid, pay); return true; }
+  if ((m = t.match(/^have target opponent draw (\w+) cards$/))) { const os = opponents(pid).filter(inGame); if (!os.length) return false; const i = os.length > 1 ? await ch.choose({ prompt: `${nm}: which opponent draws ${m[1]} cards?`, options: os.map((o) => ({ label: seatName(o) })), aiPick: () => 0 }) : 0; draw(os[i] || os[0], NUM[m[1]] || 1); return true; }
+  if ((m = t.match(/^(?:have|has) ~ deal (\d+) damage to (?:them|you)$/))) { changeLife(pid, -m[1]); return true; }
+  if ((m = t.match(/^(discards? .+?) or (sacrifices? .+?)(?: of (?:your|their) choice)?(?:\. repeat this process once)?$/)) && /s$|s /.test(m[1].split(' ')[0] + ' ')) { const a = m[1].replace(/^discards/, 'discard'), z = m[2].replace(/^sacrifices/, 'sacrifice'); const canD = others('hand').length >= (NUM[(a.match(/ (\w+) cards?/) || [])[1]] || 1), pool = cardsIn(pid, 'battlefield').filter((x) => fits(x, z.replace(/^sacrifice an? /, ''))); const os = [...(canD ? [a] : []), ...(pool.length ? [z] : [])]; if (!os.length) return false; const k = os.length > 1 ? await ch.choose({ prompt: `${nm}: which?`, options: os.map((o) => ({ label: o[0].toUpperCase() + o.slice(1) })), aiPick: () => (pool.some((x) => cardValue(x) < 2) ? 1 : 0) }) : 0; if (os[k] === z) { const ids = await pick(pool, 1, 1, z, 'sacrifice'); if (!ids.length) return false; sacAll(ids); return true; } return payOtherCost(pid, a, src, env); }
   if (/^collect evidence x, where x is .+$/.test(t)) return note({ evidenceLater: true });
   if ((m = t.match(/^exile any number of other cards from your graveyard with four or more card types among them$/))) {
     const TY = /Artifact|Battle|Creature|Enchantment|Instant|Kindred|Land|Planeswalker|Sorcery/g, ty = (x) => (DB[x.def].typeLine || '').split('—')[0].match(TY) || [];
@@ -2220,6 +2231,7 @@ export function landOptions(pid, c) {
   return out;
 }
 export function landsAllowed(pid) {
+  if (G.s.noLandTurn && G.s.noLandTurn[pid] === G.s.turn) return 0; // Turf Wound
   let k = 1 + (G.s.extraLandThisTurn || 0);
   for (const c of cardsIn(pid, 'battlefield')) {
     const o = oracle(c);
@@ -2493,6 +2505,8 @@ export async function activateAbility(pid, c, ab, env) {
   let tappedForCost = null; // Cryptic Gateway: "each creature tapped this way"
   const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && s.stack ? s.stack.iid : null, ...(tappedForCost ? { tappedThisWay: tappedForCost } : {}), ...extra });
   if (c && c.noAbilitiesTurn === s.turn && ab.kind !== 'mana') return env.say("That permanent's activated abilities can't be activated this turn.");
+  if (c && G.s.noAbilTurn && G.s.noAbilTurn[c.controller] === G.s.turn && ab.kind !== 'mana') return env.say("You can't activate abilities this turn."); // Abeyance
+  if (c && G.s.noLoyaltyTurn && G.s.noLoyaltyTurn[c.controller] === G.s.turn && ab.kind === 'loyalty') return env.say("You can't use planeswalkers this turn."); // Revel in Silence
   { const lk = c && nameLockedAbility(c, ab); if (lk) return env.say(`${cardName(c)}'s activated abilities can't be activated (${cardName(lk)} named it).`); }
   if (s.noAbilities && (s.noAbilities.pids || [s.noAbilities.pid]).includes(pid) && s.noAbilities.turn === s.turn && ab.kind !== 'mana') {
     return env.say(`${pid === 'p' ? "You" : 'The AI'} can't activate abilities this turn.`);

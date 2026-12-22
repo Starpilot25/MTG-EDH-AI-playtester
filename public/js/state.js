@@ -505,7 +505,7 @@ export function log(who, html) {
 }
 
 // ------------------------------------------------------------ zone movement
-const RESET = ['qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
+const RESET = ['noCountersWhile', 'takesForTeam', 'regenSteal', 'tapOnLose', 'qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
   'blocking', 'animated', 'crewedTurn', 'saddledTurn', 'stationCreature', 'regen', 'goaded', 'detainedUntil', 'monstrous',
   'renowned', 'classLevel', 'proto', 'setPT', 'modesUsed', 'chosenColor', 'lostAbilities', 'endOfTurn', 'endOfTurnWho', 'eotUnlessBlessing', 'blightLand', 'becameLand', 'exileIfLeaves', 'noUntapUntil', 'phasedOut', 'phasedUntil', 'phaseInTapped', 'exiledLinked', 'sector', 'chosenType', 'floated',
   'cantBlockTurn', 'unblockableTurn', 'suspected', 'mutated', 'usedAbilities', 'kicked', 'bargained', 'castMode', 'xPaid', 'impending',
@@ -600,7 +600,8 @@ export function move(iid, zone, opts = {}) {
       if (c.tpringDraw && c.tpringDraw.turn === s.turn) { const tp = c.tpringDraw.pid; delete c.tpringDraw; draw(tp, 1, true); log(tp, `T'Pring: ${tp === 'p' ? 'you draw' : seatName(tp) + ' draws'} a card.`); }
       s.ts.creatureDied = true;
       s.ts.creaturesDiedN = (s.ts.creaturesDiedN || 0) + 1;
-      const lk = { iid, def: c.def, face: c.face || 0, controller: c.controller, owner: c.owner, token: c.token, counters: { ...(c.counters || {}) }, granted: [c.extraText, c.eotText, pairGrant].filter(Boolean).join('\n') || undefined, tick: deathTick() };
+      c.wasTapped = !!c.tapped; c.lastHost = c.attachedTo || null;
+      const lk = { iid, def: c.def, tapped: !!c.tapped, attachedTo: c.attachedTo || null, attacking: !!c.attacking, lifeLostOnEnter: c.lifeLostOnEnter, face: c.face || 0, controller: c.controller, owner: c.owner, token: c.token, counters: { ...(c.counters || {}) }, granted: [c.extraText, c.eotText, pairGrant].filter(Boolean).join('\n') || undefined, tick: deathTick() };
       // creatures that die at the same time "see" each other die (Blood Artist dying alongside a board wipe)
       s.recentDead = [...(s.recentDead || []).filter((x) => x.tick === lk.tick), lk];
       queueEvent({
@@ -965,6 +966,7 @@ export function enterCounterBonus(c, onlySub = null) {
 // Counters, with Hardened Scales / Doubling Season style replacements for the controller.
 export function addCounters(c, kind, n, opts = {}) {
   if (!c || n === 0) return 0;
+  if (n > 0 && c.noCountersWhile && G.s.cards[c.noCountersWhile] && G.s.cards[c.noCountersWhile].zone === 'battlefield') return 0; // Suncleanser
   c.counters = c.counters || {};
   // Darksteel Angel & co.: "Creatures you control can't have -1/-1 counters put on them."
   if (n > 0 && kind === '-1/-1' && c.zone === 'battlefield' && isCreature(c) && cardsIn(c.controller, 'battlefield').some((x) => !x.phasedOut && /Creatures you control can't have -1\/-1 counters put on them/i.test(oracle(x)))) return 0;
@@ -1166,6 +1168,7 @@ export function draw(pid, n = 1, silent = false, opts = {}) {
       }
       break;
     }
+    if (G.s.plagiarize && G.s.plagiarize.turn === G.s.turn && G.s.plagiarize.from === pid && G.s.players[G.s.plagiarize.to].zones.library.length) { draw(G.s.plagiarize.to, 1, true, { noRepl: true }); continue; }
     const iid = lib[lib.length - 1];
     move(iid, 'hand');
     if (G.s.cards[iid]) G.s.cards[iid].drawnTurn = G.s.turn; // Sylvan Library: "cards in your hand drawn this turn"
@@ -1519,6 +1522,7 @@ export function destroy(iid, opts = {}) {
   }
   if (c.regen > 0 && !opts.noRegen) {
     c.regen--;
+    if (c.regenSteal && c.regenSteal.turn === G.s.turn && c.regenSteal.pid !== c.controller) { const np = c.regenSteal.pid; delete c.regenSteal; queueMicrotask(() => { if (c.zone === 'battlefield') { move(c.iid, 'battlefield', { controller: np }); c.controller = np; c.sick = true; log(np, `${nameTag(c)} changes sides.`); } }); } // Debt of Loyalty
     c.tapped = true;
     c.damage = 0;
     c.deathtouched = false;

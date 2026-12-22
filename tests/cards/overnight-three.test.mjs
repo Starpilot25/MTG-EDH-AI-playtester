@@ -205,3 +205,32 @@ test('Champions behold a creature, exile it, and give it back', async () => {
   await T.settle();
   assert.equal(card(e).zone, 'hand');
 });
+
+test('a real cast of each of these leaves nothing to do by hand', async () => {
+  for (const name of ['Blightning', 'Inquisition of Kozilek', 'Tidehollow Sculler', 'Brain Maggot', 'Savage Punch', 'Wildfire', 'Cataclysm', 'Mind Funeral', 'Mind Grind', 'Fading Hope', 'Molten Primordial', 'Mass Mutiny',
+    'Transgress the Mind', 'Agonizing Remorse', 'Timely Reinforcements', 'Searing Blaze', 'Warp World', 'Second Sunrise', 'Diminishing Returns', 'Persecute', 'Harsh Justice', 'Strength of Will', 'Infuse with Vitality', 'Tail Swipe', 'Driven // Despair']) {
+    board();
+    T.put('Serra Angel', 'p', 'battlefield'); T.put('Forest', 'p', 'battlefield'); T.put('Grizzly Bears', 'ai', 'battlefield');
+    for (const x of ['Shock', 'Hill Giant', 'Forest']) { T.put(x, 'p', 'hand'); T.put(x, 'ai', 'hand'); }
+    S.eventQueue.length = 0;
+    await castIt(name, 'normal');
+  }
+});
+
+test('Inquisition only takes cheap cards', async () => {
+  board();
+  const big = T.put('Shivan Dragon', 'p', 'hand'), small = T.put('Shock', 'p', 'hand');
+  await castIt('Inquisition of Kozilek', 'normal');
+  assert.equal(card(big).zone, 'hand');
+  assert.equal(card(small).zone, 'graveyard');
+});
+
+test("Fading Hope scries only for a cheap creature; Hallowed Moonlight stops tokens", async () => {
+  board();
+  T.put('Shivan Dragon', 'p', 'battlefield'); S.eventQueue.length = 0;
+  assert.doesNotMatch(await castIt('Fading Hope', 'normal'), /scries/);
+  await castIt('Hallowed Moonlight', 'normal');
+  const [t] = S.createToken(S.genericTokenDef(2, 2, 'Bear', ['G']), 'ai', 1);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(S.card(t), undefined);
+});

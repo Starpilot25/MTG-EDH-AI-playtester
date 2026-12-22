@@ -2235,7 +2235,10 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   // Obscuring Haze: "Prevent all damage that would be dealt this turn by creatures your opponents control."
   if (G.s.hazePrevent && src && srcCtl && isCreature(src) && Object.entries(G.s.hazePrevent).some(([p, t]) => t === G.s.turn && p !== srcCtl)) return 0;
   let a = amount;
-  if (src && G.s.colorHush && G.s.colorHush.turn === G.s.turn && !(G.s.noPreventTurn === G.s.turn) && (src.zone === 'battlefield' ? colorsOf(src) : DB[src.def] ? DB[src.def].colors || [] : []).includes(G.s.colorHush.color)) return 0; // Prismatic Strands
+  if (victimPid && !opts.victim && G.s.shieldUntil && G.s.shieldUntil[victimPid] > G.s.turn && !(G.s.noPreventTurn === G.s.turn)) return 0; // Morningtide's Light
+  if (src && G.s.hushBy && G.s.hushBy.turn === G.s.turn && !(G.s.noPreventTurn === G.s.turn) && (G.s.hushBy.not ? !hasSubtype(src, G.s.hushBy.not) : isCreature(src))) { if (G.s.hushBy.gain && opts.real && amount > 0) G.s.hushGain = (G.s.hushGain || 0) + amount; return 0; } // Repel the Abominable, Chant of Vitu-Ghazi
+  if (src && G.s.colorHush && G.s.colorHush.turn === G.s.turn && !(G.s.noPreventTurn === G.s.turn) && (src.zone === 'battlefield' ? colorsOf(src) : DB[src.def] ? DB[src.def].colors || [] : []).some((k) => k === G.s.colorHush.color || k === G.s.colorHush.also)) return 0; // Prismatic Strands
+  if (G.s.equalTreatment === G.s.turn && amount > 0) amount = 2; // Equal Treatment
   if (src && src.dealsNoDamage) return 0;
   if (opts.combat && opts.victim && src && src.dblVsCreatures === G.s.turn && isCreature(opts.victim)) a *= 2; // Blind Fury
   for (const x of G.s.colorPlus || []) if (x.turn === G.s.turn && x.pid === srcCtl && src && ((DB[src.def] || {}).colors || []).includes(x.color)) a += x.n; // The Flame of Keld
