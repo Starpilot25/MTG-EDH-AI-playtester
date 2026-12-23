@@ -18,9 +18,9 @@ import { tapPerm } from './state.js';
 import {
   activationConds, resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
   matchesFilter, matchesAny, analyze, stripName, spellFilterOk,
-  isModified, predictTargets, enterAsCopy, attachLooseAuras, evalCond, canTarget,
+  isModified, legalTargets, aimFits, predictTargets, enterAsCopy, attachLooseAuras, evalCond, canTarget,
 } from './effects.js';
-import { costDelta, countPhrase, repl } from './statics.js';
+import { costDelta, costPips, countPhrase, repl } from './statics.js';
 import { helpers } from './rules.js';
 import { fire, settle, resolveCastSelfNow, T } from './triggers.js';
 import { seats, opponents, isAI, multiplayer, allBattlefields, seatName, inGame } from './state.js';
@@ -180,6 +180,10 @@ export function applyPayment(pid, pay) {
     });
   } catch (e) { G.s.lastPayOptions = []; }
   try { G.s.lastPayColors = (pay.payers || []).map((iid) => (String(iid).startsWith('pool:') ? ((G.s.pool || {})[pid] || [])[+String(iid).slice(5)] : ((manaAbility(card(iid)) || { colors: [] }).colors || [])[0])).filter(Boolean); } catch (e) { G.s.lastPayColors = []; }
+  { // Kalain: "for each mana from a Treasure spent to cast them"
+    const from = (pay.payers || []).map((iid) => (String(iid).startsWith('pool:') ? null : card(iid))).filter(Boolean);
+    G.s.lastPayFrom = { treasure: from.filter((x) => hasSubtype(x, 'Treasure')).length, artifact: from.filter((x) => isType(x, 'Artifact')).length };
+  }
   const usedPool = [];
   for (const iid of new Set(pay.payers || [])) {
     const g = !String(iid).startsWith('pool:') && card(iid) && !card(iid).tapped ? manaLifeGain(card(iid)) : 0;
@@ -393,8 +397,9 @@ export function isLibraryTop(pid, c) {
 }
 // An Aura spell needs something it can enchant to be cast (Daybreak Coronet: "Enchant creature with another Aura attached to it")
 export function castOptions(pid, c) {
-  const opts = castOptionsRaw(pid, c);
-  if (!opts.length) return opts;
+  const raw = castOptionsRaw(pid, c);
+  if (!raw.length) return raw;
+  const opts = raw.flatMap((o) => selfPriced(pid, c, o));
   // Reflector Mage: "can't cast spells with the same name as that creature until your next turn"
   if (!c.faceDown && bottled(c)) return []; // City in a Bottle
   if ((G.s.nameLocks || []).some((l) => l.pid === pid && l.until > G.s.turn && l.name === DB[c.def].name)) return [];
@@ -408,6 +413,52 @@ export function castOptions(pid, c) {
   }
   if (G.s.players[pid].anyManaTurn === G.s.turn) return opts.map((x) => (x.cost !== undefined ? { ...x, cost: anyColorCost(x.cost) } : x)); // North Star
   return opts;
+}
+// the card's own "costs {U} less …" and "costs {3} less if it targets …" (the second is its own way to cast it: cheaper, but aimed)
+function selfPriced(pid, c, opt) {
+  if (opt.free || !opt.cost || !/\{/.test(opt.cost)) return [opt];
+  { // Morophon: "cost {W}{U}{B}{R}{G} less"; Jade Leech: "cost {G} more"; Killian: "Spells you cast that target a creature cost {2} less"
+    const { less, more } = costPips(pid, c, c.zone, opt.face || 0);
+    if (less.length || more.length) opt = { ...opt, cost: minusPips(opt.cost, less) + more.map((p) => `{${p}}`).join('') || '{0}' };
+  }
+  const f = DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0];
+  const aimed = /\{\d+\}/.test(opt.cost) ? aimedDiscounts(pid, c, f) : [];
+  if (aimed.length) return [...(/ to cast/.test(f.oracle || '') ? selfPricedOwn(pid, c, opt, f) : [opt]), ...aimed.map((a) => ({ ...opt, aimCost: a, label: `${opt.label} for {${a.n}} less (target ${a.say || a.at})` }))];
+  return / to cast/.test(f.oracle || '') ? selfPricedOwn(pid, c, opt, f) : [opt];
+}
+// "Spells you cast that target a creature cost {2} less to cast" (Killian), "… that target this creature …" (Elderwood Scion), "Aura spells you cast that target enchanted creature cost {3} less" (Strong Back)
+function aimedDiscounts(pid, c, f) {
+  const aura = /\bAura\b/.test(f.typeLine || ''), words = (f.oracle || '').replace(/\([^)]*\)/g, '');
+  if (!(aura || (/\b(?:Instant|Sorcery)\b/.test(f.typeLine || '') && /\btarget\b/i.test(words)))) return [];
+  const out = [];
+  for (const src of allBattlefields()) {
+    if (src.phasedOut || abilitiesGone(src) || !/ that target /.test(oracle(src))) continue;
+    for (const m of stripName(oracle(src), src).matchAll(/(?:^|\n|")(?:(Aura) )?spells( you cast| your opponents cast|) that target ([^.\n]+?) cost \{(\d+)\} less to cast/gi)) {
+      if (m[1] && !aura) continue;
+      if (/you/.test(m[2]) && !/opponents/.test(m[2]) && src.controller !== pid) continue;
+      if (/opponents/.test(m[2]) && !opponents(src.controller).includes(pid)) continue;
+      const self = /^(?:~|this creature|this permanent)$/i.test(m[3]) ? src : /^enchanted creature$/i.test(m[3]) ? src.attachedTo && card(src.attachedTo) : null;
+      if (/^enchanted (?!creature)/i.test(m[3])) continue;
+      if (self === undefined || (/^(?:~|this|enchanted)/i.test(m[3]) && !self)) continue;
+      const could = (x) => canTarget(x, pid, c) && (aura ? /\bEnchant (?:creature|permanent)/i.test(words) : /\btarget (?:[a-z ,]*?)(?:creature|permanent)|any target/i.test(words));
+      if (self) { if (could(self) && !(isAI(pid) && (/\bgets? \+|\bcounters? on target/i.test(words) || aura) !== (self.controller === pid))) out.push({ n: +m[4], at: '#' + self.iid, say: cardName(self) }); }
+      else if (could({ ...src }) || /creature/.test(m[3])) { if ((aura ? /\bEnchant creature/i.test(words) : /\btarget (?:[a-z ,-]*?)creature|any target/i.test(words)) && allBattlefields().some((x) => isCreature(x) && canTarget(x, pid, c) && (!isAI(pid) || (/\bgets? \+|\bcounters? on target/i.test(words) ? x.controller === pid : x.controller !== pid)))) out.push({ n: +m[4], at: m[3].toLowerCase() }); }
+    }
+  }
+  return out;
+}
+function selfPricedOwn(pid, c, opt, f) {
+  const cls = selfCosts(stripName(f.oracle || '', c).replace(/\([^)]*\)/g, ''));
+  if (!cls.length) return [opt];
+  const o = { ...opt }, out = [o];
+  for (const cl of cls) if (cl.pips.length && !cl.target && !cl.more) for (let k = selfCostTimes(pid, c, cl); k > 0; k--) o.cost = minusPips(o.cost, cl.pips);
+  for (const cl of cls) {
+    if (!cl.target || !aimable(pid, c, cl.target)) continue;
+    const amt = `{${Math.abs(cl.n)}}`.replace('{0}', '') + cl.pips.map((p) => `{${p}}`).join('');
+    if (cl.more) o.notAim = cl.target;
+    out.push({ ...o, notAim: undefined, cost: cl.more ? o.cost + cl.pips.map((p) => `{${p}}`).join('') : minusPips(o.cost, cl.pips), aimCost: { n: cl.n, at: cl.target }, label: `${o.label} for ${amt} ${cl.more ? 'more' : 'less'} (target ${cl.target})` });
+  }
+  return out;
 }
 function castOptionsRaw(pid, c) {
   const d = DB[c.def];
@@ -543,7 +594,7 @@ function castOptionsRaw(pid, c) {
     if (c.advFromGyUntil >= s.turn && c.advFromGyBy === pid && d.layout === 'adventure' && d.faces[1]) add({ mode: 'adventure', face: 1, label: `Cast ${d.faces[1].name} (Adventure, from graveyard)`, cost: d.faces[1].manaCost });
     if ((a = altCostAny(o0, 'Flashback'))) add({ mode: 'flashback', label: `Flashback ${a.mana}${a.other ? ' — ' + a.other : ''}`, cost: a.mana, other: a.other });
     else if (c.grantedFlashback && c.grantedFlashbackTurn === s.turn) add({ mode: 'flashback', label: `Flashback ${c.grantedFlashback}`, cost: c.grantedFlashback });
-    else if (c.tempFlashback === s.turn && !isLandFace(f0)) add({ mode: 'flashback', label: `Flashback ${f0.manaCost}`, cost: f0.manaCost });
+    else if (c.tempFlashback === s.turn && !isLandFace(f0)) add({ mode: 'flashback', label: `Flashback ${c.tempFlashCost || f0.manaCost}`, cost: c.tempFlashCost || f0.manaCost });
     if (c.grantedEscape && c.grantedEscapeTurn === s.turn && !altCostAny(o0, 'Escape')) add({ mode: 'escape', label: `Escape ${f0.manaCost || d.manaCost}, exile two other cards`, cost: f0.manaCost || d.manaCost, other: 'Exile two other cards from your graveyard' }); // Desdemona
     if ((a = altCostAny(o0, 'Escape'))) add({ mode: 'escape', label: `Escape ${a.mana}${a.other ? ', ' + a.other : ''}`, cost: a.mana, other: a.other });
     if (/Jump-start/.test(c.eotText || '')) add({ mode: 'jumpstart', label: 'Jump-start (discard a card)', cost: f0.manaCost });
@@ -630,6 +681,92 @@ function anyColorCost(cost) {
   return keep.join('') + (gen ? `{${gen}}` : keep.length ? '' : '{0}');
 }
 
+// "This spell costs {2} less to cast if a creature died this turn", "{U} less for each …", "{3} less if it targets a tapped creature":
+// one entry per clause, { n: generic, pips: ['U'], sign folded in, cond, each, target }
+const selfCostSeen = new Map();
+function selfCosts(o) {
+  let v = selfCostSeen.get(o);
+  if (v) return v;
+  v = [];
+  for (const m of String(o || '').matchAll(/(?:^|\n|\. |— )(?:(during|as long as|if) ([^,.\n]+), )?(?:this spell|~) costs? ((?:\{[^}]+\})+) (less|more) to cast([^.\n]*)(?=\.|\n|$)/gi)) {
+    let amt = m[3], dir = m[4].toLowerCase(), rest = m[1] ? ` ${m[1]} ${m[2]}` : m[5];
+    for (;;) {
+      const nx = rest.match(/^(.*?) and (?:costs? )?((?:\{[^}]+\})+) (less|more) to cast(.*)$/i);
+      const tail = (nx ? nx[1] : rest).trim().toLowerCase();
+      const syms = amt.match(/\{[^}]+\}/g).map((x) => x.slice(1, -1)), sg = dir === 'more' ? -1 : 1;
+      if (!syms.some((x) => /^X$/i.test(x)) && tail && !/ this way$|beyond the first/.test(tail)) {
+        const cl = { n: sg * syms.filter((x) => /^\d+$/.test(x)).reduce((a, x) => a + +x, 0), pips: syms.filter((x) => !/^\d+$/.test(x)), more: sg < 0 };
+        let q;
+        if ((q = tail.match(/^if it targets (.+)$/))) cl.target = q[1];
+        else if ((q = tail.match(/^for each (.+)$/))) cl.each = q[1];
+        else if ((q = tail.match(/^(?:if|as long as) (.+)$/))) cl.cond = q[1];
+        else if (/^during /.test(tail)) cl.when = tail;
+        else cl.cond = null;
+        if (cl.cond !== null) v.push(cl);
+      }
+      if (!nx) break;
+      [amt, dir, rest] = [nx[2], nx[3].toLowerCase(), ' ' + nx[4].trim()];
+    }
+  }
+  selfCostSeen.set(o, v);
+  return v;
+}
+// how many times a clause applies right now
+function selfCostTimes(pid, c, cl) {
+  if (cl.each) {
+    const v = selfEach(pid, cl.each);
+    return Math.max(0, v !== null ? v : countPhrase(pid, cl.each, helpers, c.iid) || 0);
+  }
+  if (cl.when) return (/^during your turn$/.test(cl.when) ? G.s.active === pid : /^during your end step$/.test(cl.when) ? G.s.active === pid && G.s.step === 'end' : /^during turns other than yours$/.test(cl.when) ? G.s.active !== pid : false) ? 1 : 0;
+  if (/^(?:it's bargained|evidence was collected)$/.test(cl.cond)) return 0; // known only once the cost is paid (castSpell)
+  const own = selfCond(pid, cl.cond);
+  if (own !== null) return own ? 1 : 0;
+  try { return evalCond(cl.cond, { me: pid, src: c, did: [], unknown: [], casting: true }) === true ? 1 : 0; } catch (e) { return 0; }
+}
+const isWord = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const creatureTypes = (x) => (isCreature(x) ? (typeLine(x).split('—')[1] || '').trim().split(/\s+/).filter(Boolean) : []);
+function selfEach(pid, each) {
+  const mine = cardsIn(pid, 'battlefield').filter((x) => !x.phasedOut), ts = (G.s.ts || {})[pid] || {};
+  let q;
+  if (/^creature type among creatures you control$/.test(each)) return new Set(mine.flatMap(creatureTypes)).size;
+  if (/^modified creature you control$/.test(each)) return mine.filter((x) => isCreature(x) && isModified(x)).length;
+  if ((q = each.match(/^creature you control with power (\d+) or greater$/))) return mine.filter((x) => isCreature(x) && power(x) >= +q[1]).length;
+  if (/^instant and sorcery spell you've cast this turn$/.test(each)) return (ts.castSpells || []).filter((x) => /\b(?:Instant|Sorcery)\b/.test(x.tl)).length;
+  return null;
+}
+function selfCond(pid, cond) {
+  const mine = cardsIn(pid, 'battlefield').filter((x) => !x.phasedOut), ts = (G.s.ts || {})[pid] || {}, foes = opponents(pid).filter(inGame), cast = ts.castSpells || [];
+  let q;
+  if ((q = cond.match(/^there are (\w+) or more nonland permanents on the battlefield$/))) return seats().flatMap((k) => cardsIn(k, 'battlefield')).filter((x) => !isLand(x)).length >= isWord[q[1]];
+  if ((q = cond.match(/^you have (\w+) or more instant and\/or sorcery cards in your graveyard$/))) return cardsIn(pid, 'graveyard').filter((x) => /\b(?:Instant|Sorcery)\b/.test(DB[x.def].typeLine || '')).length >= isWord[q[1]];
+  if (/^a player's life total is less than or equal to half their starting life total$/.test(cond)) return seats().filter(inGame).some((k) => G.s.players[k].life <= ((G.settings || {}).startingLife || 40) / 2);
+  if (/^you've cast another spell this turn$/.test(cond)) return (ts.spells || 0) > 0;
+  if (/^you've cast a noncreature spell this turn$/.test(cond)) return cast.some((x) => !/\bCreature\b/.test(x.tl));
+  if (/^you've cast (?:an|another) instant or sorcery spell this turn$/.test(cond)) return cast.some((x) => /\b(?:Instant|Sorcery)\b/.test(x.tl));
+  if ((q = cond.match(/^your opponents control (\w+) or more creatures$/))) return foes.reduce((a, k) => a + cardsIn(k, 'battlefield').filter(isCreature).length, 0) >= isWord[q[1]];
+  if (/^an opponent controls no basic lands$/.test(cond)) return foes.some((k) => !cardsIn(k, 'battlefield').some((x) => isLand(x) && /\bBasic\b/.test(typeLine(x))));
+  if (/^you control a human creature and a non-human creature$/.test(cond)) return mine.some((x) => isCreature(x) && hasSubtype(x, 'Human')) && mine.some((x) => isCreature(x) && !hasSubtype(x, 'Human'));
+  if (/^you control at least two creatures that share a creature type$/.test(cond)) { const cs = mine.filter(isCreature); return cs.some((a, i) => cs.slice(i + 1).some((b) => creatureTypes(a).some((t) => hasSubtype(b, t)) || creatureTypes(b).some((t) => hasSubtype(a, t)))); }
+  if ((q = cond.match(/^an opponent has drawn (\w+) or more cards this turn$/))) return foes.some((k) => (((G.s.ts || {})[k] || {}).drawn || 0) >= isWord[q[1]]);
+  if (/^a creature is attacking you$/.test(cond)) return ((G.s.combat || {}).attackers || []).some((i) => card(i) && card(i).controller !== pid && ((G.s.combat.targets || {})[i] || pid) === pid);
+  if (/^a player attacked you during their last turn$/.test(cond)) return foes.some((k) => { const l = (G.s.attackLog || {})[k]; return !!l && l.targets.includes(pid); });
+  if (/^a creature left the battlefield under your control this turn$/.test(cond)) return (G.s.leftTurn || {}).turn === G.s.turn && !!(G.s.leftTurn.creature || {})[pid];
+  if (/^a nonland permanent left the battlefield this turn or a spell was warped this turn$/.test(cond)) return ((G.s.leftTurn || {}).turn === G.s.turn && !!G.s.leftTurn.nonland) || !!(G.s.ts || {}).warped;
+  return null;
+}
+// is there something this spell could target that makes it cheaper? (the AI only counts targets it would want)
+function aimable(pid, c, phrase) {
+  const p = phrase.replace(/^(?:an?|another) /, '');
+  let q;
+  if (/\bspell\b/.test(p)) {
+    const sp = [G.s.stack && card(G.s.stack.iid), G.s.pstack && card(G.s.pstack.iid)].find((x) => x && x.zone === 'stack' && x.controller !== pid);
+    return !!sp && aimFits(sp, phrase, pid, c);
+  }
+  if ((q = p.match(/^(.+?) cards?\b(.*)$/))) return seats().flatMap((k) => cardsIn(k, 'graveyard')).some((x) => aimFits(x, phrase, pid, c));
+  const helps = !/\bgain control\b/i.test(oracle(c)) && /\bgets? \+|\bcounters? on target|you control/i.test(oracle(c));
+  return legalTargets(p, pid, c).some((x) => !isAI(pid) || / you control\b/.test(p) || (helps ? x.controller === pid : x.controller !== pid));
+}
+const minusPips = (cost, pips) => pips.reduce((a, p) => a.replace(`{${p}}`, ''), cost);
 // Generic mana added or removed by the card itself and the battlefield.
 function undauntedSlot(u, tl) {
   if (u.art && /\bArtifact\b/.test(tl) && /\bCreature\b/.test(tl)) return 'art';
@@ -648,12 +785,9 @@ function genericAdjust(pid, c, opt) {
   // Panoptic Projektor: "The next face-down creature spell you cast this turn costs {3} less to cast."
   if (opt.mode === 'faceDown' && G.s.faceDownDiscount && G.s.faceDownDiscount[pid] && G.s.faceDownDiscount[pid].turn === G.s.turn) delta -= G.s.faceDownDiscount[pid].n;
   let m;
-  if ((m = o.match(/(?:This spell|~) costs \{(\d+)\} less to cast for each ([^.]+)\./i))) delta -= +m[1] * (countPhrase(pid, m[2], helpers, c.iid) || 0);
-  else if ((m = o.match(/(?:This spell|~) costs \{X\} less to cast, where X is (?:the number of |your |the total )?([^.]+)\./i))) delta -= countPhrase(pid, m[1], helpers, c.iid) || 0;
-  else if ((m = o.match(/(?:This spell|~) costs \{(\d+)\} less to cast if ([^.]+)\./i))) {
-    if (/you control (a|an|two or more) /i.test(m[2]) && cardsIn(pid, 'battlefield').some((x) => matchesFilter(x, m[2].replace(/^.*?you control (?:a|an|two or more) /i, '')))) delta -= +m[1];
-    else if (/it targets/i.test(m[2])) delta -= +m[1];
-  }
+  if ((m = o.match(/(?:This spell|~) costs \{X\} less to cast, where X is (?:the number of |your |the total )?([^.]+)\./i))) delta -= countPhrase(pid, m[1], helpers, c.iid) || 0;
+  for (const cl of selfCosts(o)) if (cl.n && !cl.target) delta -= cl.n * selfCostTimes(pid, c, cl);
+  if (opt.aimCost) delta -= opt.aimCost.n;
   if (/for each other artifact or creature you've sacrificed this turn/i.test(o)) delta -= 2 * (((G.s.ts || {})[pid] || {}).sacTypes || []).filter((t) => /Artifact|Creature/.test(t)).length; // Dargo
   if ((m = o.match(/(?:^|\n|, )Affinity for ([^\n(]+)/i))) delta -= countPhrase(pid, m[1].trim() + ' you control', helpers, c.iid) || 0;
   // Ballad of the Black Flag, Will Scion of Peace: "<Kind> spells you cast this turn cost {N} less to cast."
@@ -809,22 +943,8 @@ export function reducedAbilityCost(pid, c, ab, cost, equipTarget) {
   if (!cost || !c || !ab || ab.kind === 'mana' || ab.kind === 'loyalty' || c.zone !== 'battlefield') return cost;
   let n = 0;
   if (ab.kind === 'equip') n += equipReduction(pid, c, equipTarget);
-  let floor = false;
-  const note = (x, k) => { n += k; if (/can't reduce the mana in that cost to less than one mana/i.test(oracle(x))) floor = true; };
-  const ofType = (phrase) => phrase.split(/,\s*(?:and |or )?|\s+(?:and|or)\s+/).some((w) => {
-    const ty = w.trim().replace(/s$/, '');
-    if (!ty) return false;
-    if (/^permanent$/i.test(ty)) return true;
-    return isType(c, ty[0].toUpperCase() + ty.slice(1).toLowerCase());
-  });
-  for (const k of seats()) for (const x of cardsIn(k, 'battlefield')) {
-    if (x.phasedOut || abilitiesGone(x)) continue;
-    const o = oracle(x);
-    let m;
-    if (x.attachedTo === c.iid && (m = o.match(/(?:Enchanted|Equipped) (?:artifact|creature|permanent|land)'s activated abilities cost \{(\d+)\} less to activate/i))) note(x, +m[1]);
-    if ((m = o.match(/(?:^|\n)Activated abilities of ([a-z, ]+?)( you control)? cost \{(\d+)\} less to activate/i)) && (!m[2] || k === pid) && ofType(m[1])) note(x, +m[3]);
-    if (k === pid && (m = o.match(/(?:^|\n)Abilities you activate that aren't mana abilities cost \{(\d+)\} less to activate/i))) note(x, +m[1]);
-  }
+  // (Training Grounds, Zirda, Agatha… are already in ab.mana: boardAbilityCost in effects.js)
+  const floor = false;
   if (!n) return cost;
   const before = (cost.match(/\{[^}]+\}/g) || []).filter((y) => y !== '{X}').length;
   if (n < 0) return cost;
@@ -966,10 +1086,12 @@ async function castSpellInner(pid, iid, opt, env) {
       const yes = await ch.confirm(label, `Kick ${label} for ${k1}?`, { cost: k1, kicker: true });
       if (yes) {
         info.kicked = 1;
+        info.kickedWith = [k1];
         info.extraMana = (info.extraMana || '') + k1;
       }
       if (kick[2] && (await ch.confirm(label, `Also pay the second kicker ${kick[2]}?`, { cost: kick[2], kicker: true }))) {
         info.kicked2 = true;
+        info.kickedWith = [...(info.kickedWith || []), kick[2]];
         info.extraMana = (info.extraMana || '') + kick[2];
       }
     } else if (/sacrifice|discard|pay \d+ life/i.test(k1)) {
@@ -1204,6 +1326,9 @@ async function castSpellInner(pid, iid, opt, env) {
     const less = o.match(/costs? \{(\d+)\} less to cast for each (?:\w+ )?(?:card|permanent|creature|counter|artifact) (?:exiled|sacrificed|tapped|removed) this way/i);
     if (less && ci.count) info.extraGeneric -= +less[1] * ci.count;
   }
+  for (const cl of selfCosts(o.replace(/\([^)]*\)/g, ''))) if ((info.bargained && cl.cond === "it's bargained") || (info.evidence && cl.cond === 'evidence was collected')) info.extraGeneric -= cl.n;
+  const sc_ = card(c.iid) || c;
+  if (opt.aimCost) sc_.aimAt = { at: opt.aimCost.at }; else if (opt.notAim) sc_.aimAt = { not: opt.notAim }; else delete sc_.aimAt;
   const extraGeneric = eff.generic + info.extraGeneric;
   const pay = await env.pay(pid, costStr, label, {
     extraGeneric, convoke: hasKw(c, 'convoke') || ((s.convokeNext || {})[pid] === s.turn), improvise: hasKw(c, 'improvise') || ((s.improviseNext || {})[pid] === s.turn), delve: hasKw(c, 'delve'), self: c.iid, waterbend: info.waterbend || 0,
@@ -1345,6 +1470,7 @@ async function castSpellInner(pid, iid, opt, env) {
   if (opt.mode === 'coram') s.coramSpell = { ...(s.coramSpell || {}), [pid]: s.turn };
   if (opt.mode === 'gyPermit') s.gyPermit = { ...(s.gyPermit || {}), [opt.permitSrc]: s.turn };
   if (opt.mode === 'handPermit') s.handPermit = { ...(s.handPermit || {}), [opt.permitSrc]: s.turn };
+  if (info.kickedWith) c.kickedWith = info.kickedWith; else delete c.kickedWith;
   Object.assign(c, { castMode: opt.mode === 'normal' ? null : opt.mode, kicked: info.kicked, xPaid: info.x, castFrom: fromZone, castFace: fIdx, bargained: !!info.bargained });
   if (fromZone === 'library' && !opt.copy) {
     await fourthDoctorUsed(pid, c);
@@ -1353,6 +1479,7 @@ async function castSpellInner(pid, iid, opt, env) {
     const lz = s.players[c.owner].zones.library;
     if (lz.includes(iid)) s.players[c.owner].zones.library = lz.filter((i) => i !== iid);
   }
+  c.spentFrom = env.free || opt.free ? {} : G.s.lastPayFrom || {};
   c.spentColors = env.free || opt.free ? {} : spentByColor(f.manaCost || '', G.s.lastPayOptions || [], f.oracle);
   c.colorsSpent = env.free || opt.free ? 0 : colorsSpentBy(f.manaCost || '', G.s.lastPayOptions || []);
   const tag = `${pid === 'p' ? 'You cast' : 'AI casts'} ${opt.mode === 'faceDown' ? 'a card face down' : nameTag({ ...c, face: fIdx })}${fromZone === 'hand' && c.owner !== pid ? (c.owner === 'p' ? ' from your hand' : " from the AI's hand") : fromZone === 'command' ? ' from the command zone' : fromZone === 'graveyard' ? ' from the graveyard' : fromZone === 'exile' ? ' from exile' : ''}${opt.mode && !/^(normal|faceDown|back|adventure|impulse|gyPermit|coram|freecast)$/.test(opt.mode) ? ` (${opt.mode === 'altcost' ? 'alternative cost' : opt.mode === 'handPermit' ? `free, ${card(opt.permitSrc) ? cardName(card(opt.permitSrc)) : 'permission'}` : opt.mode})` : ''}${info.kicked ? ' (kicked)' : ''}${info.x ? ` (X = ${info.x})` : ''}.`;
@@ -1689,12 +1816,14 @@ async function resolveSpell(pid, c, opt, info, env) {
         c.bestowed = true; // enters as an Aura: no creature "enters" triggers, no 0/0 death
         toBattlefield(c.iid, pid, env.pos || {});
         await attachAura(c, pid, ch, { bestow: true });
+        if (c.attachedTo) queueEvent({ type: 'becomesTarget', iid: c.attachedTo, bySpell: true, controller: pid, spell: c.iid, tlog: [{ iid: c.attachedTo }] });
         if (!c.attachedTo) delete c.bestowed; // no legal creature to enchant: it's a creature after all
         return;
       }
     }
     if (hasSubtype({ ...c, face: fIdx }, 'Aura') && !/^Enchant (?:player|opponent)/m.test(oracle(c))) {
       const did = await attachAura(c, pid, ch);
+      if (c.attachedTo) queueEvent({ type: 'becomesTarget', iid: c.attachedTo, bySpell: true, controller: pid, spell: c.iid, tlog: [{ iid: c.attachedTo }] }); // an Aura spell targets what it will enchant (heroic)
       if (did.length && /^is countered/.test(did[0])) {
         log(pid, `${nameTag(c)} ${did[0]}.`);
         move(c.iid, 'graveyard');

@@ -19,6 +19,7 @@ npm test                        # everything, about 4 minutes: run before shippi
 npm run coverage -- --write     # refresh tests/pool/baseline.json before shipping (about 3 minutes)
 npm run card "Mirage Mirror"    # print a card's text
 node --no-warnings tools/dev/handlers.mjs "destroy target creature"   # which code reads this sentence
+node --no-warnings tools/dev/says-does.mjs 0/2         # compare what each card says with what it does (run 0/2 and 1/2, ~8 min), or give card names
 node --no-warnings tests/games/soak.mjs 501 10 12 2    # random-deck AI games: seed, games, rounds, AI seats
 node --no-warnings tests/pool/play-all.mjs 0/2         # play every card (run 0/2 and 1/2 side by side)
 node --no-warnings tests/games/arena.mjs 77 12 casual  # AI vs AI on precons, to measure an AI change

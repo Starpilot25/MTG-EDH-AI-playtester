@@ -56,9 +56,9 @@ test('Power Artifact: Grim Monolith untaps for {2}', () => {
 test('Training Grounds: never reduces below one mana', () => {
   T.fresh({ active: 'p' });
   T.put('Training Grounds', 'p');
-  const b = T.put('Grizzly Bears', 'p');
-  assert.equal(T.C.reducedAbilityCost('p', b, { kind: 'ability' }, '{1}'), '{1}');
-  assert.equal(T.C.reducedAbilityCost('p', b, { kind: 'ability' }, '{4}{G}'), '{2}{G}');
+  const costs = (n) => T.E.activatedAbilities(T.card(T.put(n, 'p'))).map((a) => a.mana);
+  assert.ok(costs('Morphling').includes('{1}')); // "{1}: Morphling gets +1/-1"
+  assert.equal(costs('Walking Ballista')[0], '{2}');
 });
 
 test('Saheeli: next spell has affinity for artifacts', async () => {

@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.3.448",
+    "title": "Cards do what they say",
+    "notes": [
+      "Two of these were our mistakes from the last few days, sorry: \"create a token, then…\" effects lost their second half, and delirium switched on at four cards instead of four card types. Both are fixed.",
+      "\"Whenever…\" abilities now go off only for the right thing: heroic creatures, Chalice of the Void, Mounts that need to be saddled, \"attacks alone\", Nadier's Nightblade and many more.",
+      "Abilities that never went off now do: Titania, Marionette Master, Ravenous Squirrel, Tergrid on discards, and every \"cycle or discard\" card.",
+      "Spells that cost less if something happened now really cost less, about 50 kinds of them. If a spell is cheaper with a certain target, that is its own way to cast it.",
+      "Aura of Silence, Morophon, Killian, Boseiju, Otawara, Silver-Fur Master and others now change costs the way they should.",
+      "Kicker creatures get their extra counters only when kicked, creature lands like Lair of the Hydra enter tapped when they should, and Master Biomancer and Arwen add their counters.",
+      "Blocking rules such as \"can't be blocked by artifact creatures\" and \"except by creatures with flying or reach\" are followed, and creatures with defender attack only when they are allowed to.",
+      "Grolnok exiles the milled card instead of himself, The Wise Mothman gives its counters, and Magmakin Artillerist and Ingenious Artillerist deal the right damage.",
+      "Fixed a freeze when an AI had two Abdel Adrians."
+    ]
+  },
+  {
     "version": "1.3.447",
     "title": "Popular cards, double-checked",
     "notes": [

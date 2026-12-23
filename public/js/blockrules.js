@@ -2,8 +2,8 @@
 // how many creatures one creature can block, how many can block one attacker, attacking or blocking alone, "can't attack unless …".
 import { DB } from './data.js';
 import { G, card, seats, opponents, inGame } from './state.js';
-import { oracle, hasKw, isCreature, power, toughness, abilitiesGone, canBlock, hasSubtype } from './rules.js';
-import { matchesFilter, evalCond } from './effects.js';
+import { oracle, hasKw, isCreature, isLand, typeLine, power, toughness, abilitiesGone, canBlock, hasSubtype } from './rules.js';
+import { matchesFilter, evalCond, subtypeWords } from './effects.js';
 
 const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, 'ninety-nine': 99 };
 const RULE = /can block (?:an additional|any number)|by more than one creature|except by (?:three|four|five|six|seven) or more|(?:attack|block) alone|only attack alone/i;
@@ -45,7 +45,179 @@ function linesFor(c) {
   return out;
 }
 function condOf(text, c) {
-  try { const v = evalCond ? evalCond(text.replace(/\b(?:this creature|this artifact|it|he|she)\b/gi, '~').toLowerCase(), { me: c.controller, src: c }) : null; return v; } catch { return null; }
+  const t = text.toLowerCase().replace(/\bthis (?:creature|artifact)\b/g, '~');
+  const own = boardCond(t, c);
+  if (own !== null) return own;
+  const ask = (q) => { try { return evalCond ? evalCond(q, { me: c.controller, src: c, it: { iid: c.iid }, did: [], unknown: [] }) ?? null : null; } catch { return null; } };
+  return ask(t) ?? ask(t.replace(/^(?:it|he|she)\b/, '~')) ?? ask(t.replace(/\b(?:it|he|she|him|her)\b/g, '~'));
+}
+const HOW_MANY = (w) => WORDS[w] || +w || { eight: 8, nine: 9, ten: 10 }[w] || 0;
+const all = () => seats().flatMap((p) => bf(p));
+// conditions about the whole board that the general reader doesn't know
+function boardCond(t, c) {
+  let m;
+  if ((m = t.match(/^you control more (creatures|lands) than (?:defending|attacking) player$/))) { const ok = (x) => (m[1] === 'lands' ? isLand(x) : isCreature(x)); return opponents(c.controller).filter(inGame).some((d) => bf(c.controller).filter(ok).length > bf(d).filter(ok).length); }
+  if ((m = t.match(/^there are (\w+) or more cards in exile$/))) return Object.values(G.s.cards).filter((x) => x.zone === 'exile').length >= HOW_MANY(m[1]);
+  if ((m = t.match(/^(?:there is |there's )?(an?|another) ([a-z ]+?)(?: is)? on the battlefield$/))) return all().some((x) => !(m[1] === 'another' && x.iid === c.iid) && matchesFilter(x, m[2]));
+  if ((m = t.match(/^there are (\w+) or more ([a-z]+?)s on the battlefield$/))) return all().filter((x) => matchesFilter(x, m[2])).length >= HOW_MANY(m[1]);
+  if ((m = t.match(/^there are (\w+) or more counters among creatures you control$/))) return bf(c.controller).filter(isCreature).reduce((n, x) => n + Object.values(x.counters || {}).reduce((a, v) => a + Math.max(0, v), 0), 0) >= HOW_MANY(m[1]);
+  if (/^(?:~|it) has a counter on (?:~|it)$/.test(t)) return Object.values(c.counters || {}).some((v) => v > 0);
+  if (/^(?:~|it) has an even number of counters on (?:~|it)$/.test(t)) return Object.values(c.counters || {}).reduce((a, v) => a + Math.max(0, v), 0) % 2 === 0;
+  if (/^a player has no cards in hand$/.test(t)) return seats().filter(inGame).some((p) => !G.s.players[p].zones.hand.length);
+  if (/^(?:~|it|it's) paired with a creature with soulbond$/.test(t)) return !!c.pairedWith && !!card(c.pairedWith) && hasKw(card(c.pairedWith), 'soulbond');
+  if ((m = t.match(/^you control (\w+) or more other ([a-z]+?)s$/)) || (m = t.match(/^you control at least (\w+) other ([a-z]+?)s$/))) return bf(c.controller).filter((x) => x.iid !== c.iid && matchesFilter(x, m[2].replace(/^wolve$/, 'wolf').replace(/^elve$/, 'elf'))).length >= HOW_MANY(m[1]);
+  if ((m = t.match(/^(?:his|her|its) power is (\d+) or less$/))) return power(c) <= +m[1];
+  return null;
+}
+
+// ---- who may block whom: "can't be blocked by artifact creatures", "except by creatures with flying or reach", "Cowards can't block Warriors" …
+// does this blocker fit "artifact creatures", "creatures with power 3 or greater", "Walls and/or creatures with flying"? null: can't read it
+function fitsWho(b, who, a) {
+  const parts = who.toLowerCase().replace(/ or (greater|less)\b/g, '_or_$1').split(/ and\/or |, (?:and |or )?| or | and /).map((x) => x.replace(/_or_/g, ' or ').trim()).filter(Boolean);
+  let withKw = false, sure = true;
+  for (let p of parts) {
+    if (withKw && /^(?:flying|reach|defender|shadow|horsemanship)$/.test(p)) p = `creatures with ${p}`;
+    const r = fitsOne(b, p, a);
+    withKw = / with /.test(p);
+    if (r) return true;
+    if (r === null) sure = false;
+  }
+  return sure ? false : null;
+}
+function fitsOne(b, p, a) {
+  let m;
+  if (/more than one|(?:two|three|four|five|six|seven) or more creatures/.test(p)) return null;
+  if (/^creatures with greater power$|^creatures with power greater than (?:~|this creature|that creature)'s power$/.test(p)) return power(b) > power(a);
+  if (/^creatures with (?:lesser power|power less than (?:~|this creature)'s power)$/.test(p)) return power(b) < power(a);
+  if ((m = p.match(/^((?:[a-z]+ )?)creatures with (power|toughness) (\d+) or (greater|less)$/))) { if (m[1] && !matchesFilter(b, `${m[1]}creature`)) return false; const v = m[2] === 'power' ? power(b) : toughness(b); return m[4] === 'greater' ? v >= +m[3] : v <= +m[3]; }
+  if ((m = p.match(/^creatures with (flying|reach|defender|shadow|horsemanship|haste|trample|menace)$/))) return hasKw(b, m[1]);
+  if (/^creatures with (?:no )?abilities$/.test(p)) { const has = !!oracle(b).replace(/\([^)]*\)/g, '').trim(); return /no abilities/.test(p) ? !has : has; }
+  if ((m = p.match(/^creatures with (even|odd) mana values$/))) return ((DB[b.def].cmc || 0) % 2 === 0) === (m[1] === 'even');
+  if (/^creatures the monarch controls$/.test(p)) return G.s.monarch === b.controller;
+  if (/^creatures that don't have a name$/.test(p)) return !!b.faceDown;
+  if (/^(?:creature )?tokens$/.test(p)) return !!b.token;
+  if (/^creatures?$/.test(p)) return true;
+  if ((m = p.match(/^non-([a-z]+)(?: creatures)?$/))) return !hasSubtype(b, m[1][0].toUpperCase() + m[1].slice(1));
+  if ((m = p.match(/^((?:white|blue|black|red|green|artifact|enchantment|legendary|snow|enchanted|equipped|monocolored|multicolored|colorless|token|goaded|tapped))(?: creatures)?$/))) return matchesFilter(b, `${m[1]} creature`);
+  if ((m = p.match(/^([a-z]+?)(?: creatures)?$/)) || (m = p.match(/^([a-z]+ [a-z]+?)$/))) { // a creature type: "Walls", "Eldrazi Scions", "Wolves"
+    const subs = subtypeWords(m[1]);
+    return subs.length ? subs.every((s) => hasSubtype(b, s)) : null;
+  }
+  return null;
+}
+const EVADE = /can't be blocked|can't block/;
+const evadeSeen = new Map();
+// the sentences of a card that say who can't block whom, read once per text
+function evadeLines(text) {
+  let v = evadeSeen.get(text);
+  if (v) return v;
+  v = [];
+  for (const line of text.replace(/\([^)]*\)/g, '').split('\n')) {
+    if (!EVADE.test(line) || /^(?:When|Whenever|At |\{|[−+\d]|•|Until)/.test(line) || /this turn|until end of turn|target |: /.test(line)) continue;
+    for (const s0 of line.split(/(?<=\.)\s+/)) {
+      let s = s0.replace(/\.$/, '').replace(/^[^—.]{1,40} — /, ''), when = '', m;
+      if (!EVADE.test(s)) continue;
+      s = s.replace(/^(.+?) can't block and can't be blocked/, "$1 can't be blocked"); // (its own "can't block" is read in rules.js)
+      if ((m = s.match(/^As long as ([^,]+), (.+)$/))) { when = m[1]; s = m[2]; }
+      if ((m = s.match(/^Creatures with power (less|greater) than (?:this creature|~|[A-Z][^,.]*?)'s power can't block (it|this creature|~|him|her|creatures you control)$/i))) { v.push({ group: m[2] === 'creatures you control' ? 'creatures you control' : '', rel: m[1].toLowerCase(), when }); continue; }
+      if ((m = s.match(/^Creatures with power less than the number of ([A-Z]\w+?)s you control can't block (?:this creature|it|~)$/))) { v.push({ group: '', lands: m[1], when }); continue; }
+      if (/^Your opponents can't block with creatures with (even|odd) mana values$/.test(s)) { v.push({ group: 'all', by: `creatures with ${/even/.test(s) ? 'even' : 'odd'} mana values`, foes: true, when }); continue; }
+      if ((m = s.match(/^(.+?) (?:gets? [^,.]*? and |has [^.]*? and |have [^.]*? and )?can't be blocked(?: (except by|by) (.+?))?(?: (as long as|if|unless) (.+))?$/))) {
+        const who = m[1], self = /^(?:this creature|~|it|he|she)$/i.test(who) || !/creature|you control|^(?:[A-Z][a-z]+s)$/.test(who);
+        if (/more than one creature|or more creatures$/.test(m[3] || '')) continue;
+        v.push({ group: self ? '' : who, by: m[2] === 'by' ? m[3] : '', except: m[2] === 'except by' ? m[3] : '', when: when || (m[4] && m[4] !== 'unless' ? m[5] : ''), unless: m[4] === 'unless' ? m[5] : '' });
+        continue;
+      }
+      if ((m = s.match(/^(.+?) can't (?:attack or )?block(?: (.+))?$/)) && !/^(?:enchanted|equipped) /i.test(m[1]) && !/^(?:unless|if|alone|as long)/.test(m[2] || '')) {
+        const self = /^(?:this creature|~)$/i.test(m[1]) || !/creature|you control|opponents control|^(?:[A-Z][a-z]+s)$/.test(m[1]);
+        if (/ unless |^a\b/.test(m[2] || '')) continue;
+        if (self && !m[2]) continue; // "~ can't block": rules.js
+        v.push({ blocker: self ? '' : m[1], what: m[2] || '', when });
+      }
+    }
+  }
+  evadeSeen.set(text, v);
+  return v;
+}
+// is c one of "Creatures you control with power 2 or less", "Slivers", "Goaded creatures your opponents control"? (src: whose sentence it is)
+function inGroup(c, group, src) {
+  let g = group.replace(/^(?:each|all) /i, '');
+  if (g === 'all') return true;
+  if (/^other /i.test(g)) { if (c.iid === src.iid) return false; g = g.slice(6); }
+  if (/ you control\b/.test(g)) { if (c.controller !== src.controller) return false; g = g.replace(/ you control\b/, ''); }
+  if (/ your opponents control\b/.test(g)) { if (!opponents(src.controller).includes(c.controller)) return false; g = g.replace(/ your opponents control\b/, ''); }
+  g = g.toLowerCase().trim();
+  let m;
+  if ((m = g.match(/^creatures with power or toughness (\d+) or less$/))) return power(c) <= +m[1] || toughness(c) <= +m[1];
+  if (/^creatures with counters on them$/.test(g)) return Object.values(c.counters || {}).some((v) => v > 0);
+  if ((m = g.match(/^creatures with ([+-]1\/[+-]1|[a-z]+) counters on them$/))) return ((c.counters || {})[m[1]] || 0) > 0;
+  if (/^creatures? without flying or reach$/.test(g)) return !hasKw(c, 'flying') && !hasKw(c, 'reach');
+  if (/^creature$/.test(g)) return true;
+  return fitsWho(c, g.replace(/^creature with/, 'creatures with'), c) === true;
+}
+let evadeCache = {};
+function evadeSources() {
+  const k = `${G.s.turn}:${G.s.bfv || 0}:${seats().map((p) => G.s.players[p].zones.battlefield.length).join()}`;
+  if (evadeCache.s !== G.s || evadeCache.k !== k) evadeCache = { s: G.s, k, list: all().filter((x) => EVADE.test(oracle(x))) };
+  return evadeCache.list;
+}
+export function mayBlock(b, a) {
+  if (!G.s) return true;
+  for (const src of [...new Set([...evadeSources(), ...(EVADE.test(oracle(a)) ? [a] : []), ...(EVADE.test(oracle(b)) ? [b] : [])])]) {
+    if (src.phasedOut || abilitiesGone(src)) continue;
+    const nm = (DB[src.def].name || '').split(' // ')[src.face || 0] || DB[src.def].name;
+    for (const r of evadeLines(oracle(src).split(nm).join('~').split(nm.split(',')[0]).join('~'))) {
+      const when = () => !r.when || evadeCond(r.when, src, a, b) === true;
+      if (r.blocker !== undefined) {
+        if (r.blocker ? !inGroup(b, r.blocker, src) : src.iid !== b.iid) continue;
+        if (r.what && !(/ you control$/.test(r.what) ? inGroup(a, r.what, src) : fitsWho(a, r.what, b) === true)) continue;
+        if (when()) return false;
+        continue;
+      }
+      if (r.foes ? !opponents(src.controller).includes(b.controller) : r.group ? !inGroup(a, r.group, src) : src.iid !== a.iid) continue;
+      if (r.rel) { if ((r.rel === 'less' ? power(b) < power(src) : power(b) > power(src)) && when()) return false; continue; }
+      if (r.lands) { if (power(b) < bf(src.controller).filter((x) => hasSubtype(x, r.lands)).length) return false; continue; }
+      if (r.unless) { if (evadeCond(r.unless, src, a, b) === false) return false; continue; }
+      if (r.by && fitsWho(b, r.by, a) !== true) continue;
+      if (r.except && fitsWho(b, r.except, a) !== false) continue;
+      if (when()) return false;
+    }
+  }
+  return true;
+}
+function evadeCond(text, src, a, b) {
+  const t = text.toLowerCase(), d = b.controller;
+  let m;
+  if (/^(?:it's|~ is|~'s) attacking alone$/.test(t)) { const at = (G.s.combat && G.s.combat.attackers) || []; return at.length === 1 && at[0] === a.iid; }
+  if (/^all creatures defending player controls block it$/.test(t)) return null;
+  if (/^defending player controls the most creatures or is tied for the most$/.test(t)) { const k = (p) => bf(p).filter(isCreature).length; return seats().filter(inGame).every((p) => k(p) <= k(d)); }
+  if ((m = t.match(/^defending player has an? ([a-z]+) counter$/))) return ((G.s.players[d].counters || {})[m[1]] || G.s.players[d][m[1]] || 0) > 0;
+  if ((m = t.match(/^defending player controls (\w+) or more creatures that share a creature type$/))) { const cs = bf(d).filter(isCreature), ty = new Set(cs.flatMap((x) => (typeLine(x).split('—')[1] || '').trim().split(/\s+/).filter(Boolean))); return [...ty].some((x) => cs.filter((y) => hasSubtype(y, x)).length >= HOW_MANY(m[1])); }
+  if ((m = t.match(/^defending player controls (\w+) or more ([a-z ]+?)s$/))) return bf(d).filter((x) => matchesFilter(x, m[2])).length >= HOW_MANY(m[1]);
+  if ((m = t.match(/^defending player controls an? (.+)$/))) return bf(d).some((x) => matchesFilter(x, m[1]));
+  return condOf(text, src);
+}
+// "As long as you control a creature with power 4 or greater, this creature can attack as though it didn't have defender"
+export function defenderLifted(c) {
+  const o = oracle(c).replace(/\([^)]*\)/g, '');
+  for (const s of o.split(/\n|(?<=\.)\s+/)) {
+    if (!/as though (?:it|he|she|they) didn't have defender/.test(s) || /^(?:When|Whenever|\{|Until)|: |this turn|target /.test(s) || /creatures you control/i.test(s.split(' can ')[0].replace(/^As long as [^,]+, /, ''))) continue;
+    if (/players who attacked you during their last turn/.test(s)) { if (opponents(c.controller).some((p) => { const l = (G.s.attackLog || {})[p]; return l && l.targets.includes(c.controller); })) return true; continue; }
+    const m = s.match(/^(?:[^—]{1,40} — )?As long as ([^,]+), /) || s.match(/didn't have defender as long as (.+?)\.?$/);
+    if (!m || condOf(m[1], c) === true) return true;
+  }
+  return false;
+}
+// "can't attack if defending player controls an untapped land", "can't attack or block if an enchantment is on the battlefield"
+function barred(c, what, def) {
+  for (const m of oracle(c).matchAll(/(?:^|\n|\. )([^.\n]*?)can't (attack or block|attack|block) if ([^.\n]+)/g)) {
+    if (/^(?:creatures|each|your|equipped|enchanted)/i.test(m[1].trim()) || !m[2].includes(what)) continue;
+    const cond = m[3];
+    if (/^it attacked during your last turn$/.test(cond)) { if (c.attackedTurn && c.attackedTurn < G.s.turn && G.s.turn - c.attackedTurn <= seats().filter(inGame).length) return true; continue; }
+    if (/^defending player /i.test(cond)) { if ((def ? [def] : opponents(c.controller).filter(inGame)).every((d) => defOk(c, d, cond))) return true; continue; }
+    if (condOf(cond, c) === true) return true;
+  }
+  return false;
 }
 
 // how many attackers this creature can block at once
@@ -78,6 +250,7 @@ const alone = (c, what) => linesFor(c).some((s) => (what === 'attack' ? /can't a
 // "can't attack unless …": is there anyone it could attack? With a player given, could it attack that one?
 export function attackUnless(c, def) {
   const o = oracle(c);
+  if (/can't attack (?:or block )?if /.test(o) && barred(c, 'attack', def)) return false;
   if (!/can't attack (?:or block )?unless/i.test(o)) return true;
   for (const m of o.matchAll(/(?:^|\n|\. )([^.\n]*?)can't attack (?:or block )?unless ([^.\n]+)/gi)) {
     if (/^(?:creatures|each|your|equipped|enchanted)/i.test(m[1].trim())) continue;
@@ -89,6 +262,7 @@ export function attackUnless(c, def) {
   return true;
 }
 function defOk(c, d, cond) {
+  { const mr = cond.toLowerCase().match(/^you control more (creatures|lands) than defending player$/); if (mr) { const k = (p) => bf(p).filter(mr[1] === 'lands' ? isLand : isCreature).length; return k(c.controller) > k(d); } }
   const P = G.s.players[d], w = cond.toLowerCase().replace(/^(?:the )?defending player /, '');
   let m;
   if (/^is poisoned$/.test(w)) return (P.poison || (P.counters || {}).poison || 0) > 0;
@@ -98,6 +272,7 @@ function defOk(c, d, cond) {
   return true;
 }
 export function blockUnless(b) {
+  if (/can't (?:attack or )?block if /.test(oracle(b)) && barred(b, 'block')) return false;
   const m = oracle(b).match(/(?:^|\n|\. )(?:~|This creature|[A-Z][^.\n]*?) can't (?:attack or )?block unless ([^.\n]+)/);
   if (!m || /other creatures block|\bpay/i.test(m[1])) return true;
   return condOf(m[1], b) !== false;
@@ -166,3 +341,5 @@ export function extraBlockTargets(b, blocks, attackers) {
 // rules.js asks these through G (it loads first)
 G.attackUnless = attackUnless;
 G.blockUnless = blockUnless;
+G.mayBlock = mayBlock;
+G.defenderLifted = defenderLifted;

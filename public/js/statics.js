@@ -68,7 +68,10 @@ function parseStatics(text, selfName) {
     }
   };
   for (let l of lines(text)) {
-    l = l.toLowerCase();
+    // Wayfaring Giant, Kavu Scout: "Domain — This creature gets +1/+1 for each basic land type among lands you control"
+    l = l.toLowerCase().replace(/^(?:domain|chroma) — /, '').replace(/\b(el|dwar|wol|werewol)ves\b/g, '$1fs'); // "Other Elves you control get +1/+1"
+    // types whose plural has no s: "Other Merfolk you control get +1/+1", "Mice you control …", "Oxen you control have double strike"
+    l = l.replace(/^((?:as long as [^,]+, |during your turn, )?(?:other |all (?:other )?|each other )?)(merfolk|mice|oxen|treefolk|kithkin|aetherborn|eldrazi|moonfolk|fish|kor|vedalken|myr|sheep|djinn|samurai|homunculi|fungi)( you control)?(?= (?:get|have) )/, (x, a, w, y) => `${a}${{ mice: 'mouse', oxen: 'ox', homunculi: 'homunculus', fungi: 'fungus' }[w] || w} creatures${y || ''}`);
     cur = l;
     if (/^(when|whenever|at the beginning|\{|[+−-]?\d+:|level|station)/.test(l)) continue;
     let m;
@@ -290,6 +293,7 @@ function parseStatics(text, selfName) {
       continue;
     }
     // cost changes
+    { const sc = parseSpellCost(l); if (sc) { out.costs.push(sc); continue; } }
     // Gagh Slinger: "Klingon spells and Warrior spells you cast cost {1} less" — either type (spellFits reads "a-or-b")
     l = l.replace(/^([a-z]+) spells and ([a-z]+) spells you cast/, '$1-or-$2 spells you cast');
     // Cid, Freeflier Pilot: "Equipment and Vehicle spells you cast cost {1} less" — "A and B spells" (or "A, B, and C spells") is each spell that's either
@@ -604,6 +608,116 @@ const NOT_CREATURE_TYPE = /^(creature|artifact|enchantment|land|planeswalker|bat
 function isChangelingDef(d) {
   return (d.keywords || []).includes('changeling') || /(?:^|\n)Changeling\b/.test((d.faces[0] || {}).oracle || '');
 }
+// "Artifact and enchantment spells your opponents cast cost {2} more to cast", "Creature spells with flying you cast cost {1} less to cast",
+// "Red creature spells and green creature spells cost {1} more to cast", "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast"
+export function parseSpellCost(line) {
+  line = line.replace(/\. this effect (?:reduces only the amount of|can't reduce)[^.]*\.?$/, '').replace(/^(?:max speed|[a-z][a-z' ]+?) — /, '');
+  let when = null;
+  { const w = !/command zone/.test(line) && line.match(/^as long as ([^,]+), (.+ cost \{.+)$/); if (w) { when = w[1]; line = w[2]; } }
+  let m = line.match(/^(?:(during your turn|during turns other than yours|during each opponent's turn), )?([^,.]*(?:, [^,.]+)*?spells?\b[^,.]*?|spells\b[^,.]*?) cost ((?:\{[^}]+\})+) (less|more) to cast(.*)$/);
+  if (!m) return null;
+  let subj = ` ${m[2]} `, tail = m[5].replace(/\.$/, '').trim();
+  const c = { alts: [], who: 'all', from: '', filter: '', sign: m[4] === 'less' ? -1 : 1 };
+  if (m[1]) c.turn = m[1];
+  const cut = (re) => { const q = subj.match(re); if (q) subj = subj.replace(re, ' '); return q; };
+  let q;
+  if (/ that target | that shares? | this way | chosen name | enchanted player |\bcommander/.test(subj)) return null;
+  if (cut(/ you cast(?= )/)) c.who = 'mine'; else if (cut(/ your opponents cast(?= )/)) c.who = 'theirs'; else if (cut(/ (?:each opponent|players?) casts?(?= )/)) return null;
+  if (cut(/ during your turn(?= )/)) c.turn = 'during your turn';
+  if ((q = cut(/ from (your graveyard(?: or from exile)?|graveyards(?: or from exile)?|exile|anywhere other than (?:your|their) hands?)(?= )/))) c.from = q[1];
+  if ((q = cut(/ with (power|toughness|mana value) (\d+) or (greater|less)(?= )/))) Object.assign(c, { stat: q[1], statN: +q[2], statDir: q[3] });
+  if ((q = cut(/ with (flying|flash|defender|haste|cascade|convoke|trample|deathtouch|infect|toxic|devoid)(?= )/))) c.kw = q[1];
+  if (cut(/ that have an adventure(?= )/)) c.adventure = true;
+  if (cut(/ but don't own(?= )/)) c.notOwn = true;
+  if (cut(/ of the chosen type(?= )/)) c.chosen = true;
+  if (cut(/ of the chosen color(?= )/)) c.chosenColor = true;
+  c.alts = subj.trim().replace(/\band\/or\b/g, 'and').split(/,? (?:and|or) |, /).map((x) => x.replace(/\bspells?\b/g, '').trim().split(/\s+/).filter(Boolean)).filter((x) => x.length || !/ (?:and|or) |, /.test(subj));
+  if (!c.alts.length) c.alts = [[]];
+  if (c.alts.flat().some((w) => !/^[a-z][a-z'-]*$/.test(w) || /^(?:with|that|target|each|the|other|during|first|next|you|these|those|this|cast|from|of|if|a|an|face-down|it|which|instead)$/.test(w))) {
+    if (!c.alts.flat().every((w) => /^[a-z][a-z'-]*$/.test(w) && (w === 'other' || !/^(?:with|that|target|each|the|during|first|next|you|these|those|this|cast|from|of|if|a|an|face-down|it|which|instead)$/.test(w)))) return null;
+    c.alts = c.alts.map((a) => a.filter((w) => w !== 'other'));
+  }
+  const syms = m[3].match(/\{[^}]+\}/g).map((x) => x.slice(1, -1));
+  c.pips = syms.filter((x) => /^[wubrgc]$/i.test(x)).map((x) => x.toUpperCase());
+  const n = syms.filter((x) => /^\d+$/.test(x)).reduce((a, x) => a + +x, 0);
+  tail = tail.replace(/^and can't be countered\b|^and abilities your opponents activate cost .*$/, '').trim();
+  if (syms.some((x) => x.toLowerCase() === 'x')) {
+    if (!(q = tail.match(/^, where x is (.+)$/))) return null;
+    c.xIs = q[1];
+  } else if ((q = tail.match(/^for each (.+)$/))) c.each = q[1];
+  else if ((q = tail.match(/^as long as (.+)$/))) c.cond = q[1];
+  else if (tail) return null;
+  if (when) c.cond = when;
+  c.delta = c.sign * (c.xIs ? 1 : n);
+  return c;
+}
+function costWord(w, d, c, tl) {
+  if (/^non(?=[a-z])/.test(w)) return !costWord(w.slice(3), d, c, tl);
+  if (COLOR_WORDS[w]) return (d.colors || []).includes(COLOR_WORDS[w]);
+  if (w === 'multicolored') return (d.colors || []).length > 1;
+  if (w === 'colorless') return !(d.colors || []).length;
+  if (w === 'monocolored') return (d.colors || []).length === 1;
+  if (w === 'historic') return /Legendary|Artifact|Saga/.test(tl);
+  if (w === 'permanent') return !/Instant|Sorcery/.test(tl);
+  if (new RegExp('\\b' + w.replace(/s$/, '') + 's?\\b', 'i').test(tl)) return true;
+  return isChangelingDef(d) && /Creature|Kindred|Tribal/.test(tl.split('—')[0]) && !NOT_CREATURE_TYPE.test(w);
+}
+// does this cost change apply to this spell?
+function costApplies(cm, src, pid, c, fromZone, faceIdx) {
+  const d = DB[c.def], f = d.faces[faceIdx] || d.faces[0], tl = f.typeLine || d.faces[0].typeLine || '', from = fromZone || 'hand';
+  if (cm.who === 'mine' ? src.controller !== pid : cm.who === 'theirs' && !opponents(src.controller).includes(pid)) return false;
+  if (cm.turn && (cm.turn === 'during your turn' ? G.s.active !== src.controller : G.s.active === src.controller)) return false;
+  if (cm.from) {
+    if (/^(?:your graveyard|graveyards)/.test(cm.from) && !(from === 'graveyard' || (/exile/.test(cm.from) && from === 'exile'))) return false;
+    if (cm.from === 'exile' && from !== 'exile') return false;
+    if (/^anywhere other/.test(cm.from) && from === 'hand') return false;
+  }
+  if (!cm.alts.some((ws) => ws.every((w) => costWord(w, d, c, tl)))) return false;
+  if (cm.kw && !((d.keywords || []).some((k) => k.toLowerCase() === cm.kw) || new RegExp('(?:^|\\n|, )' + cm.kw + '\\b', 'im').test(f.oracle || ''))) return false;
+  if (cm.adventure && !d.faces.some((x) => /\bAdventure\b/.test(x.typeLine || ''))) return false;
+  if (cm.notOwn && c.owner === pid) return false;
+  if (cm.chosen) {
+    const t = src.chosenCardType || src.chosenType;
+    if (!t || !(new RegExp('\\b' + t + '\\b', 'i').test(tl) || (isChangelingDef(d) && !src.chosenCardType))) return false;
+  }
+  if (cm.chosenColor && !(d.colors || []).includes(COLOR_WORDS[String(src.chosenColor || '').toLowerCase()] || src.chosenColor)) return false;
+  if (cm.stat) {
+    const v = cm.stat === 'mana value' ? (faceIdx && f.manaCost ? manaValueOfCost(f.manaCost) : d.cmc || 0) : parseInt(cm.stat === 'power' ? f.power : f.toughness, 10);
+    if (!Number.isFinite(v) || (cm.statDir === 'greater' ? v < cm.statN : v > cm.statN)) return false;
+  }
+  if (cm.cond) { try { if (evalCond(cm.cond, { me: src.controller, src, did: [], unknown: [] }) !== true) return false; } catch (e) { return false; } }
+  return true;
+}
+// how many times it counts ("for each target", "for each Ally you control"), or what X is
+function costTimes(cm, src, pid, c, faceIdx) {
+  const phrase = cm.each || cm.xIs;
+  if (!phrase) return 1;
+  const d = DB[c.def], f = d.faces[faceIdx] || d.faces[0];
+  let q;
+  if (/^target$/i.test(phrase)) {
+    if (!/Instant|Sorcery/.test(f.typeLine || '')) return /\bAura\b/.test(f.typeLine || '') ? 1 : 0; // Hinata: only the spell's own targets, not its abilities'
+    return [...(f.oracle || '').replace(/\([^)]*\)/g, '').matchAll(/\b(?:(two|three|four|five) (?:other )?)?target\b(?! of|s)/gi)].reduce((a, x) => a + ({ two: 2, three: 3, four: 4, five: 5 }[(x[1] || '').toLowerCase()] || 1), 0);
+  }
+  if (/^card with the same name as that spell in your graveyard$/i.test(phrase)) return G.s.players[pid].zones.graveyard.map((i) => G.s.cards[i]).filter((x) => x.iid !== c.iid && DB[x.def].name === d.name).length; // Locket of Yesterdays
+  if (/^card type (?:they share|it shares) with cards exiled with /i.test(phrase)) { // Cemetery Prowler
+    const CT = ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery', 'Tribal'];
+    const types = (tl) => CT.filter((t) => new RegExp('\\b' + t + '\\b').test((tl || '').split('—')[0]));
+    const ex = new Set(Object.values(G.s.cards).filter((x) => x.zone === 'exile' && x.exiledWith === src.iid).flatMap((x) => types((DB[x.def].faces[0] || {}).typeLine || DB[x.def].typeLine)));
+    return types(f.typeLine || d.typeLine).filter((t) => ex.has(t)).length;
+  }
+  if ((q = phrase.match(/^(?!your |the )(?:~|[a-z][\w' -]*?)'s (power|toughness)$/))) { const w = /^equipped/.test(phrase) ? src.attachedTo && G.s.cards[src.attachedTo] : src; return w && w.def ? Math.max(0, q[1] === 'power' ? rulesHelpersObj.power(w) : rulesHelpersObj.toughness(w)) : 0; }
+  if (/^your speed$/.test(phrase)) return (G.s.players[src.controller] || {}).speed || 0;
+  return Math.max(0, countPhrase(src.controller, phrase.replace(/^the number of /, ''), rulesHelpersObj, src.iid) || 0);
+}
+// colored mana added to or taken off a spell's cost: Morophon, Ragemonger, the Leeches
+export function costPips(pid, c, fromZone, faceIdx = 0) {
+  const less = [], more = [];
+  for (const src of field()) for (const cm of staticsOf(src).costs) {
+    if (!cm.pips || !cm.pips.length || !costApplies(cm, src, pid, c, fromZone, faceIdx)) continue;
+    for (let k = costTimes(cm, src, pid, c, faceIdx); k > 0; k--) (cm.sign < 0 ? less : more).push(...cm.pips);
+  }
+  return { less, more };
+}
 function spellFits(filter, d, faceIdx = 0) {
   if (!filter) return true;
   // the half being cast: an Omen or Adventure half is an instant/sorcery, not a Dragon spell (The Ur-Dragon)
@@ -617,7 +731,7 @@ function spellFits(filter, d, faceIdx = 0) {
     if (w === 'multicolored') return d.colors.length > 1;
     if (w === 'colorless') return !(d.colors || []).length;
     if (w === 'monocolored') return (d.colors || []).length === 1;
-    if (w === 'instant' || w === 'sorcery') return /Instant|Sorcery/.test(tl);
+    if ((w === 'instant' || w === 'sorcery') && /\binstant\b.*\bsorcery\b/.test(filter)) return /Instant|Sorcery/.test(tl);
     if (w === 'historic') return /Legendary|Artifact|Saga/.test(tl);
     if (w === 'commander') return true;
     if (new RegExp('\\b' + w.replace(/s$/, ''), 'i').test(tl)) return true;
@@ -633,6 +747,7 @@ export function costDelta(pid, c, fromZone, faceIdx = 0) {
   let delta = 0;
   for (const src of field()) {
     for (const cm of staticsOf(src).costs) {
+      if (cm.alts) { if (cm.delta && costApplies(cm, src, pid, c, fromZone, faceIdx)) delta += cm.delta * costTimes(cm, src, pid, c, faceIdx); continue; }
       if (cm.who === 'mine' && src.controller !== pid) continue;
       if (cm.who === 'theirs' && src.controller === pid) continue;
       if (cm.from === 'your graveyard' && fromZone !== 'graveyard') continue;
@@ -737,6 +852,14 @@ countHook((pid, phrase, srcIid) => countPhrase(pid, phrase, rulesHelpersObj, src
 var moreCounts; // var: effects.js may plug in before this file has run
 export function plugCounts(f) { moreCounts = f; }
 export function countPhrase(pid, phrase, helpers, srcIid) {
+  // Abomination of Llanowar, Soulless One: "the number of Elves you control plus the number of Elf cards in your graveyard"
+  {
+    const [one, two, ...more] = String(phrase || '').split(/ plus (?=the (?:total )?number of )/i);
+    if (two && !more.length && one && !/^(?:one|two|three|\d+|that many|x)$/i.test(one.trim())) {
+      const x = countPhrase(pid, one, helpers, srcIid), y = countPhrase(pid, two, helpers, srcIid);
+      if (typeof x === 'number' && typeof y === 'number') return x + y;
+    }
+  }
   if (moreCounts && G.s && /^(?:the number of )?(?:other )?(?:creature|permanent)s? you control with (?:an? )?\S+ counters? on (?:it|them)$/i.test(phrase)) return moreCounts(pid, String(phrase).toLowerCase().replace(/^the number of /, ''), srcIid) || 0;
   const r = countPhraseTop(pid, phrase, helpers, srcIid);
   if (r !== null && r !== undefined) return r;
@@ -755,7 +878,20 @@ function countPhraseTop(pid, phrase, helpers, srcIid) {
 }
 function countPhraseRaw(pid, phrase, helpers, srcIid) {
   let p = String(phrase || '').toLowerCase().replace(/^(?:the )?(?:total )?number of /, '').replace(/\.$/, '').trim()
-    .replace(/\b(?:defending player|that player|the defending player) controls$/, 'an opponent controls'); // two players: the only one it can be
+    .replace(/\b(?:defending player|that player|the defending player) controls$/, 'an opponent controls') // two players: the only one it can be
+    .replace(/\b(el|dwar|wol|werewol)ves\b/g, '$1f') // Jagged-Scar Archers, Timberwatch Elf: "the number of Elves you control"
+    .replace(/^basic (plains|island|swamp|mountain|forest)s? you control$/, 'basic $1 you control');
+  { const bm = p.match(/^basic (plains|island|swamp|mountain|forest) you control$/); if (bm && G.s) return G.s.players[pid].zones.battlefield.map((i) => G.s.cards[i]).filter((c) => c && !c.phasedOut && /\bBasic\b/.test(helpers.typeLine ? helpers.typeLine(c) : '') && new RegExp(bm[1], 'i').test(helpers.typeLine(c))).length; } // Tempest Djinn
+  // Aven Heartstabber: "five or more mana values among cards in your graveyard"; Matzalantli: "permanent types among cards in your graveyard"
+  { const am = p.match(/^(mana values?|permanent types?) among cards in (your graveyard|all graveyards|graveyards)$/);
+    if (am && G.s) {
+      const defs = (am[2] === 'your graveyard' ? [pid] : Object.keys(G.s.players)).flatMap((q) => G.s.players[q].zones.graveyard.map((i) => DB[G.s.cards[i].def])).filter(Boolean);
+      if (/^mana/.test(am[1])) return new Set(defs.map((d) => d.cmc || 0)).size;
+      return new Set(defs.flatMap((d) => String(d.typeLine || '').split(' // ')[0].split('—')[0].match(/Artifact|Creature|Enchantment|Land|Planeswalker|Battle/g) || [])).size;
+    } }
+  // Field of the Dead: "lands with different names"; Maze's End: "Gates with different names"
+  { const nm = p.match(/^(?:differently named ([a-z]+?)s? you control|([a-z]+?)s? with different names you control|([a-z]+?)s? you control with different names)$/);
+    if (nm && G.s) { const w = nm[1] || nm[2] || nm[3]; return new Set(G.s.players[pid].zones.battlefield.map((i) => G.s.cards[i]).filter((c) => c && !c.phasedOut && (/^(?:creature|land|artifact|enchantment|permanent)$/.test(w) ? w === 'permanent' || new RegExp('\\b' + w + '\\b', 'i').test(helpers.typeLine(c)) : helpers.hasSubtype(c, w[0].toUpperCase() + w.slice(1)))).map((c) => (DB[c.def] || {}).name)).size; } }
   // Indominus Rex: "draw a card for each counter on it"; Ixidron: "face-down creatures on the battlefield"
   if (/^counters? on (?:it|~|this creature|this artifact|this enchantment)$/.test(p) && srcIid && G.s && G.s.cards[srcIid] && !G.s.cards[srcIid].attachedTo) return Object.values(G.s.cards[srcIid].counters || {}).reduce((a, v) => a + (v || 0), 0);
   if (/^face-down creatures on the battlefield$/.test(p) && G.s) return Object.values(G.s.cards).filter((c) => c.zone === 'battlefield' && c.faceDown && !c.phasedOut).length;

@@ -8,7 +8,7 @@ import {
 } from './rules.js';
 import {
   G, card, cardsIn, allOnField, zoneOf, move, draw, log, nameTag, aiSlaved, untapAll, cleanupDamage, stateBased, shuffle, opp, checkLoss,
-  freshTurnStats, changeLife, setDayNight, setLife, sacrifice, addCounters, toBattlefield, cardName, queueEvent, discard as discardCard,
+  freshTurnStats, changeLife, setDayNight, setLife, sacrifice, addCounters, toBattlefield, cardName, queueEvent, noteHurt, discard as discardCard,
   tappedHook, inkshieldFlush, destroy, createToken, genericTokenDef, loseGame, nextStamp,
 } from './state.js';
 import { maxHandSize } from './statics.js';
@@ -1568,6 +1568,7 @@ function applyCombat(attackers, blocks, defender, targets = {}) {
       fire({ type: 'dealsDamage', iid: ev.from, amount: ev.amount, other: ev.type !== 'player' ? ev.to : null, player: ev.type === 'player' ? ev.to || defender : null, combat: true });
       if (ev.type !== 'player') fire({ type: 'dealtDamage', iid: ev.to, amount: ev.amount, other: ev.from, combat: true, controller: card(ev.to) && card(ev.to).controller });
       if (ev.type === 'creature') fire({ type: 'combatDamageCreature', iid: ev.from, amount: ev.amount, other: ev.to });
+      if (ev.type === 'player') noteHurt(ev.from, ev.to || defender);
       if (ev.type === 'player') fire({ type: 'dealsDamagePlayer', iid: ev.from, amount: ev.amount, player: ev.to || defender });
     }
     if (ev.type === 'permanent') {

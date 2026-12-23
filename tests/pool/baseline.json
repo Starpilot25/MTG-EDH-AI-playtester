@@ -20,9 +20,6 @@
  "Aerith, Last Ancient": [
   "trigger: if you gained life this turn, return target creature card from your graveyard to your hand. If you gained 7 or more life this turn, return that card to the batt"
  ],
- "Aether Burst": [
-  "spell: Return up to X target creatures to their owners' hands, where X is one plus the number of cards named ~ in all graveyards as you cast ~."
- ],
  "Aether Refinery": [
   "ability: You get {E}, then you may pay one or more {E}. If you do, create an X/X black Aetherborn creature token, where X is the amount of {E} paid this way."
  ],
@@ -360,9 +357,6 @@
  ],
  "Dai Li Agents": [
   "trigger: earthbend 1, then earthbend 1."
- ],
- "Dance of the Manse": [
-  "spell: Return up to X target artifact and/or non-Aura enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those"
  ],
  "Dazzling Denial": [
   "spell: Counter target spell unless its controller pays {2}. If you control a Bird, counter that spell unless its controller pays {4} instead."
@@ -874,9 +868,6 @@
  "Malcolm, Alluring Scoundrel": [
   "trigger: put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on ~, you may cast the discarded card without paying its"
  ],
- "Mana Sculpt": [
-  "spell: Counter target spell. If you control a Wizard, add an amount of {C} equal to the amount of mana spent to cast that spell at the beginning of your next main phas"
- ],
  "Mana Seism": [
   "spell: Sacrifice any number of lands, then add that much {C}."
  ],
@@ -1196,9 +1187,6 @@
  "Scalestorm Summoner": [
   "trigger: create a 3/1 red Dinosaur creature token if you control a creature with power 4 or greater."
  ],
- "Scattering Stroke": [
-  "spell: Counter target spell. Clash with an opponent. If you win, at the beginning of your next main phase, you may add an amount of {C} equal to that spell's mana valu"
- ],
  "Scepter of Empires": [
   "ability: ~ deals 1 damage to target player or planeswalker. It deals 3 damage instead if you control artifacts named Crown of Empires and Throne of Empires."
  ],
@@ -1297,9 +1285,6 @@
  ],
  "Split Decision": [
   "spell: Will of the council — Choose target instant or sorcery spell. Starting with you, each player votes for denial or duplication. If denial gets more votes, counter"
- ],
- "Starfall Invocation": [
-  "spell: Destroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control."
  ],
  "Starnheim Unleashed": [
   "spell: Create a 4/4 white Angel Warrior creature token with flying and vigilance. If ~ was foretold, create X of those tokens instead."
@@ -1538,12 +1523,6 @@
  ],
  "Ultron Drone": [
   "ability: Put two +1/+1 counters on ~ and create a 2/2 colorless Robot Villain artifact creature token."
- ],
- "Ultros, Obnoxious Octopus": [
-  "trigger: if at least eight mana was spent to cast it, put eight +1/+1 counters on ~."
- ],
- "Umbilicus": [
-  "trigger: that player may pay 2 life. If they don't, they return a permanent they control to its owner's hand."
  ],
  "Unagi's Spray": [
   "spell: Target creature gets -4/-0 until end of turn. If you control a Fish, Octopus, Otter, Seal, Serpent, or Whale, draw a card."

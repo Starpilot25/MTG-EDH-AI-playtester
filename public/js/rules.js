@@ -261,6 +261,15 @@ function maskwood(inst) {
   if (!allTypesFor(pid)) return false;
   return inst.zone === 'battlefield' ? isCreature(inst) : /\bCreature\b/.test(((DB[inst.def].faces[inst.face || 0] || DB[inst.def].faces[0]).typeLine || '').split('—')[0]);
 }
+const alsoSeen = new Map();
+function alsoTypes(def) {
+  let v = alsoSeen.get(def);
+  if (!v) {
+    const m = (((DB[def] || {}).faces || [{}])[0].oracle || '').match(/ is also an? ([A-Z][a-z]+(?:, [A-Z][a-z]+)*,? and [A-Z][a-z]+)\./);
+    alsoSeen.set(def, (v = m ? m[1].toLowerCase().split(/,? and |, /) : []));
+  }
+  return v;
+}
 export function hasSubtype(inst, t) {
   if (maskwood(inst) && /^[A-Za-z][\w' -]*$/.test(t) && !NOT_CREATURE_TYPE.test(t) && !LAND_TYPES.test(t)) {
     if (!/^(creature|artifact|enchantment|land|planeswalker|instant|sorcery|battle|kindred|tribal|legendary|token|basic|snow|nonland|noncreature|card|spell|permanent)$/i.test(t)) return true;
@@ -272,6 +281,8 @@ export function hasSubtype(inst, t) {
   const parts = typeLine(inst).split('—');
   if (!/^[A-Za-z][\w' -]*$/.test(t)) return false; // "+1/+3" from a grant line is not a type (and would break the RegExp)
   if (parts.length > 1 && new RegExp('\\b' + t + 's?\\b', 'i').test(parts.slice(1).join(' '))) return true;
+  // Burakos: "~ is also a Cleric, Rogue, Warrior, and Wizard"
+  if (!inst.faceDown && alsoTypes(inst.def).includes(String(t).toLowerCase())) return true;
   // changeling (intrinsic only, so lords can't loop back into themselves)
   if (!inst.faceDown && (isCreature(inst) || /\b(?:Kindred|Tribal)\b/.test(typeLine(inst).split('—')[0])) && (DB[inst.def].keywords.includes('changeling') || (inst.grants || []).includes('changeling') || (inst.eotGrants || []).includes('changeling') || (inst.allTypesTurn != null && G.s && inst.allTypesTurn === G.s.turn) || /(?:^|\n)Changeling\b/.test((DB[inst.def].faces[inst.face || 0] || {}).oracle || '')) &&
       !NOT_CREATURE_TYPE.test(t)) return true;
@@ -2141,12 +2152,12 @@ function canBlockRaw(blocker, attacker) {
   if (attacker && blocker.dutyVs && (blocker.counters || {}).duty > 0 && attacker.controller === blocker.dutyVs) return false; // Immortal Obligation
   if (G.s && G.s.noBlocksTurn === G.s.turn) return false;
   const bo = oracle(blocker);
-  if ((/(?:^|\n|\. )(?:~|This creature|[A-Z][^.\n]*?) can't block\.?/.test(bo) && !/can't block (?:creatures with|unless|alone|[a-z]+ creatures)/i.test(bo)) || hasKw(blocker, 'decayed') || blocker.suspected) return false;
+  if ((/(?:^|\n|\. )(?:~|This creature|[A-Z][^.\n]*?) can't block\.?/.test(bo) && !/can't block (?:creatures with|unless|if|alone|[a-z]+ creatures|[A-Z][a-z]+s\b)/i.test(bo)) || hasKw(blocker, 'decayed') || blocker.suspected) return false;
   if ((blocker.grants || []).includes('unleashed') && (blocker.counters || {})['+1/+1']) return false;
   // Bedlam: "Creatures can't block." (also "Creatures your opponents control can't block", "Creatures you control can't block")
   if (G.s && blockBans().some((q) => q.who === 'all' || (q.who === 'foes' ? blocker.controller !== q.x.controller : blocker.controller === q.x.controller))) return false;
   if (/can't (?:attack or )?block/.test(bo)) {
-    if (/can't (?:attack or )?block unless/i.test(bo) && G.blockUnless && !G.blockUnless(blocker)) return false;
+    if (/can't (?:attack or )?block (?:unless|if)/i.test(bo) && G.blockUnless && !G.blockUnless(blocker)) return false;
     if (/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't attack or block\.?(?:$|\n)/.test(bo) && !/(?:^|\n)(?:Enchanted|Equipped|Each|Creatures) [^.\n]*can't attack or block/.test(bo)) return false;
     // Gibbering Hyenas: "can't block black creatures"; Spitfire Handler: "can't block creatures with power greater than its power"
     const nb = attacker && bo.match(/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't block (white|blue|black|red|green|artifact) creatures(?: with power (\d+) or greater)?/);
@@ -2180,7 +2191,6 @@ function canBlockRaw(blocker, attacker) {
     const leg = hasKw(attacker, 'legendary landwalk');
     if (G.s.players[blocker.controller].zones.battlefield.some((i) => { const x = G.s.cards[i]; if (!x) return false; const tl = typeLine(x); return /\bLand\b/.test(tl) && (leg ? /\bLegendary\b/.test(tl) : !/\bBasic\b/.test(tl)); })) return false;
   }
-  if (/(?:^|\n|\. )[^.\n]*can't be blocked\.?(?:$|\n)/.test(ao)) return false;
   // Whispersilk Cloak, Rogue's Passage-style grants: "Equipped creature can't be blocked and has shroud." / "Enchanted creature can't be blocked."
   if (G.s && Object.values(G.s.cards).some((x) => x.attachedTo === attacker.iid && x.zone === 'battlefield' && !abilitiesGone(x) && /(?:^|\n)(?:Equipped|Enchanted) creature (?:gets [+-]\d+\/[+-]\d+,? (?:and )?)?can't be blocked(?:\.| and )/i.test(oracle(x)))) return false;
   if (attacker.unblockableUntil && G.s && attacker.unblockableUntil > G.s.turn) return false; // Sly Instigator: until your next turn
@@ -2201,7 +2211,7 @@ function canBlockRaw(blocker, attacker) {
   if (G.s && (m = ao.match(/can't be blocked if you control an? ([A-Z][\w-]+)\./)) && G.s.players[attacker.controller].zones.battlefield.some((i) => G.s.cards[i] && !G.s.cards[i].phasedOut && (hasSubtype(G.s.cards[i], m[1]) || isType(G.s.cards[i], m[1])))) return false;
   if ((m = ao.match(/can't be blocked by creatures with power (\d+) or less/i)) && power(blocker) <= +m[1]) return false;
   if ((m = ao.match(/can't be blocked by creatures with power (\d+) or greater/i)) && power(blocker) >= +m[1]) return false;
-  if (/can't be blocked except by creatures with flying/i.test(ao) && !hasKw(blocker, 'flying')) return false;
+  if (G.s && G.mayBlock && !G.mayBlock(blocker, attacker)) return false; // "by artifact creatures", "except by Walls", "Cowards can't block Warriors"… (blockrules.js)
   if (/can't be blocked except by artifact creatures and\/or (\w+) creatures/i.test(ao)) {
     const col = COLOR_WORDS[ao.match(/and\/or (\w+) creatures/i)[1]];
     if (!isType(blocker, 'Artifact') && !colorsOf(blocker).includes(col)) return false;
@@ -2233,7 +2243,7 @@ export function canAttack(inst) {
     if (G.s && vs.length && seats().filter((p) => p !== inst.controller && G.s.players[p] && !G.s.players[p].lost).every((p) => vs.includes(p))) return false;
   }
   if (G.s && G.s.onlyAttackers && G.s.onlyAttackers.turn === G.s.turn && (G.s.combatNo || {})[inst.controller] >= 1 && !G.s.onlyAttackers.ids.includes(inst.iid) && (G.s.ts[inst.controller] || {}).attacked) return false; // Last Night Together
-  if (hasKw(inst, 'defender') && inst.ignoreDefenderTurn !== (G.s && G.s.turn) && !/can attack as though it didn't have defender/i.test(oracle(inst)) && !defenderAttackFrom(inst)) return false;
+  if (hasKw(inst, 'defender') && inst.ignoreDefenderTurn !== (G.s && G.s.turn) && !(G.defenderLifted ? G.s && G.defenderLifted(inst) : /can attack as though it didn't have defender/i.test(oracle(inst))) && !defenderAttackFrom(inst)) return false;
   if (/(?:^|\n|\. )[^.\n]*can't attack\.?(?:$|\n)/.test(oracle(inst)) && !/can't attack (?:alone|unless)/i.test(oracle(inst))) return false;
   if (/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't attack or block\.?(?:$|\n)/.test(oracle(inst)) && !/(?:^|\n)(?:Enchanted|Equipped|Each|Creatures) [^.\n]*can't attack or block/.test(oracle(inst))) return false;
   if (inst.sick && !hasKw(inst, 'haste')) return false;

@@ -5,7 +5,7 @@ import {
   abilitiesGone, isCreature, sculptors, SECTORS, SECTOR_SIGN, isLand, isType, oracle, face, hasKw, kwNum, power, toughness, cardValue, hasSubtype, payCost, typeLine, basePT,
 } from './rules.js';
 import {
-  G, card, cardsIn, zoneOf, log, nameTag, eventQueue, queueEvent, stateBased, cardName, move, toBattlefield, addCounters, changeLife,
+  G, card, ghost, cardsIn, zoneOf, log, nameTag, eventQueue, queueEvent, stateBased, cardName, move, toBattlefield, addCounters, changeLife,
   createToken, genericTokenDef, sacrifice, opp, libTop, esc,
   withReadCache, discard as discardCard, draw as drawCards, ringLevel, enterCounterBonus,
 } from './state.js';
@@ -163,6 +163,8 @@ const instSorc = (def) => /Instant|Sorcery/.test(tlFace(def));
 function overnightLine(line, add) {
   let q;
   const mineOr = (re, fn) => { q = line.match(re); if (!q) return false; fn(q); return true; };
+  // Bill Potts: copied as the spell resolves (cast.js)
+  if (/^Whenever you cast an instant or sorcery spell that targets only ~ or activate an ability that targets only ~, copy that spell or ability\./i.test(line)) { add('inCast', ''); return true; }
   // Ertha Jo, Frontier Mentor: copied while the ability is on the stack (cast.js activationCopies)
   if (/^Whenever you activate an ability that targets a creature or player, copy that ability\./i.test(line)) { add('inCast', ''); return true; }
   return mineOr(/^Whenever you copy an? (instant or sorcery|instant|sorcery) spell, (.+)$/i, () => add('p:copySpell', q[2], { pred: (c, ev) => { const t = card(ev.iid); return ev.controller === c.controller && !!t && new RegExp(q[1].replace(' or ', '|'), 'i').test(tlFace(t.def, t.castFace || 0)) && { it: { iid: ev.iid } }; } }))
@@ -476,7 +478,7 @@ function parseTriggerLines(text, speed) {
       // Animation Module, Wildwood Scourge
       if ((q = line.match(/^Whenever one or more \+1\/\+1 counters are put on (a permanent|a creature|another non-([A-Z]\w+) creature|another creature) you control, (.+)$/i))) {
         const what = q[1].toLowerCase(), excl = q[2];
-        add('p:counterPut', q[3], { pred: (c, ev) => { const t = card(ev.iid); return ev.kind === '+1/+1' && ev.n > 0 && !!t && t.controller === c.controller && (what === 'a permanent' || isCreature(t)) && (!/another/.test(what) || t.iid !== c.iid) && (!excl || !hasSubtype(t, excl)) && onceKey(c, 'ctr' + ev.iid) && { it: { iid: t.iid } }; } });
+        add('p:counterPut', q[3], { pred: (c, ev) => { const t = card(ev.iid); return ev.kind === '+1/+1' && ev.n > 0 && !!t && t.controller === c.controller && (what === 'a permanent' || isCreature(t)) && (!/another/.test(what) || t.iid !== c.iid) && (!excl || !hasSubtype(t, excl)) && onceKey(c, 'ctr' + ev.iid) && { it: { iid: t.iid }, amount: ev.n }; } });
         continue;
       }
       // Earth Kingdom General
@@ -589,9 +591,9 @@ function parseTriggerLines(text, speed) {
       if ((q = line.match(/^Whenever you draw your first or second card each turn, (.+)$/i))) { add('p:draw', q[1], { pred: (c, ev) => ev.pid === c.controller && (ev.nth === 1 || ev.nth === 2) }); continue; }
       if ((q = line.match(/^When you draw your third card in a turn, (.+)$/i))) { add('p:draw', q[1], { pred: (c, ev) => ev.pid === c.controller && ev.nth === 3 }); continue; }
       // Rielle
-      if ((q = line.match(/^Whenever you discard one or more cards for the first time each turn, draw that many cards\.$/i))) { add('p:discard', 'draw a card', { pred: (c, ev) => { if (ev.pid !== c.controller) return false; if (c.onceTurn === G.s.turn) return false; c.onceTurn = G.s.turn; return true; } }); continue; }
+if ((q = line.match(/^Whenever you discard one or more cards for the first time each turn, (.+)$/i))) { add('discard', q[1], { who: 'you', kind: '', batchOnce: true, firstDiscard: true }); continue; } // Rielle
       // Teysa, Opulent Oligarch
-      if ((q = line.match(/^Whenever an? ([A-Z]\w+) you control is put into a graveyard from the battlefield, (.+)$/i))) { const k = q[1]; add('p:leaves', q[2], { pred: (c, ev) => ev.to === 'graveyard' && ev.controller === c.controller && (new RegExp(`\\b${k}\\b`).test(tlOf(ev.def, ev.face))) }); continue; }
+      if ((q = line.match(/^Whenever an? ([A-Z]\w+) you control is put into a graveyard from the battlefield, (.+)$/i))) { const k = q[1]; add('p:leaves', q[2], { pred: (c, ev) => ev.to === 'graveyard' && ev.controller === c.controller && new RegExp(`\\b${k}\\b`, 'i').test(tlOf(ev.def, ev.face)) && { it: { iid: ev.iid } } }); continue; }
       // Ringwraiths, Voidwing Hybrid (from the graveyard)
       if ((q = line.match(/^When the Ring tempts you, (return ~ from your graveyard to your hand\.)$/i))) { add('p:ringTempts', q[1], { pred: (c, ev) => ev.pid === c.controller }); continue; }
       if ((q = line.match(/^When you proliferate, (return ~ from your graveyard to your hand\.)$/i))) { add('p:proliferated', q[1], { pred: (c, ev) => ev.pid === c.controller }); continue; }
@@ -628,7 +630,7 @@ function parseTriggerLines(text, speed) {
       // Standstill
       if ((q = line.match(/^When a player casts a spell, sacrifice ~\. If you do, each of that player's opponents draws three cards\.$/i))) { add('p:cast', "sacrifice ~. each of that player's opponents draws three cards.", { pred: (c, ev) => ({ thatPlayer: ev.controller }) }); continue; }
       // Flesh Reaver
-      if ((q = line.match(/^Whenever ~ deals damage to a creature or opponent, ~ deals that much damage to you\.$/i))) { add('p:dealsDamage', '~ deals X damage to you', { pred: (c, ev) => ev.iid === c.iid && (ev.amount || 0) > 0 && { x: ev.amount, amount: ev.amount } }); add('p:dealsDamagePlayer', '~ deals X damage to you', { pred: (c, ev) => ev.iid === c.iid && ev.player !== c.controller && (ev.amount || 0) > 0 && { x: ev.amount, amount: ev.amount } }); continue; }
+      if ((q = line.match(/^Whenever ~ deals damage to a creature or opponent, ~ deals that much damage to you\.$/i))) { add('p:dealsDamage', '~ deals X damage to you', { pred: (c, ev) => ev.iid === c.iid && ev.other && isCreature(card(ev.other) || { def: null, grants: [] }) && (ev.amount || 0) > 0 && { x: ev.amount, amount: ev.amount } }); add('p:dealsDamagePlayer', '~ deals X damage to you', { pred: (c, ev) => ev.iid === c.iid && ev.player !== c.controller && (ev.amount || 0) > 0 && { x: ev.amount, amount: ev.amount } }); continue; }
       // Bristlebane Battler
       if ((q = line.match(/^Whenever another creature you control enters while ~ has a -1\/-1 counter on it, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.iid !== c.iid && t.controller === c.controller && isCreature(t) && ((c.counters || {})['-1/-1'] || 0) > 0; } }); continue; }
       // Michiko Konda
@@ -773,6 +775,17 @@ function parseTriggerLines(text, speed) {
       if (/^When you control no [^,]+, sacrifice (?:~|this [a-z]+)\.$/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; } // Dandân & co. (state.js stateBased)
       if (/^Whenever an ability of equipped creature is activated, if it isn't a mana ability, copy that ability\./i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; } // Illusionist's Bracers (cast.js abilityCopiers)
       if (/^Whenever you cast a noncreature spell that targets only ~, you may choose any number of other creatures that spell could target and pay \{2\} for each of those creatures\./i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; }
+      // Danitha, Sword of Hope
+      if ((q = line.match(/^Whenever you cast an Equipment spell or a spell that targets a creature you control, (.+)$/i))) {
+        add('p:cast', q[1], { pred: (c, ev) => ev.controller === c.controller && /\bEquipment\b/.test((DB[ev.def] || {}).typeLine || '') && c.aimTurn !== G.s.turn && !!(c.aimTurn = G.s.turn) });
+        add('spellTargets', q[1], { caster: 'you cast', kindOfSpell: '', aims: targetWord('a creature you control', false), onceTurn: true });
+        continue;
+      }
+      // Heroic, Repartee, Season of Growth, Frontline Heroism …: "Whenever you cast [an instant or sorcery] spell that targets …"
+      if ((q = line.match(/^Whenever (you cast|a player casts|an opponent casts) (an?|another) (instant or sorcery |noncreature |aura )?spell (?:that targets|with) (only )?(.+?), (.+)$/i)) && !/^mana value|^(?:power|toughness|flash|convoke|cascade|\{|infect|flying|an adventure)|^one or more [a-z]+ mana symbols/i.test(q[5]) && !/ or activate an ability/i.test(q[5]) && !(/^~$/.test(q[5]) && /cop(?:y|ies) that spell for each other/i.test(q[6])) && targetWord(q[5], !!q[4])) {
+        add('spellTargets', q[6].replace(/^if you control one or more other creatures that spell could target, choose one of those creatures\. Copy that spell\. The copy targets the chosen creature\.$/i, 'copy that spell. You may choose new targets for the copy.'), { caster: q[1].toLowerCase(), kindOfSpell: (q[3] || '').trim().toLowerCase(), aims: targetWord(q[5], !!q[4]), onceTurn: /triggers only once each turn/i.test(line) });
+        continue;
+      }
       // Mirrorwing Dragon / Zada: copied as the spell picks its target (effects.js pickTargets), not as a trigger
       if (/^Whenever (?:a player casts|you cast) an instant or sorcery spell that targets only ~, (?:that player copies|copy) that spell for each other creature (?:they|you) control that the spell could target\. Each copy targets a different one of those creatures\.$/i.test(line)) { add('ruleMarker', 'rule marker noop', {}); continue; }
       if (false) { out.push({ event: 'becomesTarget', self: true, spellOnly: true, mirrorwing: true, raw: line, fn: async (ctx, hit, ev) => {
@@ -859,6 +872,26 @@ function parseTriggerLines(text, speed) {
       // Thor, Guardian of Midgard
       if ((q = line.match(/^Whenever a source you control deals noncombat damage to an opponent, (.+)$/i))) { add('dealsDamage', q[1], { anySourceMine: true, noncombat: true, toOpp: true }); continue; }
       // Edea
+      // "Whenever an enchanted creature / equipped creature / outlaw / creature token dies", "… with flying / shadow / one or more counters on it dies", "another creature you own dies"
+      if ((q = line.match(/^Whenever (an?|another) (enchanted creature|equipped creature|outlaw|creature token|creature)( you control| you own| an opponent controls)?( with (?:flying|shadow|one or more counters on it))? dies, (.+)$/i)) && (!/^creature$/i.test(q[2]) || q[4] || /own/i.test(q[3] || ''))) {
+        const other = /another/i.test(q[1]), what = q[2].toLowerCase(), whose = (q[3] || '').trim().toLowerCase(), wth = (q[4] || '').trim().toLowerCase();
+        add('p:dies', q[5], { pred: (c, ev) => {
+          if (other && ev.iid === c.iid) return false;
+          if (whose === 'you control' && ev.controller !== c.controller) return false;
+          if (whose === 'you own' && ev.owner !== c.controller) return false;
+          if (whose === 'an opponent controls' && !opponents(c.controller).includes(ev.controller)) return false;
+          const dead = card(ev.iid) || { iid: ev.iid, def: ev.def, face: ev.face, owner: ev.owner, grants: [] };
+          const was = { ...dead, zone: 'battlefield', counters: ev.counters || {}, controller: ev.controller, token: ev.token, ...(ev.granted ? { extraText: ev.granted } : {}) };
+          if (what === 'creature token' && !ev.token) return false;
+          if (what === 'outlaw' && !['Assassin', 'Mercenary', 'Pirate', 'Rogue', 'Warlock'].some((t) => hasSubtype(was, t))) return false;
+          if (/^e/.test(what) && !(ev.attached || []).some((i) => card(i) && new RegExp(/^ench/.test(what) ? '\\bAura\\b' : '\\bEquipment\\b').test(tlOf(card(i).def, card(i).face)))) return false;
+          if (/flying|shadow/.test(wth) && !hasKw(was, wth.replace('with ', ''))) return false;
+          const n = Object.values(ev.counters || {}).reduce((a, v) => a + Math.max(0, v), 0);
+          if (/counters/.test(wth) && !n) return false;
+          return { it: { iid: ev.iid }, thatPlayer: ev.controller, ...(/counters/.test(wth) ? { amount: n } : {}) };
+        } });
+        continue;
+      }
       if ((q = line.match(/^Whenever a creature you control but don't own dies, (.+)$/i))) { add('dies', q[1], { mine: true, kind: 'creature', notOwnedDies: true }); continue; }
       // Venerated Rotpriest: "Whenever a creature you control becomes the target of a spell"
       if ((q = line.match(/^Whenever a creature you control becomes the target of a spell, (.+)$/i))) { add('becomesTarget', q[1], { sub: 'Creature', spellOnly: true, anyCaster: true }); continue; }
@@ -1340,8 +1373,10 @@ function parseTriggerLines(text, speed) {
       add('draw', m[2], { who: m[1].toLowerCase(), second: /second/i.test(line) });
     else if ((m = line.match(/^Whenever (you|an opponent|a player) discards? (?:a|an|one or more) ((?:[a-z]+,? )*?)cards?, (.+)$/i)))
       // Hashaton: "Whenever you discard a creature card"; Bone Miser: "a noncreature, nonland card"
-      add('discard', m[3], { who: m[1].toLowerCase(), kind: m[2].replace(/,/g, '').trim() });
-    else if ((m = line.match(/^Whenever you cycle(?: or discard)? (?:a|another) card, (.+)$/i)) || (m = line.match(/^When you cycle ~, (.+)$/i)))
+      add('discard', m[3], { who: m[1].toLowerCase(), kind: m[2].replace(/,/g, '').trim(), ...(/discards? one or more/i.test(line) ? { batchOnce: true } : {}) });
+    // Archfiend of Ifnir, Drake Haven: cycling a card discards it, so this is one trigger for either
+    else if ((m = line.match(/^Whenever you cycle or discard (?:a|another) card, (.+)$/i))) add('discard', m[1], { who: 'you', kind: '', notItself: /discard another/i.test(line) });
+    else if ((m = line.match(/^Whenever you cycle (?:a|another) card, (.+)$/i)) || (m = line.match(/^When you cycle ~, (.+)$/i)))
       add('cycle', m[1], { self: /When you cycle ~/i.test(line) });
     else if ((m = line.match(/^Whenever you get (one|two|three|four|five|\d+) or more \{E\}\s*(?:\([^)]*\))?\s*( during your turn)?\s*, (.+)$/i)) || (m = line.match(/^Whenever you get (\{E\})\s*(?:\([^)]*\))?\s*( during your turn)?\s*, (.+)$/i)))
       // Territorial Gorger, Aether Revolt, Brotherhood Scribe: "Whenever you get one or more {E}"
@@ -1356,7 +1391,7 @@ function parseTriggerLines(text, speed) {
       add('unlock', m[1], { anyRoom: true, fully: /fully/i.test(line) });
     else if ((m = line.match(/^Whenever (?:one or more|a) (land |creature |nonland |permanent )?cards? (?:are|is) put into your graveyard from your library, (.+)$/i)) || (m = line.match(/^Whenever you mill (?:one or more|a) (land |creature |nonland )?cards?, (.+)$/i)))
       // Hedge Shredder: "Whenever one or more land cards are put into your graveyard from your library, put them onto the battlefield tapped."
-      add('mill', m[2], { kind: (m[1] || '').trim() });
+      add('mill', m[2], { kind: (m[1] || '').trim(), fromLib: true, perCard: /^Whenever an? /i.test(line) });
     else if ((m = line.match(/^Whenever one or more cards are put into exile from your library and\/or your graveyard, (.+)$/i)))
       add('exiledBatch', m[1], { fromZones: ['library', 'graveyard'], mineOnly: true });
     else if ((m = line.match(/^Whenever one or more (?:other )?permanents phase out and whenever one or more (other )?cards are put into exile from anywhere, (.+)$/i)))
@@ -1405,10 +1440,15 @@ function parseTriggerLines(text, speed) {
       add('counterPut', m[1], { anyOfMine: true, kind: '+1/+1' });
     else if ((m = line.match(/^Whenever you put one or more \+1\/\+1 counters on a creature you control, (.+)$/i)))
       add('counterPut', m[1], { anyOfMine: true, kind: '+1/+1', amountIsN: true });
+    // Tergrid
+    else if ((m = line.match(/^Whenever an opponent sacrifices a nontoken permanent or discards a permanent card, (.+)$/i))) {
+      add('sacrificed', m[1], { kind: 'permanent', who: 'an opponent', nontoken: true });
+      add('p:discard', m[1], { pred: (c, ev) => opponents(c.controller).includes(ev.pid) && !!card(ev.iid) && !/Instant|Sorcery/.test(tlOf(card(ev.iid).def)) && { it: { iid: ev.iid }, thatPlayer: ev.pid } });
+    }
     else if ((m = line.match(/^Whenever (you|a player|an opponent) sacrifices? (a|an|another|one or more|one or more other) ([^,]+?)( during your turn)?, (.+)$/i)))
       add('sacrificed', m[5], { kind: m[3].toLowerCase().replace(/^nontoken /, ''), who: m[1].toLowerCase(), other: /another|other/i.test(m[2]), nontoken: /nontoken/i.test(m[3]), yourTurn: !!m[4] });
     else if ((m = line.match(/^Whenever you create (?:a|one or more) (?:creature )?tokens?, (.+)$/i)))
-      add('tokensCreated', m[1]);
+      add('tokensCreated', m[1], /creature tokens?, /i.test(line.split(m[1])[0]) ? { creatureTokens: true } : {});
     else if ((m = line.match(/^Whenever you (scry or surveil|scry|surveil)( for the first time each turn)?[^,]*, (.+)$/i))) {
       for (const ev of m[1].toLowerCase().split(' or ')) add(ev, m[3], m[2] ? { oncePerTurn: true } : {});
     }
@@ -2452,7 +2492,7 @@ function keywordTriggersRaw(c) {
 function kindWords(w) {
   w = String(w || '').trim().toLowerCase();
   if (/^creatures?$/.test(w)) return '';
-  return w.replace(/,? and\/or /g, ' or ').replace(/,? or /g, ' or ').replace(/, /g, ' or ').replace(/\bcreatures\b/g, 'creature');
+  return w.replace(/,? and\/or /g, ' or ').replace(/,? or /g, ' or ').replace(/, /g, ' or ').replace(/\bcreatures\b/g, 'creature').replace(/\bcreature tokens?\b/g, 'token creature');
 }
 function kindOk(c, kind) {
   if (!kind) return true;
@@ -2465,33 +2505,63 @@ function kindOk(c, kind) {
 }
 
 function spellMatches(filter, d, c) {
-  const t = d.faces[0].typeLine;
   if (!filter) return true;
-  const f = filter.replace(/\bspells?\b/, '').trim();
+  const f = filter.replace(/\b(?:spells?|an?)\b/g, '').replace(/\s+/g, ' ').trim();
   if (!f) return true;
-  // "instant, sorcery, or Villain spell" (Lady Loki)
-  if (/, /.test(f)) return f.split(/,\s*(?:or\s+)?/).some((part) => spellMatches(part.trim(), d, c));
-  if (/noncreature/.test(f)) return !/Creature/.test(t);
-  if (/instant or sorcery|instant and sorcery/.test(f)) return /Instant|Sorcery/.test(t);
-  if (/^creature/.test(f) || /^power \d+ or/.test(f)) {
-    const mv = f.match(/mana value (\d+) or greater/);
-    // Monstrous Vortex: "a creature spell with power 5 or greater"
-    const pw = f.match(/power (\d+) or (greater|less)/);
-    const pNow = () => { let v = null; try { if (c) v = power(c); } catch (e) { v = null; } if (v == null || isNaN(v)) v = +(d.faces[0].power || 0) || 0; return v; };
-    return (/Creature/.test(t) || (/^power/.test(f) && d.faces[0].power != null)) && (!mv || d.cmc >= +mv[1]) && (!pw || (pw[2] === 'greater' ? pNow() >= +pw[1] : pNow() <= +pw[1]));
+  // Monstrous Vortex: "a creature spell with power 5 or greater"
+  const pw = f.match(/power (\d+) or (greater|less)/), mv = f.match(/mana value (\d+) or (greater|less)/);
+  if (pw) { let v = null; try { if (c) v = power(c); } catch (e) { v = null; } if (v == null || isNaN(v)) v = +(d.faces[0].power || 0) || 0; if (d.faces[0].power == null || (pw[2] === 'greater' ? v < +pw[1] : v > +pw[1])) return false; }
+  if (mv && (mv[2] === 'greater' ? (d.cmc || 0) < +mv[1] : (d.cmc || 0) > +mv[1])) return false;
+  const head = f.replace(/\b(?:with )?(?:power|mana value) \d+ or (?:greater|less)\b.*$/, '').replace(/ and /g, ' or ').trim();
+  if (!head) return true;
+  // "a multicolored instant or sorcery", "a Faerie or Wizard permanent", "an artifact creature or Equipment"
+  const alts = head.split(/,? or |, /).map((x) => x.trim().split(' ').filter(Boolean)).filter((x) => x.length);
+  const first = alts[0], last = alts[alts.length - 1];
+  const lead = alts.length > 1 && first.length > 1 && last.length === 1 ? first.slice(0, -1) : [], noun = alts.length > 1 && last.length > 1 && alts.slice(0, -1).every((x) => x.length === 1) ? last.slice(1) : [];
+  return alts.some((ws) => [...new Set([...lead, ...ws, ...noun])].every((w) => spellWord(w, d, c)));
+}
+const SPELL_COLORS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+function spellWord(w, d, c) {
+  const f = d.faces[(c && c.castFace) || 0] || d.faces[0], t = f.typeLine || d.typeLine || '';
+  if (/^non-?/.test(w) && !/^nontoken$/.test(w)) return !spellWord(w.replace(/^non-?/, ''), d, c);
+  if (SPELL_COLORS[w]) return (d.colors || []).includes(SPELL_COLORS[w]);
+  if (/^(?:creature|artifact|enchantment|instant|sorcery|land|planeswalker|battle|legendary|snow|kindred|lesson|arcane|trap|aura|equipment|vehicle|saga|spacecraft|shrine|curse|room|class|rune|cartouche)$/.test(w)) return new RegExp('\\b' + w + '\\b', 'i').test(t);
+  if (w === 'permanent') return !/Instant|Sorcery/.test(t);
+  if (w === 'historic') return /Legendary|Artifact|Saga/.test(t);
+  if (w === 'multicolored') return (d.colors || []).length > 1;
+  if (w === 'colorless') return !(d.colors || []).length;
+  if (w === 'monocolored') return (d.colors || []).length === 1;
+  if (w === 'kicked') return !!(c && c.kicked);
+  if (w === 'modal') return /\bchoose (?:one|two|three|up to|any number)\b[^\n]*(?:—|\n•)|\nSpree|^Spree/i.test(f.oracle || '');
+  if (w === 'outlaw') return ['Assassin', 'Mercenary', 'Pirate', 'Rogue', 'Warlock'].some((x) => (c ? hasSubtype(c, x) : t.includes(x)));
+  if (w === 'adventure') return (d.faces || []).some((x) => /\bAdventure\b/.test(x.typeLine || ''));
+  if (w === 'prepared') return !!c && d !== DB[c.def];
+  const subs = subtypeWords(w);
+  if (subs.length) return subs.some((st) => (c ? hasSubtype(c, st) : false) || new RegExp('\\b' + st + 's?\\b', 'i').test(t));
+  return true;
+}
+// the rest of "whenever you cast a creature spell …": "that has an Adventure", "with {X} in its mana cost", "of the chosen color"
+function castTail(raw, d, sc, src, ts) {
+  const m = String(raw || '').match(/\bcasts? (?:an?|another|(?:your|their) \w+) (.+?), /i);
+  if (!m) return true;
+  const p = m[1].toLowerCase(), cost = (d.faces[(sc && sc.castFace) || 0] || d.faces[0]).manaCost || d.manaCost || '', text = d.faces.map((x) => x.oracle || '').join('\n');
+  let q;
+  if ((q = p.match(/\b(?:with|that has|that have|has) (flying|infect|flash|convoke|cascade|affinity|toxic|mutate|haste|trample|deathtouch|lifelink|defender|cycling|flashback|storm|suspend|foretell)\b/)) && !(sc && hasKw(sc, q[1])) && !(d.keywords || []).some((k) => k.toLowerCase() === q[1]) && !new RegExp('(?:^|\\n|, )' + q[1] + '\\b', 'i').test(text)) return false;
+  if (/\bwith doctor's companion\b/.test(p) && !(sc && hasSubtype(sc, 'Doctor')) && !/doctor's companion/i.test(text)) return false; // Rose Noble
+  if (/\b(?:that has|with) an adventure\b/.test(p) && !d.faces.some((x) => /\bAdventure\b/.test(x.typeLine || ''))) return false;
+  if (/\{x\} in its mana cost/.test(p) && !/ or activate /.test(p) && !/\{X\}/i.test(cost)) return false;
+  if (/\{h\} in its mana cost/.test(p) && !/\/P\}/i.test(cost)) return false;
+  if ((q = p.match(/one or more (white|blue|black|red|green) mana symbols in its mana cost/)) && !new RegExp('\\{[^}]*' + SPELL_COLORS[q[1]] + '[^}]*\\}').test(cost)) return false;
+  if ((q = p.match(/with mana value equal to the number of ([a-z]+) counters on (?:~|this [a-z]+)/)) && (d.cmc || 0) + (sc && sc.xPaid && /\{X\}/.test(cost) ? sc.xPaid * (cost.match(/\{X\}/g) || []).length : 0) !== ((src.counters || {})[q[1]] || 0)) return false; // Chalice of the Void
+  if (/with mana value equal to (?:~|[a-z]+|this creature)'s power/.test(p) && (d.cmc || 0) !== power(src)) return false;
+  if (/of the chosen color\b/.test(p)) { const k = src.chosenColor; if (!k || !(d.colors || []).includes(SPELL_COLORS[String(k).toLowerCase()] || k)) return false; }
+  if (/\bfrom (?:your|their) library\b/.test(p) && !(sc && sc.castFrom === 'library')) return false;
+  if (/\bother than (?:your|their) first spell each turn\b/.test(p) && !(ts && ts.spells > 1)) return false;
+  if (/\bshares a color or mana value with the exiled card\b/.test(p)) { const e = Object.values(G.s.cards).find((x) => x.zone === 'exile' && (x.exiledWithSrc === src.iid || x.exiledBy === src.iid || x.exiledWith === src.iid)); if (!e || !((DB[e.def].cmc || 0) === (d.cmc || 0) || (DB[e.def].colors || []).some((k) => (d.colors || []).includes(k)))) return false; }
+  if (/\bdoesn't share a creature type with a creature you control or a creature card in your graveyard\b/.test(p) && sc) {
+    const mine = (typeLine(sc).split('—')[1] || '').trim().split(/\s+/).filter(Boolean);
+    if ([...cardsIn(src.controller, 'battlefield').filter((x) => isCreature(x)), ...cardsIn(src.controller, 'graveyard')].some((x) => x.iid !== sc.iid && mine.some((t) => hasSubtype(x, t)))) return false; // Volo
   }
-  if (/^artifact/.test(f)) return /Artifact/.test(t);
-  if (/^enchantment/.test(f)) return /Enchantment/.test(t);
-  if (/^legendary/.test(f)) return /Legendary/.test(t);
-  if (/^historic/.test(f)) return /Legendary|Artifact|Saga/.test(t);
-  if (/^colorless/.test(f)) return !(d.colors || []).length && spellMatches(f.replace(/^colorless\s*/, ''), d, c); // Ugin's Mastery
-  if (/^multicolored/.test(f)) return d.colors.length > 1;
-  if (/^(white|blue|black|red|green)/.test(f)) return d.colors.includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[f.split(' ')[0]]);
-  if (/kicked/.test(f)) return !!(c && c.kicked);
-  if (/^(instant|sorcery)/.test(f)) return new RegExp(f.split(' ')[0], 'i').test(t);
-  // creature types: "Vampire spell", "Dragon spell", "Elf or Warrior spell"
-  const subs = subtypeWords(f);
-  if (subs.length) return subs.some((st) => (c ? hasSubtype(c, st) : new RegExp('\\b' + st + 's?\\b', 'i').test(t)));
   return true;
 }
 
@@ -2591,7 +2661,6 @@ function matchesAnyTurn(ev) {
         out.push({ src: nc, controller: e.pid, trig: { event: 'enters', raw: 'Rite of Harmony', fn: async () => { drawCards(e.pid, 1); return ['draws a card (Rite of Harmony)']; } } });
       // the permanent's own "when ~ enters"
       if (!nc.faceDown) for (const trig of triggersOf(nc)) if (trig.event === 'enters' && trig.self && !(trig.untappedOnly && nc.tapped)) out.push({ src: nc, trig });
-      const seenOnce = new Set();
       each((c, trig) => {
         if (trig.event !== 'enters' || trig.self) return;
         if (trig.enteredTapped && !nc.tapped) return; // Amulet of Vigor
@@ -2603,19 +2672,32 @@ function matchesAnyTurn(ev) {
         if (trig.commander && !(nc.isCommander && (trig.commander !== 'own' || nc.owner === c.controller))) return; // "your commander" is the one you own, whoever controls it
         if (trig.nontoken && nc.token) return;
         if (trig.dfcArt && !(DB[nc.def].doubleFaced && isType(nc, 'Artifact'))) return;
-        if (!kindOk(nc, trig.kind)) return;
+        {
+          let k = trig.kind || '', z;
+          if (/ enchanted player controls\b/.test(k)) { if (nc.controller !== (c.enchantedPlayer || opp(c.controller))) return; k = k.replace(/ enchanted player controls\b/, ''); }
+          if (/ you own\b/.test(k)) { if (nc.owner !== c.controller) return; k = k.replace(/ you own\b/, ''); } // Park Bleater
+          if ((z = k.match(/ with base power (\d+)\b/))) { if (basePT(nc).p !== +z[1]) return; k = k.replace(z[0], ''); } // Rapid Augmenter
+          if (/^tokens?\b/.test(k)) { if (!nc.token) return; } // Kambal
+          if (/ with the same name as the exiled card\b/.test(k)) { // Invader Parasite
+            const e = Object.values(G.s.cards).filter((x) => x.zone === 'exile' && (x.exiledWithSrc === c.iid || x.exiledBy === c.iid || x.exiledWith === c.iid));
+            if (!e.some((x) => DB[x.def].name === DB[nc.def].name)) return;
+            k = k.replace(/ with the same name as the exiled card\b/, '');
+          }
+          if (!kindOk(nc, k)) return;
+        }
         if (trig.chosenType && !(c.chosenType && hasSubtype(nc, c.chosenType))) return;
         if (trig.notOwned && (nc.owner === c.controller || nc.token)) return;
         if (trig.duringCombat && !(G.s.combat && G.s.active === c.controller)) return;
         if (trig.once) {
           const key = c.iid + trig.raw;
-          if (seenOnce.has(key) || ev.batchSeen) return;
-          seenOnce.add(key);
+          if (ev.batchSeen) return;
           // Mister Fantastic: "Whenever one or more tokens you control enter" — once for everything that entered at the same time
           const bk = `${G.s.turn}:${G.s.evBatch || 0}`;
           c.batchKeys = c.batchKeys || {};
-          if (c.batchKeys['enter:' + trig.raw] === bk) return;
+          if (c.batchKeys['enter:' + trig.raw] === bk) { batchMore(key, nc.iid); return; }
           c.batchKeys['enter:' + trig.raw] = bk;
+          out.push(batchHit(key, nc.iid, { src: c, trig, it: { iid: nc.iid }, ...(nc.controller !== c.controller ? { thatPlayer: nc.controller } : {}) }));
+          return;
         }
         // "Whenever a land an opponent controls enters, if that player …" (Archaeomancer's Map): that player is its controller
         out.push({ src: c, trig, it: { iid: nc.iid }, ...(nc.controller !== c.controller ? { thatPlayer: nc.controller } : {}) });
@@ -2701,7 +2783,7 @@ function matchesAnyTurn(ev) {
         if (trig.event !== 'leaves' || !(trig.mine || trig.anyController) || c.iid === ev.iid) return;
         if (trig.toZone && trig.toZone !== ev.to) return;
         if (trig.mine && c.controller !== ev.controller) return;
-        if (trig.tokenOnly && !ev.token) return;
+        if ((trig.tokenOnly || trig.kind === 'token') && !ev.token) return;
         if (trig.nontoken && (ev.token || (gone && gone.token))) return;
         if (trig.kind === 'creature' && goneDef && !/Creature/.test(goneDef.faces[ev.face || 0] ? goneDef.faces[ev.face || 0].typeLine : goneDef.typeLine)) return;
         if (trig.notTo && ev.to === trig.notTo) return;
@@ -2852,7 +2934,7 @@ function matchesAnyTurn(ev) {
       break;
     case 'attacks':
       each((c, trig) => {
-        if (trig.event !== 'attacks') return;
+        if (trig.event !== 'attacks' || !attackOk(c, trig, ev)) return;
         if (trig.self && c.iid === ev.iid) {
           if (!trig.minAttackers || ((G.s.combat && G.s.combat.attackers.length) || 0) >= trig.minAttackers) out.push({ src: c, trig, thatPlayer: ev.defender });
         } else if (trig.commander === 'own') { const a = card(ev.iid); if (a && a.isCommander && a.owner === c.controller) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } });
@@ -2869,7 +2951,7 @@ function matchesAnyTurn(ev) {
       break;
     case 'attacksAlone':
       each((c, trig) => {
-        if (trig.event !== 'attacksAlone') return;
+        if (trig.event !== 'attacksAlone' || !attackOk(c, trig, ev)) return;
         if (trig.self && c.iid === ev.iid) out.push({ src: c, trig, thatPlayer: ev.defender });
         else if (trig.attachedTo && c.attachedTo === ev.iid) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } });
         else if (trig.anyOfMine && c.controller === ev.controller) out.push({ src: c, trig, thatPlayer: ev.defender, it: { iid: ev.iid } });
@@ -2967,12 +3049,14 @@ function matchesAnyTurn(ev) {
           out.push({ src: c, trig, thatPlayer: pl, amount: ids.length, them: ids });
           return;
         }
+        ids = youAttackWith(c, trig, ev, ids);
+        if (!ids) return;
         const atk = ids.map(card).filter((a) => a && (!trig.kind || matchesFilter(a, trig.kind)));
         if (trig.kind && !atk.length) return;
         if (trig.minCount && atk.length < trig.minCount) return; // "attack with two or more Spiders"
         if (trig.exactCount && atk.length !== trig.exactCount) return;
         if (trig.totalPower && atk.reduce((n, x) => n + Math.max(0, power(x)), 0) < trig.totalPower) return; // "creatures with total power 6 or greater"
-        out.push({ src: c, trig, thatPlayer: ev.defender, amount: atk.length, them: atk.map((a) => a.iid) });
+        out.push({ src: c, trig, thatPlayer: /^Whenever you attack with a creature an opponent owns/i.test(trig.raw) && atk[0] ? atk[0].owner : ev.defender, amount: atk.length, them: atk.map((a) => a.iid) });
       });
       break;
     case 'blocks':
@@ -3081,7 +3165,28 @@ function matchesAnyTurn(ev) {
         if (items.length) out.push({ src: c, trig, amount: items.length, them: items.map((x) => x.iid) });
       });
       break;
+    case 'playerTargeted':
     case 'becomesTarget':
+      // "whenever you cast a spell that targets …": once for each spell, looking at everything it targets
+      if (ev.bySpell && ev.spell && !(ev.tlog && ev.tlog.told)) {
+        const aimed = ev.tlog || [ev.pid ? { player: ev.pid } : { iid: ev.iid }];
+        Object.defineProperty(aimed, 'told', { value: true, enumerable: false });
+        const sd = card(ev.spell), tl = sd ? (DB[sd.def].faces[sd.castFace || 0] || {}).typeLine || DB[sd.def].typeLine || '' : '';
+        each((c, trig) => {
+          if (trig.event !== 'spellTargets') return;
+          if (trig.caster === 'you cast' ? c.controller !== ev.controller : trig.caster === 'an opponent casts' ? c.controller === ev.controller : false) return;
+          if (trig.kindOfSpell === 'instant or sorcery' ? !/Instant|Sorcery/.test(tl) : trig.kindOfSpell === 'noncreature' ? /Creature/.test(tl) : trig.kindOfSpell === 'aura' ? !/\bAura\b/.test(tl) : false) return;
+          const hits = trig.aims(c, aimed);
+          if (!hits) return;
+          if (trig.onceTurn) { if (c.aimTurn === G.s.turn) return; c.aimTurn = G.s.turn; }
+          const copyOf = /\bcopy of (?:that|those)\b/i.test(trig.text || ''); // Vesuvan Duplimancy can copy something the spell removed
+          const ids = hits.filter((r) => r.iid && (copyOf || (card(r.iid) && card(r.iid).zone === 'battlefield'))).map((r) => r.iid);
+          if (!ids.length && /\b(?:that|those) (?:creatures?|permanents?|artifacts?)\b/i.test(trig.text || '')) return;
+          const onSpell = /\b(?:that spell|that card)\b/i.test(trig.text || '');
+          out.push({ src: c, trig, thatPlayer: ev.controller, it: onSpell ? { iid: ev.spell } : ids[0] ? { iid: ids[0] } : null, ...(ids.length ? { them: ids } : {}), amount: hits.length });
+        });
+      }
+      if (ev.type === 'playerTargeted') break;
       each((c, trig) => {
         if (trig.event !== 'becomesTarget') return;
         if (trig.sub) {
@@ -3144,7 +3249,7 @@ function matchesAnyTurn(ev) {
         if (trig.nth && ts.spells !== trig.nth) return; // Captain Ripley Vance: your third spell
         if (trig.nthNoncreature && nthOfKind() !== trig.nthNoncreature) return; // The Fantasticar
         if (trig.hasX && !/\{X\}/.test((d.faces[(sc && sc.castFace) || 0] || d.faces[0]).manaCost || d.manaCost || '')) return; // Unbound Flourishing
-        if (!spellMatches(trig.spell, d, sc)) return;
+        if (!spellMatches(trig.spell, d, sc) || !castTail(trig.raw, d, sc, c, ts)) return;
         // "a spell with mana value 4 or greater / 2 or less"
         if (trig.mvMin !== undefined && (d.cmc || 0) < trig.mvMin) return;
         if (trig.mvMax !== undefined && (d.cmc || 0) > trig.mvMax) return;
@@ -3174,7 +3279,13 @@ function matchesAnyTurn(ev) {
       each((c, trig) => trig.event === 'draw' && whoOk(trig.who, c, ev.pid) && !(trig.notFirstInDrawStep && G.s.step === 'draw' && G.s.active === ev.pid && ev.nth === 1) && (!trig.second || ev.nth === 2) && (!trig.nthDraw || ev.nth === trig.nthDraw) && out.push({ src: c, trig, thatPlayer: ev.pid }));
       break;
     case 'discard':
-      each((c, trig) => trig.event === 'discard' && whoOk(trig.who, c, ev.pid) && (!trig.kind || (card(ev.iid) && matchesFilter({ ...card(ev.iid), zone: 'battlefield' }, trig.kind.replace(/^non(\w)/, 'non$1')))) && out.push({ src: c, trig, thatPlayer: ev.pid, it: { iid: ev.iid } }));
+      each((c, trig) => {
+        if (trig.event !== 'discard' || !trig.batchOnce || !whoOk(trig.who, c, ev.pid) || !card(ev.iid) || (trig.kind && !matchesFilter({ ...card(ev.iid), zone: 'battlefield' }, trig.kind))) return;
+        const key = `discard:${c.iid}:${ev.pid}:${trig.raw}`;
+        if (trig.firstDiscard) { if (batchMore(key, ev.iid)) return; if (c.firstDiscTurn === G.s.turn) return; c.firstDiscTurn = G.s.turn; }
+        if (!batchMore(key, ev.iid)) out.push(batchHit(key, ev.iid, { src: c, trig, thatPlayer: ev.pid, it: { iid: ev.iid } })); // Magmakin Artillerist: "that much" is how many were discarded
+      });
+      each((c, trig) => trig.event === 'discard' && !trig.batchOnce && !(trig.notItself && c.iid === ev.iid) && whoOk(trig.who, c, ev.pid) && (!trig.kind || (card(ev.iid) && matchesFilter({ ...card(ev.iid), zone: 'battlefield' }, trig.kind.replace(/^non(\w)/, 'non$1')))) && out.push({ src: c, trig, thatPlayer: ev.pid, it: { iid: ev.iid } }));
       break;
     case 'cycle': {
       const sc = card(ev.iid);
@@ -3184,9 +3295,10 @@ function matchesAnyTurn(ev) {
     }
     case 'mill': {
       each((c, trig) => {
-        if (trig.event !== 'mill' || (!trig.anyPlayer && c.controller !== ev.pid)) return;
+        if (trig.event !== 'mill' || (!trig.anyPlayer && c.controller !== ev.pid) || (ev.notMill && !trig.fromLib)) return;
         const ids = (ev.ids || []).filter((i) => card(i) && card(i).zone === 'graveyard' && (!trig.kind || (trig.kind === 'land' ? isLand(card(i)) : trig.kind === 'nonland' ? !isLand(card(i)) : trig.kind === 'creature' ? /Creature/.test(DB[card(i).def].typeLine || '') : /Artifact|Creature|Enchantment|Land|Planeswalker|Battle/.test(DB[card(i).def].typeLine || ''))));
-        if (ids.length) out.push({ src: c, trig, them: ids, amount: ids.length });
+        if (trig.perCard) for (const i of ids) out.push({ src: c, trig, them: [i], it: { iid: i }, thatPlayer: ev.pid, amount: 1 }); // Grolnok: one for each card
+        else if (ids.length) out.push({ src: c, trig, them: ids, amount: ids.length, x: ids.length, thatPlayer: ev.pid }); // The Wise Mothman: X is how many
       });
       break;
     }
@@ -3222,7 +3334,8 @@ function matchesAnyTurn(ev) {
         }
         if (trig.anyKind) {
           if (!isCreature(tgt) || (trig.other && tgt.iid === c.iid) || (ev.by || tgt.controller) !== c.controller || ev.kind === 'loyalty') return;
-          if (trig.kindF && !(tgt.controller === c.controller && kindOk(tgt, trig.kindF))) return;
+          if (/ you don't control$/.test(trig.kindF || '')) { if (tgt.controller === c.controller || !kindOk(tgt, trig.kindF.replace(/ you don't control$/, ''))) return; } // Generous Patron
+          else if (trig.kindF && !(tgt.controller === c.controller && kindOk(tgt, trig.kindF))) return;
           if (trig.counterKindOnly && trig.counterKindOnly !== ev.kind) return;
           out.push({ src: c, trig, it: { iid: ev.iid }, thatPlayer: tgt.controller, amount: ev.n, counterKind: ev.kind });
           return;
@@ -3247,7 +3360,7 @@ function matchesAnyTurn(ev) {
         if (ev.kind === 'loyalty' && (c.controller !== tgt.controller || !isType(tgt, 'Planeswalker'))) return;
         if (ev.kind === 'loyalty') return void out.push({ src: c, trig, it: { iid: ev.iid }, amount: ev.n });
         if (trig.self && c.iid === ev.iid) {
-          if (!(trig.byMe && ev.by && ev.by !== c.controller)) out.push({ src: c, trig });
+          if (!(trig.byMe && ev.by && ev.by !== c.controller)) out.push({ src: c, trig, amount: ev.n });
         } else if (trig.anyOfMine && c.controller === tgt.controller && isCreature(tgt)) out.push({ src: c, trig, it: { iid: ev.iid }, amount: ev.n });
       });
       break;
@@ -3261,12 +3374,12 @@ function matchesAnyTurn(ev) {
         if (trig.other && c.iid === ev.iid) return;
         if (trig.nontoken && ev.token) return;
         if (trig.yourTurn && G.s.active !== c.controller) return;
-        if (!(/permanent/.test(trig.kind) || new RegExp(trig.kind.replace(/^(?:another |one or more )/, '').replace(/s$/, ''), 'i').test(ev.types))) return;
+        if (!sacKindOk(trig.kind, ev)) return;
         out.push({ src: c, trig, it: { iid: ev.iid }, thatPlayer: ev.controller });
       });
       break;
     case 'tokensCreated':
-      each((c, trig) => trig.event === 'tokensCreated' && c.controller === ev.pid && out.push({ src: c, trig }));
+      each((c, trig) => trig.event === 'tokensCreated' && c.controller === ev.pid && (!trig.creatureTokens || (ev.ids || []).some((i) => card(i) && isCreature(card(i)))) && out.push({ src: c, trig }));
       break;
     case 'scry':
     case 'surveil':
@@ -4028,7 +4141,8 @@ async function resolveTriggerRaw(hit, controller, ev) {
   };
   if (hit.amount !== undefined) {
     ctx.lastAmount = hit.amount;
-    ctx.thatMuch = hit.amount;
+    ctx.thatMuch = ctx.amount = hit.amount;
+    if (ev) ctx.event = ctx.event || ev;
   }
   if (hit.them) ctx.them_ = ctx.trigThem = hit.them;
   if (hit.leftCounters) ctx.leftCounters = hit.leftCounters; // The Ozolith
@@ -4123,3 +4237,116 @@ async function chooseCreatureType(pid, prompt) {
 }
 
 T.loreUp = loreUp; // Esper Terra: "put up to three lore counters on it" triggers chapters
+
+// What "a spell that targets …" is looking for: a function giving the targets that fit, or null when none do.
+// (null instead of a function: a phrase this doesn't know.) Targets may be gone by now: the creature a removal spell killed still counts.
+function targetWord(phrase, only) {
+  let p = String(phrase || '').toLowerCase().trim().replace(/ or activate an ability that targets only .+$/, '');
+  if (p === 'one or more targets') return (c, aimed) => (aimed.length ? aimed : null);
+  if (p === 'a single target') return (c, aimed) => (aimed.length === 1 ? aimed : null);
+  const single = /^a single /.test(p);
+  p = p.replace(/^a single /, 'a ');
+  const parts = [];
+  let m;
+  if ((m = p.match(/^(an opponent|you|a player) or (.+)$/))) { parts.push(m[1]); p = m[2]; }
+  const self = /^(?:~|this (?:creature|permanent))$/.test(p);
+  const what = self ? null : p.match(/^(?:an?|one or more) ((?:nonland |modified |legendary |artifact |attacking )*(?:creatures?|permanents?|artifacts?|lands?|planeswalkers?|vehicles?|[a-z]+s?)(?: or (?:creatures?|vehicles?|lands?|planeswalkers?|permanents?|artifacts?|enchantments?))*)( you control| you don't control| an opponent controls)?( other than ~)?$/);
+  if (!self && !what) return null;
+  return (c, aimed) => {
+    const fits = (r) => {
+      if (r.player) return parts.some((w) => (w === 'you' ? r.player === c.controller : w === 'an opponent' ? r.player !== c.controller : true));
+      if (self) return r.iid === c.iid;
+      const x = ghost(r.iid);
+      if (!x || (what[3] && x.iid === c.iid)) return false;
+      const own = x.zone === 'battlefield' ? x.controller : (G.s.lastCtl || {})[x.iid] || x.controller;
+      if (what[2] === ' you control' ? own !== c.controller : what[2] ? own === c.controller : false) return false;
+      return what[1].replace(/s\b(?= or |$)/g, '').split(' or ').some((k) => matchesFilter({ ...x, zone: 'battlefield', controller: own }, k));
+    };
+    const hits = aimed.filter(fits);
+    if (!hits.length || ((only || single) && hits.length !== aimed.length) || (single && new Set(aimed.map((r) => r.iid || r.player)).size !== 1)) return null;
+    return hits;
+  };
+}
+
+// ---- the rest of "whenever … attacks …": alone, while saddled, the player with the most life, one of your opponents …
+const LIFE_NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const lifeOf = (p) => ((G.s.players[p] || {}).life || 0);
+const topLife = (p) => livingSeats().every((x) => lifeOf(x) <= lifeOf(p));
+function attackOk(c, trig, ev) {
+  const m = String(trig.raw || '').match(/^When(?:ever)? (.+?) (?:enters or )?attacks?(?: or blocks| or becomes[^,]*?| or dies)?(?: ([^,]+?))?, /i), a = card(ev.iid);
+  if (!m || !a || / attacks? /i.test(m[1])) return true;
+  const who = m[1].toLowerCase(), q = (m[2] || '').toLowerCase();
+  let z;
+  // who attacks
+  if (/\bsaddled creature\b/.test(who) && a.saddledTurn !== G.s.turn) return false;
+  if (/\bwith a mana ability$/.test(who) && !manaAbility(a)) return false;
+  if (/\bthat entered this turn$/.test(who) && a.enteredTurn !== G.s.turn) return false;
+  if ((z = who.match(/\bwith (?:an?|one or more) (?:(\S+) )?counters? on it$/))) {
+    const cs = a.counters || {};
+    if (z[1] && !/^more$/.test(z[1]) ? !(cs[z[1]] > 0) : !Object.values(cs).some((v) => v > 0)) return false;
+  }
+  if (!q) return true;
+  // whom, and when
+  const target = ((G.s.combat || {}).targets || {})[ev.iid] || ev.target || ev.defender, d = attackedSeat(target, ev.defender);
+  if (/\balone\b/.test(q) && ((G.s.combat || {}).attackers || []).length > 1) return false;
+  if (/^while saddled\b/.test(q)) return a.saddledTurn === G.s.turn;
+  if (/^the player with the most life\b/.test(q)) return isPlayer(target) && topLife(target);
+  if (/^while you have the most life\b/.test(q)) return topLife(c.controller);
+  if (/^a player who has more life than you\b/.test(q)) return isPlayer(target) && lifeOf(target) > lifeOf(c.controller);
+  if ((z = q.match(/^a player who controls (\w+) or more lands\b/))) return isPlayer(target) && cardsIn(target, 'battlefield').filter(isLand).length >= (LIFE_NUM[z[1]] || +z[1] || 0);
+  if (/^the monarch\b/.test(q)) return isPlayer(target) && G.s.monarch === target;
+  if (/^a battle\b/.test(q)) return !!card(target) && isType(card(target), 'Battle');
+  if (/^a player\b/.test(q)) return isPlayer(target);
+  if (/^you$/.test(q)) return target === c.controller;
+  if (/^you or\b/.test(q)) return d === c.controller;
+  if (/^one of your opponents\b/.test(q)) return !!d && opponents(c.controller).includes(d) && (/planeswalker/.test(q) || isPlayer(target));
+  if ((z = q.match(/^while (there are .+|creatures you control .+)$/))) { const r = evalCond(z[1], { src: c, me: c.controller, did: [], unknown: [] }); return r == null ? true : !!r; }
+  return true;
+}
+const attackedSeat = (t, dflt) => { if (!t) return dflt; if (isPlayer(t)) return t; const x = card(t); return x ? x.protector || x.controller : dflt; };
+// "Whenever you attack with …": the attackers that count, or null when the ability doesn't trigger
+function youAttackWith(c, trig, ev, ids) {
+  const m = String(trig.raw || '').match(/^Whenever you attack ([^,]+), /i);
+  if (!m) return ids;
+  const q = m[1].toLowerCase(), all = ids.map(card).filter(Boolean), tg = (G.s.combat || {}).targets || {};
+  let z, keep = all;
+  if (/^with ~ and\/or your commander$/.test(q)) keep = all.filter((a) => a.iid === c.iid || (a.isCommander && a.owner === c.controller));
+  else if (/^with your commander$/.test(q)) keep = all.filter((a) => a.isCommander && a.owner === c.controller);
+  else if (/^with ~ and another legendary creature$/.test(q)) keep = all.some((a) => a.iid === c.iid) ? all.filter((a) => a.iid !== c.iid && /\bLegendary\b/.test(typeLine(a))) : [];
+  else if (/^with a creature an opponent owns$/.test(q)) keep = all.filter((a) => opponents(c.controller).includes(a.owner));
+  else if (/^the player who has the initiative$/.test(q)) keep = all.filter((a) => (tg[a.iid] || ev.defender) === G.s.initiative);
+  else if ((z = q.match(/^while (you control .+)$/))) { const r = evalCond(z[1], { src: c, me: c.controller, did: [], unknown: [] }); if (r === false) keep = []; } else {
+    if (/^a player with\b/.test(q)) keep = keep.filter((a) => isPlayer(tg[a.iid] || ev.defender));
+    if ((z = q.match(/\bcreatures? with power (\d+) or (greater|less)$/))) keep = keep.filter((a) => (z[2] === 'greater' ? power(a) >= +z[1] : power(a) <= +z[1]));
+    if (/\bcreatures? with counters on them$/.test(q)) keep = keep.filter((a) => Object.values(a.counters || {}).some((v) => v > 0));
+  }
+  return keep.length || keep === all ? keep.map((a) => a.iid) : null;
+}
+
+// "Whenever you sacrifice an artifact or creature / a Clue or Food / a noncreature token / another nontoken Eldrazi"
+function sacKindOk(kind, ev) {
+  const cols = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }, tl = ev.types || '';
+  return String(kind || '').toLowerCase().replace(/\b(?:another|other|one or more|an?)\b/g, ' ').split(/ (?:and\/)?or |, /).some((alt) => alt.trim().split(/\s+/).filter(Boolean).every((w) => {
+    if (/^permanents?$/.test(w)) return true;
+    if (/^tokens?$/.test(w)) return !!ev.token;
+    if (w === 'nontoken') return !ev.token;
+    if (cols[w]) return ((DB[ev.def] || {}).colors || []).includes(cols[w]);
+    const not = /^non-?/.test(w), k = w.replace(/^non-?/, ''), hit = (x) => new RegExp('\\b' + x + '\\b', 'i').test(tl);
+    return (hit(k) || hit(k.replace(/s$/, '')) || subtypeWords(k).some(hit)) !== not;
+  }));
+}
+
+// "Whenever one or more …": one trigger for everything that happened at the same time, and it knows how many ("that much", "that many", "them")
+const batchHits = { bk: '', m: new Map() };
+const batchNow = () => { const bk = `${G.s.turn}:${G.s.evBatch || 0}`; if (batchHits.bk !== bk || batchHits.s !== G.s) { batchHits.bk = bk; batchHits.s = G.s; batchHits.m = new Map(); } return batchHits.m; };
+function batchHit(key, iid, hit) {
+  Object.assign(hit, { amount: 1, x: 1, them: [iid] });
+  batchNow().set(key, hit);
+  return hit;
+}
+function batchMore(key, iid) {
+  const h = batchNow().get(key);
+  if (!h) return false;
+  if (!h.them.includes(iid)) { h.them.push(iid); h.amount++; h.x++; }
+  return true;
+}
