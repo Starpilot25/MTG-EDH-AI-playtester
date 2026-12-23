@@ -433,9 +433,6 @@
  "Elminster's Simulacrum": [
   "spell: For each opponent, you create a token that's a copy of up to one target creature that player controls."
  ],
- "Embermouth Sentinel": [
-  "trigger: you may search your library for a basic land card, reveal it, then shuffle and put that card on top. If you control a Dragon, put that card onto the battlefield"
- ],
  "Emeria Shepherd": [
   "trigger: you may return target nonland permanent card from your graveyard to your hand. If that land is a Plains, you may return that nonland permanent card to the battl"
  ],

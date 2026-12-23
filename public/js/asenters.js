@@ -280,11 +280,135 @@ const DO = {
   },
 };
 
+// the card's text with "~" for its own name, long or short
+export function asName(o, c) {
+  const nm = [faceOf(c).name, DB[c.def].name, String(faceOf(c).name || '').split(',')[0], String(DB[c.def].name).split(',')[0], (String(faceOf(c).name).match(/^(\S+) (?:the|of) /) || [])[1]].filter((x) => x && x.length > 2);
+  return nm.reduce((t, x) => t.split(x).join('~'), String(o || ''));
+}
+const BASIC = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'], PIP = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' };
+// the basic land type an AI wants: a colour its cards need and its lands lack
+function wantedLand(me) {
+  const need = {}, have = {};
+  for (const x of [...cardsIn(me, 'hand'), ...cardsIn(me, 'library'), ...cardsIn(me, 'command')]) for (const p of (faceOf(x).manaCost || '').match(/[WUBRG]/g) || []) need[p] = (need[p] || 0) + 1;
+  for (const x of cardsIn(me, 'battlefield').filter(isLand)) for (const t of BASIC) if (hasSubtype(x, t)) have[PIP[t]] = (have[PIP[t]] || 0) + 1;
+  return BASIC.map((t, i) => [i, (need[PIP[t]] || 0) / (1 + 3 * (have[PIP[t]] || 0))]).sort((a, b) => b[1] - a[1])[0][0];
+}
+const COLORS = ['White', 'Blue', 'Black', 'Red', 'Green'], CODE = { White: 'W', Blue: 'U', Black: 'B', Red: 'R', Green: 'G' };
+const colorNeed = (me) => { const n = {}; for (const x of [...cardsIn(me, 'hand'), ...cardsIn(me, 'library')]) for (const k of DB[x.def].colors || []) n[k] = (n[k] || 0) + 1; return COLORS.map((c, i) => i).sort((a, b) => (n[CODE[COLORS[b]]] || 0) - (n[CODE[COLORS[a]]] || 0)); };
+const oddEven = (me) => { const v = opponents(me).flatMap((p) => [...cardsIn(p, 'battlefield'), ...cardsIn(p, 'graveyard')]).filter((x) => !isLand(x) && !x.token).map((x) => (DB[x.def].cmc || 0) % 2); return v.filter((x) => x).length >= v.length / 2 ? 0 : 1; };
+// Choices that several cards word the same way. [what the sentence says after "As ~ enters, ", what to do]
+const COMMON = [
+  [/^choose a basic land type\b/, async (c, k) => {
+    // on an opponent's land the AI takes a type that player can't use much; on its own lands, the colour it lacks
+    const host = c.attachedTo && card(c.attachedTo), theirs = host && host.controller !== k.me;
+    c.chosenType = BASIC[await k.option('choose a basic land type', BASIC, theirs ? BASIC.findIndex((t) => !hasSubtype(host, t)) : wantedLand(k.me))] || 'Plains';
+    return `chooses ${c.chosenType}`;
+  }],
+  [/^choose two basic land types\b/, async (c, k) => { const a = await k.option('which basic lands change?', BASIC, 0), b = await k.option('what do they become?', BASIC, wantedLand(k.me)); c.chosenType = BASIC[a]; c.chosenType2 = BASIC[b]; return `chooses ${c.chosenType} and ${c.chosenType2}`; }],
+  [/^choose a land type\b/, async (c, k) => { const l = [...BASIC, 'Desert', 'Gate', 'Cave', 'Town']; c.chosenType = l[await k.option('choose a land type', l, Math.max(0, BASIC.findIndex((t) => opponents(k.me).some((p) => cardsIn(p, 'battlefield').some((x) => hasSubtype(x, t))))))]; return `chooses ${c.chosenType}`; }],
+  [/^choose ((?:[A-Z][a-z]+, )+or [A-Z][a-z]+)\./, async (c, k, m) => {
+    const l = m[1].split(/, (?:or )?/), n = l.map((t) => [...cardsIn(k.me, 'battlefield'), ...cardsIn(k.me, 'library'), ...cardsIn(k.me, 'hand')].filter((x) => hasSubtype(x, t)).length);
+    c.chosenType = l[await k.option('choose a creature type', l, n.indexOf(Math.max(...n)))] || l[0];
+    return `chooses ${c.chosenType}`;
+  }],
+  [/^choose ((?:(?:white|blue|black|red|green) [A-Z][a-z]+, )+or (?:white|blue|black|red|green) [A-Z][a-z]+)/, async (c, k, m) => {
+    const l = m[1].split(/, (?:or )?/), t = l[await k.option('choose the tokens', l, 0)] || l[0];
+    c.chosenColor = CODE[t.split(' ')[0][0].toUpperCase() + t.split(' ')[0].slice(1)]; c.chosenType = t.split(' ')[1];
+    return `chooses ${t}`;
+  }],
+  [/^choose two abilities from among ([^.]+)/, async (c, k, m) => {
+    const l = m[1].split(/,? and |, /).map((x) => x.trim()).filter(Boolean), a = await k.option('choose the first ability', l, l.indexOf('lifelink') >= 0 ? l.indexOf('lifelink') : 0), rest = l.filter((x, i) => i !== a);
+    c.chosenAbilities = [l[a], rest[await k.option('choose the second ability', rest, 0)]];
+    return `chooses ${c.chosenAbilities.join(' and ')}`;
+  }],
+  [/^choose left or right\b/, async (c, k) => { const i = await k.option('choose a direction', ['Left', 'Right'], 0); c.chosenMode = i === 1 ? 'Right' : 'Left'; G.s.attackDir = { dir: i === 1 ? 'right' : 'left', src: c.iid }; return `chooses ${c.chosenMode.toLowerCase()}`; }],
+  [/^choose a card type other than creature or land\b/, async (c, k) => {
+    const l = ['Artifact', 'Enchantment', 'Instant', 'Sorcery', 'Planeswalker', 'Battle'], n = l.map((t) => [...cardsIn(k.me, 'hand'), ...cardsIn(k.me, 'library')].filter((x) => new RegExp(`\\b${t}\\b`).test(typesOf(x))).length);
+    c.chosenCardType = l[await k.option('choose a card type', l, n.indexOf(Math.max(...n)))]; return `chooses ${c.chosenCardType.toLowerCase()}`;
+  }],
+  [/^choose two colors\b/, async (c, k) => { const o = colorNeed(k.me), a = await k.option('choose the first color', COLORS, o[0]), rest = COLORS.filter((x, i) => i !== a), b = rest[await k.option('choose the second color', rest, Math.max(0, rest.indexOf(COLORS[o.find((i) => i !== a)])))]; c.chosenColors = [CODE[COLORS[a]], CODE[b]]; return `chooses ${COLORS[a].toLowerCase()} and ${b.toLowerCase()}`; }],
+  [/^choose (white|blue|black|red|green) or (white|blue|black|red|green)\b/, async (c, k, m) => { const l = [m[1], m[2]].map((x) => x[0].toUpperCase() + x.slice(1)), n = l.map((x) => opponents(k.me).flatMap((p) => cardsIn(p, 'battlefield')).filter((y) => (DB[y.def].colors || []).includes(CODE[x])).length); c.chosenColor = CODE[l[await k.option('choose a color', l, n[1] > n[0] ? 1 : 0)]]; return `chooses ${m[c.chosenColor === CODE[l[1]] ? 2 : 1]}`; }],
+  [/^choose a planeswalker type\b/, async (c, k) => {
+    const l = [...new Set(Object.values(G.s.cards).filter((x) => /\bPlaneswalker\b/.test(typesOf(x)) && (x.owner === k.me || ['battlefield', 'graveyard', 'exile'].includes(x.zone))).sort((a, b) => (b.zone === 'battlefield') - (a.zone === 'battlefield')).map((x) => (typesOf(x).split('—')[1] || '').trim().split(/\s+/)[0]).filter(Boolean))];
+    if (!l.length) return null;
+    c.chosenType = l[await k.option('choose a planeswalker type', l.slice(0, 24), 0)] || l[0]; return `chooses ${c.chosenType}`;
+  }],
+  [/^choose another creature you control\b/, async (c, k) => {
+    const pool = cardsIn(k.me, 'battlefield').filter((x) => x.iid !== c.iid && isCreature(x) && !x.phasedOut);
+    const [t] = await k.pick('choose another creature you control', pool, { min: 1, max: 1, ai: [...pool].sort((a, b) => cardValue(b) - cardValue(a)).slice(0, 1) });
+    if (t) c.chosenCreature = t.iid;
+    return t ? `chooses ${nameTag(t)}` : null;
+  }],
+  [/^choose odd or even\b/, async (c, k) => { c.chosenMode = (await k.option('choose odd or even', ['Odd', 'Even'], oddEven(k.me))) === 1 ? 'Even' : 'Odd'; return `chooses ${c.chosenMode.toLowerCase()}`; }],
+  [/^choose (\d+), (\d+), or (\d+) at random\b/, async (c, k, m) => { c.chosenNumber = +m[1 + Math.floor(Math.random() * 3)]; return `chooses ${c.chosenNumber} at random`; }],
+  [/^choose an? opponent\. ~ enters with a -1\/-1 counter on it for each creature that player controls|^choose an opponent\. This creature enters with a -1\/-1 counter/, async (c, k) => { const p = await k.foe('choose an opponent', (o) => -cardsIn(o, 'battlefield').filter(isCreature).length), n = p ? cardsIn(p, 'battlefield').filter(isCreature).length : 0; c.chosenPlayer = p; if (n) addCounters(c, '-1/-1', n, { silent: true }); return `enters with ${n} -1/-1 counter${n === 1 ? '' : 's'}`; }],
+  [/^secretly choose an opponent\b/, async (c, k) => { c.chosenPlayer = await k.foe('secretly choose an opponent', (o) => G.s.players[o].life); return 'secretly chooses an opponent'; }],
+  [/^choose an opponent and a card name\b/, async (c, k) => {
+    const p = await k.foe('choose an opponent', (o) => G.s.players[o].life); if (!p) return null;
+    c.chosenPlayer = p;
+    const l = [...new Set([...cardsIn(p, 'graveyard'), ...cardsIn(p, 'battlefield'), ...cardsIn(p, 'command')].filter((x) => !x.token && !/\bBasic\b/.test(typesOf(x))).map((x) => DB[x.def].name))];
+    c.chosenName = await k.name(k.me, `${cardName(c)}: choose a card name`, l); G.s.namedAny = true;
+    return `chooses ${seatName(p)} and ${c.chosenName || 'nothing'}`;
+  }],
+  [/^choose a creature\./, async (c, k) => {
+    const pool = bf().filter((x) => isCreature(x) && x.iid !== c.attachedTo), host = c.attachedTo && card(c.attachedTo), theirs = host && host.controller !== k.me, s = [...pool].sort((a, b) => cardValue(b) - cardValue(a));
+    const [t] = await k.pick('choose a creature to copy', pool, { min: 1, max: 1, ai: [theirs ? s[s.length - 1] : s[0]], purpose: 'copy' });
+    if (!t || !host) return null;
+    if (!host.origDef) { host.origDef = host.def; host.origFace = host.face || 0; }
+    host.def = t.def; host.face = t.face || 0; host.copyUntil = 'aura';
+    c.copyHost = host.iid;
+    G.s.bfv = (G.s.bfv || 0) + 1;
+    return `${cardName(c)} makes a copy of ${nameTag(t)}`;
+  }],
+  [/^choose a creature you control it could be attached to\b/, async (c, k) => {
+    const pool = cardsIn(k.me, 'battlefield').filter((x) => isCreature(x) && !x.phasedOut);
+    const [t] = await k.pick('enters attached to which creature? (or none)', pool, { max: 1, ai: [...pool].sort((a, b) => power(b) - power(a)).slice(0, 1) });
+    if (t && k.attach) k.attach(c, t);
+    return t ? `enters attached to ${nameTag(t)}` : null;
+  }],
+];
+// Lotus Vale, Mox Diamond: could this player pay for it to stay? (for the AI)
+export function entryPayable(c, pid) {
+  const m = asName(faceOf(c).oracle, c).match(/If (?:~|this [a-z]+) would enter, (?:you may )?(discard a land card|sacrifice (an?|two)( untapped)? (\w+?)s?) instead\./i);
+  if (!m) return true;
+  if (/^discard/i.test(m[1])) return cardsIn(pid, 'hand').some((x) => x.iid !== c.iid && isLand(x));
+  return cardsIn(pid, 'battlefield').filter((x) => isLand(x) && !x.phasedOut && (!m[3] || !x.tapped) && (/^land$/i.test(m[4]) || hasSubtype(x, m[4]))).length >= (/two/i.test(m[2]) ? 2 : 1);
+}
+async function payToEnter(c, k, m) {
+  const drop = /^discard/i.test(m[1]), n = /two/i.test(m[1]) ? 2 : 1, kind = (m[1].match(/untapped (\w+)|sacrifice an? (\w+)/i) || []).slice(1).find(Boolean) || '', fresh = /untapped/i.test(m[1]);
+  const pool = drop ? cardsIn(k.me, 'hand').filter((x) => x.iid !== c.iid && isLand(x)) : cardsIn(k.me, 'battlefield').filter((x) => x.iid !== c.iid && isLand(x) && !x.phasedOut && (!fresh || !x.tapped) && (/^lands?$/i.test(kind) || hasSubtype(x, kind)));
+  const worst = [...pool].sort((a, b) => (/\bBasic\b/.test(typesOf(b)) ? 1 : 0) - (/\bBasic\b/.test(typesOf(a)) ? 1 : 0) || (b.tapped ? 1 : 0) - (a.tapped ? 1 : 0) || cardValue(a) - cardValue(b));
+  const picks = pool.length >= n ? await k.pick(drop ? 'discard a land card (or none: it goes to the graveyard)' : `sacrifice ${n === 2 ? 'two untapped lands' : `an${fresh ? ' untapped' : ''} ${kind}`}`, pool, { min: drop ? 0 : n, max: n, ai: worst.slice(0, n), purpose: drop ? 'discard' : 'sacrifice' }) : [];
+  if (picks.length === n) { for (const x of picks) if (drop) discard(x.iid); else sacrifice(x.iid); return `${drop ? 'discards' : 'sacrifices'} ${picks.map((x) => nameTag(x)).join(' and ')}`; }
+  // it never entered: straight to the graveyard, with nothing leaving the battlefield
+  const bfz = G.s.players[c.controller].zones.battlefield, i = bfz.indexOf(c.iid);
+  if (i >= 0) bfz.splice(i, 1);
+  c.zone = 'graveyard'; c.controller = c.owner; c.tapped = false; c.notEntered = true; c.notEnteredTurn = G.s.turn;
+  G.s.players[c.owner].zones.graveyard.push(c.iid);
+  G.s.bfv = (G.s.bfv || 0) + 1;
+  return 'goes to the graveyard instead of entering';
+}
+const commonOf = new Map();
+function common(c) {
+  const key = `${c.def}|${c.face || 0}`;
+  if (!commonOf.has(key)) {
+    const o = asName(faceOf(c).oracle, c).replace(/\([^)]*\)/g, ''), l = o.match(/(?:^|\n)(?:[A-Z][\w' -]* — )?As (?:~|this [A-Za-z]+) enters(?: the battlefield)?, ([^\n]+)/);
+    let hit = null;
+    // Mox Diamond, Lotus Vale, Lake of the Dead …: "If ~ would enter, sacrifice two untapped lands instead. If you do, put ~ onto the battlefield. If you don't, …"
+    const w = o.match(/(?:^|\n)If (?:~|this [a-z]+) would enter, (?:you may )?(discard a land card|sacrifice (?:an?|two) [^.]+?) instead\. If you do, put (?:~|this [a-z]+) onto the battlefield\. If you don't, put it into its owner's graveyard/i);
+    if (w) hit = { fn: payToEnter, m: w };
+    if (l && !hit) for (const [re, fn] of COMMON) { const m = l[1].match(re); if (m) { hit = { fn, m }; break; } }
+    commonOf.set(key, hit);
+  }
+  return commonOf.get(key);
+}
+
 const nameOf = (c) => (DB[c.def] ? faceOf(c).name || DB[c.def].name : '');
-export const hasAsEnters = (c) => !!c && !c.faceDown && !c.copyDone && Object.prototype.hasOwnProperty.call(DO, nameOf(c));
+export const hasAsEnters = (c) => !!c && !c.faceDown && !c.copyDone && (Object.prototype.hasOwnProperty.call(DO, nameOf(c)) || !!common(c));
 
 // Runs it for a permanent whose enters event is being handled. T is the trigger module's table (the choosers live there).
 export async function runAsEnters(c, T, helpers = {}) {
+  if (c.chosenType && common(c) && !Object.prototype.hasOwnProperty.call(DO, nameOf(c))) return; // already chosen
   const me = c.controller, ch = (p) => (T.choosers && T.choosers[p]) || (T.choosers || {}).p, nm = cardName(c);
   const kit = {
     me,
@@ -308,7 +432,9 @@ export async function runAsEnters(c, T, helpers = {}) {
     },
     creatureType: async (p, prompt, ai) => (isAI(p) || !helpers.chooseCreatureType ? ai : helpers.chooseCreatureType(p, prompt)),
   };
-  const note = await DO[nameOf(c)](c, kit);
+  const own = Object.prototype.hasOwnProperty.call(DO, nameOf(c)) ? DO[nameOf(c)] : null, gen = own ? null : common(c);
+  kit.attach = helpers.attach;
+  const note = own ? await own(c, kit) : gen ? await gen.fn(c, kit, gen.m) : null;
   G.s.bfv = (G.s.bfv || 0) + 1;
   if (note) log(me, `${nm}: ${note}.`);
 }

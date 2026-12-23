@@ -3,6 +3,11 @@ import { DB } from './data.js';
 import { G, readCache, cacheTwin, queueEvent, nextStamp, ringLevel, addCounters as addCountersFn } from './state.js';
 import { staticMods, setTextFn, countPhrase, playerFlag } from './statics.js';
 import { seats, opponents, isPlayer, condHook } from './state.js';
+import { covers, readTypeLine, BASICS, sing } from './typefx.js';
+import { hostCondOk, hostCount, hostLock, wornBanned } from './worn.js';
+import { grantedLines, cardLines, anyCardGiver, anyGiver, sharedKws, depth as grantDepth } from './grants.js';
+import { damageInstead, damageTaker, damagePid } from './replace.js';
+import { manaBanned, costBan, keywordBan, noPreventing, treasureKept } from './bans.js';
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
 const COLOR_WORDS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
@@ -12,6 +17,7 @@ export function def(inst) {
 }
 export function face(inst) {
   const d = DB[inst.def];
+  if (d.fieldFace && !inst.face && inst.zone === 'battlefield') return d.fieldFace; // Grist is only a creature elsewhere
   return d.faces[inst.face || 0] || d.faces[0];
 }
 // ============================================================ layers 4–7b: timestamped continuous effects
@@ -24,11 +30,11 @@ const LAYER_RE = [
   ['march', /Each noncreature artifact is an artifact creature with power and toughness each equal to its mana value/i],
   ['bloodMoon', /(?:^|\n)Nonbasic lands are Mountains\./],
   ['lattice', /All permanents are artifacts in addition to their other types/i],
-  ['encroach', /Nonland permanents you control are artifacts in addition to their other types/i],
   ['latticeColor', /spells, and permanents are colorless/i],
   ['painter', /spells, and permanents are the chosen color in addition to their other colors/i],
   ['shifting', /All nonland permanents are the chosen color/i],
-  ['adapt', /Creatures you control are the chosen type( in addition to their other types)?/i],
+  ['frost', /(?:^|\n)As long as enchanted creature is (white|blue|black|red|green), it loses all abilities\./], // Ray of Frost
+  ['jailer', /(?:^|\n)Cards in graveyards lose all abilities\./],
   // Kudo, King Among Bears: "Other creatures have base power and toughness 2/2 and are Bears in addition to their other types."
   ['baseAll', /(?:^|\n)(Other creatures you control|Creatures you control|Other creatures|All other creatures|Creatures your opponents control|All creatures|Creatures|Non-[A-Z][a-z]+ creatures) have base power and toughness (\d+)\/(\d+)(?: and are (?:an? )?([A-Z][a-z]+?)s? in addition to their other (?:creature )?types)?\./],
 ];
@@ -51,6 +57,11 @@ function layerFlags(def) {
     for (const [k, re] of LAYER_RE) {
       const m = txt.match(re);
       if (m) out.push([k, m]);
+    }
+    for (const [i, f] of d.faces.entries()) if (/\b(?:is|are|isn't|aren't|have base|has base|loses? all)\b|, (?:it|he|she)'s an? /.test(f.oracle || '')) for (const l of f.oracle.split(f.name).join('~').split(String(f.name || '\u0000').split(',')[0]).join('~').split('\n')) {
+      if (LAYER_RE.some(([k, re]) => k !== 'baseAll' && re.test(l)) || (/ have base power/.test(l) && LAYER_RE.find(([k]) => k === 'baseAll')[1].test(l) && !/, have |lose/.test(l)) || /^(?:~|This creature) is the chosen type in addition|every creature type\. The same|with an everything counter/.test(l)) continue; // read above, or further down
+      const r = readTypeLine(l);
+      if (r) out.push(['are', null, r, i]);
     }
     d._lf = out.length ? out : null;
   }
@@ -77,8 +88,18 @@ function computeGlobalLayerFx() {
       const x = G.s.cards[iid];
       if (!x || x.phasedOut || x.faceDown) continue;
       const f = layerFlags(x.def);
-      if (f) for (const [k, m] of f) out.push({ k, m, src: x, ts: x.ts || 0 });
+      if (f) for (const [k, m, r, face] of f) if (!r || face === (x.face || 0) || (x.unlocked && x.unlocked[face])) out.push({ k, m, r, src: x, ts: x.ts || 0 });
     }
+  // Blood Moon turns Urborg into a Mountain with no other abilities, so its own sentence stops counting
+  const moon = out.find((g) => g.k === 'bloodMoon' || (g.k === 'are' && g.r.landSet && /^nonbasic lands$/i.test(g.r.subj)));
+  if (moon) for (let i = out.length - 1; i >= 0; i--) if (out[i].k === 'are' && out[i] !== moon && /\bLand\b/.test(printedTypes(out[i].src)) && !/\bBasic\b/.test(printedTypes(out[i].src))) out.splice(i, 1);
+  // "As long as …" / "During your turn, …": looked at once per pass (what's asked meanwhile sees the effects without a condition)
+  if (out.some((g) => g.r && g.r.cond)) {
+    const old = glfCache;
+    glfCache = { s: G.s, v: G.s.bfv || 0, out: out.filter((g) => !(g.r && g.r.cond)) };
+    const was = readCache.on; readCache.on = false;
+    try { for (let i = out.length - 1; i >= 0; i--) { const g = out[i]; if (g.r && g.r.cond && !(condHook() && condHook()(g.r.cond.toLowerCase(), { me: g.src.controller, src: g.src, did: [], unknown: [] }) === true)) out.splice(i, 1); } } finally { glfCache = old; readCache.on = was; }
+  }
   if (readCache.on) readCache.layerFx = out;
   return out;
 }
@@ -96,6 +117,7 @@ function applyTypes(t, ty) {
     sub = ty.sub || '';
   } else {
     if (ty.add && !new RegExp('\\b' + ty.add + '\\b').test(main)) main = (main.replace(/\bCreature\b/, '').trim() + ' ' + ty.add + (/\bCreature\b/.test(main) && ty.add !== 'Creature' ? ' Creature' : '')).replace(/\s+/g, ' ').trim();
+    for (const a of ty.adds || []) if (!new RegExp('\\b' + a + '\\b').test(main)) main = a === 'Creature' ? `${main} Creature` : /\bCreature\b/.test(main) ? main.replace(/\bCreature\b/, `${a} Creature`) : `${main} ${a}`;
     if (ty.subSet !== undefined) sub = ty.subSet;
     if (ty.remove) main = main.replace(new RegExp('\\b' + ty.remove + '\\b'), '').replace(/\s+/g, ' ').trim(); // Weeping Angel: "isn't a creature until end of turn"
     if (ty.legendary && !/\bLegendary\b/.test(main)) main = 'Legendary ' + main;
@@ -104,6 +126,19 @@ function applyTypes(t, ty) {
   }
   return sub ? `${main} — ${sub}` : main;
 }
+// "X are Y" (typefx.js): what it does to this one's type line
+function areTypes(g, inst, fx) {
+  const r = g.r, when = (t) => covers(r, inst, t, g.src), put = (ty) => fx.push({ ts: g.ts, ty, when });
+  const chosen = g.src.chosenType || g.src.chosenLandType;
+  if (r.notCreature) put({ remove: 'Creature' });
+  if (r.noSubs) put({ subSet: '' });
+  if (r.chosen === 'set' && chosen) put({ subSet: chosen });
+  if (r.chosen === 'second' && g.src.chosenType2) put({ subSet: g.src.chosenType2 }); // Illusionary Terrain
+  if (r.subSet !== undefined) put({ subSet: r.subSet });
+  // all in one step: after "becomes a creature" the sentence may no longer describe it ("noncreature artifacts …")
+  if (r.add.length || r.subAdd.length || r.legendary || (r.chosen === 'add' && chosen)) put({ add: r.add[0], adds: r.add.slice(1), subAdd: [...r.subAdd, ...(r.chosen === 'add' && chosen ? [chosen] : [])].join(' '), legendary: r.legendary });
+}
+const areCovers = (g, inst, tl) => g.k === 'are' && covers(g.r, inst, tl, g.src);
 function typeFxOf(inst, base) {
   const fx = [];
   // a crewed Vehicle or a Spacecraft stationed past its "It's an artifact creature at N+" is a creature: say so in its type line,
@@ -134,15 +169,10 @@ function typeFxOf(inst, base) {
       else if (g.k === 'bloodMoon') fx.push({ ts: g.ts, ty: { subSet: 'Mountain' }, when: (t) => /\bLand\b/.test(t.split('—')[0]) && !/\bBasic\b/.test(t.split('—')[0]) });
       else if (g.k === 'baseAll' && g.m[4] && baseAllCovers(g, inst)) fx.push({ ts: g.ts, ty: { subAdd: g.m[4] }, when: (t) => /\bCreature\b/.test(t.split('—')[0]) });
       else if (g.k === 'lattice') fx.push({ ts: g.ts, ty: { add: 'Artifact' } });
-      else if (g.k === 'encroach' && g.src.controller === inst.controller) fx.push({ ts: g.ts, ty: { add: 'Artifact' }, when: (t) => !/\bLand\b/.test(t.split('—')[0]) });
-      else if (g.k === 'adapt' && g.src.chosenType && g.src.controller === inst.controller) fx.push({ ts: g.ts, ty: g.m[1] ? { subAdd: g.src.chosenType } : { subSet: g.src.chosenType }, when: (t) => /\bCreature\b/.test(t.split('—')[0]) });
+      else if (g.k === 'are') areTypes(g, inst, fx);
     }
-  // Encroaching Mycosynth also covers permanent spells you control and nonland permanent cards you own elsewhere
-  if (inst.zone !== 'battlefield' && G.s) {
-    const pid = inst.zone === 'stack' ? inst.controller || inst.owner : inst.owner;
-    for (const g of globalLayerFx())
-      if (g.k === 'encroach' && g.src.controller === pid) fx.push({ ts: g.ts, ty: { add: 'Artifact' }, when: (t) => !/\b(?:Land|Instant|Sorcery)\b/.test(t.split('—')[0]) });
-  }
+  // "The same is true for creature spells you control and creature cards you own that aren't on the battlefield"
+  if (inst.zone !== 'battlefield' && G.s && inst.zone) for (const g of globalLayerFx()) if (g.k === 'are' && g.r.elsewhere) areTypes(g, inst, fx);
   return fx.sort((a, b) => a.ts - b.ts);
 }
 // Ultima, Origin of Oblivion: "For as long as that land has a blight counter on it, it loses all land types and abilities and has "{T}: Add {C}.""
@@ -185,6 +215,7 @@ function colorFx(inst) {
     for (const g of globalLayerFx()) {
       if (g.k === 'latticeColor') continue;
       else if (g.k === 'painter' && g.src.chosenColor) fx.push({ ts: g.ts, c: { add: [g.src.chosenColor] } });
+      else if (g.k === 'are' && g.r.colors && areCovers(g, inst, typeLine(inst))) fx.push({ ts: g.ts, c: { set: g.r.colors } });
       else if (g.k === 'shifting' && g.src.chosenColor && !isLand(inst)) fx.push({ ts: g.ts, c: { set: [g.src.chosenColor] } });
     }
   return fx.sort((a, b) => a.ts - b.ts);
@@ -201,6 +232,8 @@ export function lostAbilitiesAt(inst) {
       const creature = fx.some((g) => g.k === 'humility' || g.k === 'dressDown') && isCreature(inst);
       for (const g of fx) {
         if ((g.k === 'humility' || g.k === 'dressDown') && creature) lt = Math.max(lt, g.ts || 1);
+        if (g.k === 'are' && (!g.r.chosen || g.src.chosenType) && (g.r.loseAll || g.r.landSet) && !(g.r.landSet && g.r.subAdd.length) && areCovers(g, inst, g.r.landSet ? printedTypes(inst) : typeLine(inst))) lt = Math.max(lt, g.ts || 1);
+        if (g.k === 'frost' && g.src.attachedTo === inst.iid && colorsOf(inst).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[g.m[1]])) lt = Math.max(lt, g.ts || 1);
         if (g.k === 'bloodMoon' && /\bLand\b/.test(printedTypes(inst).split('—')[0]) && !/\bBasic\b/.test(printedTypes(inst))) lt = Math.max(lt, g.ts || 1);
       }
     }
@@ -274,6 +307,7 @@ export function hasSubtype(inst, t) {
   if (maskwood(inst) && /^[A-Za-z][\w' -]*$/.test(t) && !NOT_CREATURE_TYPE.test(t) && !LAND_TYPES.test(t)) {
     if (!/^(creature|artifact|enchantment|land|planeswalker|instant|sorcery|battle|kindred|tribal|legendary|token|basic|snow|nonland|noncreature|card|spell|permanent)$/i.test(t)) return true;
   }
+  if (inst.zone === 'battlefield' && G.s && isCreature(inst) && !NOT_CREATURE_TYPE.test(t) && !LAND_TYPES.test(t) && globalLayerFx().some((g) => g.k === 'are' && g.r.allTypes && areCovers(g, inst, typeLine(inst)))) return true;
   if (everythingCounter(inst)) {
     if (isLand(inst) && LAND_TYPES.test(t)) return true;
     if (!isLand(inst) && isCreature(inst) && !NOT_CREATURE_TYPE.test(t) && !LAND_TYPES.test(t)) return true;
@@ -320,10 +354,11 @@ export function isCreature(i) {
   if (i.zone === 'battlefield' && treasured(i)) return false; // Vraska / Minimus Containment: a Treasure artifact, nothing else
   if (i.impending && (i.counters || {}).time > 0) return false;
   // layer 4: Opalescence, March of the Machines, Song of the Dryads, Darksteel Mutation… can make it a creature or stop it being one
-  const layered = (i.layerFx && i.layerFx.some((e) => e.types)) || (i.zone === 'battlefield' && globalLayerFx().some((g) => g.k === 'opal' || g.k === 'march'));
+  const layered = (i.layerFx && i.layerFx.some((e) => e.types)) || (i.zone === 'battlefield' && globalLayerFx().some((g) => g.k === 'opal' || g.k === 'march' || (g.k === 'are' && (g.r.notCreature || g.r.add.includes('Creature')))));
   if (layered) {
     if (/\bCreature\b/.test(typeLine(i).split('—')[0])) return true;
     if ((i.layerFx || []).some((e) => e.types && e.types.set)) return false;
+    if (globalLayerFx().some((g) => g.k === 'are' && g.r.notCreature && areCovers(g, i, printedTypes(i)))) return false;
     if ((i.layerFx || []).some((e) => e.types && e.types.remove === 'Creature')) return false; // Weeping Angel
   }
   const base = (face(i).typeLine || DB[i.def].typeLine).split('—')[0];
@@ -382,14 +417,16 @@ const plainCache = new Map();
 let plainCacheGame = null;
 function plainKey(inst) {
   if (inst.unlocked || (inst.merged && inst.merged.length) || inst.kohChosen || inst.pairedWith || inst.grantedText || inst.craftedFrom || inst.isCommander
-    || inst.chosenCardType || inst.chosenMode || inst.chosenType || inst.becameTreasure || inst.minimusBy || inst.larcenistBy || inst.becomeAs || inst.chosenName) return null;
+    || inst.chosenCardType || inst.chosenMode || inst.chosenType || inst.chosenAbilities || inst.becameTreasure || inst.minimusBy || inst.larcenistBy || inst.becomeAs || inst.chosenName) return null;
   if (inst.auraBuffs) for (const k in inst.auraBuffs) return null;
   const s = G.s;
   const ctl = inst.controller || inst.owner;
   const P = ctl && s.players[ctl];
   if (!P) return null;
   // permanents that grant abilities to others make the text depend on the whole board
-  if (inst.zone === 'battlefield' && anyGrantSource(ctl)) return null;
+  if (inst.zone !== 'battlefield' && anyCardGiver()) return null;
+  if (globalLayerFx().some((g) => g.k === 'jailer' || (g.k === 'are' && g.r.keepMana))) return null;
+  if (inst.zone === 'battlefield' && (anyGrantSource(ctl) || anyGiver())) return null;
   const cs = inst.counters || {};
   return { def: inst.def, face: inst.face || 0, zone: inst.zone, ctl, spd: (P.speed || 0) >= 4, lv: cs.level || 0, ch: cs.charge || 0, cl: inst.classLevel || 0, x: inst.extraText || '', e: inst.eotText || '' };
 }
@@ -420,7 +457,7 @@ export function oracle(inst) {
     const hit = readCache.oracle.get(twin);
     if (hit !== undefined) return hit;
     const v = oracleRaw(twin);
-    readCache.oracle.set(twin, v);
+    if (grantDepth === 0) readCache.oracle.set(twin, v);
     return v;
   }
   return oracleRaw(inst);
@@ -459,7 +496,7 @@ const PRINTED_RE = {
   landGrant: /(?:^|\n)Lands you control have "/,
   pwGrant: /Planeswalkers you control have "/,
   cmdGrant: /Commander creatures you own have "/,
-  latticeMana: /Players may spend mana as though it were mana of any color/i,
+  latticeMana: /(?:Players|You) may spend mana as though it were mana of any color\./i,
 };
 // any face of the card could grant it (so a transform doesn't change who is a candidate; the loop reads the current face)
 const printedCache = new Map();
@@ -518,6 +555,8 @@ function oracleRaw(inst) {
     }
   }
   text = maxSpeedText(text, inst.controller || inst.owner);
+  if (G.s && inst.zone === 'graveyard' && globalLayerFx().some((g) => g.k === 'jailer')) return ''; // Yixlid Jailer
+  if (G.s && inst.zone === 'battlefield' && globalLayerFx().some((g) => g.k === 'are' && g.r.keepMana && areCovers(g, inst, typeLine(inst)))) text = text.split('\n').filter((l) => /: Add\b/.test(l)).join('\n'); // Blood Sun
   if (inst.extraText) text += '\n' + inst.extraText;
   // Koh, the Face Stealer: "Koh has all activated and triggered abilities of the last chosen card."
   if (inst.kohChosen && DB[inst.kohChosen] && inst.zone === 'battlefield') {
@@ -532,7 +571,10 @@ function oracleRaw(inst) {
   // Harold and Bob: "Enchanted Forest has '…'" — only while that Aura is still attached
   if (inst.grantedText && G.s && G.s.cards[inst.grantedBy] && G.s.cards[inst.grantedBy].zone === 'battlefield' && G.s.cards[inst.grantedBy].attachedTo === inst.iid) text += '\n' + inst.grantedText;
   if (inst.eotText) text += '\n' + inst.eotText; // "until end of turn, it gains \"…\"" (Trash the Town)
-  for (const b of Object.values(inst.auraBuffs || {})) if (b.text) text += '\n' + b.text;
+  for (const [src, b] of Object.entries(inst.auraBuffs || {})) {
+    if (b.text) text += '\n' + b.text;
+    for (const c of b.conds || []) if (c.text && auraCondOk(inst, c, src)) text += '\n' + c.text;
+  }
   // Locus of Enlightenment: "has each activated ability of the exiled cards used to craft it" (once each turn)
   if (inst.craftedFrom && /has each activated ability of the exiled cards used to craft it/i.test(text)) {
     for (const u of inst.craftedFrom) {
@@ -637,18 +679,22 @@ function oracleRaw(inst) {
       for (const m of raw.matchAll(/Commander creatures you own have "([^"]+)"/g)) text += '\n' + m[1].replace(/\bthis creature\b/gi, '~');
     }
   }
+  if (inst.zone !== 'battlefield' && G.s && anyCardGiver()) text += cardLines(inst, text); // "Artifact spells you cast have convoke"
+  if (inst.zone === 'battlefield' && G.s) text += grantedLines(inst, text); // everything else one permanent gives another (grants.js)
   // Serra's Emissary: "As ~ enters, choose a card type. You and creatures you control have protection from the chosen type."
   if (inst.chosenCardType) text = text.replace(/protection from the chosen (?:card )?type/gi, `protection from ${inst.chosenCardType.toLowerCase()}s`);
   // Sieges: keep only the chosen bullet
   if (inst.chosenMode) {
     text = text.split('\n').map((l) => {
-      const bm = l.match(/^• ([A-Z][a-z]+) — (.+)$/);
+      const bm = l.match(/^• ([A-Z][A-Za-z]+) — (.+)$/);
       if (!bm) return l;
       return bm[1] === inst.chosenMode ? bm[2] : null;
     }).filter((l) => l !== null).join('\n');
-  } else if (/(?:^|\n)As [^,\n]+ enters(?: the battlefield)?, choose ([A-Z][a-z]+) or ([A-Z][a-z]+)\./.test(text)) {
-    text = text.split('\n').filter((l) => !/^• [A-Z][a-z]+ — /.test(l)).join('\n'); // nothing chosen yet
+  } else if (/(?:^|\n)As [^,\n]+ enters(?: the battlefield)?, choose ([A-Z][A-Za-z]+) or ([A-Z][A-Za-z]+)\./.test(text)) {
+    text = text.split('\n').filter((l) => !/^• [A-Z][A-Za-z]+ — /.test(l)).join('\n'); // nothing chosen yet
   }
+  if (inst.chosenAbilities) text = text.replace(/each of the chosen abilities/g, inst.chosenAbilities.join(' and ')); // Greymond
+  if (inst.chosenType && BASICS.concat(['Desert', 'Gate', 'Cave', 'Town']).includes(inst.chosenType)) text = text.replace(/landwalk of the chosen type/gi, `${inst.chosenType.toLowerCase()}walk`); // Traveler's Cloak
   // "As ~ enters, choose a creature type" (Herald's Horn, Vanquisher's Banner…): write the choice into the text
   if (inst.chosenType) {
     const T = inst.chosenType;
@@ -678,11 +724,25 @@ function kwInTextRaw(text, kw) {
   for (const l of text.split('\n')) {
     const line = l.replace(/\([^)]*\)/g, '').trim();
     if (!KW_LINE.test(line)) continue;
-    for (const part of line.toLowerCase().split(/, /)) if (part === kw || part.startsWith(kw + ' ')) return true;
+    for (const part of line.toLowerCase().split(/, /)) if (part === kw || (kw !== 'hexproof' && part.startsWith(kw + ' '))) return true;
   }
   return false;
 }
 
+// "Ward—Pay 2 life.", "Flying; swampwalk", "Ward {X}, where X is …": a keyword line with a cost or an unusual list. (The card database also lists
+// keywords a card only mentions, so "creature token with haste" or "has hexproof as long as it's untapped" mustn't count.)
+function kwListed(text, kw) {
+  for (const l of text.split('\n')) {
+    const line = l.replace(/\([^)]*\)/g, '').trim().toLowerCase();
+    if (!line.includes(kw)) continue;
+    if (kw === 'ward' && /^[^.,:"]+? has ward \{[^}]+\}/.test(line) && !/ as long as |^(?:enchanted|equipped|other|each) /.test(line)) return true; // Minthara
+    const head = line.split('—')[0];
+    if (/[":.•]/.test(head.replace(/\.$/, '')) && !/^ward /.test(line)) continue;
+    if (/\b(?:has|have|had|gains?|gets?|when|whenever|until|enters?|create|is|are|may|target|choose|put|with|if|as long)\b/.test(head.replace(/, where x is .*$/, ''))) continue;
+    for (const part of head.split(/[,;] */)) { const p = part.trim(); if (p === kw || (kw !== 'hexproof' && p.startsWith(kw + ' '))) return true; }
+  }
+  return false;
+}
 // Keywords a permanent has that aren't printed on it (from Auras, Equipment, anthems, counters, spells, its own "as long as …"),
 // and printed ones it has lost — for the badges on the card
 const KW_SHOW = ['flying', 'first strike', 'double strike', 'deathtouch', 'lifelink', 'trample', 'vigilance', 'haste', 'reach', 'menace', 'hexproof', 'indestructible',
@@ -708,11 +768,11 @@ export function keywordChanges(inst) {
 
 export function grantsOf(inst) {
   const g = [...(inst.grants || []), ...(inst.eotGrants || [])];
-  for (const b of Object.values(inst.auraBuffs || {})) {
+  for (const [src, b] of Object.entries(inst.auraBuffs || {})) {
     g.push(...b.grants);
-    for (const c of b.conds || []) if (auraCondOk(inst, c)) g.push(...c.kws);
+    for (const c of b.conds || []) if (c.kws.length && auraCondOk(inst, c, src)) g.push(...c.kws);
   }
-  if (inst.zone === 'battlefield') g.push(...staticMods(inst, helpers).grants);
+  if (inst.zone === 'battlefield') g.push(...staticMods(inst, helpers).grants, ...sharedKws(inst));
   return g;
 }
 
@@ -723,7 +783,9 @@ export function hasKw(inst, kw) {
   if (inst.textIs != null) return inst.textIs.split('\n').some((l) => !/[.:"]/.test(l.replace(/\([^)]*\)/g, '')) && new RegExp('\\b' + kw.replace(/[^a-z ]/g, '') + '\\b', 'i').test(l.replace(/\([^)]*\)/g, ''))) || (inst.grants || []).includes(kw) || (inst.eotGrants || []).includes(kw);
   if (G.s && inst.losesUntil && inst.losesUntil.until > G.s.turn && inst.losesUntil.kws.includes(kw)) return false;
   if (inst.lostKws && inst.lostKws.includes(kw)) return false;
+  if (G.s && keywordBan(inst, kw)) return false; // the Archetypes
   if (inst.auraBuffs) for (const k in inst.auraBuffs) if (inst.auraBuffs[k].loses && inst.auraBuffs[k].loses.includes(kw)) return false; // Colossus Hammer
+  if (inst.auraBuffs && G.s) for (const k in inst.auraBuffs) for (const c of inst.auraBuffs[k].conds || []) if (c.loses === kw && auraCondOk(inst, c, k)) return false; // Short Circuit
   if (kw === 'defender' && inst.lostDefender) return false; // Guardian of the Ages
   if (G.s && inst.eotLoses && inst.eotLoses.turn === G.s.turn && inst.eotLoses.kws.includes(kw)) return false; // "target creature loses flying until end of turn"
   // Shadowspear / Arcane Lighthouse: "Permanents your opponents control lose hexproof and indestructible until end of turn"
@@ -755,7 +817,7 @@ function hasKwRaw(inst, kw) {
   for (const e of inst.layerFx || []) if ((e.grants || []).includes(kw)) return true;
   if (gone && !inst.lostAbilities) {
     // Humility / Dress Down / an Aura: abilities granted after it still apply
-    const is = (g) => g === kw || String(g).startsWith(kw + ' ');
+    const is = (g) => g === kw || (kw !== 'hexproof' && String(g).startsWith(kw + ' ')); // "hexproof from black" isn't hexproof
     if ((inst.eotGrants || []).some(is)) return true;
     for (const b of Object.values(inst.auraBuffs || {})) if (stampOf(b) > gone && (b.grants || []).some(is)) return true;
     if (inst.zone === 'battlefield' && G.s) for (const x of staticMods(inst, helpers).timed || []) if (x.ts > gone && is(x.kw)) return true;
@@ -763,7 +825,7 @@ function hasKwRaw(inst, kw) {
   }
   if (inst.lostAbilities) {
     // Layer 6 by timestamp: abilities granted after it lost its abilities still apply
-    const is = (g) => g === kw || String(g).startsWith(kw + ' ');
+    const is = (g) => g === kw || (kw !== 'hexproof' && String(g).startsWith(kw + ' ')); // "hexproof from black" isn't hexproof
     // an Aura that says "it has defender and loses all other abilities" still grants its own keywords
     if (String(inst.lostAbilities).startsWith('aura:')) {
       const b = (inst.auraBuffs || {})[inst.lostAbilities.slice(5)];
@@ -776,12 +838,11 @@ function hasKwRaw(inst, kw) {
     if (inst.zone === 'battlefield' && G.s) for (const x of staticMods(inst, helpers).timed || []) if (x.ts > lt && is(x.kw)) return true;
     return false;
   }
-  for (const g of grantsOf(inst)) if (g === kw || g.startsWith(kw + ' ')) return true;
+  for (const g of grantsOf(inst)) if (g === kw || (kw !== 'hexproof' && g.startsWith(kw + ' '))) return true;
   if (inst.faceDown) return false;
   const text = oracle(inst);
   const d = DB[inst.def];
-  if (d.keywords.includes(kw) && new RegExp('\\b' + kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(text)) return true;
-  return kwInText(text, kw);
+  return kwInText(text, kw) || (d.keywords.includes(kw) && kwListed(text, kw));
 }
 
 // "Annihilator 2", "Bushido 1", "Toxic 3" → the number (summing every instance)
@@ -794,6 +855,9 @@ export function kwNum(inst, name) {
     const m = g.match(new RegExp('^' + name.toLowerCase() + ' (\\d+)'));
     if (m) n += +m[1];
   }
+  // Ulamog, the Defiler: "Ulamog has annihilator X, where X is the number of +1/+1 counters on it."
+  const w = !n && inst.zone === 'battlefield' && oracle(inst).match(new RegExp('(?:^|\\n)[^\\n".]*? has ' + name + ' X, where X is (?:the number of )?([^.\\n]+)', 'i'));
+  if (w) n += countPhrase(inst.controller, w[1].replace(/ \(.*$/, ''), helpers, inst.iid) || 0;
   return n;
 }
 // "Ward {2}", "Echo {2}{R}", "Flashback—Sacrifice a creature." → the cost text
@@ -822,8 +886,15 @@ export function lostKw(inst, kw) {
 export function protections(inst) {
   const out = [];
   if (lostKw(inst, 'protection')) return out;
-  for (const m of oracle(inst).matchAll(/(?<!(?:have|gain) )[Pp]rotection from ([a-z ,]+?)(?:\.|\n|$)/g))
-    out.push(...m[1].split(/, and from | and from |, from | from /).map((x) => x.trim()));
+  // its own keyword lines only ("Flying, protection from black (…)"), not lines that mention protection ("… token with protection from white")
+  for (const l of oracle(inst).split('\n')) {
+    const m = /[Pp]rotection from/.test(l) && l.replace(/\([^)]*\)/g, '').trim().match(/^(?:[A-Za-z ,;]+?[,;] )?[Pp]rotection from ([\w' ,;-]+?)\.?$/);
+    if (m && !/\b(?:has|have|gains?|gets?|with|until|enters?|as long as)\b/.test(l.replace(/\([^)]*\)/g, '').replace(/with (?:the most life|(?:power|toughness|mana value|flying)[^,]*)/g, ''))) out.push(...m[1].replace(/;.*/, '').split(/,? and from |, from | from /).flatMap((x) => { const p = x.trim().split(/, (?=(?:flying|trample|haste|vigilance|menace|first strike|double strike|deathtouch|lifelink|indestructible|reach|ward|hexproof)\b)/i)[0]; return p; }).filter(Boolean));
+  }
+  if (/each mana value/.test(oracle(inst))) { // Lavabrink Venturer, Haktos
+    if (/protection from each mana value of the chosen quality/i.test(oracle(inst)) && inst.chosenMode) out.push(`mana value ${String(inst.chosenMode).toLowerCase()}`);
+    if (/protection from each mana value other than the chosen number/i.test(oracle(inst)) && inst.chosenNumber != null) out.push(`mana value not ${inst.chosenNumber}`);
+  }
   for (const g of grantsOf(inst)) {
     const m = g.match(/^protection from (.+)$/);
     if (m) out.push(m[1]);
@@ -832,6 +903,18 @@ export function protections(inst) {
   return out;
 }
 
+// "Hexproof from artifacts, creatures, and enchantments", "hexproof from each of its colors": what it can't be targeted by, for its opponents
+export function hexproofFrom(inst, src) {
+  if (!src || lostKw(inst, 'hexproof') || (G.s && inst.losesUntil && inst.losesUntil.until > G.s.turn && inst.losesUntil.kws.includes('hexproof'))) return false;
+  const list = [], put = (t) => list.push(...t.split(/,? and (?:from )?|, (?:from )?/).map((x) => x.trim()).filter(Boolean));
+  for (const l of oracle(inst).split('\n')) {
+    const m = /hexproof from/i.test(l) && l.replace(/\([^)]*\)/g, '').trim().match(/^(?:[A-Za-z ,;]+?[,;] )?[Hh]exproof from ([\w' ,-]+?)\.?$/);
+    if (m && !/\b(?:has|have|gains?|until|as long as)\b/.test(l.replace(/\([^)]*\)/g, ''))) /activated and triggered abilities/.test(m[1]) ? list.push('abilities') : put(m[1]);
+  }
+  for (const g of grantsOf(inst)) { const m = g.match(/^hexproof from (.+)$/); if (m) /activated and triggered abilities/.test(m[1]) ? list.push('abilities') : put(m[1]); }
+  if (list.includes('abilities') && src.zone === 'battlefield') return true;
+  return list.length > 0 && protectedByList(list, src);
+}
 export function isProtectedFrom(inst, src) {
   if (!src) return false;
   return protectedByList(protections(inst), src);
@@ -847,6 +930,7 @@ export function playerProtectedFrom(pid, src) {
 function protectedByList(list, src) {
   for (const p of list) {
     if (p === 'everything') return true;
+    { const mv = p.match(/^mana value (odd|even|\d+|not \d+)$/); if (mv) { const v = DB[src.def] ? DB[src.def].cmc || 0 : 0; if (mv[1] === 'odd' ? v % 2 === 1 : mv[1] === 'even' ? v % 2 === 0 : /^not/.test(mv[1]) ? v !== +mv[1].slice(4) : v === +mv[1]) return true; continue; } }
     const cols = colorsOf(src);
     if (COLOR_WORDS[p.replace(/s$/, '')] && cols.includes(COLOR_WORDS[p.replace(/s$/, '')])) return true;
     if (p === 'each color' || p === 'all colors') if (cols.length) return true;
@@ -862,6 +946,15 @@ function protectedByList(list, src) {
     if (/^(land|battle|kindred)s?$/.test(p) && isType(src, p.replace(/s$/, '')[0].toUpperCase() + p.replace(/s$/, '').slice(1))) return true;
     const sub = p.replace(/s$/, '');
     if (/^[a-z]+$/.test(sub) && !COLOR_WORDS[sub] && hasSubtype(src, sub)) return true;
+    // "Demons", "Elves", "Arcane", "legendary creatures", "non-Spirit creatures", "permanents with corruption counters on them", "snow", "mana value 3 or greater"
+    let q;
+    if ((q = p.match(/^mana value (\d+) or (greater|less)$/))) { const v = DB[src.def] ? DB[src.def].cmc || 0 : 0; if (q[2] === 'greater' ? v >= +q[1] : v <= +q[1]) return true; continue; }
+    if ((q = p.match(/^permanents with (\w+) counters on them$/))) { if (src.zone === 'battlefield' && ((src.counters || {})[q[1]] || 0) > 0) return true; continue; }
+    if (p === 'permanents that were cast this turn') { if (src.zone === 'battlefield' && src.castTurn === G.s.turn) return true; continue; }
+    if (p === 'spells') { if (src.zone !== 'battlefield' && !src.token && !isLand(src)) return true; continue; }
+    if (/^(?:snow|legendary)$/.test(p)) { if (new RegExp(`\\b${p}\\b`, 'i').test(typeLine(src))) return true; continue; }
+    if (/^[A-Z][\w'-]+$/.test(p)) { if (hasSubtype(src, sing(p))) return true; continue; }
+    if ((q = p.match(/^(non-)?([A-Za-z]+) creatures$/)) && isCreature(src)) { const has = /^legendary$/i.test(q[2]) ? /\bLegendary\b/.test(typeLine(src)) : hasSubtype(src, q[2]); if (has === !q[1]) return true; }
   }
   return false;
 }
@@ -881,6 +974,8 @@ function cda(inst) {
   if (short !== nm && short.length > 2) o = o.split(short + "'s").join("~'s");
   if (first) o = o.split(first + "'s").join("~'s");
   o = o.replace(/\bthis (?:creature|vehicle|artifact)'s\b/gi, "~'s");
+  // "equal to 1 plus the number of …" → "… plus 1" (Nighthawk Scavenger, Allosaurus Rider)
+  o = o.replace(/(~'s (?:power|toughness|power and toughness)(?: is| are each)) equal to (\d+) plus (twice )?((?:the number of )?[^.]+?)\./gi, (x, a, n, tw, w) => `${a} equal to ${tw ? 'twice ' : ''}${w} plus ${n}.`);
   let m;
   if ((m = o.match(/~'s power and toughness are each equal to (?:the number of |your )?([^.]+?)(?: plus (\d+))?\./i))) {
     const v = countPhrase(inst.controller, m[1], helpers, inst.iid);
@@ -891,13 +986,13 @@ function cda(inst) {
     const v = countPhrase(inst.controller, m[1], helpers, inst.iid);
     if (v !== null && v !== undefined) return { p: v, t: m[3] ? v + +m[3] : m[4] ? +m[4] - v : countPhrase(inst.controller, m[1].replace('power', 'toughness'), helpers, inst.iid) || 0 };
   }
-  if ((m = o.match(/~'s power is equal to (?:the (?:total )?number of |your )?([^.]+?)\./i))) {
+  if ((m = o.match(/~'s power is equal to (?:the (?:total )?number of |your )?([^.]+?)(?: plus (\d+))?\./i))) {
     const v = countPhrase(inst.controller, m[1], helpers, inst.iid);
-    if (v !== null) return { p: v, t: null };
+    if (v !== null) return { p: v + (+m[2] || 0), t: null };
   }
-  if ((m = o.match(/~'s toughness is equal to (?:the number of |your )?([^.]+?)\./i))) {
+  if ((m = o.match(/~'s toughness is equal to (?:the number of |your )?([^.]+?)(?: plus (\d+))?\./i))) {
     const v = countPhrase(inst.controller, m[1], helpers, inst.iid);
-    if (v !== null) return { p: null, t: v };
+    if (v !== null) return { p: null, t: v + (+m[2] || 0) };
   }
   return null;
 }
@@ -908,7 +1003,17 @@ export function stampOf(o) {
   if (!o.ts) o.ts = nextStamp();
   return o.ts;
 }
+// Maha, Its Feathers Night: "Creatures your opponents control have base toughness 1."
+function baseT(inst, t) {
+  if (inst.zone !== 'battlefield' || !G.s) return t;
+  for (const g of globalLayerFx()) if (g.k === 'are' && g.r.baseT !== undefined && areCovers(g, inst, typeLine(inst))) t = g.r.baseT;
+  return t;
+}
 export function basePT(inst) {
+  const v = basePTRaw(inst);
+  return v && !inst.faceDown ? { ...v, t: baseT(inst, v.t) } : v;
+}
+function basePTRaw(inst) {
   if (inst.faceDown) return { p: 2, t: 2 };
   // Layer 7b: effects that set base power and toughness — the latest one wins
   {
@@ -917,7 +1022,7 @@ export function basePT(inst) {
       if (!best || ts >= best.ts) best = { v, ts };
     };
     if (inst.setPT) consider(inst.setPT, stampOf(inst.setPT));
-    for (const b of Object.values(inst.auraBuffs || {})) if (b.base) consider(b.base, stampOf(b));
+    for (const [src, b] of Object.entries(inst.auraBuffs || {})) { if (b.base) consider(b.base, stampOf(b)); for (const c of b.conds || []) if (c.base && auraCondOk(inst, c, src)) consider(c.base, stampOf(b)); }
     if (inst.animated && inst.animated.p !== undefined && (!/Creature/.test((face(inst).typeLine || '').split('—')[0]) || inst.animated.setsPT)) consider({ p: inst.animated.p, t: inst.animated.t }, stampOf(inst.animated));
     for (const e of inst.layerFx || []) if (e.base) consider(e.base, e.ts);
     if (inst.zone === 'battlefield' && G.s) {
@@ -929,6 +1034,7 @@ export function basePT(inst) {
           if (g.k === 'humility' && /\bCreature\b/.test(tl.split('—')[0])) consider({ p: +g.m[1], t: +g.m[2] }, g.ts);
           else if (g.k === 'opal' && g.src.iid !== inst.iid && /\bEnchantment\b/.test(printedTypes(inst).split('—')[0]) && !/\bAura\b/.test(tl)) consider({ p: mv, t: mv }, g.ts);
           else if (g.k === 'march' && /\bArtifact\b/.test(printedTypes(inst).split('—')[0]) && !/\bCreature\b/.test(printedTypes(inst).split('—')[0])) consider({ p: mv, t: mv }, g.ts);
+          else if (g.k === 'are' && (g.r.base || g.r.baseMv || g.r.baseLoyalty) && (areCovers(g, inst, tl) || areCovers(g, inst, printedTypes(inst)))) consider(g.r.base || (g.r.baseMv ? { p: mv, t: mv } : { p: (inst.counters || {}).loyalty || 0, t: (inst.counters || {}).loyalty || 0 }), g.ts);
           else if (g.k === 'baseAll' && /\bCreature\b/.test(tl.split('—')[0]) && baseAllCovers(g, inst)) consider({ p: +g.m[2], t: +g.m[3] }, g.ts);
         }
       }
@@ -987,18 +1093,17 @@ const counterPT = (c) => {
 // Auras/Equipment buffs; "gets +1/+1 for each artifact you control" is counted live (Adaptive Omnitool, Lashwrithe)
 // "As long as enchanted creature is red, it gets +1/+1 and has double strike"
 const COLOR_CODE = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
-export function auraCondOk(inst, c) {
-  if (c.color) return colorsOf(inst).includes(COLOR_CODE[c.color]);
-  if (c.sub) return hasSubtype(inst, c.sub);
-  return false;
+export function auraCondOk(inst, c, src) {
+  const x = G.s && G.s.cards[src];
+  return !!x && hostCondOk(c, x, inst);
 }
 const auraSum = (inst, k) =>
   Object.entries(inst.auraBuffs || {}).reduce((a, [src, b]) => {
-    for (const c of b.conds || []) if (auraCondOk(inst, c)) a += c[k] || 0;
+    for (const c of b.conds || []) if (c[k] && auraCondOk(inst, c, src)) a += c[k] * (c.each ? hostCount(c.each, G.s.cards[src], inst) : 1);
     if (!b.each) return a + b[k];
     const sc = G.s && G.s.cards[src];
-    const v = sc ? countPhrase(sc.controller, b.each, helpers, sc.iid) || 0 : 0;
-    const v2 = sc && b.each2 ? countPhrase(sc.controller, b.each2.each, helpers, sc.iid) || 0 : 0;
+    const v = sc ? hostCount(b.each, sc, inst) : 0;
+    const v2 = sc && b.each2 ? hostCount(b.each2.each, sc, inst) : 0;
     return a + (k === 'p' ? b.perP : b.perT) * v + (b.each2 ? (k === 'p' ? b.each2.perP : b.each2.perT) * v2 : 0);
   }, 0) + (inst.eot ? inst.eot[k] : 0);
 
@@ -1078,7 +1183,51 @@ export function tapFodder(pid, kind, exclude = []) {
   const busy = (x) => (x.attacking || x.blocking ? 4 : 0) + (manaAbilityRaw(x) ? 2 : 0) + (x.sick && !hasKw(x, 'haste') ? 0 : 1);
   return pool.sort((a, b) => busy(a) - busy(b) || power(a) - power(b));
 }
+// "Whenever you tap a creature for mana, add an additional {G}" (Badgermole Cub), "If you tap a permanent for mana, it produces three times as much …"
+// (Nyxbloom Ancient), "If a land is tapped for mana, it produces {B} instead …" (Contamination): a card's text → what it does to mana
+const manaRuleCache = new Map();
+function manaRules(o) {
+  let v = manaRuleCache.get(o);
+  if (v) return v;
+  v = [];
+  for (const l0 of o.replace(/\([^)]*\)/g, '').replace(/"[^"]*"/g, '""').split('\n')) {
+    const l = l0.replace(/^[A-Z][\w' -]* — /, '').trim();
+    let m;
+    if ((m = l.match(/^If (?:(you) tap an? (.+?)|an? (.+?) (you control )?is tapped) for (two or more )?mana, it produces (twice|three times|\{[WUBRGC]\}|colorless|mana of a color of your choice)(.*)$/i))) {
+      const who = m[1] || m[4] ? 'you' : 'any', what = (m[2] || m[3]).toLowerCase() === 'permanent' ? '' : m[2] || m[3];
+      if (/^(?:twice|three)/i.test(m[6])) v.push({ who, what, times: /^twice/i.test(m[6]) ? 2 : 3 });
+      else v.push({ who, what, instead: /^\{/.test(m[6]) ? m[6][1].toUpperCase() : /^colorless/i.test(m[6]) ? 'C' : 'any', one: /and amount/.test(m[7]), min: m[5] ? 2 : 0 });
+      continue;
+    }
+    m = l.match(/^Whenever (you tap|a player taps) an? (.+?) for mana(?: while (.+?))?, (?:if (.+?), )?(?:that player adds|add) (.+?)\.?$/i);
+    let who = m && (/^you/i.test(m[1]) ? 'you' : 'any'), what = m && m[2], cond = m && (m[3] || m[4]), add = m && m[5];
+    if (!m) {
+      m = l.match(/^Whenever (?!enchanted|fortified|equipped)an? (.+?)( you control)? is tapped for mana, (?:its controller adds|add) (.+?)\.?$/i);
+      if (!m) continue;
+      who = m[2] ? 'you' : 'any'; what = m[1]; add = m[3]; cond = null;
+    }
+    if (/^while|for each other|chosen color|may add/i.test(add) || (cond && /this turn, that|not that player/i.test(cond))) continue;
+    if (/mana of any type (?:that|the) .+? produced/i.test(add)) v.push({ who, what, cond, same: true });
+    else if (/^(?:an additional )?(?:one|two) mana (?:of any color|in any combination)/i.test(add)) v.push({ who, what, cond, any: /two mana/i.test(add) ? 2 : 1 });
+    else { const syms = (add.split(/\. |, and /)[0].match(/\{([WUBRGC])\}/g) || []).map((x) => x[1]); if (syms.length) v.push({ who, what, cond, add: syms }); }
+  }
+  manaRuleCache.set(o, v);
+  return v;
+}
+// Summoning sick for abilities with {T}, unless "You may activate abilities of creatures you control as though those creatures had haste" (Thousand-Year Elixir)
+export function tapSick(c) {
+  if (!c.sick || !isCreature(c) || hasKw(c, 'haste')) return false;
+  if (!G.s || c.zone !== 'battlefield') return true;
+  return !G.s.players[c.controller].zones.battlefield.some((i) => { const x = G.s.cards[i], m = x && !x.phasedOut && /You may activate abilities of/.test(oracle(x)) && oracle(x).match(/You may activate abilities of (other )?creatures you control as though those creatures had haste/); return m && !abilitiesGone(x) && (!m[1] || x.iid !== c.iid); });
+}
 export function manaAbility(inst) {
+  const m = manaAbilityHere(inst);
+  // Stony Silence, Cursed Totem, Arrest; Yasharn (no Treasures), Angel of Jubilation
+  if (m && inst.zone === 'battlefield' && !isLand(inst) && manaBanned(inst)) return null;
+  if (m && m.sac && (costBan('sacrifice', inst, true) || treasureKept(inst))) return null;
+  return m;
+}
+function manaAbilityHere(inst) {
   if (readCache.on && inst && inst.zone === 'battlefield') {
     const t = cacheTwin(inst);
     if (t && t.grants === inst.grants && t.eotGrants === inst.eotGrants && t.auraBuffs === inst.auraBuffs) {
@@ -1097,7 +1246,7 @@ function manaAbilityNow(inst) {
   if (inst.onlyColorless) return inst.tapped || inst.phasedOut ? null : withExtraC(inst, { colors: ['C'], amount: 1 });
   if (blighted(inst)) return inst.tapped || inst.phasedOut ? null : withExtraC(inst, { colors: ['C'], amount: 1 });
   // an effect that gave it a mana ability (Imprisoned in the Moon: "{T}: Add {C}")
-  for (const e of inst.layerFx || []) if (e.mana) return isCreature(inst) && inst.sick && !hasKw(inst, 'haste') ? null : { colors: e.mana, amount: 1 };
+  for (const e of inst.layerFx || []) if (e.mana) return tapSick(inst) ? null : { colors: e.mana, amount: 1 };
   // it lost all abilities: no mana abilities of its own (Vraska's Treasure keeps the one it was given) — but a land with a
   // basic land type taps for that color (Blood Moon's Mountains, Song of the Dryads' Forest)
   if ((inst.lostAbilities && !treasured(inst)) || (!treasured(inst) && abilitiesGone(inst)) || (inst.layerFx || []).some((e) => e.types && e.types.set)) {
@@ -1107,7 +1256,10 @@ function manaAbilityNow(inst) {
       if (cols.length && (abilitiesGone(inst) || (inst.layerFx || []).some((e) => e.types && e.types.set))) return { colors: cols, amount: 1 };
     }
     if (inst.lostAbilities && !treasured(inst)) return null;
-    if (abilitiesGone(inst)) return null;
+    if (abilitiesGone(inst)) {
+      const given = globalLayerFx().filter((g) => g.k === 'are' && g.r.gains && areCovers(g, inst, printedTypes(inst))).flatMap((g) => g.r.gains).join('\n'); // Alpine Moon, Toxicrene
+      return /Add one mana of any color/.test(given) ? { colors: ['W', 'U', 'B', 'R', 'G'], amount: 1 } : null;
+    }
   }
   // Chrome Mox: "{T}: Add one mana of any of the exiled card's colors." — nothing exiled (or a colorless card): no mana
   if (/(?:^|\n)\{T\}: Add one mana of any of the exiled card's colors\./.test(oracle(inst)) && !abilitiesGone(inst)) {
@@ -1124,7 +1276,7 @@ function manaAbilityNow(inst) {
     // Astral Cornucopia: the same, with no restriction
     const ac = !qd && /(?:^|\n)\{T\}: Choose a color\. Add one mana of that color for each charge counter on [^.\n]+\.(?:$|\n)/.test(o2);
     if (ex || qd || ac) {
-      if (inst.tapped || inst.phasedOut || (isCreature(inst) && inst.sick && !hasKw(inst, 'haste'))) return null;
+      if (inst.tapped || inst.phasedOut || (tapSick(inst))) return null;
       const k = (inst.counters || {}).charge || 0;
       const big = { colors: ['W', 'U', 'B', 'R', 'G'], amount: k, oneColor: true, ...(qd ? { onlyFor: 'commander' } : {}) };
       const base = /(?:^|\n)\{T\}: Add \{C\}\{C\}\{C\}\./.test(o2) ? { colors: ['C'], amount: 3 } : null;
@@ -1146,7 +1298,7 @@ function manaAbilityNow(inst) {
   {
     const fm = oracle(inst).match(/(?:^|\n)\{([WUBRG])\/([WUBRG])\}, \{T\}: Add \{\1\}\{\1\}, \{\1\}\{\2\}, or \{\2\}\{\2\}\./);
     if (fm) {
-      if (inst.tapped || inst.phasedOut || (isCreature(inst) && inst.sick && !hasKw(inst, 'haste'))) return null;
+      if (inst.tapped || inst.phasedOut || (tapSick(inst))) return null;
       const base = /(?:^|\n)\{T\}: Add \{C\}\./.test(oracle(inst));
       return { colors: base ? ['C'] : [], amount: base ? 1 : 0, filterAlt: { colors: [fm[1], fm[2]], amount: 2, activation: 1 }, filterPair: [fm[1], fm[2]] };
     }
@@ -1156,7 +1308,7 @@ function manaAbilityNow(inst) {
     const xm = oracle(inst).match(/(?:^|\n)Exhaust\s*[—-]\s*\{([WUBRG])\}, \{T\}: Add (two|three|four|five) mana of any one color\./);
     if (xm) {
       const key = 'mana:' + xm[0].trim();
-      if (inst.tapped || inst.phasedOut || (inst.usedAbilities && inst.usedAbilities[key] === 'ever') || (isCreature(inst) && inst.sick && !hasKw(inst, 'haste'))) return null;
+      if (inst.tapped || inst.phasedOut || (inst.usedAbilities && inst.usedAbilities[key] === 'ever') || (tapSick(inst))) return null;
       return { colors: ['W', 'U', 'B', 'R', 'G'], amount: { two: 2, three: 3, four: 4, five: 5 }[xm[2]], oneColor: true, actColor: xm[1], exhaustKey: key, manualOnly: true };
     }
   }
@@ -1164,7 +1316,7 @@ function manaAbilityNow(inst) {
   {
     const dm = oracle(inst).match(/(?:^|\n)\{T\}, Tap an untapped ([a-z ]*?creature|[A-Z][\w-]+) you control: Add (one mana of any color|\{[WUBRGC]\})\./);
     if (dm && !manaAbilityRaw(inst)) {
-      if (inst.tapped || inst.phasedOut || (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) || !tapFodder(inst.controller, dm[1], [inst.iid]).length) return null;
+      if (inst.tapped || inst.phasedOut || (tapSick(inst)) || !tapFodder(inst.controller, dm[1], [inst.iid]).length) return null;
       return withExtraC(inst, { colors: /any color/.test(dm[2]) ? ['W', 'U', 'B', 'R', 'G'] : [dm[2][1]], amount: 1, tapOther: dm[1] });
     }
   }
@@ -1203,7 +1355,7 @@ function manaAbilityNow(inst) {
   {
     const o0 = oracle(inst);
     const em = o0.match(/\{T\}, Pay ((?:\{E\})+): Add ([^.\n]+)\./);
-    if (em && !inst.tapped && !inst.phasedOut && !(isCreature(inst) && inst.sick && !hasKw(inst, 'haste'))) {
+    if (em && !inst.tapped && !inst.phasedOut && !(tapSick(inst))) {
       const need = em[1].match(/\{E\}/g).length;
       const have = G.s && G.s.players[inst.controller] ? G.s.players[inst.controller].counters.energy || 0 : 0;
       const symsOf = (t) => (/mana of any color/i.test(t) ? ['W', 'U', 'B', 'R', 'G'] : (t.match(/\{[WUBRGC]\}/g) || []).map((x) => x[1]));
@@ -1266,30 +1418,40 @@ function manaAbilityNow(inst) {
       const base = r_.each || ((r_.colors || []).length === 1 ? Array(r_.amount || 1).fill(r_.colors[0]) : null);
       return base ? { ...r_, amount: base.length + 1, each: [...base, col], colors: [...new Set([...base, col])] } : { ...r_, amount: (r_.amount || 1) + 1, colors: [...new Set([...(r_.colors || []), col])], each: undefined };
     };
-    let doubles = 0;
+    let times = 1;
+    const swaps = [];
     for (const i of seats().flatMap((k) => G.s.players[k].zones.battlefield)) {
       const x = G.s.cards[i];
       if (!x || x.phasedOut) continue;
       const xr = DB[x.def].faces[x.face || 0].oracle || DB[x.def].faces[0].oracle || '';
-      if (!/(?:taps?|tapped) an? [^.]*?for mana|tap a permanent for mana|is tapped for mana|ability causes you to add/i.test(xr) || abilitiesGone(x)) continue; // cheap check on the printed text first
+      if (!/\btap(?:s|ped)? [^.]*?for (?:two or more )?mana|ability causes you to add/i.test(xr) || abilitiesGone(x)) continue; // cheap check on the printed text first
       const xo = oracle(x);
       const mine = x.controller === inst.controller;
-      if (land && isBasic && /Whenever a player taps a basic land for mana, that player adds one mana of any type that land produced/i.test(xo)) r = same(r);
-      if (land && /Whenever a player taps a land for mana, that player adds one mana of any type that land produced/i.test(xo)) r = same(r);
-      if (land && mine && /Whenever you tap a land for mana, add one mana of any type that land produced/i.test(xo)) r = same(r);
-      // Kinnan, Bonder Prodigy: nonland permanents (Sol Ring, mana dorks, Treasures with {T}) make one more
-      if (!land && mine && /Whenever you tap a nonland permanent for mana, add (?:one|an) (?:additional )?mana of any type that permanent produced/i.test(xo) && /\{T\}[^:\n]*: Add/.test(oracle(inst) + (r.text || ''))) r = same(r);
-      let tm;
-      if (land && mine && (tm = xo.match(/Whenever you tap an? (Plains|Island|Swamp|Mountain|Forest) for mana, add an additional \{([WUBRG])\}/i)) && hasSubtype(inst, tm[1])) r = addColor(r, tm[2].toUpperCase());
-      // Vernal Bloom, Gauntlet of Lethe-style: any player's land of a type
-      if (land && (tm = xo.match(/Whenever an? (Plains|Island|Swamp|Mountain|Forest) is tapped for mana, its controller adds an additional \{([WUBRG])\}/i)) && hasSubtype(inst, tm[1])) r = addColor(r, tm[2].toUpperCase());
+      for (const b of manaRules(xo)) {
+        if (b.who === 'you' && !mine) continue;
+        if (b.what && !(b.what === 'land with the same name as the exiled card' ? land && Object.values(G.s.cards).some((e) => e.zone === 'exile' && (e.exiledWith === x.iid || e.exiledLinked === x.iid) && DB[e.def].name === DB[inst.def].name) : b.what.split(/, or |, | or /).some((w) => G.thing && G.thing(inst, w, x, x.controller)))) continue;
+        if (b.cond && !(condHook() && condHook()(b.cond.toLowerCase(), { me: x.controller, src: x, did: [], unknown: [] }) === true)) continue;
+        // Kinnan and Roxanne: mana dorks, Sol Ring, Treasures; not an ability without {T}
+        if (b.what && !land && !/\{T\}[^:\n]*: Add/.test(oracle(inst) + (r.text || ''))) continue;
+        if (b.times) times *= b.times;
+        else if (b.instead) swaps.push(b);
+        else if (b.same) r = same(r);
+        else if (b.any) for (let k = 0; k < b.any; k++) r = { ...r, amount: (r.amount || 1) + 1, each: undefined, colors: ['W', 'U', 'B', 'R', 'G', ...((r.colors || []).includes('C') ? ['C'] : [])] };
+        else for (const col of b.add) r = addColor(r, col);
+      }
       if (land && isBasic && x.chosenColor && /Whenever a basic land is tapped for mana of the chosen color, its controller adds an additional one mana of that color/i.test(xo) && (r.colors || []).includes(x.chosenColor)) r = addColor(r, x.chosenColor);
       if (land && mine && x.chosenColor && /Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color/i.test(xo) && (r.colors || []).includes(x.chosenColor)) r = addColor(r, x.chosenColor);
-      if (mine && /If you tap a permanent for mana, it produces twice as much of that mana instead/i.test(xo)) doubles++;
     }
     // Molten Tide / High Tide: until end of turn
     for (const b of G.s.eotLandBonus || []) if (land && b.turn === G.s.turn && (!b.pid || b.pid === inst.controller) && hasSubtype(inst, b.type)) r = addColor(r, b.col);
-    if (doubles) r = same(r, (r.amount || 1) * (2 ** doubles - 1));
+    if (times > 1) r = same(r, (r.amount || 1) * (times - 1));
+    // Contamination, Infernal Darkness, Damping Sphere: "it produces {B} instead of any other type and amount"
+    for (const b of swaps) {
+      const n = r.amount || 1;
+      if (b.min && n < b.min) continue;
+      const k = b.one ? 1 : n, cols = b.instead === 'any' ? ['W', 'U', 'B', 'R', 'G'] : [b.instead];
+      r = { ...r, amount: k, colors: cols, each: cols.length === 1 && k > 1 ? Array(k).fill(cols[0]) : undefined };
+    }
   }
   const o = oracle(inst);
   const painful = new Set();
@@ -1333,6 +1495,11 @@ function grantedManaText(inst) {
     if (/^basic$/.test(w)) return /\bBasic\b/.test(typeLine(inst));
     if (/^tokens?$/.test(w)) return !!inst.token;
     if (/^nontoken$/.test(w)) return !inst.token;
+    if (/^(?:legendary|snow)$/.test(w)) return new RegExp(`\\b${w}\\b`, 'i').test(typeLine(inst)); // Esika: "Other legendary creatures you control"
+    if (/^enchantments?$/.test(w)) return isType(inst, 'Enchantment');
+    if (/^nonland$/.test(w)) return !isLand(inst);
+    if (/^noncreature$/.test(w)) return !isCreature(inst);
+    if (COLOR_WORDS[w]) return colorsOf(inst).includes(COLOR_WORDS[w]);
     return hasSubtype(inst, w[0].toUpperCase() + w.slice(1)) || hasSubtype(inst, sing(w[0].toUpperCase() + w.slice(1)));
   });
   // the permanents that grant mana abilities: the same for every card being checked, so worked out once per read pass
@@ -1351,7 +1518,10 @@ function grantedManaText(inst) {
   }
   for (const { x, raw } of sources) {
     for (const m of raw.matchAll(/(?:^|\n|\. )((?:[A-Z][^.\n"]*?)) (?:has|have)(?: [a-z ,]+? and)? "([^"]*\bAdd\b[^"]*)"/g)) {
-      const subj = m[1].trim().toLowerCase();
+      let subj = m[1].trim().toLowerCase().replace(/^(?!as long as)[a-z][a-z' ]+ — /, '');
+      const aslong = subj.match(/^as long as ([^,]+), (.+)$/); // The World Tree: "As long as you control six or more lands, lands you control have …"
+      if (aslong) { if (!(condHook() && condHook()(aslong[1], { me: x.controller, src: x, did: [], unknown: [] }) === true)) continue; subj = aslong[2]; }
+      if (aslong && /^(?:it|this creature|he|she|~)$/.test(subj) && !/enchanted|equipped/.test(aslong[1])) { if (x.iid === inst.iid) out.push(m[2]); continue; } // Honored Hierarch, Mul Daya Channelers
       if (/^(?:it|they|the token|the tokens)\b/.test(subj) || /\btreasures you control\b/.test(subj)) continue; // tokens it makes; Treasures are handled above
       let ok = false;
       if (/^(?:enchanted|equipped) (?:land|creature|permanent|artifact)\b/.test(subj)) ok = x.attachedTo === inst.iid;
@@ -1360,12 +1530,19 @@ function grantedManaText(inst) {
         if (mine && x.controller !== inst.controller) continue;
         const other = /\bother\b/.test(subj);
         if (other && x.iid === inst.iid) continue;
-        const words = subj.replace(/\byou control\b|\bother\b|^all\b|^each\b/g, ' ').trim().split(/\s+/).filter(Boolean);
-        ok = words.length > 0 && fits(words);
+        // Rishkar: "Each creature you control with a counter on it"; Great Divide Guide: "Each land and Ally you control"
+        const cn = subj.match(/ with an? (?:(\S+) )?counter on (?:it|them)$/);
+        if (cn && !Object.entries(inst.counters || {}).some(([k, v]) => v > 0 && (!cn[1] || k.toLowerCase() === cn[1]))) continue;
+        const rest = (cn ? subj.slice(0, cn.index) : subj).replace(/\byou control\b|\bother\b|^all\b|^each\b/g, ' ').trim();
+        ok = rest.split(/ and /).some((p) => { const words = p.trim().split(/\s+/).filter(Boolean); return words.length > 0 && fits(words); });
       }
+      // Katilda, Dawnhart Prime: "{T}: Add one mana of any of this creature's colors."
+      if (ok && /one mana of any of (?:this creature|this permanent|its)(?:'s)? ?colors/i.test(m[2])) { const cs = colorsOf(inst); if (cs.length) out.push(m[2].replace(/Add one mana of any of (?:this creature|this permanent|its)(?:'s)? ?colors/i, `Add ${cs.length > 1 ? cs.slice(0, -1).map((k) => `{${k}}`).join(', ') + ' or ' : ''}{${cs[cs.length - 1]}}`)); continue; }
       if (ok) out.push(m[2]);
     }
   }
+  // Alpine Moon: "… and they gain "{T}: Add one mana of any color.""
+  for (const g of globalLayerFx()) if (g.k === 'are' && g.r.gains && areCovers(g, inst, printedTypes(inst))) for (const t of g.r.gains) if (/\bAdd\b/.test(t) && !out.includes(t)) out.push(t);
   // Song of Freyalise / Rain of Filth: mana abilities granted for a while ("Until your next turn, creatures you control gain …")
   for (const g of G.s.tempManaGrants || []) {
     if (g.pid !== inst.controller) continue;
@@ -1433,7 +1610,7 @@ function manaAbilityRaw0(inst) {
   }
   // Nyx Lotus, Karametra's Acolyte-likes: "{T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color."
   if (/\{T\}: Choose a color\. Add an amount of mana of that color equal to your devotion to that color/i.test(o)) {
-    if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+    if (tapSick(inst)) return null;
     const dev = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
     const vals = Object.entries(dev).map(([k, w]) => [k, (G.s && countPhrase(inst.controller, `your devotion to ${w}`, helpers, inst.iid)) || 0]);
     const best = Math.max(...vals.map((v) => v[1]));
@@ -1486,7 +1663,7 @@ function manaAbilityRaw0(inst) {
   {
     const cc = /(?:^|\n)\{T\}: Add one mana of the chosen color\./.test(o) && !/\{T\}: Add \{/.test(o);
     if (cc && inst.chosenColor) {
-      if (inst.tapped || inst.phasedOut || (isCreature(inst) && inst.sick && !hasKw(inst, 'haste'))) return null;
+      if (inst.tapped || inst.phasedOut || (tapSick(inst))) return null;
       return withExtraC(inst, { colors: [inst.chosenColor], amount: 1 });
     }
   }
@@ -1503,7 +1680,7 @@ function manaAbilityRaw0(inst) {
   {
     const km = o.match(/\{T\}: Add an amount of \{([WUBRG])\} equal to your devotion to (white|blue|black|red|green)/i);
     if (km) {
-      if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+      if (tapSick(inst)) return null;
       const k = (G.s && countPhrase(inst.controller, `your devotion to ${km[2].toLowerCase()}`, helpers, inst.iid)) || 0;
       return k > 0 ? { colors: [km[1].toUpperCase()], amount: k } : null;
     }
@@ -1512,7 +1689,7 @@ function manaAbilityRaw0(inst) {
   {
     const fm = o.match(/(?:^|\n)\{T\}: Add (\{[WUBRGC]\})\.(?:\n|$)/);
     const pm = o.match(/(?:^|\n)\{(\d)\}, \{T\}: Add (one mana of any color|\{[WUBRGC]\}(?: or \{[WUBRGC]\})*)\.(?:\n|$)/);
-    if (fm && pm && !(isCreature(inst) && inst.sick && !hasKw(inst, 'haste'))) {
+    if (fm && pm && !(tapSick(inst))) {
       const paid = /any color/.test(pm[2]) ? ['W', 'U', 'B', 'R', 'G'] : pm[2].match(/\{([WUBRGC])\}/g).map((x) => x[1]);
       return { colors: [fm[1][1]], amount: 1, filterAlt: { colors: paid, amount: 1, activation: +pm[1] } };
     }
@@ -1521,7 +1698,7 @@ function manaAbilityRaw0(inst) {
   const use = usableMana(inst);
   rawUse = use;
   if (use) {
-    if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+    if (tapSick(inst)) return null;
     if (!use.any) return use.filter ? { ...use.filter } : null;
     for (const l of use.dropped) o = o.replace(l, '');
   }
@@ -1537,7 +1714,7 @@ function manaAbilityRaw0(inst) {
   {
     const om = o.match(/(?:^|\n)\{(\d)\}, \{T\}: Add one mana of any color in your commander's color identity\./i);
     if (om) {
-      if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+      if (tapSick(inst)) return null;
       const cols = commanderIdentity(inst.controller);
       const base = /(?:^|\n)\{T\}: Add \{C\}\./.test(o);
       if (!cols.length) return base ? { colors: ['C'], amount: 1 } : null;
@@ -1546,14 +1723,14 @@ function manaAbilityRaw0(inst) {
   }
   if (/(?:^|\n)\{T\}: Add one mana of any color in your commander's color identity/i.test(o)) {
     const cols = commanderIdentity(inst.controller);
-    if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+    if (tapSick(inst)) return null;
     return cols.length ? { colors: cols, amount: 1 } : null;
   }
   // Orb of Dragonkind: "{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons."
   {
     const om = o.match(/(?:^|\n)\{(\d)\}, \{T\}: Add (two|three) mana in any combination of colors\. Spend this mana only to cast ([A-Z][\w-]+) spells( or activate abilities of \3s)?\./);
     if (om) {
-      if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+      if (tapSick(inst)) return null;
       return { colors: ['W', 'U', 'B', 'R', 'G'], amount: om[2] === 'three' ? 3 : 2, combo: true, activation: +om[1], onlyFor: om[3], ...(om[4] ? { abilitiesOf: om[3] } : {}) };
     }
   }
@@ -1561,7 +1738,7 @@ function manaAbilityRaw0(inst) {
   {
     const am = o.match(/(?:^|\n)\{T\}: Add (two|three) mana in any combination of colors\.(?: Spend this mana only to cast spells from exile\.)?/);
     if (am && !/Spend this mana only to cast (?:creature|[A-Z])/.test(o)) {
-      if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+      if (tapSick(inst)) return null;
       return { colors: ['W', 'U', 'B', 'R', 'G'], amount: am[1] === 'three' ? 3 : 2, combo: true, ...(/only to cast spells from exile/.test(am[0]) ? { onlyFor: 'fromExile' } : {}) };
     }
   }
@@ -1569,7 +1746,7 @@ function manaAbilityRaw0(inst) {
   {
     const tc = o.match(/(?:^|\n)\{T\}: Add \{([WUBRGC])\} or one mana of the chosen color\./);
     if (tc) {
-      if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+      if (tapSick(inst)) return null;
       return { colors: [...new Set([tc[1], ...(inst.chosenColor ? [inst.chosenColor] : [])])], amount: 1 };
     }
   }
@@ -1594,13 +1771,13 @@ function manaAbilityRaw0(inst) {
   {
     const xm = o.match(/(?:^|\n)((?:\{[^}]+\})*),? ?\{T\}: Add X mana in any combination of colors, where X is ([^.]+)\./);
     if (xm && G.s) {
-      if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste')) return null;
+      if (tapSick(inst)) return null;
       const k = countPhrase(inst.controller, xm[2].replace(/^the /, ''), helpers, inst.iid) || 0;
       const act = (xm[1].match(/\{\d+\}/g) || []).reduce((a, x) => a + +x.slice(1, -1), 0) + (xm[1].match(/\{[WUBRGC]\}/g) || []).length;
       return k > act ? { colors: ['W', 'U', 'B', 'R', 'G'], amount: k, combo: true, ...(act ? { activation: act } : {}) } : null;
     }
   }
-  if (isCreature(inst) && inst.sick && !hasKw(inst, 'haste') && /\{T\}/.test(o)) {
+  if (tapSick(inst) && /\{T\}/.test(o)) {
     if (!isLand(inst)) return null;
   }
   // Gaea's Cradle, Priest of Titania, Cabal Coffers: "{T}: Add {G} for each …" (a {N} activation cost comes off the total)
@@ -1753,11 +1930,11 @@ function manaAbilityPlain(inst, o, produced) {
 // Auto-tapping that keeps your other spells castable: if the cheapest way to pay would strand a card in your hand
 // (or your commander) that you could otherwise also cast, pick a payment that leaves it castable.
 // Mycosynth Lattice: "Players may spend mana as though it were mana of any color." Colored symbols become generic.
-function latticeMana() {
+function latticeMana(who) {
   if (!G.s) return false;
   for (const pid of Object.keys(G.s.players)) for (const i of grantSources(pid, 'latticeMana')) {
     const x = G.s.cards[i];
-    if (x && !x.phasedOut && !x.faceDown && PRINTED_RE.latticeMana.test((DB[x.def].faces[x.face || 0] || {}).oracle || '')) return true;
+    if (x && !x.phasedOut && !x.faceDown && PRINTED_RE.latticeMana.test((DB[x.def].faces[x.face || 0] || {}).oracle || '') && !abilitiesGone(x) && (x.controller === who || /Players may spend mana as though/i.test((DB[x.def].faces[x.face || 0] || {}).oracle || ''))) return true;
   }
   return false;
 }
@@ -1772,8 +1949,9 @@ function anyColorCost(cost) {
   }
   return keep.join('') + (gen ? `{${gen}}` : '');
 }
+const payerOf = (sources) => { for (const x of sources || []) { const c = G.s && G.s.cards[x.iid]; if (c) return c.controller || c.owner; } return null; };
 export function payCostKeep(cost, sources, opts = {}, pid) {
-  if (cost && latticeMana()) cost = anyColorCost(cost);
+  if (cost && latticeMana(pid || payerOf(sources))) cost = anyColorCost(cost);
   const best = payCost(cost, sources, opts);
   if (!best || !G.s || !pid) return best;
   const seen = new Set();
@@ -1831,7 +2009,7 @@ function signetChainOk(on, genericUnits) {
 }
 // Phyrexian mana ({U/P}): paid with mana when possible, otherwise with 2 life each (cheapest first)
 export function payCost(cost, sources, opts = {}) {
-  if (cost && latticeMana()) cost = anyColorCost(cost);
+  if (cost && latticeMana(payerOf(sources))) cost = anyColorCost(cost);
   const r = payCostMana(cost, sources, opts);
   const phy = String(cost || '').match(/\{[WUBRGC]\/P\}|\{P\/[WUBRGC]\}/gi) || [];
   if (r || !phy.length || opts.noPhyLife) return r;
@@ -1846,7 +2024,7 @@ export function payCost(cost, sources, opts = {}) {
     let rest = String(cost);
     for (let i = 0; i < k; i++) rest = rest.replace(phy[i], '');
     const rr = payCostMana(rest, sources, opts);
-    if (rr) return { ...rr, phyLife: 2 * k };
+    if (rr && !costBan('life')) return { ...rr, phyLife: 2 * k };
   }
   return null;
 }
@@ -2141,6 +2319,7 @@ function blockBans() {
 }
 function canBlockRaw(blocker, attacker) {
   if (!isCreature(blocker) || blocker.tapped || blocker.pacifiedBy || blocker.phasedOut) return false;
+  if (G.s && hostLock(blocker, 'block', attacker || null)) return false;
   if (G.s && blocker.detainedUntil && blocker.detainedUntil > G.s.turn) return false;
   if (G.s && G.s.sectorBlockTurn === G.s.turn && attacker && blocker.sector !== attacker.sector) return false;
   if (G.s && blocker.noBlockUntil && blocker.noBlockUntil > G.s.turn) return false;
@@ -2246,7 +2425,9 @@ export function canAttack(inst) {
   if (hasKw(inst, 'defender') && inst.ignoreDefenderTurn !== (G.s && G.s.turn) && !(G.defenderLifted ? G.s && G.defenderLifted(inst) : /can attack as though it didn't have defender/i.test(oracle(inst))) && !defenderAttackFrom(inst)) return false;
   if (/(?:^|\n|\. )[^.\n]*can't attack\.?(?:$|\n)/.test(oracle(inst)) && !/can't attack (?:alone|unless)/i.test(oracle(inst))) return false;
   if (/(?:^|\n)(?:~|This creature|[A-Z][^.\n]*?) can't attack or block\.?(?:$|\n)/.test(oracle(inst)) && !/(?:^|\n)(?:Enchanted|Equipped|Each|Creatures) [^.\n]*can't attack or block/.test(oracle(inst))) return false;
-  if (inst.sick && !hasKw(inst, 'haste')) return false;
+  if (inst.sick && !hasKw(inst, 'haste') && !(G.s && G.attackHaste && G.attackHaste(inst))) return false;
+  if (G.s && wornBanned(inst)) return false; // "Enchanted permanent can't attack"
+  if (G.s && G.attackBanned && G.attackBanned(inst)) return false; // Moat, Blazing Archon, Ensnaring Bridge
   if (G.s && G.attackUnless && !G.attackUnless(inst)) return false; // "can't attack unless defending player controls an Island"
   return true;
 }
@@ -2256,7 +2437,7 @@ export function mustAttack(inst) {
   if (all && (all.pids || [all.pid]).includes(inst.controller) && G.s.turn < all.until && (!all.from || G.s.turn >= all.from)) return true;
   { const l = G.s && G.s.lureTo && G.s.lureTo[inst.controller]; if (l && G.s.active === inst.controller && G.s.turn > l.after && (!l.turn || l.turn === G.s.turn) && G.s.cards[l.iid] && G.s.cards[l.iid].zone === 'battlefield') { l.turn = G.s.turn; return true; } } // Gideon Jura
   if (G.s && inst.mustAttackTurn === G.s.turn) return true; // Legion Warboss: "That token … attacks this combat if able"
-  return !!inst.goaded || /attacks each (?:combat|turn) if able/i.test(oracle(inst));
+  return !!inst.goaded || /attacks each (?:combat|turn) if able/i.test(oracle(inst)) || !!(G.s && G.mustAttackBy && G.mustAttackBy(inst));
 }
 
 export function isDead(inst) {
@@ -2275,9 +2456,9 @@ export function isDead(inst) {
 // Damage replacement: Fiery Emancipation & co. (sources you control), Gisela (double to opponents, half to you),
 // The Wanderer (no noncombat damage to you or your other permanents).
 // Heroic Sacrifice: damage to a player or their other creatures is dealt to the chosen creature instead
-export function redirectTarget(victimPid, victimIid, from) {
+export function redirectTarget(victimPid, victimIid, from, combat) {
   const r = G.s && G.s.redirect;
-  if (!r || r.turn !== G.s.turn || r.pid !== victimPid || victimIid === r.iid || (r.playerOnly && victimIid) || (r.from && r.from !== from)) return null;
+  if (!r || r.turn !== G.s.turn || r.pid !== victimPid || victimIid === r.iid || (r.playerOnly && victimIid) || (r.from && r.from !== from)) return damageTaker(victimPid, victimIid, from ? G.s.cards[from] : null, combat); // Pariah, Palisade Giant
   const c = G.s.cards[r.iid];
   return c && c.zone === 'battlefield' && !c.phasedOut ? c : null;
 }
@@ -2303,7 +2484,8 @@ function shieldSource(from, src, srcCtl) {
 }
 // Selfless Squire: remember damage to a player that got prevented (flushed by state.inkshieldFlush)
 export function damageMods(amount, src, victimPid, opts = {}) {
-  const r = damageModsRaw(amount, src, victimPid, opts);
+  let r = damageModsRaw(amount, src, victimPid, opts);
+  if (r < amount && G.s && !(src && src.dealsNoDamage) && noPreventing(src, opts.combat)) r = amount; // Leyline of Punishment, Questing Beast
   if (opts.real && !opts.victim && victimPid && amount > 0 && r < amount && G.s) G.s.preventedQ = [...(G.s.preventedQ || []), { pid: victimPid, n: amount - r }];
   return r;
 }
@@ -2362,28 +2544,7 @@ function damageModsRaw(amount, src, victimPid, opts = {}) {
   if (opts.combat && src && src.tripleVs && src.tripleVs.until > G.s.turn && victimPid && !opts.victim && victimPid !== src.tripleVs.pid) a *= 3;
   // Lightning, Army of One (Stagger): damage to that player or their permanents is doubled until your next turn
   if ((G.s.doubleTo || []).some((x) => x.until > G.s.turn && x.pid === (opts.victim ? opts.victim.controller : victimPid))) a *= 2;
-  for (const pid of seats()) {
-    for (const iid of G.s.players[pid].zones.battlefield) {
-      const x = G.s.cards[iid];
-      if (!x || x.phasedOut || x.faceDown || abilitiesGone(x)) continue;
-      const o = oracle(x);
-      if (!/damage/i.test(o)) continue;
-      if (pid === srcCtl && /If a source you control would deal damage to (?:a permanent or player|an opponent or a permanent an opponent controls), it deals (double|triple) that damage/i.test(o)
-        && (!/an opponent/i.test(o.match(/If a source you control would deal damage to ([^,]+),/i)[1]) || victimPid !== pid)) a *= /it deals triple/i.test(o) ? 3 : 2;
-      if (/If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage/i.test(o) && victimPid && victimPid !== pid) a *= 2;
-    }
-  }
-  for (const pid of seats()) {
-    if (victimPid !== pid) continue;
-    for (const iid of G.s.players[pid].zones.battlefield) {
-      const x = G.s.cards[iid];
-      if (!x || x.phasedOut || x.faceDown || abilitiesGone(x)) continue;
-      const o = oracle(x);
-      if (/If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up/i.test(o)) a = Math.floor(a / 2);
-      if (!opts.combat && /Prevent all noncombat damage that would be dealt to you and other permanents you control/i.test(o) && (!opts.victim || opts.victim.iid !== x.iid)) a = 0;
-    }
-  }
-  return a;
+  return damageInstead(a, src, victimPid, opts); // Torbran, Furnace of Rath, Gisela, Iroas …
 }
 
 // Excess damage (rule 120.10): damage beyond what's lethal — for a creature, beyond its toughness minus damage already marked (1 is
@@ -2409,6 +2570,7 @@ export function noteExcess(c, ex, combat, src) {
 // Creatures that prevent damage dealt to themselves (rule 615): Protean Hydra, Polukranos, Anti-Venom, Jared Carthalion, Sekki,
 // Khârn, the Phantoms, Phyrexian Hydra, Phyrexian Vindicator. Returns true when the damage is prevented (and applies what replaces it).
 // `real` is false for the AI's combat simulations (copies of cards): only the counters on the copy change then.
+export const SELF_PREVENT = /(?:^|\n)(?:[^\n—]{1,40} — )?If damage would be dealt to (?:~|this creature)( while it has a \+1\/\+1 counter on it| while you're the monarch)?, prevent that damage(| and remove that many \+1\/\+1 counters from it| and put that many \+1\/\+1 counters on (?:it|him|her)|, remove that many \+1\/\+1 counters from ~, and create that many 1\/1 colorless Spirit creature tokens| and an opponent of your choice gains control of it)\.([^\n]*)/;
 export function selfPreventDamage(t, amount, real) {
   if (!t || amount <= 0 || !isCreature(t) || abilitiesGone(t)) return false;
   const nm = (DB[t.def] && DB[t.def].name.split(' // ')[0]) || '';
@@ -2417,7 +2579,7 @@ export function selfPreventDamage(t, amount, real) {
   if (!/If damage would be dealt to/.test(o)) return false;
   if (nm) o = o.split(nm).join('~');
   if (short && short !== nm) o = o.split(short).join('~');
-  const m = o.match(/(?:^|\n)(?:[^\n—]{1,40} — )?If damage would be dealt to (?:~|this creature)( while it has a \+1\/\+1 counter on it| while you're the monarch)?, prevent that damage(| and remove that many \+1\/\+1 counters from it| and put that many \+1\/\+1 counters on (?:it|him|her)|, remove that many \+1\/\+1 counters from ~, and create that many 1\/1 colorless Spirit creature tokens| and an opponent of your choice gains control of it)\.([^\n]*)/);
+  const m = o.match(SELF_PREVENT);
   if (!m) return false;
   if (m[1] && /counter/.test(m[1]) && !((t.counters || {})['+1/+1'] > 0)) return false;
   if (m[1] && /monarch/.test(m[1]) && !(G.s && G.s.monarch === t.controller)) return false;
@@ -2532,9 +2694,10 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
         const vp = ev.type === 'player' ? ev.to || defender : cards[ev.to] ? cards[ev.to].controller : null;
         // Sivvi's Valor: damage to the chosen creature is dealt to its protector instead
         const tf = ev.type === 'creature' && (G.s.takeFor || []).find((x) => x.iid === ev.to && x.turn === G.s.turn);
-        if (tf) { ev.type = 'player'; ev.to = tf.pid; }
-        const rd = !tf && vp && (ev.type === 'player' || (cards[ev.to] && isCreature(cards[ev.to]))) ? redirectTarget(vp, ev.type === 'player' ? null : ev.to) : null;
-        if (rd && G.s.redirect.once && cards === G.s.cards) G.s.redirect = null;
+        const lk = ev.type === 'creature' && !tf && damagePid(G.s.cards[ev.to]);
+        if (tf || lk) { ev.type = 'player'; ev.to = tf ? tf.pid : lk; }
+        const rd = !tf && vp && (ev.type === 'player' || (cards[ev.to] && isCreature(cards[ev.to]))) ? redirectTarget(vp, ev.type === 'player' ? null : ev.to, ev.from, true) : null;
+        if (rd && G.s.redirect && G.s.redirect.once && cards === G.s.cards) G.s.redirect = null;
         if (rd) {
           ev.type = 'creature';
           ev.to = rd.iid;
@@ -2546,7 +2709,7 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
         ev.amount = damageMods(ev.amount, src, victim, { combat: true, real: cards === G.s.cards, victim: ev.type === 'player' ? null : cards[ev.to] });
         if (ev.amount <= 0) continue;
       }
-      const noPrevent = playerFlag(src.controller, 'noPrevent') || G.s.noPreventTurn === G.s.turn;
+      const noPrevent = playerFlag(src.controller, 'noPrevent') || noPreventing(src, true);
       if (ev.type === 'player' && ev.amount > 1 && !noPrevent && (G.s.allButOne || []).some((x) => x.turn === G.s.turn && x.iid === ev.from && x.pid === (ev.to || defender))) ev.amount = 1; // Forcefield
       if (ev.type === 'player' && cards === G.s.cards) { const g = (G.s.guerrilla || []).findIndex((x) => x.turn === G.s.turn && x.from === ev.from && cards[x.to] && cards[x.to].zone === 'battlefield'); if (g >= 0) { ev.type = 'creature'; ev.to = G.s.guerrilla[g].to; G.s.guerrilla.splice(g, 1); } } // Soltari Guerrillas
       if (ev.type === 'player' && !noPrevent && cards === G.s.cards) { const mp = (G.s.mitePrevent || []).findIndex((x) => x.turn === G.s.turn && x.iid === ev.from); if (mp >= 0) { const [x] = G.s.mitePrevent.splice(mp, 1); G.s.miteMake = [...(G.s.miteMake || []), { pid: x.pid, n: ev.amount }]; continue; } } // Ria Ivor
@@ -2591,7 +2754,7 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
 }
 
 // handed to statics.js so it can test types without importing this module's state
-export const helpers = { typeLine, hasSubtype, isCreature, power, toughness, hasKw };
+export const helpers = { typeLine, hasSubtype, isCreature, power, toughness, hasKw, colorsOf, basePT };
 
 // another permanent's static: "Each creature [you control] [with defender] assigns combat damage equal to its toughness rather than its power"
 function toughnessDamageFrom(c) {

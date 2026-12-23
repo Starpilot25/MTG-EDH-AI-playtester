@@ -1,5 +1,22 @@
 [
   {
+    "version": "1.3.449",
+    "title": "The rules on the table finally count",
+    "notes": [
+      "Fixed a freeze: if one of your triggers needed a target during an AI's turn while you were finishing something else, the game could wait forever.",
+      "A big one we got wrong: many cards with \"always on\" text did nothing, or did the wrong thing. We checked the most played ones and fixed hundreds. Our old coverage number didn't count this kind of text, so it made things look better than they were.",
+      "Rules and tax cards now work: Rule of Law, Grand Abolisher, Stony Silence, Grafdigger's Cage, Torpor Orb, Winter Orb, Stasis, Moat, Silent Arbiter, Crawlspace.",
+      "Protection is right: White Knight, Baneslayer Angel and others get the protection they say, and \"hexproof from\" a color no longer means full hexproof.",
+      "Playing cards from other places works: Muldrotha, Lurrus, Valgavoth, Underworld Breach, Rogue Class, Nightveil Specter.",
+      "Doublers and boosters work: Mondrak, Torbran, Roaming Throne, Nyxbloom Ancient, Badgermole Cub, Moraug.",
+      "Costs work: Mox Diamond, Lotus Vale, evoking the Solitude cycle by exiling a card, kickers that aren't mana, and \"the first\" or \"second\" spell each turn costing less.",
+      "\"Do this and that\" sentences that lost their second half are fixed: Oko's Elks are really green 3/3 Elks, Guide of Souls gives energy, Sword of Light and Shadow returns a card, and Smallpox makes everyone discard and sacrifice a creature too.",
+      "Combat Celebrant and Themberchaud can exert, and Combat Celebrant gives its extra combat.",
+      "Grist counts as a creature card everywhere except the battlefield, Teferi, Master of Time works on every player's turn, and Port Razer can't hit the same player twice in a turn.",
+      "There is still more to check, mostly on rarer cards. If a card does something odd, use Report a problem in its menu and tell us."
+    ]
+  },
+  {
     "version": "1.3.448",
     "title": "Cards do what they say",
     "notes": [

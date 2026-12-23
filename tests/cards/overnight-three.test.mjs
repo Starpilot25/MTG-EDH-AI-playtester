@@ -213,6 +213,7 @@ test('a real cast of each of these leaves nothing to do by hand', async () => {
     T.put('Serra Angel', 'p', 'battlefield'); T.put('Forest', 'p', 'battlefield'); T.put('Grizzly Bears', 'ai', 'battlefield');
     for (const x of ['Shock', 'Hill Giant', 'Forest']) { T.put(x, 'p', 'hand'); T.put(x, 'ai', 'hand'); }
     S.eventQueue.length = 0;
+    if (name === 'Harsh Justice') { const a = S.cardsIn('p', 'battlefield').find((c) => T.D.DB[c.def].name === 'Serra Angel'); S.G.s.active = 'p'; S.G.s.step = 'combat'; S.G.s.combat = { by: 'p', attackers: [a.iid], blocks: {}, targets: { [a.iid]: 'ai' }, stage: 'window' }; } // only while you're being attacked
     await castIt(name, 'normal');
   }
 });

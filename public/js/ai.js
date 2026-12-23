@@ -4,22 +4,23 @@
 import { DB } from './data.js';
 import {
   hasSubtype, isLand, isCreature, isType, oracle, hasKw, power, toughness, cardValue, manaAbility, payCost, payCostKeep,
-  parseCost, canAttack, canBlock, isPermanentCard, mustAttack, totalMana,
+  parseCost, canAttack, canBlock, isPermanentCard, mustAttack, totalMana, tapSick,
 } from './rules.js';
 import {
   G, card, cardsIn, zoneOf, move, log, nameTag, libTop, opp, cardName, checkLoss, discard as discardCard, restoreInPlace, eventQueue, entersTapped,
  casualAI, withReadCache, handControl, idea, freshRead } from './state.js';
 import {
-  spellFilterOk, hostileAura, analyze, etbText, spellText, costOf, legalTargets, activatedAbilities, aiHelpers, knownEffect, zoneAbilities, understood, matchesFilter,
-  Cancelled, _wardCost, _wardPayableNow,
+  spellFilterOk, hostileAura, analyze, etbText, spellText, costOf, legalTargets, activatedAbilities, usedUp, aiHelpers, knownEffect, zoneAbilities, understood, matchesFilter,
+  Cancelled, _wardCost, _wardPayableNow, activationConds, activationTiming, evalCond,
   aimedX,
 } from './effects.js';
 import { fire, settle, unstick, T as TRG } from './triggers.js';
+import { entryPayable } from './asenters.js';
 import { maxHandSize } from './statics.js';
 import { threat, planBlocks, planAttack, scoreAttack, fight, pumpOf, evasive, lifeWeight, engineValue, crackBack } from './aicombat.js';
 import {
   manaSources, castOptions, castSpell as castThrough, effectiveCost, landOptions, playLand as playLandThrough, landsAllowed,
-  activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk, reducedAbilityCost, freeFirstEquip,
+  activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk, landsFrom, linkedOk, reducedAbilityCost, freeFirstEquip,
 } from './cast.js';
 import { seats, opponents, isAI, multiplayer, inGame, seatName, seatHooks } from './state.js';
 import { nextSeat } from './state.js';
@@ -140,6 +141,11 @@ export async function aiPay(pid, cost, label, opts = {}) {
   const hasX = /\{X\}/.test(cost);
   const most = hasX && opts.xFixed === undefined && opts.xText ? payCost(cost, src, { extraGeneric: opts.extraGeneric || 0, maxX: 20, minX: 1 }) : null;
   const fixed = opts.xFixed !== undefined ? opts.xFixed : most ? aimedX(opts.xText, most.x, pid, opts.self && card(opts.self)) ?? undefined : undefined;
+  if (hasX && opts.xOnly) { // "Spend only black mana on X"
+    const xs = (cost.match(/\{X\}/g) || []).length, base = cost.replace(/\{X\}/g, '');
+    for (let x = fixed !== undefined ? fixed : opts.xFixed !== undefined ? opts.xFixed : 20; x >= (fixed !== undefined ? fixed : 1); x--) { const p = payCost(base + opts.xOnly.repeat(x * xs), src, { extraGeneric: opts.extraGeneric || 0 }); if (p) return { ...p, x }; }
+    return null;
+  }
   if (!hasX) return payCostKeep(cost, src, { extraGeneric: opts.extraGeneric || 0, waterbend: opts.waterbend || 0, self: opts.self }, pid);
   return payCost(cost, src, {
     extraGeneric: opts.extraGeneric || 0,
@@ -827,7 +833,7 @@ function options(filter = () => true) {
     // Mystic Forge & co.: the top card of its library
     ...libTop(AI, 1).map(card).filter((c) => c && !isLand(c) && topAccess(AI).filters.length),
     // King Narfi's Betrayal & co.: the player's exiled cards the AI may cast
-    ...FOES().flatMap((o) => cardsIn(o, 'exile')).filter((c) => c.mayPlay === AI || c.mayPlayFree === AI),
+    ...FOES().flatMap((o) => cardsIn(o, 'exile')).filter((c) => c.mayPlay === AI || c.mayPlayFree === AI || linkedOk(AI, c)),
     ...FOES().flatMap((o) => cardsIn(o, 'graveyard')).filter((c) => c.mayCastFromGy === AI),
     // Sen Triplets: spells from your hand, cast with the AI's mana
     ...FOES().flatMap((o) => (handControl(AI, o) ? cardsIn(o, 'hand').filter((c) => !isLand(c) || DB[c.def].faces.length > 1) : [])),
@@ -835,12 +841,12 @@ function options(filter = () => true) {
   // Vision, Spectral Synthezoid: one free spell a turn — save it for the most expensive card it can be used on
   const permitCard = cardsIn(AI, 'hand').filter((c) => castOptions(AI, c).some((o) => o.mode === 'handPermit')).sort((x, y) => (DB[y.def].cmc || 0) - (DB[x.def].cmc || 0))[0];
   for (const c of pool) {
-    if (c.aiSkip === G.s.turn) continue;
+    if (c.aiSkip === G.s.turn || !entryPayable(c, AI)) continue;
     let best = null;
     for (const opt of castOptions(AI, c)) {
       const extra = opt.other && idea(AI, 'costs') ? otherCostPrice(opt.other, c) : 0;
-      if ((!AI_MODES.has(opt.mode) && !(opt.mode === 'altcost' && idea(AI, 'costs'))) || (opt.other && !(extra > 0))) continue;
-      if (opt.mode === 'handPermit' && (!permitCard || permitCard.iid !== c.iid)) continue;
+      if ((!(AI_MODES.has(opt.mode) || opt.permit) && !(opt.mode === 'altcost' && idea(AI, 'costs'))) || (opt.other && !(extra > 0))) continue;
+      if (opt.mode === 'handPermit' && c.zone === 'hand' && (!permitCard || permitCard.iid !== c.iid)) continue;
       if (opt.payLife && G.s.players[AI].life - opt.payLife < 12) continue; // Bolas's Citadel: don't pay itself into danger
       if (!timingOk(AI, c, opt)) continue;
       if (opt.mode === 'bestow' && !cardsIn(AI, 'battlefield').some(isCreature)) continue;
@@ -1132,7 +1138,7 @@ function playLand(h) {
   if ((s.landsPlayed || 0) >= landsAllowed(AI)) return false;
   const lands = cardsIn(AI, 'hand').filter((c) => landOptions(AI, c).length);
   // lands from the top of the library or exile the AI may play
-  for (const c of [...cardsIn(AI, 'exile'), ...FOES().flatMap((o) => cardsIn(o, 'exile'))]) if (c.mayPlay === AI && (c.mayPlayUntil || 0) >= s.turn && !(c.playFrom > s.turn) && isLand(c) && !c.castOnly && (!c.myTurnOnly || s.active === AI) && (!c.playIfTokenAttacked || (s.ts[AI] || {}).tokenAttacked) && (!c.playIfNtSac || (s.ts[AI] || {}).ntSac)) lands.push(c);
+  for (const c of [...cardsIn(AI, 'exile'), ...FOES().flatMap((o) => cardsIn(o, 'exile')), ...(gyLandsOk(AI) ? [] : cardsIn(AI, 'graveyard'))]) if (isLand(c) && landsFrom(AI, c) && landOptions(AI, c).length) lands.push(c);
   // Courser of Kruphix & co.: a land on top of its library
   { const t = libTop(AI, 1)[0]; if (t && isLand(card(t)) && topAccess(AI).lands) lands.push(card(t)); }
   // Crucible of Worlds, Ramunap Excavator, Mole Man: lands from its graveyard (played before the ones in hand)
@@ -1140,6 +1146,7 @@ function playLand(h) {
   lands.push(...fromGy);
   // Sen Triplets: your lands too
   for (const o of FOES()) if (handControl(AI, o) && s.handControl.lands) for (const c of cardsIn(o, 'hand')) if (landOptions(AI, c).length) lands.push(c);
+  for (let i = lands.length - 1; i >= 0; i--) if (!entryPayable(lands[i], AI)) lands.splice(i, 1); // Lotus Vale with nothing to sacrifice
   if (!lands.length) return false;
   const want = neededColors();
   landWanted = !idea(AI, 'lands') || oneMoreManaHelps();
@@ -1345,7 +1352,7 @@ async function crackLands(h, spare = Infinity) {
   for (const c of cardsIn(AI, 'battlefield').filter((x) => !x.tapped && (isLand(x) || spare < Infinity))) {
     if (G.s !== s0) return;
     const ab = activatedAbilities(c).find((x) => x.kind === 'ability' && x.sac && FETCH.test(x.text || ''));
-    if (!ab || (ab.tap && isCreature(c) && c.sick && !hasKw(c, 'haste'))) continue;
+    if (!ab || (ab.tap && tapSick(c))) continue;
     if (ab.payLife && G.s.players[AI].life <= +ab.payLife + 4) continue;
     if (/discard|exile|another|other/i.test(ab.costText)) continue;
     if (ab.mana && (!payCost(ab.mana, sources(AI).filter((x) => x.iid !== c.iid)) || cmcOf(ab.mana) > (spare < Infinity ? spare : 0))) continue;
@@ -1361,11 +1368,15 @@ function abilityWorth(c, ab) {
   if (ab.kind !== 'ability' || ab.sorcery && !(G.s.active === AI && /main/.test(G.s.step))) return -1;
   if (ab.untap || ab.removeCounters || ab.removeAll || ab.removeXFrom || ab.removeOneFrom || ab.removeAmong || ab.exileFromGy || ab.forage || ab.returnToHand || ab.exileSelf || ab.payEnergy || ab.tapOther || ab.tapXUntapped || ab.putCounters || ab.exert) return -1;
   if (/discard|exile|reveal|return|remove|\{X\}/i.test(ab.costText)) return -1;
-  if (ab.tap && (c.tapped || (isCreature(c) && c.sick && !hasKw(c, 'haste')))) return -1;
+  if (ab.tap && (c.tapped || (tapSick(c)))) return -1;
   c.usedAbilities = c.usedAbilities || {};
-  if (c.usedAbilities[ab.raw] === 'ever' || c.aiAbilityTurn === `${G.s.turn}|${ab.raw}`) return -1;
+  if (usedUp(c, ab) || c.aiAbilityTurn === `${G.s.turn}|${ab.raw}`) return -1;
   const life = G.s.players[AI].life, text = ab.text || '', a = analyze(text), t = text.toLowerCase();
-  if (/activate only (?:if|during|when)/i.test(ab.raw || '') && !/as a sorcery/i.test(ab.raw || '')) return -1;
+  // "Activate only if …", "only during combat": not while that isn't so (or can't be told)
+  if (/activate (?:this ability )?only /i.test(ab.raw || '')) {
+    if (activationTiming(ab.raw, AI)) return -1;
+    for (const q of activationConds(ab.raw)) if (evalCond(q.replace(/\bthis (?:creature|land|artifact|enchantment|permanent)\b/gi, '~'), { me: AI, src: c, did: [], unknown: [] }) !== true) return -1;
+  }
   let v = 0;
   if (/\btarget\b/i.test(text) && !targetsAvailable(text, c)) return -1;
   if (FETCH.test(text)) v += 7;
@@ -1455,7 +1466,7 @@ async function upgrades(h) {
       // Gwen Stacy → Ghost-Spider: transform first thing in the main phase when the other side is clearly better
       // (so a hasty back face can attack this turn)
       if (ab.kind === 'ability' && /^Transform ~\./i.test(ab.text || '') && !c.face && DB[c.def].faces.length > 1 && !ab.sac && !/Discard|Pay \d+ life|Sacrifice|Exile/i.test(ab.costText)) {
-        if (ab.tap && (c.tapped || (isCreature(c) && c.sick && !hasKw(c, 'haste')))) continue;
+        if (ab.tap && (c.tapped || (tapSick(c)))) continue;
         if (!(G.s.active === AI && /main/.test(G.s.step) && !G.s.stack)) continue;
         if (cardValue({ ...c, face: 1 }) < cardValue(c) + 2) continue;
         if (ab.mana && !payCost(ab.mana, sources(AI).filter((m) => m.iid !== c.iid || !ab.tap))) continue;
@@ -1549,8 +1560,8 @@ async function useAbilities(h) {
         if (!lethal && (!t || removalWorth(t) < 4 + (casualAI() ? 2 : 0))) continue;
       }
       c.usedAbilities = c.usedAbilities || {};
-      if (c.usedAbilities[ab.raw] === G.s.turn || c.usedAbilities[ab.raw] === 'ever') continue;
-      if (ab.tap && (c.tapped || (isCreature(c) && c.sick && !hasKw(c, 'haste')))) continue;
+      if (c.usedAbilities[ab.raw] === G.s.turn || usedUp(c, ab)) continue;
+      if (ab.tap && (c.tapped || (tapSick(c)))) continue;
       if (ab.untap || ab.removeCounters) continue;
       if (ab.mana && !payCost(ab.mana.replace(/\{X\}/g, ''), sources(AI).filter((m) => m.iid !== c.iid || !ab.tap))) continue;
       await safely(h, () => activateAbility(AI, c, ab, aiEnv(h)));
@@ -1568,7 +1579,7 @@ async function gyCastPermits(h) {
     for (const ab of activatedAbilities(c)) {
       const em = (ab.text || '').match(/^Choose target ([a-z ]+?) card in your graveyard\. You may cast that card this turn\.?$/i);
       if (!em || ab.kind !== 'ability') continue;
-      if (ab.tap && (c.tapped || (isCreature(c) && c.sick && !hasKw(c, 'haste')))) continue;
+      if (ab.tap && (c.tapped || (tapSick(c)))) continue;
       const src = sources(AI).filter((m) => m.iid !== c.iid || !ab.tap);
       const ok = cardsIn(AI, 'graveyard').some((g) => matchesFilter({ ...g, zone: 'hand' }, em[1].toLowerCase()) && !isLand(g) && g.mayCastFromGyTurn !== G.s.turn
         && payCost(((ab.mana || '') + (DB[g.def].faces[0].manaCost || DB[g.def].manaCost || '')).replace(/\{X\}/g, ''), src));
@@ -1583,7 +1594,7 @@ async function gyCastPermits(h) {
 // Cycling, unearth, plot, foretell, encore… when there's nothing better to do with the mana.
 async function zoneActions(h, post) {
   const s = G.s;
-  for (const c of [...cardsIn(AI, 'graveyard'), ...cardsIn(AI, 'hand')]) {
+  for (const c of [...cardsIn(AI, 'graveyard'), ...cardsIn(AI, 'hand'), ...libTop(AI, 1).map(card).filter(Boolean)]) {
     if (G.s !== s) return;
     for (const ab of zoneAbilities(c)) {
       if (ab.kind === 'dredge' || ab.kind === 'ninjutsu' || ab.kind === 'forecast' || ab.kind === 'reinforce' || ab.kind === 'transmute') continue;

@@ -6,7 +6,7 @@
 import { DB } from './data.js';
 import {
   isLand, isCreature, isType, hasSubtype, oracle, face, hasKw, kwNum, kwCost, power, toughness, cardValue,
-  manaAbility, tapFodder, payCost, parseCost, isPermanentCard, typeLine, colorsOf, maxSpeedText, abilitiesGone,
+  manaAbility, tapFodder, payCost, parseCost, isPermanentCard, typeLine, colorsOf, maxSpeedText, abilitiesGone, tapSick, manaValueOf,
 } from './rules.js';
 import {
   G, card, cardsIn, zoneOf, move, draw, log, nameTag, toBattlefield, createToken, genericTokenDef, stateBased,
@@ -16,11 +16,11 @@ import {
 } from './state.js';
 import { tapPerm } from './state.js';
 import {
-  activationConds, resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
+  activationConds, activationTiming, usedUp, resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
   matchesFilter, matchesAny, analyze, stripName, spellFilterOk,
   isModified, legalTargets, aimFits, predictTargets, enterAsCopy, attachLooseAuras, evalCond, canTarget,
 } from './effects.js';
-import { costDelta, costPips, countPhrase, repl } from './statics.js';
+import { costDelta, costPips, costWord, countPhrase, repl } from './statics.js';
 import { helpers } from './rules.js';
 import { fire, settle, resolveCastSelfNow, T } from './triggers.js';
 import { seats, opponents, isAI, multiplayer, allBattlefields, seatName, inGame } from './state.js';
@@ -29,6 +29,10 @@ import { nameLockedAbility, nameSpellTax, nameSpellBanned, nameLandBanned } from
 import { nextTurnNumber, noteBend, noteExert } from './state.js';
 import { goad } from './state.js';
 import { seatNameCap } from './state.js';
+import { spellFloor } from './replace.js';
+import { cardLines, anyCardGiver } from './grants.js';
+import { topAccess, topOptions, payOptions, kwCostChange, cheaper, krrik, linkedPermits, gravePermits, useGrave, viaSource, usePermit, uncounterable } from './permits.js';
+import { extraPayments, extraShort, loyaltyTax, attachBan, castBan, activateBan, landBan, searchBan, costBan } from './bans.js';
 
 const isLandFace = (f) => /\bLand\b/.test((f.typeLine || '').split('—')[0]);
 const instantFace = (f) => /\bInstant\b/.test((f.typeLine || '').split('—')[0]);
@@ -124,6 +128,13 @@ export function manaSources(pid, opts = {}) {
   if (opts.improvise)
     for (const c of cardsIn(pid, 'battlefield')) if (isType(c, 'Artifact') && !c.tapped && !out.some((o) => o.iid === c.iid)) out.push({ iid: c.iid, colors: [], amount: 1, kind: 'improvise' });
   if (opts.delve) for (const c of cardsIn(pid, 'graveyard')) if (c.iid !== opts.self) out.push({ iid: c.iid, colors: [], amount: 1, kind: 'delve' });
+  // "Spend only mana produced by creatures to cast this spell" (Myr Superion), "You can't spend mana to cast this spell" (Hogaak)
+  if (spell && spell.zone !== 'battlefield' && !opts.ability && DB[spell.def]) {
+    const o = (DB[spell.def].faces[spell.face || 0] || DB[spell.def].faces[0]).oracle || '', from = o.match(/Spend only mana produced by (creatures|basic lands) to cast this spell/i);
+    const free = (s) => ['convoke', 'delve', 'improvise'].includes(s.kind);
+    if (/You can't spend mana to cast this spell/i.test(o)) return out.filter(free);
+    if (from) return out.filter((s) => free(s) || (() => { const x = card(s.iid); return !!x && (from[1].toLowerCase() === 'creatures' ? isCreature(x) : /\bBasic\b/.test(typeLine(x))); })());
+  }
   return out;
 }
 
@@ -165,7 +176,7 @@ function colorsSpentBy(manaCost, payerOptions) {
   }
   return fixed.size + got.size;
 }
-export function applyPayment(pid, pay) {
+export function applyPayment(pid, pay, forIid = null) {
   if (!pay) return;
   if (pay.phyLife) {
     payLife(pid, pay.phyLife, false);
@@ -200,7 +211,7 @@ export function applyPayment(pid, pay) {
     }
   }
   // "Whenever … is tapped for mana" triggers (C.A.M.P., Treasure Nabber, Barbflare Gremlin's damage)
-  for (const iid of new Set(pay.payers || [])) { const c = !String(iid).startsWith('pool:') && card(iid); if (c) queueEvent({ type: 'manaTapped', iid: c.iid, pid, land: isLand(c), artifact: isType(c, 'Artifact') }); }
+  for (const iid of new Set(pay.payers || [])) { const c = !String(iid).startsWith('pool:') && card(iid); if (c) queueEvent({ type: 'manaTapped', iid: c.iid, pid, land: isLand(c), artifact: isType(c, 'Artifact'), amount: (manaAbility({ ...c, tapped: false, sick: false }) || {}).amount || 1 }); }
   // Harold and Bob's Forest: "{T}: Add three mana of any one color. You get two rad counters."
   for (const iid of new Set(pay.payers || [])) {
     const c = !String(iid).startsWith('pool:') && card(iid);
@@ -220,7 +231,7 @@ export function applyPayment(pid, pay) {
   for (const sp of pay.special || []) {
     if (sp.kind === 'lifeC') { payLife(pid, 1, false); continue; }
     if (sp.kind === 'pool') usedPool.push(+String(sp.iid).slice(5));
-    else if (sp.kind === 'delve') move(sp.iid, 'exile');
+    else if (sp.kind === 'delve') { move(sp.iid, 'exile'); if (forIid && card(sp.iid)) card(sp.iid).delvedFor = forIid; /* Soulflayer */ }
     else if (card(sp.iid)) tapPerm(card(sp.iid));
   }
   if (usedPool.length && G.s.pool) G.s.pool[pid] = G.s.pool[pid].filter((_, k) => !usedPool.includes(k));
@@ -322,45 +333,43 @@ function altCostAny(text, name) {
   return m ? { mana: m[1] || '', other: (m[2] || '').trim().replace(/\. .*$/, '').replace(/\.$/, '') } : null;
 }
 
+// A keyword's price, mana and the rest: "Kicker {2}{B}", "Kicker—Sacrifice a creature.", "Blitz—{2}{B}{B}, Pay 2 life." → { mana, other }
+export function kwPrice(text, name) {
+  const m = String(text || '').replace(/\([^)]*\)/g, '').match(new RegExp('(?:^|\\n)' + name + '(?: ((?:\\{[^}]+\\})+)|—(?:((?:\\{[^}]+\\})+)(?:, |(?=\\.|\\s|$)))?([^\\n]*))', 'i'));
+  if (!m) return null;
+  let other = (m[3] || '').trim().replace(/\. .*$/, '').replace(/\.$/, ''), mana = m[1] || m[2] || '';
+  const pm = other.match(/^Pay ((?:\{[WUBRGCS\d/]+\})+)$/i); // "Equip—Pay {3}"
+  if (pm) { mana += pm[1]; other = ''; }
+  return { mana, other };
+}
+// would an AI hand this over for a kicker or a copy? (tokens, spare life, a full graveyard)
+const cheapFor = (pid, c, t0) => {
+  const t = String(t0).toLowerCase(); let m;
+  if ((m = t.match(/pay (\d+) life/)) && G.s.players[pid].life - +m[1] < 15) return false;
+  if (/sacrifice .*lands?\b/.test(t)) return cardsIn(pid, 'battlefield').filter(isLand).length >= 8;
+  if (/sacrifice/.test(t)) return cardsIn(pid, 'battlefield').some((x) => x.iid !== c.iid && x.token && (isCreature(x) || isType(x, 'Artifact')));
+  if (/discard/.test(t)) return cardsIn(pid, 'hand').length >= 5;
+  return !/^return/.test(t);
+};
 // Playing from the top of your library: Mystic Forge, Future Sight, Courser of Kruphix, Bolas's Citadel, Vizier of the Menagerie…
 // Returns what pid may do with the top card of their library right now.
 // Crucible of Worlds, Ramunap Excavator, Mole Man: "You may play lands from your graveyard."
 export function gyLandsOk(pid) {
   return cardsIn(pid, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)You may play lands from your graveyard\b/i.test(oracle(x)));
 }
-export function topAccess(pid) {
-  const a = { look: false, reveal: false, lands: false, filters: [] };
-  if (!G.s) return a;
-  for (const c of cardsIn(pid, 'battlefield')) {
-    if (c.phasedOut) continue;
-    const o = stripName(oracle(c), c);
-    if (/You may look at the top card of your library (?:any time|at any time)/i.test(o)) a.look = true;
-    if (/Play with the top card of your library revealed/i.test(o)) a.reveal = a.look = true;
-    if (/You may play lands from the top of your library|You may play lands and cast spells from the top of your library|You may play the top card of your library/i.test(o)) a.lands = true;
-    if (/You may play lands and cast spells from the top of your library|You may play the top card of your library/i.test(o)) a.filters.push('');
-    // Thundermane Dragon: "You may cast creature spells with power 4 or greater from the top of your library."
-    for (const m of o.matchAll(/You may cast ((?:[\w-]+ )*?)spells with (power|mana value) (\d+) or (greater|less) from the top of your library/gi)) {
-      a.filters.push(`${(m[1] || '').trim().toLowerCase()} @${m[2].toLowerCase() === 'power' ? 'power' : 'mv'}${m[4].toLowerCase() === 'greater' ? '>=' : '<='}${m[3]}`.trim());
-      if (/If you cast a creature spell this way, it gains haste/i.test(o)) a.haste = true;
-    }
-    for (const m of o.matchAll(/You may cast ((?:[\w-]+ )*?)spells(?: and ((?:[\w-]+ )*?)spells)? from the top of your library/gi)) {
-      a.filters.push((m[1] || '').trim().toLowerCase());
-      if (m[2] !== undefined) a.filters.push((m[2] || '').trim().toLowerCase());
-    }
-    if (/cast spells from the top of your library/i.test(o) && !a.filters.includes('')) a.filters.push('');
-    // Bolas's Citadel: "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost."
-    if (/If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost/i.test(o)) a.payLife = true;
-    // The Fourth Doctor: "Once each turn, you may play a historic land or cast a historic spell from the top of your library."
-    if (/Once each turn, you may play a historic land or cast a historic spell from the top of your library/i.test(o) && c.topOnceTurn !== G.s.turn) {
-      a.filters.push('historic');
-      const t = zoneOf(pid, 'library');
-      const top = t.length && G.s.cards[t[t.length - 1]] ? G.s.cards[t[t.length - 1]] : null;
-      if (top && isHistoricDef(DB[top.def]) && /\bLand\b/.test(DB[top.def].faces[0].typeLine || '')) a.lands = true;
-    }
-  }
-  if (a.lands || a.filters.length) a.look = true; // you may look at a card you may play
-  return a;
+export { topAccess };
+// May this player play lands from where this card is (hand, exile, top of the library, graveyard)?
+export function landsFrom(pid, c) {
+  const s = G.s;
+  if (c.zone === 'hand') return true;
+  if (c.zone === 'exile' && !viaSource(c) && c.mayPlay === pid && !c.castOnly && (c.mayPlayUntil || 0) >= s.turn && (!c.myTurnOnly || s.active === pid) && !(c.playFrom > s.turn) && (!c.playIfTokenAttacked || (s.ts[pid] || {}).tokenAttacked) && (!c.playIfNtSac || (s.ts[pid] || {}).ntSac)) return true;
+  if (c.zone === 'library') return isLibraryTop(pid, c) && topAccess(pid).lands;
+  if (c.zone === 'graveyard' && c.owner === pid && gyLandsOk(pid)) return true;
+  if (c.zone === 'graveyard' && gravePermits(pid, c).some((p) => p.land)) return true;
+  return linkedPermits(pid, c).some((p) => p.land);
 }
+// cards exiled with a permanent (or surveilled) that this player may play right now
+export const linkedOk = (pid, c) => linkedPermits(pid, c).length > 0;
 function isHistoricDef(d) {
   const tl = (d.faces[0] || {}).typeLine || d.typeLine || '';
   return /\b(?:Artifact|Legendary|Saga)\b/.test(tl);
@@ -371,6 +380,7 @@ export async function fourthDoctorUsed(pid, c) {
   const doc = cardsIn(pid, 'battlefield').find((x) => !x.phasedOut && x.topOnceTurn !== G.s.turn && /Once each turn, you may play a historic land or cast a historic spell from the top of your library\. When you do, create a Food token/i.test(oracle(x)));
   if (!doc) return;
   doc.topOnceTurn = G.s.turn;
+  G.s.handPermit = { ...(G.s.handPermit || {}), [doc.iid]: G.s.turn };
   const { resolveEffects } = await import('./effects.js');
   const did = await resolveEffects('Create a Food token.', doc, { me: pid, choosers: T.choosers, forced: true });
   log(pid, `${nameTag(doc)}: ${did.join('; ') || 'creates a Food token'}.`);
@@ -396,10 +406,19 @@ export function isLibraryTop(pid, c) {
   return !!c && c.zone === 'library' && c.owner === pid && lib[lib.length - 1] === c.iid;
 }
 // An Aura spell needs something it can enchant to be cast (Daybreak Coronet: "Enchant creature with another Aura attached to it")
+// what other cards give this one while it isn't on the battlefield: "Each nonland card in your graveyard has escape …" (grants.js)
+const given = (c, f) => (c.zone && c.zone !== 'battlefield' && anyCardGiver() ? cardLines(c, f.oracle || '') : '');
 export function castOptions(pid, c) {
   const raw = castOptionsRaw(pid, c);
   if (!raw.length) return raw;
-  const opts = raw.flatMap((o) => selfPriced(pid, c, o));
+  // "rather than pay the mana cost for spells you cast": Fist of Suns, Omniscience, As Foretold … (permits.js), from wherever it's being cast
+  for (const x of raw) if (x.cost) x.cost = krrik(pid, x.cost);
+  const plain = raw.find((x) => (x.mode === 'normal' || x.mode === 'impulse' || x.mode === 'handPermit') && !x.free && (x.face || 0) === 0);
+  if (plain) raw.push(...payOptions(pid, c, plain));
+  if (castOnlyWhy(pid, c)) return [];
+  const now = sorceryTime(pid);
+  const opts = quickOptions(pid, c, raw).flatMap((o) => selfPriced(pid, c, o)).filter((o) => !castBan(pid, c, o, now));
+  if (!opts.length) return opts;
   // Reflector Mage: "can't cast spells with the same name as that creature until your next turn"
   if (!c.faceDown && bottled(c)) return []; // City in a Bottle
   if ((G.s.nameLocks || []).some((l) => l.pid === pid && l.until > G.s.turn && l.name === DB[c.def].name)) return [];
@@ -413,6 +432,102 @@ export function castOptions(pid, c) {
   }
   if (G.s.players[pid].anyManaTurn === G.s.turn) return opts.map((x) => (x.cost !== undefined ? { ...x, cost: anyColorCost(x.cost) } : x)); // North Star
   return opts;
+}
+// "Cast this spell only during combat." / "… only if you control a snow land." — why not now, or null
+export function castOnlyWhy(pid, c) {
+  if (!c || c.faceDown || !G.s) return null;
+  const text = ((DB[c.def].faces[0] || {}).oracle || '').match(/(?:^|\n)Cast this spell only [^\n]+/);
+  if (!text || /only from your graveyard/.test(text[0])) return null;
+  const when = activationTiming(text[0], pid);
+  if (when) return when;
+  for (const q of activationConds(stripName(text[0], c))) if (evalCond(q, { me: pid, src: c, did: [], unknown: [] }) === false) return `Cast only if ${q}.`;
+  return null;
+}
+export const sorceryTime = (pid) => G.s.active === pid && (G.s.step === 'main1' || G.s.step === 'main2') && !G.s.stack && !(G.s.combat && G.s.combat.stage && G.s.combat.stage !== 'declare');
+// "Aura and Equipment spells", "colorless spells and artifact spells", "creature spells with mana value 3 or less"
+function spellPhraseFits(phrase, c, f) {
+  const d = DB[c.def], tl = f.typeLine || '';
+  let p = phrase.replace(/ (?:without paying .*|this turn)$/i, '').trim();
+  const mv = p.match(/ with mana value (\d+) or less$/i); if (mv) { if ((d.cmc || 0) > +mv[1]) return false; p = p.slice(0, mv.index); }
+  if (/ with enchant creature$/i.test(p)) { if (!/\bEnchant creature\b/i.test(f.oracle || '')) return false; p = p.replace(/ with enchant creature$/i, ''); }
+  if (!/spells$/i.test(p)) return false;
+  return p.split(/ and /).some((part) => part.replace(/ ?spells$/i, '').trim().toLowerCase().split(/\s+/).filter(Boolean).every((w) => costWord(w, d, c, tl)));
+}
+// may this card be cast at instant speed because of something on the battlefield? (Shimmer Myr, Sigarda's Aid, Yeva, Tidal Barracuda …)
+function flashGranted(pid, c, f, opt) {
+  if (/\bLand\b/.test((f.typeLine || '').split('—')[0])) return false;
+  const ts = (G.s.ts || {})[pid] || {};
+  const noCreatureYet = /\bCreature\b/.test(f.typeLine || '') && !(ts.castSpells || []).some((x) => /\bCreature\b/.test(x.tl));
+  for (const src of allBattlefields()) {
+    if (src.phasedOut || abilitiesGone(src) || !/as though (?:they|it) had flash/i.test(oracle(src))) continue;
+    const mine = src.controller === pid;
+    for (const line of stripName(oracle(src), src).replace(/"[^"]*"/g, '').replace(/\([^)]*\)/g, '').split('\n')) {
+      const mm = mine && noCreatureYet && /^(?:You may cast the first creature spell you cast each turn as though it had flash|The first creature spell you cast each turn .*can be cast as though it had flash)/i.test(line);
+      if (mm) return true;
+      if (mine && c.zone === 'library' && /If you cast a spell this way, you may cast it as though it had flash/i.test(line) && /from the top of your library/i.test(line)) return true; // Elsha
+      const m = line.match(/^(?:[A-Z][\w' ]* — )?(?:(.+?), )?(any player|you) may cast ([^.]*?)(?: and)? as though they had flash/i);
+      if (!m || /this turn|\{|^[+−-]?\d+:|^when|until your next turn/i.test(m[1] || '') || / this turn$|\{/i.test(m[3])) continue;
+      if (!mine && !/any player/i.test(m[2])) continue;
+      if (/without paying their mana costs/i.test(m[3]) && !opt.aluren) continue;
+      const when = (m[1] || '').toLowerCase();
+      if (when === "during each opponent's end step") { if (!(opponents(src.controller).includes(G.s.active) && G.s.step === 'end')) continue; }
+      else if (when) { const q = when.match(/^as long as (.+)$/); if (!q || evalCond(q[1], { me: src.controller, src, did: [], unknown: [] }) !== true) continue; }
+      if (spellPhraseFits(m[3], c, f)) return true;
+    }
+  }
+  return false;
+}
+// "You may cast this spell as though it had flash [if you pay {2} more / if it targets a commander / if you control a Faerie …]":
+// outside your main phase the ordinary way to cast it becomes that one
+function quickOptions(pid, c, raw) {
+  const f = DB[c.def].faces[0] || {}, o = stripName(f.oracle || '', c);
+  const extra = [];
+  // Aluren: any player may cast small creature spells for nothing
+  if (c.zone === 'hand' && /\bCreature\b/.test(f.typeLine || '') && !raw.some((x) => x.free)) {
+    for (const src of allBattlefields()) {
+      const m = !src.phasedOut && !abilitiesGone(src) && oracle(src).match(/Any player may cast ([^.]+?) without paying their mana costs/i);
+      if (m && spellPhraseFits(m[1], c, f)) { extra.push({ face: 0, from: 'hand', mode: 'normal', label: `Cast without paying its mana cost (${cardName(src)})`, cost: '', free: true, aluren: true }); break; }
+    }
+  }
+  // Primal Prayers: "You may cast creature spells with mana value 3 or less by paying {E} rather than paying their mana costs."
+  if (c.zone === 'hand' && ((G.s.players[pid].counters || {}).energy || 0) > 0) {
+    const src = cardsIn(pid, 'battlefield').find((x) => { const m = !x.phasedOut && !abilitiesGone(x) && oracle(x).match(/You may cast ([^.]+?) by paying \{E\} rather than paying their mana costs/i); return m && spellPhraseFits(m[1], c, f); });
+    if (src) extra.push({ face: 0, from: 'hand', mode: 'altcost', label: `Pay {E} instead of its mana cost (${cardName(src)})`, cost: '', other: 'pay {E}', quick: /cast it as though it had flash/i.test(oracle(src)) });
+  }
+  // the Patrons and Blast-Furnace Hellkite: "Goblin offering"
+  const off = (f.oracle || '').match(/(?:^|\n)([A-Z][a-z]+) offering \(/);
+  if (off && raw.some((x) => x.mode === 'normal' && !x.free)) {
+    const base = raw.find((x) => x.mode === 'normal' && !x.free), seen = new Set();
+    for (const x of cardsIn(pid, 'battlefield').filter((y) => y.iid !== c.iid && !y.phasedOut && (off[1] === 'Artifact' ? isType(y, 'Artifact') : hasSubtype(y, off[1])))) {
+      const mc = (DB[x.def].faces[x.face || 0] || DB[x.def].faces[0]).manaCost || '';
+      if (seen.has(cardName(x))) continue; seen.add(cardName(x));
+      const gen = (mc.match(/\{(\d+)\}/g) || []).reduce((a, y) => a + +y.slice(1, -1), 0), pips = (mc.match(/\{[WUBRGC]\}/g) || []).map((y) => y[1]);
+      let cost = minusPips(base.cost, pips);
+      cost = cost.replace(/\{(\d+)\}/, (y, k) => (+k > gen ? `{${+k - gen}}` : '')) || '{0}';
+      extra.push({ ...base, label: `${off[1]} offering: sacrifice ${cardName(x)}`, cost, offer: x.iid, quick: true });
+    }
+  }
+  const all = [...raw, ...extra];
+  if (instantFace(f) || sorceryTime(pid) || hasKw(c, 'flash') || !/as though it had flash/i.test(o)) return all;
+  const out = [];
+  for (const x of all) {
+    if (x.quick || x.sorcery || (x.face || 0) !== 0 || !['normal', 'impulse', 'altcost'].includes(x.mode)) { out.push(x); continue; }
+    let m;
+    const line = o.replace(/\([^)]*\)/g, '').split('\n').find((l) => /cast (?:this spell|this creature|~)[^.]*as though it had flash/i.test(l)) || '';
+    if ((m = line.match(/if you pay ((?:\{[^}]+\})+) more/i))) out.push(x.free ? { ...x, cost: m[1], free: undefined, quick: true } : { ...x, cost: `${x.cost || ''}${m[1]}`, quick: true, label: `${x.label} at instant speed (${m[1]} more)` });
+    else if ((m = line.match(/if it targets (an? [^.]+?)\.?$/i))) { out.push(x); if (aimable(pid, c, m[1])) out.push({ ...x, quick: true, aimCost: { n: 0, at: m[1] }, label: `${x.label} at instant speed (target ${m[1]})` }); }
+    else if ((m = line.match(/if X is (\d+) or less/i))) out.push({ ...x, quick: true, xMax: +m[1], label: `${x.label} at instant speed (X ${m[1]} or less)` });
+    else if ((m = line.match(/if you (behold an? (\w+)) as an additional cost/i))) (['battlefield', 'hand'].some((z) => cardsIn(pid, z).some((y) => y.iid !== c.iid && hasSubtype(y, m[2]))) ? (y) => out.push(y) : () => out.push(x))({ ...x, quick: true, mode: 'altcost', other: m[1].toLowerCase(), label: `${x.label} at instant speed (${m[1]})` });
+    else if (/if it's cast using teamwork/i.test(line)) out.push({ ...x, quick: true, mustTeam: true, label: `${x.label} at instant speed (teamwork)` });
+    else if (/by tapping three untapped creatures you control with flying/i.test(line)) { if (altPayable(pid, c, 'tap three untapped creatures you control with flying')) out.push({ ...x, quick: true, mode: 'altcost', other: 'tap three untapped creatures you control with flying', label: `${x.label} at instant speed (tap three fliers)` }); }
+    else {
+      m = line.match(/(?:^|— )(?:If|As long as) (.+?), you may cast/i) || line.match(/as though it had flash if (.+?)\.?$/i);
+      const free = /without paying its mana cost/i.test(line);
+      if (!m || evalCond(m[1], { me: pid, src: c, did: [], unknown: [] }) === true) out.push({ ...x, quick: true, ...(free ? { cost: '', free: true, label: 'Cast without paying its mana cost' } : {}) });
+      else out.push(x);
+    }
+  }
+  return out;
 }
 // the card's own "costs {U} less …" and "costs {3} less if it targets …" (the second is its own way to cast it: cheaper, but aimed)
 function selfPriced(pid, c, opt) {
@@ -464,18 +579,14 @@ function castOptionsRaw(pid, c) {
   const d = DB[c.def];
   const zone = c.zone;
   const f0 = d.faces[0];
-  const o0 = stripName(maxSpeedText(f0.oracle || '', pid), c);
+  const o0 = stripName(maxSpeedText(f0.oracle || '', pid) + given(c, f0), c);
   const opts = [];
   const add = (o) => opts.push({ face: 0, from: zone, ...o });
   const s = G.s;
   const ts = s.ts[pid];
   // Mystic Forge & co.: the top card of your library
   if (zone === 'library' && isLibraryTop(pid, c) && !isLandFace(f0)) {
-    const a = topAccess(pid);
-    if (a.filters.some((f) => topFilterOk(f, d))) {
-      if (a.payLife) { const lv = d.cmc || 0; if (G.s.players[pid].life >= lv) add({ mode: 'normal', label: `Cast from the top of your library (pay ${lv} life)`, cost: '', free: true, payLife: lv }); }
-      else add({ mode: 'normal', label: 'Cast from the top of your library', cost: f0.manaCost || d.manaCost || '' });
-    }
+    for (const o of topOptions(pid, c, f0, f0.manaCost || d.manaCost || '')) add(o);
     return opts;
   }
   if (zone === 'hand' || (zone === 'command' && c.isCommander)) {
@@ -485,15 +596,6 @@ function castOptionsRaw(pid, c) {
     // Dracogenesis, Omniscience: "You may cast Dragon spells without paying their mana costs."
     // Yusri, Fortune's Flame (five flips won): "you may cast spells from your hand this turn without paying their mana costs"
     if (!isLandFace(f0) && zone === 'hand' && G.s.freeFromHand && G.s.freeFromHand[pid] === G.s.turn) add({ mode: 'normal', label: 'Cast without paying its mana cost (this turn)', cost: '', free: true });
-    else if (!isLandFace(f0)) {
-      for (const src of cardsIn(pid, 'battlefield')) {
-        const fm = stripName(oracle(src), src).match(/You may cast ((?:[\w-]+ )*?)spells(?: from your hand)? without paying their mana costs/i);
-        if (fm && topFilterOk((fm[1] || '').trim().toLowerCase(), d)) {
-          add({ mode: 'normal', label: `Cast without paying its mana cost (${DB[src.def].name})`, cost: '', free: true });
-          break;
-        }
-      }
-    }
     if (d.layout === 'split' && d.faces[1]) {
       add({ mode: 'normal', face: 1, label: `Cast ${d.faces[1].name}`, cost: d.faces[1].manaCost });
       if (/\bFuse\b/.test(d.faces[1].oracle || '') && zone === 'hand') add({ mode: 'fuse', label: 'Cast both halves (fuse)', cost: f0.manaCost + d.faces[1].manaCost });
@@ -510,15 +612,15 @@ function castOptionsRaw(pid, c) {
       ['Sneak', 'sneak'],
     ];
     for (const [kw, mode] of alts) {
-      const cost = altCost(o0, kw);
-      if (!cost) continue;
+      const price = kwPrice(o0, kw), cost = price && (price.mana || '{0}');
+      if (!cost || (price.other && !altPayable(pid, c, price.other))) continue;
       if (mode === 'surge' && ts.spells < 1) continue;
       if (mode === 'spectacle' && !opponents(pid).some((o) => (s.ts[o] || {}).lifeLost > 0)) continue;
       if (mode === 'prowl' && !ts.damagedOpp) continue;
       if (mode === 'freerunning' && !ts.damagedOpp) continue;
       if (mode === 'webslinging' && !cardsIn(pid, 'battlefield').some((x) => isCreature(x) && x.tapped)) continue;
       if (mode === 'sneak' && !(s.combat && s.combat.attackers.some((a) => card(a) && card(a).controller === pid))) continue;
-      add({ mode, label: `${kw} ${cost}`, cost });
+      add({ mode, label: `${kw} ${[price.mana, price.other].filter(Boolean).join(', ')}`, cost, ...(price.other ? { other: price.other } : {}) });
     }
     // "You may pay {W} and tap four untapped creatures you control with flying rather than pay this spell's mana cost." (Sephara, Force of Will…)
     if ((m = o0.match(/(?:^|\n)You may (.+?) rather than pay (?:this spell's|~'s) mana cost\./i)) && !/^cast\b/i.test(m[1])) {
@@ -558,29 +660,19 @@ function castOptionsRaw(pid, c) {
         : (() => { try { return !!evalCond(cond.toLowerCase(), { me: pid, src: c }); } catch (e) { return false; } })();
       if (ok) add({ mode: 'freecast', label: `Cast without paying its mana cost (${cond})`, cost: '', free: true });
     }
-    // Vision, Spectral Synthezoid: "Once during each of your turns, you may cast a noncreature or Robot spell from your hand without paying its mana cost."
-    if (zone === 'hand' && s.active === pid && !isLandFace(f0)) {
-      for (const src of cardsIn(pid, 'battlefield')) {
-        if (src.phasedOut || abilitiesGone(src)) continue;
-        const hm = stripName(oracle(src), src).match(/Once during each of your turns, you may cast an? ((?:[\w-]+ )*?)spell from your hand without paying its mana cost/i);
-        if (!hm || (s.handPermit || {})[src.iid] === s.turn) continue;
-        if (!hm[1].trim().toLowerCase().split(/ or /).some((part) => topFilterOk(part.trim(), d))) continue;
-        add({ mode: 'handPermit', permitSrc: src.iid, label: `Cast without paying its mana cost (${cardName(src)})`, cost: '', free: true });
-        break;
-      }
-    }
     if ((m = o0.match(/(?:^|\n)Prototype ((?:\{[^}]+\})+) — (\d+)\/(\d+)/))) add({ mode: 'prototype', label: `Prototype ${m[1]} (${m[2]}/${m[3]})`, cost: m[1], proto: { p: +m[2], t: +m[3] } });
     if ((m = o0.match(/(?:^|\n)Mutate ((?:\{[^}]+\})+)/))) {
       if (cardsIn(pid, 'battlefield').some((x) => isCreature(x) && !hasSubtype(x, 'Human') && x.owner === pid)) add({ mode: 'mutate', label: `Mutate ${m[1]}`, cost: m[1] });
     }
     if ((m = o0.match(/(?:^|\n)Awaken (\d+)—((?:\{[^}]+\})+)/))) add({ mode: 'awaken', label: `Awaken ${m[1]} — ${m[2]}`, cost: m[2], awaken: +m[1] });
     if ((m = o0.match(/(?:^|\n)Impending (\d+)—((?:\{[^}]+\})+)/))) add({ mode: 'impending', label: `Impending ${m[1]} — ${m[2]}`, cost: m[2], impending: +m[1] });
-    if (/(?:^|\n)(?:Morph|Megamorph|Disguise) /.test(o0)) add({ mode: 'faceDown', label: 'Cast face down for {3}', cost: '{3}' });
+    if (/(?:^|\n)(?:Morph|Megamorph|Disguise)[ —]/.test(o0)) add({ mode: 'faceDown', label: 'Cast face down for {3}', cost: '{3}' });
     // World War Hulk I: "The next red or green creature spell you cast this turn can be cast without paying its mana cost."
     if (s.freeNext && s.freeNext[pid] && s.freeNext[pid].turn === s.turn && !isLandFace(f0) && matchesAny(c, s.freeNext[pid].filter)) add({ mode: 'normal', label: `Cast without paying its mana cost (${s.freeNext[pid].from})`, cost: '', free: true });
     // Marshland Bloodcaster: "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value."
     if (s.lifeCostNext && s.lifeCostNext[pid] === s.turn && !isLandFace(f0)) { const mv = DB[c.def].cmc || 0; if (s.players[pid].life > mv) add({ mode: 'altcost', label: `Pay ${mv} life instead of its mana cost`, cost: '', free: true, payLife: mv }); }
   }
+  if (zone !== 'graveyard' && /You may cast (?:~|this card) from your graveyard, but not from anywhere else/i.test(o0)) return []; // Haakon
   if (zone === 'graveyard') {
     let a;
     // Coram, the Undertaker: "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were
@@ -598,7 +690,7 @@ function castOptionsRaw(pid, c) {
     if (c.grantedEscape && c.grantedEscapeTurn === s.turn && !altCostAny(o0, 'Escape')) add({ mode: 'escape', label: `Escape ${f0.manaCost || d.manaCost}, exile two other cards`, cost: f0.manaCost || d.manaCost, other: 'Exile two other cards from your graveyard' }); // Desdemona
     if ((a = altCostAny(o0, 'Escape'))) add({ mode: 'escape', label: `Escape ${a.mana}${a.other ? ', ' + a.other : ''}`, cost: a.mana, other: a.other });
     if (/Jump-start/.test(c.eotText || '')) add({ mode: 'jumpstart', label: 'Jump-start (discard a card)', cost: f0.manaCost });
-    else if ((a = altCost(o0, 'Jump-start') !== null ? f0.manaCost : null) !== null && /Jump-start/.test(o0)) add({ mode: 'jumpstart', label: 'Jump-start (discard a card)', cost: f0.manaCost });
+    else if (/(?:^|\n)Jump-start\b/.test(o0)) add({ mode: 'jumpstart', label: 'Jump-start (discard a card)', cost: f0.manaCost });
     // Six: "During your turn, nonland permanent cards in your graveyard have retrace."
     const sixRetrace = s.active === pid && !isLandFace(f0) && isPermanentCard({ faces: [f0] })
       && cardsIn(pid, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /During your turn, nonland permanent cards in your graveyard have retrace/i.test(oracle(x)));
@@ -610,23 +702,14 @@ function castOptionsRaw(pid, c) {
     if (harm) add({ mode: 'harmonize', label: `Harmonize ${harm}`, cost: harm });
     const may = altCost(o0, 'Mayhem');
     if (may && ts.discarded.includes(c.iid)) add({ mode: 'mayhem', label: `Mayhem ${may}`, cost: may });
-    // "You may cast ~ from your graveyard" (not flashback's reminder text "…from your graveyard for its flashback cost")
-    // Rivaz of the Claw, Karador: "Once during each of your turns, you may cast a Dragon creature spell from your graveyard."
-    if (s.active === pid && !isLandFace(f0)) {
-      for (const src of cardsIn(pid, 'battlefield')) {
-        const gm = stripName(oracle(src), src).match(/Once during each of your turns, you may cast an? ((?:[\w-]+ )*?)spell from your graveyard/i);
-        if (!gm || (s.gyPermit || {})[src.iid] === s.turn) continue;
-        if (!topFilterOk(gm[1].trim().toLowerCase(), d)) continue;
-        add({ mode: 'gyPermit', permitSrc: src.iid, label: `Cast from graveyard (${cardName(src)})`, cost: f0.manaCost || d.manaCost || '' });
-        break;
-      }
-    }
-    if (/You may cast ~ from your graveyard(?! for its)/i.test(o0.replace(/\([^)]*\)/g, ''))) {
-      // Quilled Greatwurm: "by removing six counters from among creatures you control in addition to paying its other costs"
-      const rm = o0.match(/from your graveyard by removing (\w+) counters from among creatures you control/i);
-      const need = rm ? { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 }[rm[1].toLowerCase()] || +rm[1] || 0 : 0;
-      const have = cardsIn(pid, 'battlefield').filter(isCreature).reduce((a, x) => a + Object.entries(x.counters || {}).reduce((b, [k, v]) => b + (k === 'loyalty' ? 0 : Math.max(0, v)), 0), 0);
-      if (!need || have >= need) add({ mode: 'fromGraveyard', label: need ? `Cast from graveyard (remove ${need} counters)` : 'Cast from graveyard', cost: f0.manaCost, ...(need ? { removeCounters: need } : {}) });
+    // "You may cast this card from your graveyard …", Lurrus, Karador, Muldrotha, Kess … (permits.js)
+    if (!isLandFace(f0)) for (const p of gravePermits(pid, c)) {
+      if (!p.spell) continue;
+      if (p.using) { for (const o of castOptionsRaw(pid, { ...c, zone: 'hand' })) if (o.mode === p.using) add({ ...o, label: `${o.label} (from graveyard)` }); continue; }
+      if (p.other && !altPayable(pid, c, p.other)) continue;
+      if (p.removeCounters && cardsIn(pid, 'battlefield').filter(isCreature).reduce((a, x) => a + Object.entries(x.counters || {}).reduce((b, [k, v]) => b + (k === 'loyalty' ? 0 : Math.max(0, v)), 0), 0) < p.removeCounters) continue;
+      const base = p.cost || f0.manaCost || d.manaCost || '', how = p.other || (p.removeCounters ? `Remove ${p.removeCounters} counters` : '');
+      add({ mode: p.self ? 'fromGraveyard' : 'gyPermit', permitSrc: p.src, permit: p, label: `Cast from graveyard${p.name ? ` (${p.name})` : ''}${how ? `: ${how}` : ''}`, cost: p.more ? `{${p.more}}${base}` : base, ...(p.other ? { other: p.other } : {}), ...(p.removeCounters ? { removeCounters: p.removeCounters } : {}) });
     }
     if (cardsIn(pid, 'battlefield').some((x) => /Spells you cast from your graveyard cost|each nonland card in your graveyard has mayhem/i.test(oracle(x))) && ts.discarded.includes(c.iid) && !isLandFace(f0) && !may)
       add({ mode: 'mayhem', label: `Mayhem ${f0.manaCost}`, cost: f0.manaCost });
@@ -644,9 +727,16 @@ function castOptionsRaw(pid, c) {
     if (c.playWhileType && !cardsIn(pid, 'battlefield').some((x) => hasSubtype(x, c.playWhileType) && isType(x, 'Planeswalker'))) return opts; // Lukka
     const ianOk = (!c.playFrom || s.turn >= c.playFrom) && (!c.ianSrc || (card(c.ianSrc) && card(c.ianSrc).zone === 'battlefield' && (s.ianUsed || {})[pid + ':' + c.ianSrc] !== s.turn));
     const neyaliOk = (!c.playIfTokenAttacked || !!(s.ts[pid] || {}).tokenAttacked) && (!c.playIfNtSac || !!(s.ts[pid] || {}).ntSac) && (!c.playIfCmdAttacked || !!(s.ts[pid] || {}).cmdAttacked);
-    if (c.mayPlay === pid && (c.mayPlayUntil || 0) >= s.turn && !isLandFace(f0) && (!c.myTurnOnly || s.active === pid) && ianOk && neyaliOk) add({ mode: 'impulse', label: anyMana ? 'Cast from exile (mana of any color)' : 'Cast from exile', cost: anyMana ? anyColorCost(f0.manaCost || d.manaCost) : f0.manaCost || d.manaCost });
+    if (c.mayPlay === pid && !viaSource(c) && (c.mayPlayUntil || 0) >= s.turn && !isLandFace(f0) && (!c.myTurnOnly || s.active === pid) && ianOk && neyaliOk) add({ mode: 'impulse', label: anyMana ? 'Cast from exile (mana of any color)' : 'Cast from exile', cost: anyMana ? anyColorCost(f0.manaCost || d.manaCost) : f0.manaCost || d.manaCost });
     if (c.mayPlayFree === pid && (c.mayPlayFreeUntil ?? 1e9) >= s.turn && !isLandFace(f0)) add({ mode: 'hideaway', label: c.lifeOnCast ? `Cast for ${d.cmc || 0} life` : 'Cast for free', cost: '', free: true });
     if (c.warped) add({ mode: 'normal', label: 'Cast (warped earlier)', cost: f0.manaCost });
+  }
+  // "You may cast spells from among cards exiled with ~" (Nightveil Specter, Valgavoth …)
+  if ((zone === 'exile' || zone === 'graveyard') && !isLandFace(f0)) for (const p of linkedPermits(pid, c)) {
+    if (!p.spell) continue;
+    const cost = f0.manaCost || d.manaCost || '', how = p.free ? 'free' : p.payLife !== undefined ? `pay ${p.payLife} life` : p.removeCounters ? `remove ${p.removeCounters} counters` : p.anyMana ? 'mana of any color' : '';
+    add({ mode: p.once ? 'handPermit' : 'impulse', permitSrc: p.once ? p.src : undefined, linkSrc: p.src, label: `Cast from ${zone} (${p.name}${how ? `: ${how}` : ''})`, cost: p.free || p.payLife !== undefined ? '' : p.anyMana ? anyColorCost(cost) : cost,
+      ...(p.free || p.payLife !== undefined ? { free: true } : {}), ...(p.payLife ? { payLife: p.payLife } : {}), ...(p.quick ? { quick: true } : {}), ...(p.removeCounters ? { removeCounters: p.removeCounters } : {}), ...(p.finality ? { finality: true } : {}), ...(p.after ? { after: p.after } : {}) });
   }
   return opts.filter((x) => x.cost !== undefined);
 }
@@ -662,6 +752,18 @@ function altPayable(pid, c, text) {
     if (pool.length < k) return false;
   }
   if ((m = t.match(/pay (\d+) life/)) && G.s.players[pid].life < +m[1]) return false;
+  if ((m = t.match(/\bpay (?:(\w+) \{e\}|((?:\{e\})+))/)) && ((G.s.players[pid].counters || {}).energy || 0) < (m[2] ? m[2].length / 3 : NUM[m[1]] || 0)) return false;
+  // enough to sacrifice, discard, return, reveal or exile
+  for (const q of t.split(/, and |, | and (?=sacrifice|discard|pay|exile|tap|return|remove|reveal)/)) {
+    const cnt = (z) => NUM[z] || +z || 1, own = (z) => (q2) => cardsIn(pid, z).filter((x) => x.iid !== c.iid && q2(x)).length;
+    const kind = (k) => (x) => !k || k.trim().split(/ (?:or|and\/or) /).some((w) => { const v = w.replace(/^(?:an? |other |another )/, '').trim(); return !v || (x.zone === 'battlefield' ? matchesFilter(x, v) : matchesFilter(x, `${v} card`)); });
+    if ((m = q.match(/^sacrifice (an?|another|two|three|four|five) (?:other )?([a-z /]+?)$/)) && own('battlefield')(kind(m[2].replace(/s$/, ''))) < cnt(m[1])) return false;
+    if ((m = q.match(/^discard (an?|two|three|four) ?([a-z ]*?) ?cards?(?: at random)?$/)) && own('hand')(kind(m[2])) < cnt(m[1])) return false;
+    if ((m = q.match(/^reveal an? ([a-z]+) card in your hand$/)) && !own('hand')(kind(m[1]))) return false;
+    if ((m = q.match(/^exile (an?|another|two|three|four|five|six|seven|eight|\d+) (?:other )?([a-z /]*?) ?cards? from your graveyard$/)) && own('graveyard')(kind(m[2])) < cnt(m[1])) return false;
+    if ((m = q.match(/^return (an?|two) ([a-z ]+?)s? you control to (?:its|their) owner's hand$/)) && own('battlefield')(kind(m[2])) < cnt(m[1])) return false;
+  }
+  if ((m = t.match(/collect evidence (\d+)/)) && cardsIn(pid, 'graveyard').filter((x) => x.iid !== c.iid).reduce((a, x) => a + (DB[x.def].cmc || 0), 0) < +m[1]) return false;
   if ((m = t.match(/exile (?:a|an) ([a-z ]+?) card from your hand/)) && !cardsIn(pid, 'hand').some((x) => x.iid !== c.iid && matchesFilter(x, m[1]))) return false;
   return true;
 }
@@ -763,7 +865,7 @@ function aimable(pid, c, phrase) {
     return !!sp && aimFits(sp, phrase, pid, c);
   }
   if ((q = p.match(/^(.+?) cards?\b(.*)$/))) return seats().flatMap((k) => cardsIn(k, 'graveyard')).some((x) => aimFits(x, phrase, pid, c));
-  const helps = !/\bgain control\b/i.test(oracle(c)) && /\bgets? \+|\bcounters? on target|you control/i.test(oracle(c));
+  const helps = !/\bgain control\b/i.test(oracle(c)) && /\bgets? \+|\bcounters? on target|you control|enchanted [a-z]+ has (?:indestructible|hexproof|protection|flying|ward)/i.test(oracle(c));
   return legalTargets(p, pid, c).some((x) => !isAI(pid) || / you control\b/.test(p) || (helps ? x.controller === pid : x.controller !== pid));
 }
 const minusPips = (cost, pips) => pips.reduce((a, p) => a.replace(`{${p}}`, ''), cost);
@@ -773,12 +875,24 @@ function undauntedSlot(u, tl) {
   if (u.space && /\bSpacecraft\b/.test(tl)) return 'space';
   return null;
 }
+// "The first face-down creature spell you cast each turn costs {3} less to cast" (Kadena), "Face-down creature spells you cast cost {1} less" (Dream Chisel)
+function faceDownChange(pid) {
+  let n = 0;
+  for (const src of cardsIn(pid, 'battlefield')) {
+    if (src.phasedOut || abilitiesGone(src)) continue;
+    let m;
+    if ((m = oracle(src).match(/The first face-down creature spell you cast each turn costs \{(\d+)\} less to cast/)) && !(((G.s.ts || {})[pid] || {}).faceDownCast > 0)) n -= +m[1];
+    if ((m = oracle(src).match(/Face-down creature spells you cast cost \{(\d+)\} less to cast/))) n -= +m[1];
+  }
+  return n;
+}
 function genericAdjust(pid, c, opt) {
   const d = DB[c.def];
   const f = d.faces[opt.face || 0] || d.faces[0];
   // (reminder text out: Affinity's "(This spell costs {1} less to cast for each artifact you control.)" was counted twice)
-  const o = stripName(f.oracle || '', c).replace(/\([^)]*\)/g, '');
-  let delta = costDelta(pid, c, c.zone, opt.face || 0);
+  const o = stripName((f.oracle || '') + given(c, f), c).replace(/\([^)]*\)/g, '');
+  let delta = costDelta(pid, c, c.zone, opt.face || 0) + kwCostChange(pid, { flashback: 'flashback', dash: 'dash', blitz: 'blitz', escape: 'escape', evoke: 'evoke', madness: 'madness' }[opt.mode]);
+  if (opt.mode === 'faceDown') delta += faceDownChange(pid);
   if (c.zone === 'command' && c.isCommander) delta += commanderTax(pid, c.iid);
   // Soul Partition: "A spell cast by an opponent this way costs {2} more to cast."
   if (c.zone === 'exile' && c.costMoreFromExile && opponents(c.costMoreFromExile.by).includes(pid)) delta += c.costMoreFromExile.n;
@@ -868,7 +982,15 @@ export function displayCost(pid, c, opt) {
   return out || '{0}';
 }
 export function effectiveCost(pid, c, opt) {
-  return { cost: opt.free ? '' : opt.cost || '', generic: opt.free ? 0 : genericAdjust(pid, c, opt) };
+  const eff = { cost: opt.free ? '' : opt.cost || '', generic: opt.free ? 0 : genericAdjust(pid, c, opt) };
+  // Trinisphere: "each spell that would cost less than three mana to cast costs three mana to cast"
+  const floor = spellFloor();
+  if (floor && !/\{X\}/i.test(eff.cost)) {
+    const pips = (eff.cost.match(/\{[^}]+\}/g) || []).map((x) => x.slice(1, -1)), gen = pips.reduce((a, x) => a + (/^\d+$/.test(x) ? +x : 0), 0), col = pips.filter((x) => !/^\d+$/.test(x)).length;
+    const total = col + Math.max(0, gen + eff.generic);
+    if (total < floor) eff.generic = Math.max(eff.generic, -gen) + floor - total;
+  }
+  return eff;
 }
 
 // Can this card be cast right now (timing only)?
@@ -891,11 +1013,10 @@ export function timingOk(pid, c, opt) {
   if (s.sorceryFlash && (s.sorceryFlash[pid] || 0) >= s.turn && /\bSorcery\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return true; // Teferi, Time Raveler +1
   const d = DB[c.def];
   const f = d.faces[opt.face || 0] || d.faces[0];
+  if (opt.quick) return true; // "You may cast this spell as though it had flash if …"
   if (opt.sorcery || !(instantFace(f) || hasKw(c, 'flash') || opt.mode === 'faceDown' && false)) {
-    const flashAll = cardsIn(pid, 'battlefield').some((x) => /You may cast (?:spells|creature spells|[a-z ]+ spells) as though they had flash/i.test(oracle(x)) &&
-      (/You may cast spells/i.test(oracle(x)) || (/creature spells/i.test(oracle(x)) && /Creature/.test(f.typeLine))));
-    if (flashAll && !opt.sorcery) return true;
-    return s.active === pid && (s.step === 'main1' || s.step === 'main2') && !s.stack && !(s.combat && s.combat.stage && s.combat.stage !== 'declare');
+    if (!opt.sorcery && flashGranted(pid, c, f, opt)) return true;
+    return sorceryTime(pid);
   }
   return true;
 }
@@ -1006,6 +1127,8 @@ export function freeFirstEquip(pid) {
   });
 }
 
+// "Spend only black mana on X": the pip each X costs
+export const xOnlyOf = (text) => { const m = String(text || '').match(/Spend only (white|blue|black|red|green)(?: and\/or (white|blue|black|red|green))? mana on X/i), K = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }; return m ? (m[2] ? `{${K[m[1].toLowerCase()]}/${K[m[2].toLowerCase()]}}` : `{${K[m[1].toLowerCase()]}}`) : undefined; };
 export async function castSpell(pid, iid, opt, env) {
   const s = G.s;
   try {
@@ -1031,28 +1154,33 @@ async function castSpellInner(pid, iid, opt, env) {
   const d = DB[c.def];
   const ch = env.choosers[pid];
   const fIdx = opt.face || 0;
-  if (opt.mode === 'handPermit' && (s.handPermit || {})[opt.permitSrc] === s.turn) return false; // already used this turn
+  if (opt.permitSrc && opt.mode !== 'gyPermit' && (s.handPermit || {})[opt.permitSrc] === s.turn) return false; // already used this turn
   const f = d.faces[fIdx] || d.faces[0];
-  const o = stripName(f.oracle || '', c);
+  const o = stripName((f.oracle || '') + given(c, f), c);
   const fromZone = c.zone;
   if (s.silenced && (s.silenced.pids || [s.silenced.pid]).includes(pid) && s.silenced.turn === s.turn && !opt.copy) {
     log(pid, `${who_(pid)} can't cast spells this turn.`);
     return false;
   }
+  if (!opt.copy) {
+    const why = castBan(pid, c, opt, sorceryTime(pid)); // Rule of Law, Drannith Magistrate …
+    if (why) { log(pid, `${who_(pid)} can't cast ${nameTag(c)}. ${esc(why)}`); return false; }
+  }
   if (c.faceDown && fromZone === 'exile' && opt.mode !== 'faceDown') c.faceDown = false; // foretold / hidden cards are revealed as they're cast
+  const offTime = !opt.copy && !sorceryTime(pid) && /If you cast it any time a sorcery couldn't have been cast/i.test(o);
   const info = { kicked: 0, x: 0, modes: null, gift: false, bargained: false, additionalPaid: false, entwined: false, buyback: false, replicate: 0, squad: 0, offspring: false, casualty: null, extraGeneric: 0, spreeCost: '' };
   const label = f.name;
   // --- modes chosen up front when they change the cost (escalate, spree, entwine, tiered)
   const modal = (spellText({ ...c, face: fIdx }) || '').match(/Choose (one or both|one or more|one|two|three|any number)[^—]*—\s*\n?((?:\s*•[^\n]*\n?)+)/i);
   const escalate = kwCost(c, 'Escalate', o);
-  const entwine = altCost(o, 'Entwine');
+  const entwP = kwPrice(o, 'Entwine'), entwine = entwP && (entwP.mana || (altPayable(pid, c, entwP.other) ? '{0}' : null));
   const spree = /(?:^|\n)Spree\b/.test(o);
   const tiered = /(?:^|\n)Tiered\b/.test(o);
   if (modal && (escalate || spree || entwine || tiered)) {
     const modes = modal[2].split('•').map((x) => x.trim()).filter(Boolean);
     if (entwine) {
-      const yes = await ch.confirm(label, `Pay entwine ${entwine} to choose all modes?`, { cost: entwine });
-      if (yes) {
+      const yes = await ch.confirm(label, `Pay entwine ${entwP.mana || entwP.other} to choose all modes?`, entwP.other ? { aiPick: () => cheapFor(pid, c, entwP.other) } : { cost: entwine });
+      if (yes && (!entwP.other || (await payOtherCost(pid, entwP.other, c, env)))) {
         info.entwined = true;
         info.extraMana = (info.extraMana || '') + entwine;
         info.modes = modes.map((_, k) => k);
@@ -1079,24 +1207,29 @@ async function castSpellInner(pid, iid, opt, env) {
     }
   }
   // --- kicker / multikicker
-  const kick = o.match(/(?:^|\n)Kicker((?: (?:\{[^}]+\})+| — [^\n]+)?)(?: and\/or ((?:\{[^}]+\})+))?/i);
+  const kick0 = kwPrice(o, 'Kicker');
+  const kick = o.match(/(?:^|\n)Kicker((?: (?:\{[^}]+\})+)?)(?: and\/or ((?:\{[^}]+\})+))?/i);
   if (kick && !env.free) {
     const k1 = (kick[1] || '').trim();
-    if (k1.startsWith('{')) {
+    if (kick0 && kick0.other) {
+      // "Kicker—Sacrifice a creature.", "Kicker—{2}{B}, Discard a creature card."
+      const can = altPayable(pid, c, kick0.other) && (!kick0.mana || !isAI(pid) || ch.budget >= manaValueOf(kick0.mana));
+      if (can && (await ch.confirm(label, `Kicker: ${[kick0.mana, kick0.other].filter(Boolean).join(', ')}?`, { aiPick: () => cheapFor(pid, c, kick0.other) })) && (await payOtherCost(pid, kick0.other, c, env))) {
+        info.kicked = 1; info.kickedWith = [kick0.mana || kick0.other];
+        if (kick0.mana) { info.extraMana = (info.extraMana || '') + kick0.mana; if (isAI(pid)) ch.budget -= manaValueOf(kick0.mana); }
+      }
+    } else if (k1.startsWith('{')) {
       const yes = await ch.confirm(label, `Kick ${label} for ${k1}?`, { cost: k1, kicker: true });
       if (yes) {
         info.kicked = 1;
         info.kickedWith = [k1];
-        info.extraMana = (info.extraMana || '') + k1;
+        info.extraMana = (info.extraMana || '') + geckoKick(pid, k1);
       }
       if (kick[2] && (await ch.confirm(label, `Also pay the second kicker ${kick[2]}?`, { cost: kick[2], kicker: true }))) {
         info.kicked2 = true;
         info.kickedWith = [...(info.kickedWith || []), kick[2]];
         info.extraMana = (info.extraMana || '') + kick[2];
       }
-    } else if (/sacrifice|discard|pay \d+ life/i.test(k1)) {
-      const yes = await ch.confirm(label, `Kicker — ${k1.replace(/^—\s*/, '')}?`, {});
-      if (yes && (await payOtherCost(pid, k1.replace(/^—\s*/, ''), c, env))) info.kicked = 1;
     }
   }
   const mk = altCost(o, 'Multikicker');
@@ -1116,17 +1249,27 @@ async function castSpellInner(pid, iid, opt, env) {
     // colors count too: Marshal's Anthem kicked nine times needs nine white
     while (aiTimes > 0 && isAI(pid) && !/\{X\}/.test(f.manaCost || '') && !payCost((f.manaCost || DB[c.def].manaCost || '') + (info.extraMana || '') + mk.repeat(aiTimes), manaSources(pid, { spell: c }))) aiTimes--;
     const times = await ch.chooseNumber({ prompt: `Multikicker ${mk}: how many times?`, min: 0, max: 10, ai: aiTimes });
-    for (let k = 0; k < times; k++) info.extraMana = (info.extraMana || '') + mk;
+    for (let k = 0; k < times; k++) info.extraMana = (info.extraMana || '') + (k ? mk : geckoKick(pid, mk));
     info.kicked = times;
   }
-  const bb = altCost(o, 'Buyback');
+  const bb0 = altCost(o, 'Buyback'), bb = bb0 && cheaper(bb0, kwCostChange(pid, 'buyback'));
   if (bb && !env.free && (await ch.confirm(label, `Pay buyback ${bb} to return ${label} to your hand?`, { cost: bb }))) {
     info.buyback = true;
     info.extraMana = (info.extraMana || '') + bb;
   }
-  // Hugh, First of Many: "Artifact spells you cast have replicate {2}{U}."
-  const hughRep = /\bArtifact\b/.test(((d.faces[fIdx] || d.faces[0]).typeLine || '').split('—')[0]) && !opt.copy ? cardsIn(pid, 'battlefield').map((x) => (oracle(x).match(/Artifact spells you cast have replicate ((?:\{[^}]+\})+)/i) || [])[1]).find(Boolean) : null;
-  const rep = altCost(o, 'Replicate') || hughRep;
+  { // "Buyback—Sacrifice a land.", "Replicate—Pay {E}{E}{E}.", "Squad—{1}, Discard a card."
+    const bo = !bb && kwPrice(o, 'Buyback');
+    if (bo && bo.other && !env.free && altPayable(pid, c, bo.other) && (await ch.confirm(label, `Buyback: ${[bo.mana, bo.other].filter(Boolean).join(', ')}, to return ${label} to your hand?`, { aiPick: () => cheapFor(pid, c, bo.other) })) && (await payOtherCost(pid, bo.other, c, env))) { info.buyback = true; info.extraMana = (info.extraMana || '') + bo.mana; }
+    for (const [kw, key] of [['Replicate', 'replicate'], ['Squad', 'squad']]) {
+      const p = kwPrice(o, kw);
+      if (!p || !p.other || env.free) continue;
+      for (let k = 0; k < 20 && altPayable(pid, c, p.other); k++) {
+        if (!(await ch.confirm(label, `${kw}: ${[p.mana, p.other].filter(Boolean).join(', ')}${k ? ' again' : ''}?`, { aiPick: () => !p.mana && cheapFor(pid, c, p.other) })) || !(await payOtherCost(pid, p.other, c, env))) break;
+        info[key]++; info.extraMana = (info.extraMana || '') + p.mana;
+      }
+    }
+  }
+  const rep = altCost(o, 'Replicate');
   if (rep && !env.free) {
     info.replicate = await ch.chooseNumber({ prompt: `Replicate ${rep}: how many copies?`, min: 0, max: 8, ai: 0 });
     for (let k = 0; k < info.replicate; k++) info.extraMana = (info.extraMana || '') + rep;
@@ -1268,7 +1411,16 @@ async function castSpellInner(pid, iid, opt, env) {
   }
   // --- alternative-cost extras
   if (opt.other) {
+    const was = opt.mode === 'escape' ? new Set(cardsIn(pid, 'exile').map((x) => x.iid)) : null;
     if (!(await payOtherCost(pid, opt.other, c, env))) throw new Cancelled();
+    if (was) for (const x of cardsIn(pid, 'exile')) if (!was.has(x.iid)) x.exiledWith = c.iid; // Skyway Robber
+  }
+  if (opt.mustTeam && !info.teamwork) throw new Cancelled();
+  if (opt.offer) { // "Goblin offering"
+    const v = card(opt.offer);
+    if (!v || v.zone !== 'battlefield' || v.controller !== pid) throw new Cancelled();
+    log(pid, `${pid === 'p' ? 'You sacrifice' : `${seatName(pid)} sacrifices`} ${nameTag(v)} to cast ${nameTag(c)}.`);
+    sacrifice(opt.offer);
   }
   if (opt.mode === 'jumpstart') {
     if (!(await payOtherCost(pid, 'discard a card', c, env))) throw new Cancelled();
@@ -1332,9 +1484,10 @@ async function castSpellInner(pid, iid, opt, env) {
   const extraGeneric = eff.generic + info.extraGeneric;
   const pay = await env.pay(pid, costStr, label, {
     extraGeneric, convoke: hasKw(c, 'convoke') || ((s.convokeNext || {})[pid] === s.turn), improvise: hasKw(c, 'improvise') || ((s.improviseNext || {})[pid] === s.turn), delve: hasKw(c, 'delve'), self: c.iid, waterbend: info.waterbend || 0,
-    xFixed: info.lifeX !== undefined ? info.lifeX : env.x, xText: /\{X\}/.test(costStr) ? spellText({ ...c, face: fIdx }) : undefined,
+    xFixed: info.lifeX !== undefined ? info.lifeX : env.x, xText: /\{X\}/.test(costStr) ? spellText({ ...c, face: fIdx }) : undefined, xOnly: xOnlyOf(o),
   });
   if (!pay) throw new Cancelled();
+  if (opt.xMax !== undefined && (pay.x || 0) > opt.xMax) { log(pid, `X has to be ${opt.xMax} or less to cast ${label} now.`); throw new Cancelled(); }
   // Carnelian Orb of Dragonkind: "If that mana is spent on a Dragon creature spell, it gains haste until end of turn."
   // Path of Ancestry: "When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1."
   {
@@ -1385,12 +1538,15 @@ async function castSpellInner(pid, iid, opt, env) {
       s.linkOnExile = { ...(s.linkOnExile || {}), [c.iid]: fdy.iid };
     }
   }
-  applyPayment(pid, pay);
+  applyPayment(pid, pay, c.iid);
+  if (!opt.copy) for (const t of extraPayments(c, null, (d.faces[fIdx] || d.faces[0]).manaCost)) await payOtherCost(pid, t, c, env); // Drought: a Swamp for each black symbol (after they've been tapped for mana)
   if (opt.payLife) { payLife(pid, opt.payLife, false); log(pid, `${pid === 'p' ? 'You pay' : seatName(pid) + ' pays'} ${opt.payLife} life for ${nameTag(c)}.`); } // Bolas's Citadel
   // Expend: the total mana spent on spells this turn
   { const sp = (pay.payers || []).length + (pay.special || []).filter((x) => x.kind !== 'delve').length; if (sp && s.ts && s.ts[pid] && !opt.copy) { const b0 = s.ts[pid].expended || 0; s.ts[pid].expended = b0 + sp; for (let k = b0 + 1; k <= b0 + sp; k++) queueEvent({ type: 'expend', pid, n: k }); } }
   // Ancient Cellarspawn / Alex Wilder: what was paid, and when
   c.castTurn = s.turn;
+  if (!opt.copy) s.lastCast = { turn: s.turn, colors: [...(DB[c.def].colors || [])] }; // Mana Maze
+  if (offTime) c.offTimeTurn = s.turn; else delete c.offTimeTurn; // Necromancy, Ward of Lights: sacrificed at cleanup
   if (s.nukaRad && s.nukaRad[pid] >= s.turn && !opt.copy) { s.players[pid].counters.rad = (s.players[pid].counters.rad || 0) + 2; log(pid, `${pid === 'p' ? 'You get' : seatName(pid) + ' gets'} two rad counters (Nuka-Nuke Launcher).`); }
   if (s.flashNext && s.flashNext[pid] === s.turn && !opt.copy) delete s.flashNext[pid];
   if (s.lifeCostNext && s.lifeCostNext[pid] === s.turn && !opt.copy) delete s.lifeCostNext[pid]; // Marshland Bloodcaster: only the next spell
@@ -1461,15 +1617,24 @@ async function castSpellInner(pid, iid, opt, env) {
   ts.spells++;
   s.players[pid].castGame = (s.players[pid].castGame || 0) + 1; // Once Upon a Time
   { const g = s.players[pid].castNamesGame || (s.players[pid].castNamesGame = {}), nm = cardName(c); g[nm] = (g[nm] || 0) + 1; } // Approach of the Second Sun
+  if (info.kicked) ts.kickedTurn = (ts.kickedTurn || 0) + 1; // Vine Gecko
   ts.castSpells = [...(ts.castSpells || []), { mv: d.cmc || 0, tl: (d.faces[fIdx] || d.faces[0]).typeLine || d.typeLine || '' }]; // Rootha: "greatest mana value among instant and sorcery spells you've cast this turn"
   ts.castIids = [...(ts.castIids || []), iid]; // "your first instant or sorcery spell each turn"
   if (fromZone === 'hand') ts.spellsFromHand = (ts.spellsFromHand || 0) + 1; // Jem Lightfoote
   else if (!opt.copy) ts.spellsNotHand = (ts.spellsNotHand || 0) + 1; // The Twelfth Doctor: "the first spell you cast from anywhere other than your hand"
   if (!/Creature/.test(f.typeLine)) ts.noncreatureSpells++;
   if (opt.mode === 'warp') s.ts.warped = true;
+  if (opt.mode === 'faceDown') ts.faceDownCast = (ts.faceDownCast || 0) + 1;
   if (opt.mode === 'coram') s.coramSpell = { ...(s.coramSpell || {}), [pid]: s.turn };
-  if (opt.mode === 'gyPermit') s.gyPermit = { ...(s.gyPermit || {}), [opt.permitSrc]: s.turn };
-  if (opt.mode === 'handPermit') s.handPermit = { ...(s.handPermit || {}), [opt.permitSrc]: s.turn };
+  if (opt.permit && typeof opt.permit === 'object') {
+    const p = opt.permit;
+    if (!p.self) useGrave(p);
+    c.enterRider = { tapped: !!p.enterTapped, plus: p.enterPlus || 0, finality: !!p.finality, gains: p.gains || '' };
+    if (p.exileAfter) s.exileOnResolve = { ...(s.exileOnResolve || {}), [c.iid]: true };
+  } else delete c.enterRider;
+  if (opt.permitSrc && opt.mode !== 'gyPermit') s.handPermit = { ...(s.handPermit || {}), [opt.permitSrc]: s.turn };
+  if (opt.after && opt.linkSrc) queueEvent({ type: 'runText', iid: opt.linkSrc, pid, text: opt.after, why: 'a card was played' }); // Share the Spoils
+  if (opt.finality) c.enterFinality = true; else delete c.enterFinality; // Intrepid Paleontologist
   if (info.kickedWith) c.kickedWith = info.kickedWith; else delete c.kickedWith;
   Object.assign(c, { castMode: opt.mode === 'normal' ? null : opt.mode, kicked: info.kicked, xPaid: info.x, castFrom: fromZone, castFace: fIdx, bargained: !!info.bargained });
   if (fromZone === 'library' && !opt.copy) {
@@ -1601,6 +1766,9 @@ async function castSpellInner(pid, iid, opt, env) {
   // Commandeer: someone else gained control of this spell
   if (s[stackSlot] && s[stackSlot].stolenBy) { const nb = s[stackSlot].stolenBy; log(nb, `${nameTag(c)} now resolves for ${nb === 'p' ? 'you' : seatName(nb)}.`); pid = nb; c.controller = nb; }
   const redirectBy = s[stackSlot] && s[stackSlot].redirectBy;
+  // Guile: "If a spell or ability you control would counter a spell, instead exile that spell and you may play that card without paying its mana cost."
+  { const st = s[stackSlot], g = st && st.countered && st.counteredBy && cardsIn(st.counteredBy, 'battlefield').find((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)If a spell or ability you control would counter a spell, instead exile that spell and you may play that card/.test(DB[x.def].faces[0].oracle || '')); if (g) { st.exileCountered = true; st.guile = st.counteredBy; } }
+  const guile = s[stackSlot] && s[stackSlot].guile;
   const exileCountered = s[stackSlot] && s[stackSlot].exileCountered;
   const stealCast = s[stackSlot] && s[stackSlot].stealCast;
   const bounced = s[stackSlot] && s[stackSlot].bounced;
@@ -1642,6 +1810,7 @@ async function castSpellInner(pid, iid, opt, env) {
     // Aven Interrupter: the exiled spell becomes plotted
     if (s.plotOnExile && s.plotOnExile[iid] && card(iid) && card(iid).zone === 'exile') { Object.assign(card(iid), { plotted: true, plottedTurn: s.turn }); delete s.plotOnExile[iid]; }
     env.render();
+    if (guile && card(iid) && card(iid).zone === 'exile' && (await env.choosers[guile].confirm(cardName(c), `Guile: cast ${cardName(c)} without paying its mana cost?`, {}))) await castFree(guile, iid, env);
     // Transcendent Dragon: "then you may cast it without paying its mana cost"
     if (stealCast && card(iid) && card(iid).zone === 'exile') {
       const yes = isAI(stealCast) || (await env.choosers.p.confirm(cardName(c), `Cast ${cardName(c)} without paying its mana cost?`, {}));
@@ -1651,6 +1820,7 @@ async function castSpellInner(pid, iid, opt, env) {
   }
   // cascade: exile until a nonland card with lesser mana value, cast it free
   for (; cascades > 0; cascades--) await cascade(pid, DB[c.def].cmc, env);
+  { const rp = kwNum(c, 'ripple'); if (rp) await ripple(pid, c, rp, env); }
   for (let k = 0; k < copies; k++) await resolveCopy(pid, c, fIdx, info, env);
   // Demonstrate: "When you cast this spell, you may copy it. If you do, choose an opponent to also copy it."
   if (!opt.copy && /(?:^|\n)Demonstrate\b/.test(oracle({ ...c, face: fIdx }))) {
@@ -1686,13 +1856,7 @@ async function castSpellInner(pid, iid, opt, env) {
   return true;
 }
 
-function cantBeCountered(c) {
-  if (G.s.uncounterTurn && G.s.uncounterTurn[c.controller] === G.s.turn) return true; // Determined
-  if (/(?:This spell|~) can't be countered|can't be countered\./i.test(face(c).oracle || '')) return true;
-  // Veil of Summer: "Spells you control can't be countered this turn." / Mistrise Village: "The next spell you cast this turn can't be countered."
-  if (G.s && (G.s.noCounter || []).some((x) => x.turn === G.s.turn && x.pid === c.controller && (!x.next || x.iid === c.iid))) return true;
-  return cardsIn(c.owner, 'battlefield').some((p) => /^(?:Spells|Creature spells|Noncreature spells) you control can't be countered/m.test(oracle(p)));
-}
+const cantBeCountered = (c) => uncounterable(c);
 
 function altCost_(text, name) {
   return altCost(text, name);
@@ -1714,6 +1878,21 @@ async function resolveCopy(pid, c, fIdx, info, env) {
   log(pid, `Copy of ${nameTag(c)}: ${did.join('; ') || 'resolves'}.`);
 }
 
+// Ripple 4: "you may reveal the top four cards of your library. You may cast spells with the same name as this spell from among them for free." (Thrumming Stone)
+async function ripple(pid, c, n, env) {
+  const nm = DB[c.def].name, top = zoneOf(pid, 'library').slice(-n).reverse();
+  if (!top.length || !(await env.choosers[pid].confirm(cardName(c), `Ripple ${n}: reveal the top ${top.length} card${top.length === 1 ? '' : 's'} of your library?`, {}))) return;
+  log(pid, `Ripple reveals ${top.map((i) => nameTag(card(i))).join(', ')}.`);
+  for (const i of top) move(i, 'exile');
+  for (const i of top) if (card(i) && card(i).zone === 'exile' && DB[card(i).def].name === nm && (await env.choosers[pid].confirm(nm, `Ripple: cast ${nm} without paying its mana cost?`, {}))) await castFree(pid, i, env);
+  for (const i of top) if (card(i) && card(i).zone === 'exile') move(i, 'library', { to: 'bottom' });
+}
+// Vine Gecko: "The first kicked spell you cast each turn costs {1} less to cast."
+function geckoKick(pid, cost) {
+  const s = G.s, n = cardsIn(pid, 'battlefield').filter((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)The first kicked spell you cast each turn costs \{1\} less to cast/.test(oracle(x))).length;
+  if (!n || (s.ts[pid].kickedTurn || 0) > 0) return cost;
+  return cost.replace(/\{(\d+)\}/, (m, d) => (+d > n ? `{${+d - n}}` : ''));
+}
 async function cascade(pid, mv, env) {
   const lib = zoneOf(pid, 'library');
   const exiled = [];
@@ -1753,7 +1932,7 @@ export async function castFree(pid, iid, env, extra = {}) {
   }
   if (isLandFace(d.faces[fIdx])) return false;
   try {
-    return await castSpell(pid, iid, { mode: extra.mode || 'free', face: fIdx, cost: extra.cost || '', free: !extra.cost }, { ...env, free: !extra.cost, costOverride: extra.cost });
+    return await castSpell(pid, iid, { mode: extra.mode || 'free', face: fIdx, cost: extra.cost || '', free: !extra.cost, ...(extra.payLife ? { payLife: extra.payLife } : {}) }, { ...env, free: !extra.cost, costOverride: extra.cost });
   } catch (e) {
     if (e instanceof Cancelled) return false;
     throw e;
@@ -1794,7 +1973,7 @@ async function resolveSpell(pid, c, opt, info, env) {
     c.face = fIdx;
     if (opt.mode === 'faceDown') {
       toBattlefield(c.iid, pid, { faceDown: true, ...(env.pos || {}) });
-      c.morph = (oracle({ ...c, faceDown: false }).match(/(?:^|\n)(Morph|Megamorph|Disguise) ((?:\{[^}]+\})+)/) || []).slice(1);
+      c.morph = (oracle({ ...c, faceDown: false }).match(/(?:^|\n)(Morph|Megamorph|Disguise)(?: ((?:\{[^}]+\})+)|—)/) || []).slice(1);
       if (/Disguise/.test(c.morph[0] || '')) c.wardTwo = true;
       return;
     }
@@ -1849,6 +2028,10 @@ async function resolveSpell(pid, c, opt, info, env) {
     // haste from how it was cast: Thundermane Dragon (from the top of the library), Carnelian Orb's mana
     if (card(c.iid) && isCreature(c) && (c.hasteOnEnter || (c.castFrom === 'library' && topAccess(pid).haste))) c.eotGrants = [...(c.eotGrants || []), 'haste'];
     delete c.hasteOnEnter;
+    if (c.enterFinality && card(c.iid) && c.zone === 'battlefield') addCounters(c, 'finality', 1);
+    if (c.enterRider && card(c.iid) && c.zone === 'battlefield') ridersOn(c, c.enterRider);
+    delete c.enterRider;
+    delete c.enterFinality;
     // "enters with N additional +1/+1 counters" set while it was on the stack (Opal Palace, Ezuri-style)
     if (!copied && card(c.iid) && card(c.iid).enterExtra) {
       const x = card(c.iid);
@@ -1893,6 +2076,7 @@ async function resolveSpell(pid, c, opt, info, env) {
       c.escaped = true;
       const em = oracle(c).match(/escapes with (a|an|one|two|three|four|five|\d+) \+1\/\+1 counters?/i);
       if (em) addCounters(c, '+1/+1', { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 }[em[1].toLowerCase()] || +em[1]);
+      { const q = oracle(c).match(/escapes with ["“]([^"”]+)["”]/i); if (q) c.extraText = ((c.extraText || '') + '\n' + q[1]).trim(); } // Skyway Robber
       if (/escapes? with haste|it gains haste/i.test(oracle(c))) c.grants = [...(c.grants || []), 'haste'];
     }
     if (info.squad) c.squadCount = info.squad;
@@ -2178,8 +2362,31 @@ async function oddCost(pid, t, src, env) {
 }
 
 export async function payOtherCost(pid, text, src, env) {
+  // Angel of Jubilation, Yasharn: "Players can't pay life or sacrifice creatures to cast spells or activate abilities."
+  if (/\bpay\b[^,]*\blife\b/i.test(text) && !/ or /i.test(text) && costBan('life', null, false, pid)) { log(pid, costBan('life', null, false, pid)); return false; }
+  if (/\bsacrific/i.test(text)) {
+    if (/^sacrifice (?:~|this )/i.test(text.trim()) && costBan('sacrifice', src)) { log(pid, costBan('sacrifice', src)); return false; }
+    const ch0 = env.choosers[pid];
+    if (ch0 && !ch0.noSac && cardsIn(pid, 'battlefield').some((x) => costBan('sacrifice', x))) {
+      const ch1 = Object.create(ch0, { noSac: { value: true } });
+      ch1.pickCards = async (q) => {
+        if (q.purpose !== 'sacrifice') return ch0.pickCards(q);
+        const cards = q.cards.filter((i) => !costBan('sacrifice', card(i)));
+        if (cards.length < Math.max(1, q.min || 0)) { log(pid, costBan('sacrifice', card(q.cards.find((i) => !cards.includes(i))))); throw new Cancelled(); }
+        return ch0.pickCards({ ...q, cards });
+      };
+      env = { ...env, choosers: { ...env.choosers, [pid]: ch1 } };
+    }
+  }
   const t = text.toLowerCase().replace(/\.$/, '');
   const ch = env.choosers[pid];
+  if (/^discard a card that shares a color with that spell$/.test(t)) { // Dream Halls
+    const cols = DB[src.def].colors || [], pool = cardsIn(pid, 'hand').filter((x) => x.iid !== src.iid && (DB[x.def].colors || []).some((k) => cols.includes(k)));
+    const [i] = pool.length ? await ch.pickCards({ prompt: 'Discard a card that shares a color with that spell', cards: pool.map((x) => x.iid), min: 1, max: 1, purpose: 'discard', src, aiScore: (x) => -(DB[x.def].cmc || 0) }) : [];
+    if (!i) return false;
+    discardCard(i);
+    return true;
+  }
   { const odd = await oddCost(pid, t, src, env); if (odd !== undefined) return odd; }
   const parts = t.split(/, and |, | and (?=sacrifice|discard|pay|exile|tap|return|remove|collect|forage|reveal)/);
   for (const p of parts) {
@@ -2296,7 +2503,7 @@ export async function payOtherCost(pid, text, src, env) {
       if (G.s.ts && G.s.ts[pid]) G.s.ts[pid].energyPaid = (G.s.ts[pid].energyPaid || 0) + k;
       continue;
     }
-    if ((m = p.match(/^exile (a|an|one|two|three|four|five|six|seven|eight|\d+|x) (?:other )?(?:([a-z]+) )?cards? from your graveyard$/))) {
+    if ((m = p.replace('and/or', 'or').replace(/^exile another /, 'exile one other ').match(/^exile (a|an|one|two|three|four|five|six|seven|eight|\d+|x) (?:other )?(?:((?!other\b)[a-z]+(?: or [a-z]+)?) )?cards? from your graveyard$/))) {
       const k = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 }[m[1]] || +m[1] || 0;
       const pool = cardsIn(pid, 'graveyard').filter((x) => x.iid !== src.iid && (!m[2] || m[2] === 'other' || matchesFilter(x, m[2])));
       if (pool.length < k) return false;
@@ -2424,13 +2631,13 @@ async function giveAway(c, pid, env) {
 export function landOptions(pid, c) {
   const d = DB[c.def];
   const out = [];
-  if (nameLandBanned(c)) return out; // Null Chamber
+  if (nameLandBanned(c) || landBan(pid, c)) return out; // Null Chamber, Worms of the Earth, Experimental Frenzy
   if (isLandFace(d.faces[0])) out.push({ face: 0, label: `Play ${d.faces[0].name}` });
   if ((d.layout === 'modal_dfc' || d.layout === 'transform') && d.faces[1] && isLandFace(d.faces[1]) && d.layout === 'modal_dfc') out.push({ face: 1, label: `Play ${d.faces[1].name}` });
   return out;
 }
 export function landsAllowed(pid) {
-  if (G.s.noLandTurn && G.s.noLandTurn[pid] === G.s.turn) return 0; // Turf Wound
+  if ((G.s.noLandTurn && G.s.noLandTurn[pid] === G.s.turn) || landBan(pid, null)) return 0; // Turf Wound, Aggressive Mining
   let k = 1 + (G.s.extraLandThisTurn || 0);
   for (const c of cardsIn(pid, 'battlefield')) {
     const o = oracle(c);
@@ -2447,6 +2654,14 @@ function useOneOf(c) {
   for (const i of c.playOneOf.split(',')) if (i !== c.iid && card(i)) Object.assign(card(i), { mayPlay: null, mayPlayFree: null, playOneOf: null });
   c.playOneOf = null;
 }
+// what came with playing it from the graveyard: tapped, counters, 'it gains "When this permanent is put into a graveyard …"' (Serra Paragon)
+function ridersOn(c, r) {
+  if (r.tapped) c.tapped = true;
+  if (r.plus) addCounters(c, '+1/+1', r.plus);
+  if (r.finality) addCounters(c, 'finality', 1);
+  if (/would leave the battlefield, exile it instead/.test(r.gains || '')) c.exileIfLeaves = true; // The Eighth Doctor
+  else if (r.gains) c.extraText = `${c.extraText ? `${c.extraText}\n` : ''}${r.gains}`;
+}
 export function playLand(pid, iid, faceIdx = 0, pos = {}) {
   if (card(iid) && card(iid).zone === 'exile') useOneOf(card(iid)); // Unlucky Witness: one of those cards
   const c = card(iid);
@@ -2457,9 +2672,16 @@ export function playLand(pid, iid, faceIdx = 0, pos = {}) {
   G.s.landPlayed = G.s.landsPlayed >= landsAllowed(pid);
   G.s.ts[pid].landsPlayed++;
   if (c.zone === 'library') fourthDoctorUsed(pid, c);
+  if (c.zone === 'exile' || c.zone === 'graveyard') {
+    const p = linkedPermits(pid, c).filter((x) => x.land).sort((a, b) => (a.once ? 1 : 0) - (b.once ? 1 : 0))[0];
+    if (p && !(c.zone === 'graveyard' && gyLandsOk(pid))) { if (p.once) usePermit(p.src, G.s.turn); if (p.after) queueEvent({ type: 'runText', iid: p.src, pid, text: p.after, why: 'a card was played' }); }
+  }
   G.s.lastLandPlay = { iid, from: c.zone, pid }; // Ghost-Spider: "whenever you play a land from exile"
+  const grave = c.zone === 'graveyard' && !gyLandsOk(pid) ? gravePermits(pid, c).filter((p) => p.land).sort((a, b) => (a.once || a.ptype ? 1 : 0) - (b.once || b.ptype ? 1 : 0))[0] : null;
+  if (grave) useGrave(grave);
   const tapIt = c.zone === 'exile' && c.playTapped; // Lightstall Inquisitor: "Each land played this way enters tapped."
   toBattlefield(iid, pid, pos);
+  if (grave && grave.gains && card(iid)) ridersOn(card(iid), { gains: grave.gains });
   if (tapIt && card(iid)) { card(iid).tapped = true; delete card(iid).playTapped; }
   // Vesuva: "You may have ~ enter tapped as a copy of any land on the battlefield."
   if (card(iid)) card(iid).copyDone = true;
@@ -2512,6 +2734,7 @@ export function instantLoyalty(c) {
   const pl = G.s.players[c.controller];
   if ((pl.emblems || []).some((e) => /activate loyalty abilities of planeswalkers you control on any player's turn/i.test(e))) return true;
   if (cardsIn(c.controller, 'battlefield').some((x) => /(?:^|\n)You may activate (?:the )?loyalty abilities of planeswalkers you control on any player's turn/i.test(oracle(x)))) return true;
+  { const m = oracle(c).match(/(?:^|\n)You may activate (?:the )?loyalty abilities of ([^.\n]+?) on any player's turn/i); if (m && DB[c.def].name.split(/,| /)[0].toLowerCase() === m[1].split(/,| /)[0].replace('~', DB[c.def].name.split(/,| /)[0]).toLowerCase()) return true; } // Teferi, Master of Time
   const il = G.s.instantLoyalty;
   return !!(il && il.pid === c.controller && il.turn === G.s.turn && (!il.subtype || hasSubtype(c, il.subtype)));
 }
@@ -2525,7 +2748,9 @@ export async function useZoneAbility(pid, iid, ab, env) {
   const c = card(iid);
   const ch = env.choosers[pid];
   const s = G.s;
+  { const why = c && activateBan(pid, c, ab); if (why) return env.say ? env.say(why) : false; } // Ashes of the Abhorrent, City of Solitude
   const payM = async (cost) => {
+    if (ab.other && ab.kind !== 'cycling' && !(altPayable(pid, c, ab.other) && (await payOtherCost(pid, ab.other, c, env)))) return false; // "Eternalize—{2}{W}{W}, Discard a card."
     if (!cost) return true;
     const p = await env.pay(pid, cost, cardName(c), { ability: true });
     if (!p) return false;
@@ -2696,7 +2921,7 @@ export async function activateAbility(pid, c, ab, env) {
     if (c && c.zone === 'battlefield' && isType(c, 'Artifact') && ab.kind !== 'mana' && ab.kind !== 'loyalty') { s.ts = s.ts || {}; s.ts[pid] = s.ts[pid] || {}; s.ts[pid].firstArtAbility = true; }
     if (cost) cost = cost.replace(/\{0\}/g, ''); // "equip {0}"
     if (!cost) return { payers: [], x: 0 };
-    const p = await env.pay(pid, cost, name, { ability: true, ...opts });
+    const p = await env.pay(pid, cost, name, { ability: true, xOnly: xOnlyOf(ab.text), ...opts });
     if (!p) return null;
     applyPayment(pid, p);
     return p;
@@ -2710,9 +2935,15 @@ export async function activateAbility(pid, c, ab, env) {
   if (c && G.s.noAbilTurn && G.s.noAbilTurn[c.controller] === G.s.turn && ab.kind !== 'mana') return env.say("You can't activate abilities this turn."); // Abeyance
   if (c && c.noActUntil > G.s.turn && ab.kind !== 'mana') return env.say(`${cardName(c)}'s abilities can't be activated right now.`);
   if (c && G.s.noLoyaltyTurn && G.s.noLoyaltyTurn[c.controller] === G.s.turn && ab.kind === 'loyalty') return env.say("You can't use planeswalkers this turn."); // Revel in Silence
+  { const why = c && (activateBan(pid, c, ab) || (ab.payLife && costBan('life', null, ab.kind === 'mana', pid)) || (ab.sac && costBan('sacrifice', c, ab.kind === 'mana'))); if (why) return env.say(why); } // Stony Silence, Arrest, Angel of Jubilation
+  if (c && /\bsearch your library\b/i.test(ab.text || '') && isAI(pid)) { const sb = searchBan(pid); if (sb && !sb.pay) return env.say(sb.why); } // the AI doesn't crack a fetch land for nothing
   { const lk = c && nameLockedAbility(c, ab); if (lk) return env.say(`${cardName(c)}'s activated abilities can't be activated (${cardName(lk)} named it).`); }
   if (s.noAbilities && (s.noAbilities.pids || [s.noAbilities.pid]).includes(pid) && s.noAbilities.turn === s.turn && ab.kind !== 'mana') {
     return env.say(`${pid === 'p' ? "You" : 'The AI'} can't activate abilities this turn.`);
+  }
+  if (c && c.zone === 'battlefield' && ab.kind !== 'mana') {
+    const more = extraPayments(c, ab, ab.mana);
+    if (more.length) { const why = extraShort(pid, more); if (why) return env.say(why); if (ab.kind !== 'ability') for (const t of more) if (!(await payOtherCost(pid, t, c, env))) return false; }
   }
   switch (ab.kind) {
     case 'prepared': {
@@ -2790,6 +3021,7 @@ export async function activateAbility(pid, c, ab, env) {
           if (have < need) return env.say(`Needs ${need} loyalty among your ${req[2]}s (you have ${have}).`);
         }
       }
+      { const tax = loyaltyTax(pid); if (tax && !(await payM(`{${tax}}`))) return false; } // Eidolon of Obstruction
       // a + ability puts loyalty counters on it: Lae'zel-style "put that many plus one" applies
       const gained = cost > 0 ? cost + (repl('counterPlusOneAll', c.controller) || 0) : cost;
       c.counters.loyalty = (c.counters.loyalty || 0) + gained;
@@ -2820,7 +3052,7 @@ export async function activateAbility(pid, c, ab, env) {
     }
     case 'equip':
     case 'reconfigure': {
-      const pool = cardsIn(pid, 'battlefield').filter((x) => isCreature(x) && x.iid !== c.iid && x.iid !== c.attachedTo && (!ab.filter || matchesFilter(x, ab.filter)));
+      const pool = cardsIn(pid, 'battlefield').filter((x) => isCreature(x) && x.iid !== c.iid && x.iid !== c.attachedTo && (!ab.filter || matchesFilter(x, ab.filter)) && !attachBan(c, x));
       if (ab.kind === 'reconfigure' && c.attachedTo) {
         if (!(await payM(ab.mana))) return false;
         c.attachedTo = null;
@@ -2945,20 +3177,18 @@ export async function activateAbility(pid, c, ab, env) {
     }
   }
   // generic activated ability
-  if (ab.tap && (c.tapped || (!ab.ignoreSick && isCreature(c) && c.sick && !hasKw(c, 'haste')))) return env.say(`${name} can't tap right now.`);
+  if (ab.tap && (c.tapped || (!ab.ignoreSick && tapSick(c)))) return env.say(`${name} can't tap right now.`);
   if (ab.untap && !c.tapped) return env.say(`${name} must be tapped.`);
   if (/Only your opponents may activate this ability/i.test(ab.raw || ab.text || '') && pid === c.controller) return env.say('Only your opponents may activate that ability.'); // Oft-Nabbed Goat
   if (ab.sorcery && !(s.active === pid && (s.step === 'main1' || s.step === 'main2'))) return env.say('Activate only as a sorcery.');
   // "Activate only if you control a legendary creature." (Rivendell, Inventors' Fair, Cephalid Coliseum, Barad-dûr …)
 for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace(/\bthis (?:creature|land|artifact|enchantment|permanent)\b/gi, '~'), { me: pid, src: c, choosers: env.choosers }) === false) return env.say(`Activate only if ${cond.replace(/~/g, name)}.`);
-  if (/Activate only during your turn/i.test(ab.raw || ab.text || '') && s.active !== pid) return env.say('Activate only during your turn.');
-  // Loyal Retainers, Hua Tuo: "Activate only during your turn, before attackers are declared."
-  if (/before attackers are declared/i.test(ab.raw || ab.text || '') && s.step === 'combat' && s.combat && (s.combat.attackers || []).length) return env.say('Activate only before attackers are declared.');
+  { const when = activationTiming(ab.raw || ab.text, pid); if (when) return env.say(when); }
   c.usedAbilities = c.usedAbilities || {};
-  if (ab.once && c.usedAbilities[ab.raw] === (ab.exhaust ? 'ever' : s.turn)) return env.say('Already used.');
+  if (usedUp(c, ab)) return env.say('Already used.');
+  if (ab.word === 'power-up' && s.noPowerUp && s.turn > s.noPowerUp.after && s.turn <= s.noPowerUp.after + 1) return env.say("Power-up abilities can't be activated this turn.");
   // "Activate no more than twice each turn."
   if (ab.maxPerTurn && c.usedCounts && c.usedCounts[ab.raw] && c.usedCounts[ab.raw].turn === s.turn && c.usedCounts[ab.raw].n >= ab.maxPerTurn) return env.say(`Already used ${ab.maxPerTurn} times this turn.`);
-  if (/Activate only during your upkeep/i.test(ab.text || '') && !(s.step === 'upkeep' && s.active === pid)) return env.say('Only during your upkeep.'); // Eternal Dragon
   const lifeCost = ab.payLife === 'identity' ? identityColors(pid) : +ab.payLife || 0;
   if (ab.payLife && s.players[pid].life < lifeCost) return env.say('Not enough life.');
   if (ab.payEnergy && s.players[pid].counters.energy < ab.payEnergy) return env.say('Not enough energy.');
@@ -2998,7 +3228,7 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
     }
     x = fixedX;
   } else if (/\{X\}/.test(ab.mana)) {
-    const p = await env.pay(pid, ab.mana, name, { ability: true, exclude: ab.tap ? [c.iid] : [], waterbend: /Waterbend/i.test(ab.costText || '') ? +((ab.costText.match(/Waterbend \{(\d+)\}/i) || [])[1] || 0) : 0, self: ab.tap ? c.iid : undefined, xText: ab.text });
+    const p = await env.pay(pid, ab.mana, name, { ability: true, xOnly: xOnlyOf(ab.text), exclude: ab.tap ? [c.iid] : [], waterbend: /Waterbend/i.test(ab.costText || '') ? +((ab.costText.match(/Waterbend \{(\d+)\}/i) || [])[1] || 0) : 0, self: ab.tap ? c.iid : undefined, xText: ab.text });
     if (!p) return false;
     applyPayment(pid, p);
     x = p.x || 0;
@@ -3012,6 +3242,7 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
   // Clay Golem: "{6}, Roll a d8: Monstrosity X, where X is the result." — the roll is part of the cost
   { const rm = (ab.costText || '').match(/Roll an? d(\d+)/i); if (rm) { const sides = +rm[1]; const r = 1 + Math.floor(Math.random() * sides); queueEvent({ type: 'dieRolled', pid, sides, result: r }); log(pid, `${nameTag(c)}: ${pid === 'p' ? 'you roll' : seatName(pid) + ' rolls'} a d${sides}: ${r}.`); x = r; } }
   // other costs
+  if (c.zone === 'battlefield') for (const t of extraPayments(c, ab, ab.mana)) if (!(await payOtherCost(pid, t, c, env))) throw new Cancelled(); // Drought, Brutal Suppression
   if (ab.tapOther) {
     const before = cardsIn(pid, 'battlefield').filter((x) => !x.tapped).map((x) => x.iid);
     if (!(await payOtherCost(pid, `tap ${tapK} untapped ${/^another$/i.test(ab.tapOther[1]) ? 'other ' : ''}${ab.tapOther[2].toLowerCase().replace(/ you control$/, '')} you control`, c, env))) throw new Cancelled();
@@ -3117,7 +3348,9 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
     addCounters(c, ab.putCounters[2].toLowerCase(), k, { by: pid });
   }
   if (ab.exert) noteExert(c);
-  (c.usedAbilities = c.usedAbilities || {})[ab.raw] = ab.exhaust ? 'ever' : s.turn;
+  (c.usedAbilities = c.usedAbilities || {})[ab.raw] = ab.exhaust || ab.ever ? 'ever' : s.turn;
+  if (ab.ever) (c.usedTimes = c.usedTimes || {})[ab.raw] = (c.usedTimes[ab.raw] || 0) + 1;
+  if (s.ts && s.ts[pid]) { if (ab.exhaust) s.ts[pid].exhausted = true; if (ab.word === 'power-up') s.ts[pid].powerUps = (s.ts[pid].powerUps || 0) + 1; }
   if (ab.maxPerTurn) { c.usedCounts = c.usedCounts || {}; const u = c.usedCounts[ab.raw]; c.usedCounts[ab.raw] = { turn: s.turn, n: u && u.turn === s.turn ? u.n + 1 : 1 }; }
   log(pid, `${pid === 'p' ? 'You activate' : 'AI activates'} ${nameTag(c)}: <i>${esc(ab.costText.replace(/~/g, name.split(',')[0]))}</i>.`);
   const srcSnap = c;
@@ -3131,7 +3364,7 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
     await settle();
     return true;
   }
-  queueEvent({ type: 'activated', iid: c.iid, controller: pid, def: c.def, powerUp: /^Power-up\b/i.test(ab.raw || ''), exhaust: !!ab.exhaust, label: (String(ab.raw || '').match(/^(Boast|Outlast|Exhaust)\b/i) || [])[1] }); // Harsh Mentor, Avalanche of Sector 7, Marvel Boy
+  queueEvent({ type: 'activated', iid: c.iid, controller: pid, def: c.def, powerUp: ab.word === 'power-up', exhaust: !!ab.exhaust, label: ab.word || (String(ab.raw || '').match(/^(Boast|Outlast|Exhaust)\b/i) || [])[1] }); // Harsh Mentor, Avalanche of Sector 7, Marvel Boy
   if (ab.sac) sacrifice(c.iid);
   if (ab.returnToHand) move(c.iid, 'hand');
   if (ab.exileSelf && c.zone !== 'exile') move(c.iid, 'exile');
@@ -3228,10 +3461,15 @@ async function copyAbility(pid, text, src, cx, copiers) {
 // Turn a face-down permanent face up (special action) — morph/megamorph/disguise/manifest.
 export async function turnFaceUp(pid, c, env) {
   const real = { ...c, faceDown: false };
-  const m = (oracle(real).match(/(?:^|\n)(Morph|Megamorph|Disguise) ((?:\{[^}]+\})+)/) || []);
+  const m = (oracle(real).match(/(?:^|\n)(Morph|Megamorph|Disguise)(?: ((?:\{[^}]+\})+)|—([^\n(]+))/) || []);
   let cost = m[2];
+  if (m[3]) { // "Morph—Reveal a black card in your hand."
+    if (!altPayable(pid, real, m[3].trim().replace(/\.$/, '')) || !(await payOtherCost(pid, m[3].trim(), c, env))) return false;
+    cost = '{0}';
+  }
   if (!cost && c.manifested && /Creature/.test(DB[c.def].faces[0].typeLine)) cost = DB[c.def].faces[0].manaCost;
   if (!cost) return env.say("This card can't be turned face up that way.");
+  if (m[2] && m[1] !== 'Disguise') cost = cheaper(cost, kwCostChange(pid, 'morph')); // Exiled Doomsayer
   const p = await env.pay(pid, cost, cardName(real), {});
   if (!p) return false;
   applyPayment(pid, p);

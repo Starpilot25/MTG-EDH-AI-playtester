@@ -4,6 +4,7 @@ import { DB } from './data.js';
 import { G, card, seats, opponents, inGame } from './state.js';
 import { oracle, hasKw, isCreature, isLand, typeLine, power, toughness, abilitiesGone, canBlock, hasSubtype } from './rules.js';
 import { matchesFilter, evalCond, subtypeWords } from './effects.js';
+import { rules } from './bans.js';
 
 const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, 'ninety-nine': 99 };
 const RULE = /can block (?:an additional|any number)|by more than one creature|except by (?:three|four|five|six|seven) or more|(?:attack|block) alone|only attack alone/i;
@@ -72,7 +73,7 @@ function boardCond(t, c) {
 
 // ---- who may block whom: "can't be blocked by artifact creatures", "except by creatures with flying or reach", "Cowards can't block Warriors" …
 // does this blocker fit "artifact creatures", "creatures with power 3 or greater", "Walls and/or creatures with flying"? null: can't read it
-function fitsWho(b, who, a) {
+export function fitsWho(b, who, a) {
   const parts = who.toLowerCase().replace(/ or (greater|less)\b/g, '_or_$1').split(/ and\/or |, (?:and |or )?| or | and /).map((x) => x.replace(/_or_/g, ' or ').trim()).filter(Boolean);
   let withKw = false, sure = true;
   for (let p of parts) {
@@ -140,9 +141,10 @@ function evadeLines(text) {
   return v;
 }
 // is c one of "Creatures you control with power 2 or less", "Slivers", "Goaded creatures your opponents control"? (src: whose sentence it is)
-function inGroup(c, group, src) {
+export function inGroup(c, group, src) {
   let g = group.replace(/^(?:each|all) /i, '');
   if (g === 'all') return true;
+  if (/^(?:enchanted|equipped) (?:creature|permanent)$/i.test(g)) return src.attachedTo === c.iid;
   if (/^other /i.test(g)) { if (c.iid === src.iid) return false; g = g.slice(6); }
   if (/ you control\b/.test(g)) { if (c.controller !== src.controller) return false; g = g.replace(/ you control\b/, ''); }
   if (/ your opponents control\b/.test(g)) { if (!opponents(src.controller).includes(c.controller)) return false; g = g.replace(/ your opponents control\b/, ''); }
@@ -278,6 +280,27 @@ export function blockUnless(b) {
   return condOf(m[1], b) !== false;
 }
 
+// "No more than one creature can attack each combat" (Silent Arbiter, Dueling Grounds, Caverns of Despair), "No more than two creatures can attack you each combat" (Crawlspace)
+const groupCaps = (verb) => (G.s ? rules(new RegExp(`^no more than (one|two) creatures? can ${verb}( you)? each combat`, 'i')).map(({ x, ctl, m }) => ({ x, n: WORDS[m[1].toLowerCase()], at: m[2] ? ctl : null })) : []);
+export function tooMany(ids, targets) {
+  for (const c of groupCaps('attack')) {
+    if (c.at && !targets) continue;
+    const k = c.at ? ids.filter((i) => targets[i] === c.at).length : ids.length;
+    if (k > c.n) return `${c.x ? DB[c.x.def].name : 'An emblem'}: no more than ${c.n === 1 ? 'one creature' : 'two creatures'} can attack${c.at ? ` ${c.at === 'p' ? 'you' : 'that player'}` : ''} each combat.`;
+  }
+  return null;
+}
+// the AI keeps its strongest attackers within the limits
+export function capAttackers(cb) {
+  let ids = cb.attackers;
+  for (const c of groupCaps('attack')) {
+    const under = ids.filter((i) => !c.at || cb.targets[i] === c.at), keep = new Set([...under].sort((a, b) => (card(b) ? power(card(b)) : 0) - (card(a) ? power(card(a)) : 0)).slice(0, c.n));
+    ids = ids.filter((i) => !under.includes(i) || keep.has(i));
+  }
+  cb.attackers = ids;
+  for (const i of Object.keys(cb.targets)) if (!ids.includes(i) && !ids.includes(+i)) delete cb.targets[i];
+  return ids;
+}
 // Declaring attackers: which ones aren't allowed as a group? Returns [{ iid, why }]
 export function illegalAttackers(ids, targets) {
   const out = [];
@@ -313,6 +336,10 @@ export function legalizeBlocks(blocks, note) {
     if (ac && blocks[a].length && blocks[a].length < minBlockers(ac)) { for (const b of blocks[a]) load[b]--; if (note) note(`${DB[ac.def].name} needs ${minBlockers(ac)} or more blockers.`); blocks[a] = []; }
     if (!blocks[a].length) delete blocks[a];
   }
+  for (const c of groupCaps('block')) { // Silent Arbiter, Dueling Grounds: the first blockers declared stay
+    const seen = new Set();
+    for (const a of Object.keys(blocks)) { blocks[a] = blocks[a].filter((b) => { if (!seen.has(b) && seen.size >= c.n) { if (note) note(`${c.x ? DB[c.x.def].name : 'An emblem'}: no more than ${c.n === 1 ? 'one creature' : 'two creatures'} can block each combat.`); return false; } seen.add(b); return true; }); if (!blocks[a].length) delete blocks[a]; }
+  }
   const all = new Set(Object.values(blocks).flat());
   if (all.size === 1) { const [b] = all; if (card(b) && alone(card(b), 'block')) { if (note) note(`${DB[card(b).def].name} can't block alone.`); for (const a of Object.keys(blocks)) delete blocks[a]; } }
   return blocks;
@@ -342,4 +369,5 @@ export function extraBlockTargets(b, blocks, attackers) {
 G.attackUnless = attackUnless;
 G.blockUnless = blockUnless;
 G.mayBlock = mayBlock;
+G.fitsWho = fitsWho;
 G.defenderLifted = defenderLifted;

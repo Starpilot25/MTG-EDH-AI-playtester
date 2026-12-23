@@ -21,7 +21,7 @@ window.cardImgError = (img) => {
   img.remove();
 };
 import {
-  hasSubtype, isLand, isCreature, isType, power, toughness, basePT, oracle, isPermanentCard, canBlock, canAttack, mustAttack, hasKw, face, payCostKeep, keywordChanges, abilitiesGone,
+  hasSubtype, isLand, isCreature, isType, power, toughness, basePT, oracle, isPermanentCard, canBlock, canAttack, mustAttack, hasKw, face, payCostKeep, keywordChanges, abilitiesGone, tapSick,
 } from './rules.js';
 import {
   G, card, cardsIn, zoneOf, move, draw, log, nameTag, esc, snapshot, undo, redo, shuffle, mill, libTop,
@@ -34,13 +34,13 @@ import {
 } from './game.js';
 import { aiChooser, aiMaybeCounter, aiMaybeCounterTrigger, aiPay, aiEnv, seatChoosers, chooserFor } from './ai.js';
 import {
-  manaSources, castOptions, castSpell, castFree, timingOk, effectiveCost, displayCost, manaLifeGain, topAccess, gyLandsOk, isLibraryTop, landOptions, playLand, landsAllowed, applyPayment, poolSym, tagPoolSym,
-  activateAbility, useZoneAbility, turnFaceUp, companionToHand, loyaltyUsesLeft, instantLoyalty,
+  manaSources, castOptions, castSpell, castFree, timingOk, effectiveCost, displayCost, manaLifeGain, topAccess, gyLandsOk, isLibraryTop, landOptions, landsFrom, linkedOk, playLand, landsAllowed, applyPayment, poolSym, tagPoolSym,
+  castOnlyWhy, sorceryTime, activateAbility, useZoneAbility, turnFaceUp, companionToHand, loyaltyUsesLeft, instantLoyalty,
 } from './cast.js';
 import { T, fire, settle, triggersOf } from './triggers.js';
 import { DUNGEONS, venture, takeInitiative } from './dungeon.js';
 import {
-  Cancelled, activatedAbilities, zoneAbilities, predictTargets,
+  Cancelled, activatedAbilities, usedUp, zoneAbilities, predictTargets,
 } from './effects.js';
 import { payCost, totalMana, sculptors, SECTORS, SECTOR_SIGN, manaAbility, tapFodder } from './rules.js';
 import { seats, isAI } from './state.js';
@@ -49,6 +49,8 @@ import { opponents, goadersOf } from './state.js';
 import { livingSeats, nextSeat } from './state.js';
 import { addCounters } from './state.js';
 import { seatNameCap, seatPoss } from './state.js';
+import { askTarget, currentPrompt, takePrompt, dropPrompts } from './prompts.js';
+import { castBan, landBan, costBan } from './bans.js';
 
 // Boards can be popped out into their own windows; lookups search those windows too.
 const popouts = new Map(); // pid -> { win, doc }
@@ -146,8 +148,8 @@ function cardHTML(c, opts = {}) {
   if ((G.s.stack && G.s.stack.iid === c.iid) || (G.s.pstack && G.s.pstack.iid === c.iid)) cls.push('on-stack');
   if (respondable(c)) cls.push('playable');
   if (G.s && ((G.s.stack && (G.s.stack.targets || []).some((t) => t.iid === c.iid)) || (G.s.pstack && (G.s.pstack.targets || []).some((t) => t.iid === c.iid)))) cls.push('stack-target');
-  if (pendingTarget && pendingTarget.req.candidates.includes(c.iid)) cls.push('targetable');
-  if (pendingTarget && pendingTarget.req.src && pendingTarget.req.src.iid === c.iid) cls.push('source');
+  if (currentPrompt() && currentPrompt().req.candidates.includes(c.iid)) cls.push('targetable');
+  if (currentPrompt() && currentPrompt().req.src && currentPrompt().req.src.iid === c.iid) cls.push('source');
   const style = opts.abs ? `style="left:${c.x}px;top:${c.y}px"` : '';
   let inner = src && !opts.textOnly
     ? `<img src="${src}"${srcset(src)} alt="${esc(f.name)}" draggable="false" loading="lazy" onerror="cardImgError(this)">`
@@ -174,7 +176,7 @@ function cardHTML(c, opts = {}) {
   }
   if (c.zone === 'battlefield') {
     const tx = attackTaxOf(c);
-    if (tx) badges.push(`<span class="badge tax" title="Attacking ${seatName(c.controller)}${tx.andPws ? ' or ' + (c.controller === 'p' ? 'your' : 'its') + ' planeswalkers' : ''} costs {${tx.per}} per creature">⚔ {${tx.per}} each</span>`);
+    if (tx && tx.label) badges.push(`<span class="badge tax" title="Attacking ${seatName(c.controller)}${tx.andPws ? ' or ' + (c.controller === 'p' ? 'your' : 'its') + ' planeswalkers' : ''} costs ${tx.label} per creature">⚔ ${tx.label} each</span>`);
   }
   // a spell in your hand or command zone whose cost is changed right now (Goreclaw, cost reducers, taxes): show what you'd pay
   if (c.zone === 'hand' && c.owner === 'p' && G.s && !opts.small) {
@@ -526,7 +528,7 @@ function renderAll() {
     }
   }
   document.body.classList.toggle('ai-turn', isAI(s.active));
-  document.body.classList.toggle('target-mode', !!pendingTarget);
+  document.body.classList.toggle('target-mode', !!currentPrompt());
   document.body.classList.toggle('block-mode', !!(s.combat && isAI(s.combat.by) && pendingBlocks));
   document.body.classList.toggle('attack-mode', !!(s.combat && s.combat.by === 'p' && s.combat.stage === 'declare'));
   document.body.classList.toggle('opp-popped', popouts.has('ai'));
@@ -735,6 +737,7 @@ function exileReady(pid) {
     else if (c.mayPlayFree === pid && (c.mayPlayFreeUntil ?? 1e9) >= s.turn) tag = 'Free';
     else if (c.mayPlay === pid && (c.mayPlayUntil || 0) >= s.turn) tag = c.mayPlayUntil > s.turn + 50 ? (c.myTurnOnly ? 'Your turns' : 'While exiled') : c.mayPlayUntil > s.turn ? 'Until next turn' : 'This turn';
     else if (c.owner === pid && c.warped) tag = 'Warp';
+    else if (linkedOk(pid, c)) tag = 'Playable';
     else if (c.owner === pid && c.suspended && c.counters && c.counters.time > 0) { tag = `Suspend ⏳${c.counters.time}`; ready = false; }
     if (!tag) continue;
     // the AI's foretold cards stay face down to you
@@ -761,6 +764,7 @@ function libraryTop(pid) {
   if (pid === 'p') {
     if (isLand(c) && a.lands) tag = 'Play';
     else if (castOptions('p', c).length) tag = 'Cast';
+    else if (zoneAbilities(c).length) tag = 'Plot'; // Fblthp, Lost on the Range
   }
   return `<div class="exile-ready top-ready" title="${pid === 'p' ? 'The top card of your library' : "The top card of the AI's library (revealed)"}${tag === 'Top card' ? '' : ' — double-click to ' + tag.toLowerCase() + ' it'}">
     <div class="er-title">Top of library</div>
@@ -769,7 +773,7 @@ function libraryTop(pid) {
 }
 // Cards in the graveyard that can do something from there: flashback, escape, unearth, Renew, "return this card…",
 // and cards with abilities that trigger from the graveyard (Bloodghast, Darklight Phoenix)
-const GY_TAG = { coram: 'Milled', flashback: 'Flashback', escape: 'Escape', jumpstart: 'Jump-start', retrace: 'Retrace', aftermath: 'Aftermath', disturb: 'Disturb', harmonize: 'Harmonize', mayhem: 'Mayhem', fromGraveyard: 'Cast', impulse: 'This turn', adventure: 'Adventure' };
+const GY_TAG = { handPermit: 'Playable', coram: 'Milled', flashback: 'Flashback', escape: 'Escape', jumpstart: 'Jump-start', retrace: 'Retrace', aftermath: 'Aftermath', disturb: 'Disturb', harmonize: 'Harmonize', mayhem: 'Mayhem', fromGraveyard: 'Cast', impulse: 'This turn', adventure: 'Adventure' };
 function graveyardReady(pid) {
   const items = [];
   // Crucible of Worlds, Ramunap Excavator, Mole Man: lands can be played from here (one tile per land name)
@@ -779,7 +783,7 @@ function graveyardReady(pid) {
   for (const c of cardsIn(pid, 'graveyard')) {
     const tags = [];
     let ready = false;
-    if (gyLands && isLand(c)) {
+    if (isLand(c) && (gyLands || landsFrom(pid, c))) {
       const nm = DB[c.def].name;
       if (landNames.has(nm)) continue;
       landNames.add(nm);
@@ -1026,7 +1030,7 @@ function stackKey(c) {
   // attacking creatures stack with each other (a pile of attacking tokens stays one pile); blocked ones stand alone
   const atk = cb && cb.attackers.includes(c.iid);
   if (atk && (cb.stage !== 'declare' || (cb.blocks && cb.blocks[c.iid]))) return null;
-  if (pendingTarget && pendingTarget.req.candidates.includes(c.iid)) return null;
+  if (currentPrompt() && currentPrompt().req.candidates.includes(c.iid)) return null;
   if (G.s.stack && G.s.stack.iid === c.iid) return null;
   if (isType(c, 'Planeswalker') || c.isCommander || c.faceDown || c.attachedTo) return null;
   const sick = isCreature(c) && c.sick && !hasKw(c, 'haste') && c.controller === G.s.active;
@@ -1323,8 +1327,8 @@ function renderBanner() {
     html = `<div class="combat-bar ${s.winner === 'p' ? 'win' : 'danger'}"><span class="eyebrow">Game over</span>
       <h3>${s.winner === 'p' ? 'You win' : 'The AI wins'}</h3><p>${esc(s.players[opp(s.winner)].lost || '')}</p>
       <div class="btns"><button class="primary" data-act="rematch">Rematch</button><button data-act="continue">Keep playing</button><button data-act="report">Game report</button><button data-act="newdecks">Change decks</button></div></div>`;
-  } else if (pendingTarget) {
-    const r = pendingTarget.req;
+  } else if (currentPrompt()) {
+    const r = currentPrompt().req;
     const srcName = r.src ? cardName(card(r.src.iid) || r.src) : '';
     html = `<div class="combat-bar targeting"><span class="eyebrow">${esc(srcName)}</span>
       <p>${esc(r.prompt)}. ${r.candidates.length ? 'Legal targets are highlighted — click one.' : ''}</p>
@@ -1416,7 +1420,7 @@ function renderBanner() {
       : `<div class="thinking"><span class="spinner"></span>${s.active === 'p' ? `${multiplayer() ? 'The AIs are' : 'AI is'} deciding whether to respond…` : multiplayer() ? `${esc(seatName(s.active))} is taking its turn…` : 'AI is taking its turn…'}</div>`;
   }
   // a commander choice goes on top of whatever else is showing (except game over or picking a target)
-  if (!over && !pendingTarget) html = commanderChoice() + html;
+  if (!over && !currentPrompt()) html = commanderChoice() + html;
   // a grip on top lets you drag the prompt anywhere (double-click it to put it back)
   if (html) html = `<div class="banner-grip" title="Drag to move these prompts anywhere. Double-click to put them back.">${bannerPos ? 'Double-click to put back' : 'Drag to move'}</div>` + html;
   el.innerHTML = html;
@@ -1501,7 +1505,7 @@ function canActInCombat() {
   return cardsIn('p', 'battlefield').some((c) => activatedAbilities(c).some((ab) => {
     if (ab.kind !== 'ability' || ab.sorcery) return false;
     if (/^Add\b/.test(ab.text || '')) return false;
-    if (ab.tap && (c.tapped || (isCreature(c) && c.sick && !hasKw(c, 'haste')))) return false;
+    if (ab.tap && (c.tapped || (tapSick(c)))) return false;
     return !ab.mana || !!payCost(ab.mana.replace(/\{X\}/g, ''), manaSources('p', { ability: true }).filter((m) => m.iid !== c.iid || !ab.tap));
   }));
 }
@@ -1512,7 +1516,7 @@ function hasInstantSpeedPlay() {
   return cardsIn('p', 'battlefield').some((c) => activatedAbilities(c).some((ab) => {
     if (ab.kind !== 'ability' || ab.sorcery) return false;
     if (/^Add\b/.test(ab.text || '')) return false;
-    if (ab.tap && (c.tapped || (isCreature(c) && c.sick && !hasKw(c, 'haste')))) return false;
+    if (ab.tap && (c.tapped || (tapSick(c)))) return false;
     return !ab.mana || !!payCost(ab.mana.replace(/\{X\}/g, ''), manaSources('p', { ability: true }).filter((m) => m.iid !== c.iid || !ab.tap));
   }));
 }
@@ -1644,7 +1648,7 @@ export function teardownTable() {
   pendingRespond = null;
   pendingBlocks = null;
   pendingCombat = null;
-  pendingTarget = null;
+  dropPrompts();
   casting = false;
   hoverIid = null;
   drag = null;
@@ -1683,7 +1687,6 @@ export function toast(text) {
 
 
 // ------------------------------------------------------------ Arena-style casting
-let pendingTarget = null; // {req, resolve, reject}
 let casting = false;
 
 export const playerChooser = {
@@ -1693,7 +1696,7 @@ export const playerChooser = {
       return Promise.resolve(null);
     }
     return new Promise((resolve, reject) => {
-      pendingTarget = { req, resolve, reject };
+      askTarget(req, resolve, reject);
       render();
     });
   },
@@ -1844,7 +1847,7 @@ function slavedActions() {
       if (ab.kind === 'loyalty') {
         if (!main || loyaltyUsesLeft(c) <= 0 || (c.counters.loyalty || 0) + ab.cost < 0) continue;
       } else if (ab.kind === 'ability' || ab.kind === 'equip' || ab.kind === 'crew') {
-        if (ab.tap && (c.tapped || (isCreature(c) && c.sick && !hasKw(c, 'haste')))) continue;
+        if (ab.tap && (c.tapped || (tapSick(c)))) continue;
         if (ab.mana && !payCost(ab.mana.replace(/\{X\}/g, ''), manaSources('ai', {}).filter((m) => m.iid !== c.iid || !ab.tap))) continue;
         if (ab.sorcery && !main) continue;
       } else continue;
@@ -1947,15 +1950,14 @@ T.render = () => {
 };
 
 function finishTarget(result) {
-  const pt = pendingTarget;
-  pendingTarget = null;
+  const pt = takePrompt();
   render();
   if (pt) pt.resolve(result);
 }
 function cancelTarget() {
-  const pt = pendingTarget;
+  const pt = currentPrompt();
   if (!pt || pt.req.forced) return;
-  pendingTarget = null;
+  takePrompt();
   render();
   pt.reject(new Cancelled());
 }
@@ -2146,17 +2148,18 @@ async function playerPay(pid, cost, label, opts = {}) {
     else {
       const base = payCost(cost.replace(/\{X\}/g, ''), src, { extraGeneric: extra, waterbend: opts.waterbend || 0 });
       const used = base ? base.payers.length + base.special.length : 0;
-      const max = base ? Math.floor((totalMana(src) - used) / xs) : 0;
+      let max = base ? Math.floor((totalMana(src) - used) / xs) : 0;
+      if (opts.xOnly) while (max > 0 && !payCost(cost.replace(/\{X\}/g, '') + opts.xOnly.repeat(max * xs), src, { extraGeneric: extra })) max--; // "Spend only black mana on X"
       const v = await askNumber(`Choose X for ${label}`, Math.max(0, max), { min: 0, hint: `Your untapped mana can pay up to X = ${Math.max(0, max)}.` });
       if (v === null) return null;
       x = v;
     }
-    pay = payCostKeep(cost.replace(/\{X\}/g, ''), src, { extraGeneric: extra + x * xs, waterbend: opts.waterbend || 0, self: opts.self }, 'p');
+    pay = payCostKeep(cost.replace(/\{X\}/g, '') + (opts.xOnly || '').repeat(x * xs), src, { extraGeneric: extra + (opts.xOnly ? 0 : x * xs), waterbend: opts.waterbend || 0, self: opts.self }, 'p');
   } else {
     // Phyrexian mana you could pay with mana: ask whether to pay 2 life instead
     let phyLife = 0;
     const phy = cost.match(/\{[WUBRGC]\/P\}|\{P\/[WUBRGC]\}/gi) || [];
-    if (phy.length && payCost(cost, src, { extraGeneric: extra, waterbend: opts.waterbend || 0, noPhyLife: true })) {
+    if (phy.length && !costBan('life') && payCost(cost, src, { extraGeneric: extra, waterbend: opts.waterbend || 0, noPhyLife: true })) {
       for (const sym of phy) {
         if (G.s.players.p.life - phyLife - 2 < 1) break;
         const col = sym.replace(/[{}\/P]/gi, '');
@@ -2226,8 +2229,7 @@ async function withRollback(fn) {
     G.redo = [];
     toast('Cancelled');
   } finally {
-    casting = false;
-    pendingTarget = null;
+    casting = false; // (a prompt still showing belongs to someone else: a trigger of yours in an AI's turn waits for its answer)
     if (G.s) G.s.pstack = null;
     stateBased();
     render();
@@ -2282,12 +2284,13 @@ async function castInner(iid, opts = {}) {
   if (G.s.pstack) return toast('Finish the spell you are casting first.');
   const name = cardName(c);
   // lands (and the land side of modal double-faced cards)
-  const lands = c.zone === 'hand' || (c.zone === 'exile' && c.mayPlay === 'p' && !c.castOnly && (c.mayPlayUntil || 0) >= G.s.turn && (!c.myTurnOnly || G.s.active === 'p') && !(c.playFrom > G.s.turn) && (!c.playIfTokenAttacked || (G.s.ts.p || {}).tokenAttacked) && (!c.playIfNtSac || (G.s.ts.p || {}).ntSac)) || (c.zone === 'library' && isLibraryTop('p', c) && topAccess('p').lands) || (c.zone === 'graveyard' && c.owner === 'p' && gyLandsOk('p')) ? landOptions('p', c) : [];
+  const lands = landsFrom('p', c) ? landOptions('p', c) : [];
   const casts = castOptions('p', c);
   const options = [
     ...lands.map((l) => ({ ...l, land: true, label: l.label })),
     ...casts,
   ];
+  if (!options.length) { const why = castOnlyWhy('p', c) || castBan('p', c, {}, sorceryTime('p')) || landBan('p', c); if (why) return toast(why); }
   if (!options.length) return toast(`There's no way to cast ${name} from here — use the right-click menu to move it by hand.`);
   const opt = opts.option || (await chooseOption(c, options));
   if (!opt) return;
@@ -2526,7 +2529,7 @@ async function floatMana(c, m0) {
     c.floated = { syms, step: G.s.step, turn: G.s.turn, ...(m.exhaustKey ? { exhaustKey: m.exhaustKey, refund: actPaid } : {}), ...(drumPick ? { other: drumPick } : {}) };
     log('p', `You tap ${nameTag(c)} for ${manaSymbols(syms.map((x) => `{${poolSym(x).col}}`).join(''))}${m.onlyFor ? ` (only for ${m.onlyFor === 'abilities' ? 'abilities' : m.onlyFor === 'artifactOrAbility' ? 'artifact spells and abilities' : m.onlyFor === 'fromExile' ? 'spells cast from exile' : m.onlyFor + ' spells' + (m.abilitiesOf ? ' or abilities' : '')})` : ''}.`);
     if (m.sac && hasSubtype(c, 'Treasure')) { const tp0 = G.s.treasurePool && G.s.treasurePool.pid === 'p' && G.s.treasurePool.turn === G.s.turn ? G.s.treasurePool.n || 1 : 0; G.s.treasurePool = { pid: 'p', turn: G.s.turn, n: tp0 + syms.length }; } // Rain of Riches, Mr. House: how much Treasure mana floats
-    queueEvent({ type: 'manaTapped', iid: c.iid, pid: 'p', land: isLand(c), artifact: isType(c, 'Artifact') });
+    queueEvent({ type: 'manaTapped', iid: c.iid, pid: 'p', land: isLand(c), artifact: isType(c, 'Artifact'), amount: (manaAbility({ ...c, tapped: false, sick: false }) || {}).amount || 1 });
     { const rm = oracle(c).match(/\{T\}: Add [^.\n]+\. You get (two|three|one|a|\d+) rad counters?\./i); if (rm) { const k = { a: 1, one: 1, two: 2, three: 3 }[rm[1].toLowerCase()] || +rm[1] || 1; G.s.players.p.counters.rad = (G.s.players.p.counters.rad || 0) + k; log('p', `You get ${k} rad counters.`); } } // Harold and Bob
     { const hm = oracle(c).match(/\{T\}(?:, [^:\n]+)?: Add [^.\n]+\. Put an? ([a-z-]+) counter on (?:~|this land|this artifact|this permanent)\./i); if (hm && c.zone === 'battlefield') addCounters(c, hm[1].toLowerCase(), 1); } // Eumidian Hatchery
     if (m.sac) sacrifice(c.iid);
@@ -2876,7 +2879,7 @@ function menuForCard(c, x, y) {
       if (xm && c.controller === 'p') {
         const key = 'mana:' + xm[1].trim();
         const spentX = c.usedAbilities && c.usedAbilities[key] === 'ever';
-        if (spentX) items.push({ label: `<span class="ab spent">${esc(xm[1])} <i>(already used)</i></span>`, fn: () => toast('Exhaust abilities can only be activated once.') });
+        if (spentX) items.push({ label: `<span class="ab spent">${esc(xm[1])} <i>(already used)</i></span>`, fn: () => toast(`Exhaust abilities can only be activated once.`) });
         else items.push({ label: `<span class="ab">${esc(xm[1])}</span>`, fn: () => (manaAbility(c) ? floatMana(c) : toast(c.tapped ? `${cardName(c)} is tapped.` : `${cardName(c)} can't use that right now.`)) });
       }
       // Urza: tap an artifact that has its own mana ability (Sol Ring) for {U} instead
@@ -2890,17 +2893,17 @@ function menuForCard(c, x, y) {
           : ab.kind === 'craft' ? `Craft ${ab.mana} (exile ${ab.more ? ab.min + '+' : ab.min} ${ab.filter}s)` : ab.kind === 'levelup' ? `Level up ${ab.mana}` : ab.kind === 'classlevel' ? `${ab.mana}: Level ${ab.level}`
           : `${ab.costText}: ${ab.text}`).replace(/~/g, short);
         // Exhaust: say so, and show it as spent once it's been used
-        const spent = ab.exhaust && c.usedAbilities && c.usedAbilities[ab.raw] === 'ever';
-        const lab = (ab.exhaust ? 'Exhaust — ' : '') + label;
-        if (spent) { items.push({ label: `<span class="ab spent">${esc(lab.length > 60 ? lab.slice(0, 58) + '…' : lab)} <i>(already used)</i></span>`, fn: () => toast('Exhaust abilities can only be activated once.') }); continue; }
+        const spent = (ab.exhaust || ab.ever) && usedUp(c, ab);
+        const lab = (ab.word ? `${ab.word[0].toUpperCase()}${ab.word.slice(1)} — ` : '') + label;
+        if (spent) { items.push({ label: `<span class="ab spent">${esc(lab.length > 60 ? lab.slice(0, 58) + '…' : lab)} <i>(already used)</i></span>`, fn: () => toast(`${ab.word === 'power-up' ? 'Power-up' : 'Exhaust'} abilities can only be activated once.`) }); continue; }
         items.push({ label: `<span class="ab">${esc(lab.length > 70 ? lab.slice(0, 68) + '…' : lab)}</span>`, fn: () => activate(c, ab) });
       }
       if (abs.length || (xm && c.controller === 'p')) items.push('-');
     }
     items.push({ label: c.tapped ? 'Untap' : 'Tap', key: 'T', fn: () => toggleTap(c.iid) });
     if (d.doubleFaced || d.faces.length > 1) items.push({ label: 'Transform / flip', key: 'F', fn: () => act(() => (c.face = c.face ? 0 : 1)) });
-    if (c.faceDown && G.settings.arenaMode && /(?:^|\n)(?:Morph|Megamorph|Disguise) \{/.test(oracle({ ...c, faceDown: false }))) {
-      const m = oracle({ ...c, faceDown: false }).match(/(?:^|\n)(Morph|Megamorph|Disguise) ((?:\{[^}]+\})+)/);
+    if (c.faceDown && G.settings.arenaMode && /(?:^|\n)(?:Morph|Megamorph|Disguise)(?: \{|—)/.test(oracle({ ...c, faceDown: false }))) {
+      const m = oracle({ ...c, faceDown: false }).match(/(?:^|\n)(Morph|Megamorph|Disguise)[ —]((?:\{[^}]+\})+|[^\n(.]+)/);
       items.push({ label: `Turn face up — ${m[1]} ${manaSymbols(m[2])}`, fn: () => specialAction((env) => turnFaceUp('p', c, env)) });
     }
     if (c.faceDown && G.settings.arenaMode && c.manifested && /Creature/.test(DB[c.def].faces[0].typeLine))
@@ -2958,8 +2961,8 @@ function menuForCard(c, x, y) {
       items.push({ label: `<span class="ab">${esc(lab.length > 70 ? lab.slice(0, 68) + '…' : lab)}</span>`, fn: () => activate(c, ab) });
     }
   }
-  if ((mine || c.mayPlay === 'p' || c.mayPlayFree === 'p' || c.mayCastFromGy === 'p') && (['hand', 'command', 'graveyard', 'exile'].includes(c.zone) || (c.zone === 'library' && isLibraryTop('p', c))) && G.settings.arenaMode) {
-    const lands = c.zone === 'hand' || (c.zone === 'exile' && c.mayPlay === 'p' && !c.castOnly && (c.mayPlayUntil || 0) >= G.s.turn && (!c.myTurnOnly || G.s.active === 'p') && !(c.playFrom > G.s.turn) && (!c.playIfTokenAttacked || (G.s.ts.p || {}).tokenAttacked) && (!c.playIfNtSac || (G.s.ts.p || {}).ntSac)) || (c.zone === 'library' && isLibraryTop('p', c) && topAccess('p').lands) || (c.zone === 'graveyard' && c.owner === 'p' && gyLandsOk('p')) ? landOptions('p', c) : [];
+  if ((mine || c.mayPlay === 'p' || c.mayPlayFree === 'p' || c.mayCastFromGy === 'p' || linkedOk('p', c)) && (['hand', 'command', 'graveyard', 'exile'].includes(c.zone) || (c.zone === 'library' && isLibraryTop('p', c))) && G.settings.arenaMode) {
+    const lands = landsFrom('p', c) ? landOptions('p', c) : [];
     for (const l of lands) items.push({ label: esc(l.label), fn: () => castByPlayer(c.iid, { option: { ...l, land: true } }) });
     for (const o of castOptions('p', c)) items.push({ label: `${esc(o.label)}${o.cost && !/\{/.test(o.label) ? ' ' + manaSymbols(displayCost('p', c, o)) : ''}`, fn: () => castByPlayer(c.iid, { option: o }) });
     for (const ab of zoneAbilities(c)) items.push({ label: `<span class="ab">${esc(ab.label)}</span>`, fn: () => zoneAbility(c, ab) });
@@ -3151,7 +3154,7 @@ function dropStale() {
 
 function onPointerDown(e) {
   if (drag) dropStale();
-  if (e.button !== 0 || pendingTarget) return;
+  if (e.button !== 0 || currentPrompt()) return;
   const el = e.target.closest('.card[data-iid]');
   if (!el || el.closest('#dialog') || el.closest('#banner')) return;
   const c = card(el.dataset.iid);
@@ -3302,7 +3305,7 @@ export function bindEvents() {
   document.addEventListener(
     'click',
     (e) => {
-      if (!pendingTarget) return;
+      if (!currentPrompt()) return;
       // a popup (the "stolen" notice, a card zoom…) still works while you're choosing a target
       if (e.target.closest && e.target.closest('#dialog')) return;
       const b = e.target.closest('button');
@@ -3319,12 +3322,12 @@ export function bindEvents() {
         return cancelTarget();
       }
       const el = e.target.closest('.card[data-iid]');
-      if (el && pendingTarget.req.candidates.includes(el.dataset.iid)) {
+      if (el && currentPrompt().req.candidates.includes(el.dataset.iid)) {
         e.stopPropagation();
         return finishTarget({ iid: el.dataset.iid });
       }
       const lifePanel = e.target.closest('#opp-panel .life, #my-panel .life, [data-seat-panel] .life');
-      const players = pendingTarget.req.players || [];
+      const players = currentPrompt().req.players || [];
       if (lifePanel) {
         const sp = lifePanel.closest('[data-seat-panel]');
         const pid = sp ? sp.dataset.seatPanel : lifePanel.closest('#opp-panel') ? 'ai' : 'p';
@@ -3362,14 +3365,14 @@ export function bindEvents() {
     const c = card(el.dataset.iid);
     if (c && isMine(c) && (c.zone === 'hand' || c.zone === 'command')) castByPlayer(c.iid);
     else if (c && c.owner === 'ai' && c.zone === 'hand' && handControl('p', 'ai')) castByPlayer(c.iid);
-    else if (c && c.zone === 'library' && el.closest('.top-ready') && c.owner === 'p' && isLibraryTop('p', c)) castByPlayer(c.iid);
-    else if (c && c.zone === 'exile' && el.closest('.exile-ready') && (c.owner === 'p' || c.mayPlay === 'p' || c.mayPlayFree === 'p')) castByPlayer(c.iid);
+    else if (c && c.zone === 'library' && el.closest('.top-ready') && c.owner === 'p' && isLibraryTop('p', c)) { const za = zoneAbilities(c); if (za.length === 1 && !castOptions('p', c).length) zoneAbility(c, za[0]); else castByPlayer(c.iid); }
+    else if (c && c.zone === 'exile' && el.closest('.exile-ready') && (c.owner === 'p' || c.mayPlay === 'p' || c.mayPlayFree === 'p' || linkedOk('p', c))) castByPlayer(c.iid);
     else if (c && c.zone === 'graveyard' && el.closest('.gy-ready') && c.owner === 'p') {
       // one way to use it: do that; several (flashback and an ability…): show the menu
       const opts = castOptions('p', c);
       const abs = zoneAbilities(c);
       // Crucible of Worlds / Mole Man: a land is just played
-      if (isLand(c) && gyLandsOk('p') && !opts.length && !abs.length) castByPlayer(c.iid);
+      if (isLand(c) && landsFrom('p', c) && !opts.length && !abs.length) castByPlayer(c.iid);
       else if (opts.length === 1 && !abs.length) castByPlayer(c.iid, { option: opts[0] });
       else if (!opts.length && abs.length === 1) zoneAbility(c, abs[0]);
       else {
@@ -3851,7 +3854,7 @@ function onKey(e) {
   const k = e.key;
   if (k === 'Escape') {
     closeMenu();
-    if (pendingTarget && !dialogOpen()) return cancelTarget();
+    if (currentPrompt() && !dialogOpen()) return cancelTarget();
     return closeDialog();
   }
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') {
@@ -3863,12 +3866,12 @@ function onKey(e) {
     e.preventDefault();
     return !run.aiBusy && redo();
   }
-  if ((k === '/' || ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'f')) && !dialogOpen() && !pendingTarget && !casting) {
+  if ((k === '/' || ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'f')) && !dialogOpen() && !currentPrompt() && !casting) {
     e.preventDefault();
     return findDialog();
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (dialogOpen() || pendingTarget || casting) return;
+  if (dialogOpen() || currentPrompt() || casting) return;
   const s = G.s;
   if (k === 'Enter' || k === ' ') {
     e.preventDefault();

@@ -17,11 +17,17 @@ import {
   aiMainPhase, aiChooseAttackers, aiChooseBlocks, aiCleanup, aiKeepHand, aiBottom, aiAttackTargets, aiPrepareCombat, aiPay, aiEnv,
   aiInstantWindow, asSeat,
 } from './ai.js';
-import { emptyPools, castFree, applyPayment } from './cast.js';
+import { emptyPools, castFree, applyPayment, payOtherCost } from './cast.js';
 import { combatDmgOf, cardValue, mustBeBlockedNow } from './rules.js';
-import { illegalAttackers, legalizeBlocks, attackUnless, mustBlockEach, extraBlockTargets } from './blockrules.js';
+import { tooMany, capAttackers, illegalAttackers, legalizeBlocks, attackUnless, mustBlockEach, extraBlockTargets } from './blockrules.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, nextSeat, inGame, seatName } from './state.js';
 import { isGoaded, goadersOf, expireGoads, goadOk, leftOf, rightOf } from './state.js';
+import { extraTurnSkipped } from './replace.js';
+import { rules, untapCaps, staysTapped, transformBan, stepSkipped } from './bans.js';
+import { hostLock } from './worn.js';
+import { attackTaxOf, attackBan, combatCosts, costSum } from './combatcost.js';
+
+export { attackTaxOf };
 
 // UI hooks, filled in by ui.js
 export const hooks = {
@@ -100,9 +106,12 @@ export async function beginTurn(pid) {
   const s = G.s;
   if (s.winner && !s.continueAfterWin) return hooks.render();
   const prevActive = s.active;
+  // Arboria: did that player cast a spell or put a nontoken permanent onto the battlefield this turn?
+  if (prevActive) s.idleTurn = { ...(s.idleTurn || {}), [prevActive]: !((s.ts[prevActive] || {}).spells > 0) && !cardsIn(prevActive, 'battlefield').some((c) => !c.token && c.enteredTurn === s.turn) };
   const prevSpells = prevActive ? s.ts[prevActive].spells : -1;
   s.lastTurnSpells = { total: seats().reduce((a, k) => a + ((s.ts[k] || {}).spells || 0), 0), max: Math.max(...seats().map((k) => (s.ts[k] || {}).spells || 0)) };
   s.turn++;
+  if (s.sanctuary) delete s.sanctuary[pid];
   // nothing is on the stack between turns: clear any slot an interrupted spell or ability left behind
   s.stack = null;
   s.pstack = null;
@@ -110,6 +119,7 @@ export async function beginTurn(pid) {
   s.turns = s.turns || Object.fromEntries(seats().map((k) => [k, 0]));
   s.turns[pid] = (s.turns[pid] || 0) + 1;
   s.active = pid;
+  s.prevTurnOf = { ...(s.prevTurnOf || {}), [pid]: (s.lastTurnOf || {})[pid] }; // Goblin Rock Sled: "if it attacked during your last turn"
   s.lastTurnOf = { ...(s.lastTurnOf || {}), [pid]: s.turn }; // O-Kagachi: "during their last turn"
   s.landPlayed = false;
   s.landsPlayed = 0;
@@ -139,12 +149,19 @@ export async function beginTurn(pid) {
   // day / night
   dayNight(prevSpells);
   // Savor the Moment: "Skip the untap step of that turn."
-  const skipU = s.inExtraTurn && (s.skipUntapExtra || []).includes(pid);
+  const skipU = s.inExtraTurn && (s.skipUntapExtra || []).includes(pid), noUntap = stepSkipped(pid, 'untap');
   if (skipU) {
     s.skipUntapExtra.splice(s.skipUntapExtra.indexOf(pid), 1);
     for (const c of cardsIn(pid, 'battlefield')) c.sick = false;
     log(pid, `${pid === 'p' ? 'Your' : seatName(pid) + "'s"} untap step is skipped this turn.`);
-  } else if (isAI(pid) || G.settings.autoUntap) untapAll(pid);
+  } else if (noUntap) {
+    for (const c of cardsIn(pid, 'battlefield')) c.sick = false;
+    log(pid, `${pid === 'p' ? 'Your' : seatName(pid) + "'s"} untap step is skipped (${noUntap}).`);
+  } else if (isAI(pid) || G.settings.autoUntap) {
+    await pickUntaps(pid);
+    if (G.s !== s) return;
+    untapAll(pid);
+  }
   else for (const c of cardsIn(pid, 'battlefield')) c.sick = false;
   // the "Your turn" banner as the turn begins (not only once you reach the main phase)
   hooks.render();
@@ -156,6 +173,8 @@ export async function beginTurn(pid) {
 // the rest of the beginning phase, one step at a time (the player's Next step button walks through these)
 async function beginUpkeep(pid) {
   const s = G.s;
+  const noUpkeep = stepSkipped(pid, 'upkeep');
+  if (noUpkeep) { log(pid, `${pid === 'p' ? 'Your' : seatName(pid) + "'s"} upkeep step is skipped (${noUpkeep}).`); return beginDraw(pid); }
   setStep('upkeep');
   hooks.render();
   fire({ type: 'upkeep', active: pid });
@@ -180,6 +199,16 @@ async function beginUpkeep(pid) {
 const skips = (pid, part) => { const x = (G.s.skipPart || {})[pid]; return !!x && x.turn === G.s.turn && x.part === part; };
 async function beginDraw(pid) {
   const s = G.s;
+  const noDraw = stepSkipped(pid, 'draw');
+  if (noDraw) { log(pid, `${pid === 'p' ? 'Your' : seatName(pid) + "'s"} draw step is skipped (${noDraw}).`); return beginMain1(pid); }
+  // Fasting: "If you would begin your draw step, you may skip that step instead. If you do, you gain 2 life."
+  const fast = cardsIn(pid, 'battlefield').find((c) => !c.phasedOut && /If you would begin your draw step, you may skip that step instead\. If you do, you gain (\d+) life/i.test(oracle(c)));
+  if (fast && (isAI(pid) ? s.players[pid].life <= 8 && cardsIn(pid, 'hand').length > 2 : await T.confirm(cardName(fast), 'Skip your draw step and gain 2 life?'))) {
+    if (G.s !== s) return;
+    changeLife(pid, 2);
+    log(pid, `${nameTag(fast)}: ${pid === 'p' ? 'you skip your' : 'skips the'} draw step and gain${pid === 'p' ? '' : 's'} 2 life.`);
+    return beginMain1(pid);
+  }
   setStep('draw');
   // the player who goes first skips their first draw only in a two-player game (multiplayer Commander: everyone draws)
   const skipDraw = (s.turn === 1 && !multiplayer()) || skips(pid, 'draw') || ((s.skipDrawNext || {})[pid] > 0 && (s.skipDrawNext[pid]--, true));
@@ -309,7 +338,7 @@ function dayNight(prevSpells) {
     const d = DB[c.def];
     if (d.faces.length < 2 || !/\bDaybound\b/.test(d.faces[0].oracle || '')) continue;
     const want = s.dayNight === 'night' ? 1 : 0;
-    if ((c.face || 0) !== want) {
+    if ((c.face || 0) !== want && !transformBan(c)) { // (Immerwolf: Werewolves stay as they are)
       c.face = want;
       queueEvent({ type: 'transformed', iid: c.iid, controller: c.controller });
     }
@@ -545,6 +574,7 @@ async function endStepThings(pid) {
     }
   }
   for (const d of s.delayed.filter((x) => x.at === 'endStep' && (!x.turnOf || (x.turnOf === s.active && s.turn > (x.after ?? -1))) && (!x.whoseEnd || x.whoseEnd === s.active) && (!x.afterTurn || s.turn > x.afterTurn))) {
+    s.delayNow = true; // The Master, Multiplied
     s.delayed.splice(s.delayed.indexOf(d), 1);
     // Final Fortune: "At the beginning of that turn's end step, you lose the game."
     if (d.kind === 'loseGame') { log(d.pid, `${nameTag(card(d.src) || { def: null })} — ${d.pid === 'p' ? 'you lose' : seatName(d.pid) + ' loses'} the game.`); loseGame(d.pid, d.why); continue; }
@@ -751,6 +781,34 @@ async function endStepThings(pid) {
   await settle();
 }
 
+// Winter Orb, Static Orb, Smoke: "Players can't untap more than one land during their untap steps" — the player picks which
+async function pickUntaps(pid) {
+  const s = G.s, caps = untapCaps(pid);
+  // Storage Matrix: "each player chooses artifact, creature, or land during their untap step. That player can untap only permanents of the chosen type this step."
+  for (const { x } of rules(/^each player chooses artifact, creature, or land during their untap step/i)) {
+    const kinds = ['Artifact', 'Creature', 'Land'], mine = cardsIn(pid, 'battlefield').filter((c) => c.tapped && !c.phasedOut);
+    if (!mine.length) break;
+    const score = (k) => mine.filter((c) => isType(c, k)).length;
+    const best = [2, 1, 0].reduce((a, b) => (score(kinds[b]) > score(kinds[a]) ? b : a));
+    const k = !isAI(pid) && T.choosers && T.choosers[pid] ? await T.choosers[pid].choose({ prompt: `${cardName(x)}: which permanents untap?`, options: kinds.map((label) => ({ label: `${label}s (${score(label)} tapped)` })) }) : best;
+    if (G.s !== s) return;
+    const kind = kinds[k] || kinds[best];
+    caps.push({ x, n: 0, what: `non-${kind.toLowerCase()} permanents`, fits: (c) => !isType(c, kind) });
+    break;
+  }
+  if (!caps.length) return;
+  const keep = new Set();
+  for (const cap of caps) {
+    const pool = cardsIn(pid, 'battlefield').filter((c) => c.tapped && !c.phasedOut && !(c.counters || {}).stun && !keep.has(c.iid) && !staysTapped(c) && cap.fits(c));
+    if (pool.length <= cap.n) continue;
+    const best = [...pool].sort((a, b) => cardValue(b) + (isLand(b) ? 3 : 0) - cardValue(a) - (isLand(a) ? 3 : 0)).slice(0, cap.n).map((c) => c.iid);
+    let ids = best;
+    if (cap.n && !isAI(pid) && T.choosers && T.choosers[pid]) ids = (await T.choosers[pid].pickCards({ prompt: `${cardName(cap.x)}: untap up to ${cap.n} of these ${cap.what}`, cards: pool.map((c) => c.iid), min: 0, max: cap.n, purpose: 'untap', src: cap.x })) || best;
+    if (G.s !== s) return;
+    for (const c of pool) if (!ids.includes(c.iid)) keep.add(c.iid);
+  }
+  if (keep.size) { s.keepTapped = { turn: s.turn, ids: [...keep] }; log(pid, `${keep.size} permanent${keep.size === 1 ? ' stays' : 's stay'} tapped (${[...new Set(caps.map((c) => cardName(c.x)))].join(', ')}).`); }
+}
 function cleanupStep() {
   const s = G.s;
   for (const d of s.delayed.filter((x) => x.at === 'cleanup' && !(x.waitTurnOf && !(s.active === x.waitTurnOf && s.turn > x.after)))) {
@@ -762,6 +820,8 @@ function cleanupStep() {
       log(d.pid, `${nameTag(c)} returns to its controller.`);
     }
   }
+  // Necromancy, Ward of Lights: cast when a sorcery couldn't have been
+  for (const p of seats()) for (const c of cardsIn(p, 'battlefield').filter((x) => x.offTimeTurn === s.turn)) { delete c.offTimeTurn; log(p, `${nameTag(c)} is sacrificed (it was cast at instant speed).`); sacrifice(c.iid); }
   expireGoads();
   cleanupDamage();
   emptyPools(true);
@@ -772,6 +832,7 @@ function nextTurnOf(pid) {
   const s = G.s;
   if (s.extraTurns[pid] > 0) {
     s.extraTurns[pid]--;
+    { const no = extraTurnSkipped(pid); if (no) { log(pid, `${cardName(no)}: ${pid === 'p' ? 'your extra turn is' : `${seatName(pid)}'s extra turn is`} skipped.`); return nextTurnOf(pid); } } // Stranglehold, Trouble in Pairs
     s.extraTurnNow = true;
     return pid;
   }
@@ -1112,7 +1173,7 @@ export function attackOptions(attackerPid) {
   for (const def of attackableOpps(attackerPid)) {
     out.push({ id: def, label: def === 'p' ? 'You' : multiplayer() ? seatName(def) : 'The AI' });
     const jaceSafe = G.s.noAttackJace && G.s.noAttackJace.turn === G.s.turn && G.s.noAttackJace.owner === def;
-    for (const c of cardsIn(def, 'battlefield')) if (isType(c, 'Planeswalker') && !(jaceSafe && hasSubtype(c, 'Jace'))) out.push({ id: c.iid, label: `${cardName(c)} (${c.counters.loyalty || 0} loyalty)${multiplayer() ? ` — ${seatName(def)}` : ''}` });
+    for (const c of cardsIn(def, 'battlefield')) if (isType(c, 'Planeswalker') && !(c.attachedTo && card(c.attachedTo) && isCreature(card(c.attachedTo)) && /is attached to a creature, [^.\n]+ can't be attacked/.test(oracle(c))) && !(jaceSafe && hasSubtype(c, 'Jace'))) out.push({ id: c.iid, label: `${cardName(c)} (${c.counters.loyalty || 0} loyalty)${multiplayer() ? ` — ${seatName(def)}` : ''}` });
     // battles: attack the ones your opponent protects (in 1v1, battles you control are protected by the AI)
     for (const c of seats().flatMap((k) => cardsIn(k, 'battlefield')))
       if (isType(c, 'Battle') && (c.protector || opp(c.controller)) === def) out.push({ id: c.iid, label: `${cardName(c)} (${c.counters.defense || 0} defense)` });
@@ -1135,33 +1196,46 @@ function attackLimits(cb, attackerPid) {
   }
 }
 
-// What one tax permanent charges per attacker: {per, andPws} or null
-export function attackTaxOf(x) {
-  const o = oracle(x);
-  const m = o.match(/Creatures can't attack you(?: or planeswalkers you control)? unless their controller pays \{(\d+|X)\} for each (?:creature they control that's attacking you|of those creatures)/i);
-  if (!m) return null;
-  const enchantments = cardsIn(x.controller, 'battlefield').filter((c) => isType(c, 'Enchantment')).length;
-  return { per: m[1] === 'X' ? (/number of enchantments you control/i.test(o) ? enchantments : 0) : +m[1], andPws: /or planeswalkers you control/i.test(o) };
-}
-
 // Propaganda, Ghostly Prison, Sphere of Safety: what attacking costs
 export function attackTax(attackers, targets, attackerPid) {
   let total = 0;
   // Summon: Yojimbo: "until your next turn, creatures can't attack you unless their controller pays {2} for each"
   for (const t of (G.s.attackTaxUntil || []).filter((x) => x.until > G.s.turn && (x.all || x.pid !== attackerPid))) for (const a of attackers) if (t.all || ((targets || {})[a] || opp(attackerPid)) === t.pid) total += t.n;
-  for (const def of opponents(attackerPid)) {
-    for (const x of cardsIn(def, 'battlefield')) {
-      const tx = attackTaxOf(x);
-      if (!tx) continue;
-      const per = tx.per;
-      const andPws = tx.andPws;
-      for (const a of attackers) {
-        const t = (targets || {})[a] || opp(attackerPid);
-        if (t === def || (andPws && card(t) && card(t).controller === def)) total += per;
-      }
-    }
-  }
+  for (const w of combatCosts(attackers, targets, attackerPid)) total += w.n;
   return total;
+}
+
+// Everything attacking or blocking costs right now: pays it, or answers false. blocks: { attacker: [blockers] } when it's for blocks
+async function payCombat(pid, ids, targets, what) {
+  const s = G.s, extra = what === 'attack' ? attackTax(ids, targets, pid) : (s.blockTaxUntil || []).filter((t) => t.turn === s.turn).reduce((a, t) => a + t.n * ids.length, 0);
+  const costs = combatCosts(ids, targets, pid, what), { mana, life, other } = costSum(costs);
+  const n = what === 'attack' ? extra : extra + costs.reduce((a, w) => a + w.n, 0), full = (n ? `{${n}}` : '') + costs.map((w) => w.sym).join('');
+  if (!full && !life && !other.length) return true;
+  const word = what === 'attack' ? 'attack' : 'block';
+  if (life && s.players[pid].life < life) return false;
+  if (full && pid === 'p') { if (T.payMana && !(await T.payMana('p', full, `${word === 'attack' ? 'Attack tax' : 'Cost to block'} (${full})`))) return false; } else if (full) {
+    const p = await envFor(pid).pay(pid, full, 'Attack tax', {});
+    if (!p) return false;
+    applyPayment(pid, p);
+  }
+  for (const w of other) if (!(await payOtherCost(pid, w.text.replace(/^sacrifice /i, 'Sacrifice '), card(w.iid), envFor(pid)))) return false;
+  if (life) changeLife(pid, -life, false);
+  if (full || life) log(pid, `${pid === 'p' ? 'You pay' : `${aiName(pid)} pays`} ${[full, life && `${life} life`].filter(Boolean).join(' and ')} to ${word}.`);
+  return true;
+}
+// the blockers that have a cost: paid for, or they don't block
+async function payBlocks(cb, blocks, d) {
+  const ids = [...new Set(Object.values(blocks).flat())].filter((b) => card(b) && card(b).controller === d);
+  if (!ids.length) return blocks;
+  const at = Object.fromEntries(ids.map((b) => [b, (Object.entries(blocks).find(([, v]) => v.includes(b)) || [])[0]]));
+  const costly = ids.filter((b) => (G.s.blockTaxUntil || []).some((t) => t.turn === G.s.turn) || combatCosts([b], at, d, 'block').length);
+  for (const b of costly) if (!(await payCombat(d, [b], at, 'block'))) { log(d, `${nameTag(card(b))} doesn't block: the cost wasn't paid.`); for (const a of Object.keys(blocks)) { blocks[a] = blocks[a].filter((x) => x !== b); if (!blocks[a].length) delete blocks[a]; } }
+  return blocks;
+}
+// may this creature attack that player, planeswalker or battle?
+function mayAttack(c, t) {
+  const tc = isPlayer(t) ? null : card(t), def = tc ? tc.protector || tc.controller : t;
+  return !attackBan(c, def, !!tc) && !hostLock(c, 'attack', def, !!tc) && (!!tc || attackUnless(c, def));
 }
 
 function attackRestrictions(attackers, targets) {
@@ -1177,6 +1251,13 @@ function legalTargetsFor(cb) {
   for (const x of illegalAttackers(cb.attackers, cb.targets)) {
     const other = opponents(card(x.iid).controller).filter(inGame).find((o) => attackUnless(card(x.iid), o));
     if (other && isPlayer(cb.targets[x.iid]) && !attackUnless(card(x.iid), cb.targets[x.iid])) cb.targets[x.iid] = other;
+  }
+  // "Creatures can't attack you": someone else, or one of their planeswalkers
+  for (const i of cb.attackers) {
+    const c = card(i), t = cb.targets[i];
+    if (!c || !t || mayAttack(c, t)) continue;
+    const o = attackOptions(c.controller).find((q) => mayAttack(c, q.id));
+    if (o) { cb.targets[i] = o.id; log(c.controller, `${nameTag(c)} can't attack ${isPlayer(t) ? seatName(t) : nameTag(card(t))}; it attacks ${isPlayer(o.id) ? seatName(o.id) : nameTag(card(o.id))} instead.`); }
   }
 }
 
@@ -1232,7 +1313,7 @@ export async function confirmAttacks() {
     afterCombat();
     return hooks.render();
   }
-  const bad = attackRestrictions(cb.attackers);
+  const bad = attackRestrictions(cb.attackers) || tooMany(cb.attackers, multiplayer() ? null : Object.fromEntries(cb.attackers.map((i) => [i, opp('p')])));
   if (bad) {
     log('p', bad);
     return hooks.render();
@@ -1248,20 +1329,17 @@ export async function confirmAttacks() {
       return hooks.render();
     }
   } else cb.targets = Object.fromEntries(cb.attackers.map((i) => [i, opp('p')]));
+  { const many = tooMany(cb.attackers, cb.targets); if (many) { log('p', many); cb.stage = 'declare'; cb.targets = {}; return hooks.render(); } }
   legalTargetsFor(cb);
   attackLimits(cb, 'p');
   for (const line of fixGoadTargets(cb, 'p')) log('p', line + '.');
   {
-    const tax = attackTax(cb.attackers, cb.targets, 'p');
-    if (tax > 0) {
-      const ok = T.payMana ? await T.payMana('p', `{${tax}}`, `Attack tax ({${tax}})`) : true;
-      if (G.s !== s) return;
-      if (!ok) {
-        log('p', `You can't pay the {${tax}} attack tax.`);
-        cb.stage = 'declare';
-        return hooks.render();
-      }
-      log('p', `You pay {${tax}} to attack.`);
+    const ok = await payCombat('p', cb.attackers, cb.targets, 'attack');
+    if (G.s !== s) return;
+    if (!ok) {
+      log('p', "You can't pay what this attack costs.");
+      cb.stage = 'declare';
+      return hooks.render();
     }
   }
   declareAttack(cb, 'p');
@@ -1292,6 +1370,7 @@ export async function confirmAttacks() {
   for (const d of defenders) {
     const mine = multiplayer() ? cb.attackers.filter((i) => playerOfTarget(cb.targets[i], 'p') === d) : cb.attackers;
     const blocks = odricActive('p') ? await odricPlayerBlocks(mine, d) : asSeat(d, () => finishAiBlocks(aiChooseBlocks(mine), mine, d));
+    await payBlocks(cb, blocks, d);
     if (G.s !== s || !s.combat) return;
     Object.assign(cb.blocks, blocks);
     const bl = Object.entries(blocks);
@@ -1452,6 +1531,7 @@ async function endCombat(pid) {
         }
       }
     }
+    if (c.endOfCombat) s.delayNow = true;
     if (c.endOfCombat === 'hand' && c.zone === 'battlefield') {
       delete c.endOfCombat;
       log(c.controller, `${nameTag(c)} returns to its owner's hand at end of combat.`);
@@ -1493,9 +1573,11 @@ function fireAttacks(attackers, controller, defender) {
     if (card(iid)) {
       const a = card(iid);
       a.attackedTurn = G.s.turn;
+      a.attackCount = { turn: G.s.turn, n: (a.attackCount && a.attackCount.turn === G.s.turn ? a.attackCount.n : 0) + 1 };
       if (a.token && G.s.ts[controller]) G.s.ts[controller].tokenAttacked = true; // Neyali
       if (a.isCommander && G.s.ts[controller]) G.s.ts[controller].cmdAttacked = true; // Neriv
       { const al = (G.s.attackLog = G.s.attackLog || {}); if (!al[controller] || al[controller].turn !== G.s.turn) al[controller] = { turn: G.s.turn, targets: [] }; if (!al[controller].targets.includes(defOf(iid))) al[controller].targets.push(defOf(iid)); } // O-Kagachi
+      if (isPlayer(targets[iid] || defender)) { const was = a.attackedPids && a.attackedPids.turn === G.s.turn ? a.attackedPids.pids : []; a.attackedPids = { turn: G.s.turn, pids: [...was, targets[iid] || defender] }; } // Port Razer
       const n = (G.s.combatNo || {})[controller] || 0;
       if (!a.attackLog || a.attackLog.n !== n) a.attackLog = { n, players: [] };
       a.attackLog.players.push(defOf(iid));
@@ -1519,6 +1601,7 @@ function fireAttacks(attackers, controller, defender) {
 
 // attacker: the attacking player
 function fireBlocks(cb, attacker) {
+  cb.blocksDone = true; // the declare blockers step has happened ("Activate only during the declare blockers step")
   const defOf = (iid) => (multiplayer() ? playerOfTarget((cb.targets || {})[iid] || opp(attacker), attacker) : opp(attacker));
   for (const iid of cb.attackers) {
     const bl = (cb.blocks[iid] || []).filter((b) => card(b));
@@ -1757,20 +1840,15 @@ async function aiCombat(pid = 'ai') {
   s.combat.targets = slaved ? picked.targets : aiAttackTargets(attackers);
   legalTargetsFor(s.combat);
   attackLimits(s.combat, pid);
+  attackers = capAttackers(s.combat); // Silent Arbiter, Crawlspace
   fixGoadTargets(s.combat, pid); // the AI just sends them elsewhere (no need to log its own planning)
   {
     // the AI pays attack taxes, dropping its weakest attackers until it can afford them
-    let tax = attackTax(attackers, s.combat.targets, pid);
-    while (tax > 0) {
-      const p = await envFor(pid).pay(pid, `{${tax}}`, 'Attack tax', {});
-      if (p) {
-        applyPayment(pid, p);
-        log(pid, `${aiName(pid)} pays {${tax}} to attack.`);
-        break;
-      }
+    attackers = attackers.filter((i) => !combatCosts([i], s.combat.targets, pid).some((w) => /sacrifice/i.test(w.text || ''))); // it keeps its lands
+    s.combat.attackers = attackers;
+    while (attackers.length && !(await payCombat(pid, attackers, s.combat.targets, 'attack'))) {
       attackers = attackers.slice().sort((x, y) => power(card(y)) - power(card(x))).slice(0, -1);
       s.combat.attackers = attackers;
-      tax = attackTax(attackers, s.combat.targets, pid);
     }
     if (!attackers.length) {
       await endCombat(pid);
@@ -1834,6 +1912,8 @@ async function aiCombat(pid = 'ai') {
     log('p', `${nameTag(ac)} must be blocked if able: ${nameTag(free[0])} blocks it.`);
   }
   legalizeBlocks(cb.blocks, (t) => log('p', t));
+  await payBlocks(cb, cb.blocks, 'p');
+  if (G.s !== s) return;
   const bl = Object.entries(cb.blocks).filter(([, v]) => v.length);
   if (bl.length) log('p', bl.map(([a, bs]) => `${odric ? `${aiName(pid)} has ${bs.map((b) => nameTag(card(b))).join(' + ')} block ${nameTag(card(a))} (Odric)` : `You block ${nameTag(card(a))} with ${bs.map((b) => nameTag(card(b))).join(' + ')}`}`).join('. ') + '.');
   // the other defending AIs block what's coming at them
@@ -1841,6 +1921,7 @@ async function aiCombat(pid = 'ai') {
     const mine = aimedAt(d);
     if (!mine.length) continue;
     const blocks = odric ? odricAiBlocks(mine, d) : asSeat(d, () => finishAiBlocks(aiChooseBlocks(mine), mine, d));
+    await payBlocks(cb, blocks, d);
     Object.assign(cb.blocks, blocks);
     const ent = Object.entries(blocks);
     if (ent.length) log(d, ent.map(([a, bs]) => `${aiName(d)} blocks ${nameTag(card(a))} with ${bs.map((b) => nameTag(card(b))).join(' + ')}`).join('. ') + '.');

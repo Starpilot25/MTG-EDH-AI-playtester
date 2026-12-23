@@ -38,6 +38,14 @@ export function normalize(c) {
     doubleFaced: !!(c.card_faces && c.card_faces.length > 1 && c.card_faces[1].image_uris),
     isToken: /token|emblem/i.test(c.type_line || '') || c.layout === 'token' || c.layout === 'emblem',
   };
+  // Grist: "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types." Its printed face is used on the battlefield (rules.js face)
+  const off = faces[0].oracle.match(/^As long as [^,\n]+ isn't on the battlefield, it's an? (\d+)\/(\d+) ([A-Z][a-z]+) creature in addition to its other types/m);
+  if (off && !def.fieldFace && !/Creature/.test(faces[0].typeLine)) {
+    def.fieldFace = faces[0];
+    const tl = faces[0].typeLine.replace(/ — (.*)$/, ` Creature — $1 ${off[3]}`);
+    def.faces = [{ ...faces[0], typeLine: tl, power: off[1], toughness: off[2] }, ...faces.slice(1)];
+    def.typeLine = tl;
+  }
   DB[c.id] = def;
   return def;
 }
