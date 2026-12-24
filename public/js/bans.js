@@ -8,7 +8,7 @@ import { oracle, typeLine, colorsOf, power, isCreature, isType, isLand, hasSubty
 import { costWord, countPhrase } from './statics.js';
 import { evalCond, stripName, matchesFilter, activatedAbilities } from './effects.js';
 
-const HINT = /can't|\bis dealt (?:to you )?as though\b|\bno more than (?:one|two) creatures? can\b|\battacks? each (?:combat|turn) if able|\bonly\b|don't (?:untap|cause|lose the game)|doesn't untap|legend rule|\battack enchanted creature's controller\b|\benters? (?:the battlefield )?(?:un)?tapped\b|\bskips? (?:your|their)\b|didn't have hexproof|\byou\b[^.]* have (?:hexproof|shroud|protection from each of your opponents)|\bwould\b/i, KEY = /can't (?:\w+ )*?(?:cast|activate|be activated|be cast|play|search|pay life)|can cast (?:no more than \w+ )?spells|cast additional|lands or cast/i;
+const HINT = /can't|can be blocked as though|\bis dealt (?:to you )?as though\b|\bno more than (?:one|two) creatures? can\b|\battacks? each (?:combat|turn) if able|\bonly\b|don't (?:untap|cause|lose the game)|doesn't untap|legend rule|\battack enchanted creature's controller\b|\benters? (?:the battlefield )?(?:un)?tapped\b|\bskips? (?:your|their)\b|didn't have hexproof|\byou\b[^.]* have (?:hexproof|shroud|protection from each of your opponents)|\bwould\b/i, KEY = /can't (?:\w+ )*?(?:cast|activate|be activated|be cast|play|search|pay life)|can cast (?:no more than \w+ )?spells|cast additional|lands or cast/i;
 const known = new Map(), parsed = new Map();
 function mayBan(def) {
   let v = known.get(def);
@@ -148,6 +148,7 @@ export function castBan(pid, c, opt = {}, sorcery = true) {
       continue;
     }
     if ((q = l.match(/^a player who controls more permanents than each other player can't play lands or cast (.+?spells)/i))) { if (whoFits('a player who controls more permanents than each other player', x, ctl, pid) && spellIs(q[1], x, ctl, pid, c, f, from)) return no(); continue; }
+    if ((q = l.match(/^(your opponents|players) can't cast spells with the same name as a card exiled with ~/i))) { if (whoFits(q[1], x, ctl, pid) && Object.values(G.s.cards).some((e) => e.zone === 'exile' && [e.exiledWithSrc, e.exiledWith, e.exiledBy, e.exiledLinked].includes(x.iid) && DB[e.def].name === d.name)) return no(); continue; } // Circu
     if ((q = l.match(/^(.*?spells(?: with [^.]+?)?) can't be cast/i))) { if (!/chosen names?/.test(q[1]) && spellIs(q[1], x, ctl, pid, c, f, from)) return no(); continue; }
     if ((q = l.match(/^(.+?) can't (?:play lands or )?cast (.*?spells?\b[^.]*?)(?: or (?:activate|play) .*)?$/i))) { if (!/ ~|chosen names?$/.test(q[2]) && whoFits(q[1], x, ctl, pid) && spellIs(q[2], x, ctl, pid, c, f, from)) return no(); continue; }
   }
@@ -333,12 +334,13 @@ export function sacBan(c) {
 // "Creatures your opponents control lose flying and can't have or gain flying" (the Archetypes)
 let arch = { s: null, v: -1, on: false };
 export function keywordBan(c, kw) {
-  if (!G.s || c.zone !== 'battlefield' || !/^(?:flying|trample|hexproof|first strike|deathtouch|infect)$/.test(kw)) return false;
-  if (arch.s !== G.s || arch.v !== G.s.bfv || G.s.bfv === undefined) arch = { s: G.s, v: G.s.bfv, on: seats().some((p) => G.s.players[p].zones.battlefield.some((i) => G.s.cards[i] && /can't have or gain|opponents control lose infect/.test((DB[G.s.cards[i].def].faces[0] || {}).oracle || ''))) };
+  if (!G.s || c.zone !== 'battlefield' || !/^(?:flying|trample|hexproof|first strike|deathtouch|infect|islandwalk)$/.test(kw)) return false;
+  if (arch.s !== G.s || arch.v !== G.s.bfv || G.s.bfv === undefined) arch = { s: G.s, v: G.s.bfv, on: seats().some((p) => G.s.players[p].zones.battlefield.some((i) => G.s.cards[i] && /can't have or gain|opponents control lose infect|All creatures lose flying/.test((DB[G.s.cards[i].def].faces[0] || {}).oracle || ''))) };
   if (!arch.on) return false;
+  if (/^(?:flying|islandwalk)$/.test(kw) && isCreature(c) && seats().some((p) => cardsIn(p, 'battlefield').some((x) => !x.phasedOut && !x.faceDown && (kw === 'flying' ? /(?:^|\n)All creatures lose flying/ : /(?:^|\n)All creatures lose flying and islandwalk/).test(oracle(x)) && !abilitiesGone(x)))) return true; // Gravity Sphere
   for (const p of opponents(c.controller)) for (const i of G.s.players[p].zones.battlefield) {
     const x = G.s.cards[i];
-    if (!x || x.phasedOut || x.faceDown || !/can't have or gain|opponents control lose infect/.test((DB[x.def].faces[0] || {}).oracle || '') || abilitiesGone(x)) continue;
+    if (!x || x.phasedOut || x.faceDown || !/can't have or gain|opponents control lose infect|All creatures lose flying/.test((DB[x.def].faces[0] || {}).oracle || '') || abilitiesGone(x)) continue;
     if (kw === 'infect' && /Creatures your opponents control lose infect/i.test(oracle(x)) && isCreature(c)) return true; // Melira
     if (new RegExp(`Creatures your opponents control lose ${kw} and can't have or gain ${kw}`, 'i').test(oracle(x)) && isCreature(c)) return true;
   }
@@ -448,6 +450,7 @@ export function attachBan(att, host) {
   const tl = typeLine(att), equip = /\bEquipment\b/.test(tl), aura = /\bAura\b/.test(tl);
   if (equip && /(?:^|\n)(?:~|This creature) can't be equipped/i.test(stripName(oracle(host), host))) return `${cardName(host)} can't be equipped.`;
   if (aura) {
+    if (isType(host, 'Artifact') && !isCreature(host)) { const gb = cardsIn(host.controller, 'battlefield').find((x) => !x.tapped && !x.phasedOut && /noncreature artifacts you control can't be enchanted/.test(oracle(x)) && !abilitiesGone(x)); if (gb) return `${cardName(host)} can't be enchanted (${cardName(gb)}).`; } // Guardian Beast
     for (const { x, ctl, line } of rules(/can't be enchanted/i)) {
       if (/^enchanted .*can't be enchanted by other auras/i.test(line) && x.attachedTo === host.iid && x.iid !== att.iid) return `${cardName(host)} can't be enchanted (${cardName(x)}).`;
       if (/noncreature artifacts you control can't be enchanted/i.test(line) && host.controller === ctl && isType(host, 'Artifact') && !isCreature(host)) return `${cardName(host)} can't be enchanted (${cardName(x)}).`;
@@ -460,7 +463,7 @@ export const treasureKept = (c) => rules(/^you can't sacrifice treasure tokens/i
 // "Non-Human Werewolves you control can't transform" (Immerwolf)
 export const transformBan = (c) => rules(/^non-human werewolves you control can't transform/i).some((r) => r.ctl === c.controller && hasSubtype(c, 'Werewolf') && !hasSubtype(c, 'Human'));
 // "Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof" (Nowhere to Run)
-export const hexproofIgnored = (c, by) => rules(/^creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof/i).some((r) => r.ctl === by && isCreature(c) && opponents(by).includes(c.controller));
+export const hexproofIgnored = (c, by) => (opponents(by).includes(c.controller) && rules(/^your opponents and permanents your opponents control with hexproof can be the targets of spells and abilities you control as though they didn't have hexproof/i).some((r) => r.ctl === by)) || rules(/^creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof/i).some((r) => r.ctl === by && isCreature(c) && opponents(by).includes(c.controller));
 export const wardIgnored = (c) => rules(/ward abilities of those creatures don't trigger/i).some((r) => isCreature(c) && opponents(r.ctl).includes(c.controller));
 // "Stun counters can't be removed from permanents your opponents control" (Fear of Sleep Paralysis)
 export const stunKept = (c) => rules(/^stun counters can't be removed from permanents your opponents control/i).some((r) => opponents(r.ctl).includes(c.controller));

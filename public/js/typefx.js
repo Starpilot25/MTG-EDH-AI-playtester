@@ -18,7 +18,7 @@ function kinds(phrase, r, plus) {
   let p = phrase.trim().replace(/^(?:an?|the) (?!chosen)/i, ''), m;
   if ((m = p.match(/^(\d+)\/(\d+) /))) { r.base = { p: +m[1], t: +m[2] }; p = p.slice(m[0].length); }
   if (/^the chosen (?:creature |land )?type$/i.test(p)) { r.chosen = plus ? 'add' : 'set'; return true; }
-  if (/^the second chosen type$/i.test(p)) { r.chosen = 'second'; return true; }
+  if (/^(?:the )?second chosen type$/i.test(p)) { r.chosen = 'second'; return true; }
   if (/^every basic land type$/i.test(p)) { r.subAdd.push(...BASICS); return true; }
   if (/^every nonbasic land type$/i.test(p)) { r.subAdd.push('Cave', 'Desert', 'Gate', 'Lair', 'Locus', 'Mine', 'Power-Plant', 'Sphere', 'Tower', "Urza's", 'Town'); return true; }
   if (/^all creature types$|^every creature type$/i.test(p)) { r.allTypes = true; return true; }
@@ -61,6 +61,12 @@ export function readTypeLine(line0) {
   m = line.match(/^(.+?) ((?:isn't|aren't|is|are|has|have|gets?|loses?) .+)$/);
   if (!m) return null;
   if (/^Enchanted land is the chosen type$/i.test(line)) return { ...r, subj: 'enchanted land', chosen: 'set', landSet: true }; // Convincing Mirage
+  // Spreading Seas, Evil Presence, Lush Growth ("a Mountain, Forest, and Plains"), Nylea's Presence ("every basic land type in addition …")
+  if ((m = line.match(/^Enchanted land is (every basic land type|(?:an? )?(?:Plains|Island|Swamp|Mountain|Forest)(?:,? and (?:an? )?(?:Plains|Island|Swamp|Mountain|Forest)|, (?:Plains|Island|Swamp|Mountain|Forest))*)( in addition to its other types)?$/i))) {
+    const ts = /^every/i.test(m[1]) ? BASICS : BASICS.filter((t) => new RegExp(`\\b${t}\\b`, 'i').test(m[1]));
+    return m[2] ? { ...r, subj: 'enchanted land', subAdd: [...ts] } : { ...r, subj: 'enchanted land', subSet: ts.join(' '), landSet: true };
+  }
+  m = line.match(/^(.+?) ((?:isn't|aren't|is|are|has|have|gets?|loses?) .+)$/);
   r.subj = m[1].replace(/ and (?:land|creature|nonland permanent|permanent) (?:cards|spells) you (?:own|control)(?: that aren't on the battlefield)?$/, '').trim();
   if (/^(?:enchanted|equipped|each of those|both|those|that|it's|there|its|their)\b|'s (?:power|toughness)|\bspells\b|\bplayers?\b(?! controls)|\bcards?\b|\bdamage\b|\bsources?\b/i.test(r.subj)) return null;
   // the clauses: "have base power and toughness 4/4", "have flying", "are Angels in addition to their other types", "lose all abilities"
@@ -69,6 +75,7 @@ export function readTypeLine(line0) {
   for (const c0 of body.split(/, and (?=is |are |has |have |loses? |gets? )|,? and (?=is |are |has |have |loses? |gets? )|, (?=is |are |has |have |loses? )/)) {
     const c = c0.trim();
     let q;
+    if (/^are no longer snow$/.test(c)) { r.noSnow = true; any = true; continue; } // Melting
     if ((q = c.match(/^(?:has|have) base power and toughness (\d+)\/(\d+)(?:, ([a-z ]+?))?$/))) { r.base = { p: +q[1], t: +q[2] }; if (q[3]) for (const k of q[3].split(/,? and |, /)) if (KW.test(k)) r.kws.push(k); any = true; continue; }
     if ((q = c.match(/^(?:has|have) base toughness (\d+)$/))) { r.baseT = +q[1]; any = true; continue; }
     if (/^(?:has|have) base power and base toughness each equal to its mana value$/.test(c)) { r.baseMv = true; any = true; continue; }
@@ -104,7 +111,7 @@ export function covers(r, inst, tl, src) {
   const ctl = inst.controller || inst.owner, who = here || inst.zone === 'stack' ? ctl : inst.owner;
   if (/^enchanted land$/i.test(r.subj)) return src.attachedTo === inst.iid;
   if (!here && !(r.elsewhere && !/\bLand\b/.test(tl.split('—')[0]) === !/^(?:lands?)\b/i.test(r.subj))) return false;
-  if (cut(/^ (?:~|[Tt]his (?:creature|land|artifact|enchantment|permanent|vehicle|Vehicle|spacecraft|Spacecraft)|it) /)) return inst.iid === src.iid;
+  if (cut(/^ (?:~|[Tt]his (?:creature|Case|land|artifact|enchantment|permanent|vehicle|Vehicle|spacecraft|Spacecraft)|it) /)) return inst.iid === src.iid;
   cut(/^ (?:[Aa]ll|[Ee]ach) /);
   s = ` ${s.trim()} `;
   if (cut(/^ ([Aa]ll )?[Oo]ther /) && inst.iid === src.iid) return false;

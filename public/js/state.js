@@ -94,6 +94,7 @@ export function noteHurt(iid, pid) {
   (s.hurtBy.by[pid] = s.hurtBy.by[pid] || {})[iid] = true;
 }
 export function queueEvent(ev) {
+  if (ev && ev.type === 'transformed' && G.s && G.s.cards[ev.iid]) { const c = G.s.cards[ev.iid]; c.flips = (c.flips || 0) + 1; ev.face = c.face || 0; } // how often it has turned over, and into what
   if (ev.type === 'dieRolled' && G.s && G.s.ts && G.s.ts[ev.pid]) (G.s.ts[ev.pid].rolled = G.s.ts[ev.pid].rolled || []).push(ev.result);
   if (ev.type === 'dealsDamagePlayer') noteHurt(ev.iid, ev.player);
   if (ev.type === 'dealsDamage' && G.s && G.s.cards[ev.iid] && ev.amount > 0) G.s.cards[ev.iid].dealtDamage = true; // "as long as it hasn't dealt damage yet"
@@ -524,7 +525,7 @@ export function log(who, html) {
 }
 
 // ------------------------------------------------------------ zone movement
-const RESET = ['dealtDamage', 'asPending', 'notedLife', 'fenceOf', 'sides', 'chosenNames2', 'noActUntil', 'onRegen', 'noCountersWhile', 'takesForTeam', 'regenSteal', 'tapOnLose', 'qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
+const RESET = ['plotSaid', 'copyWorn', 'crewSaidTurn', 'hitMarks', 'devoured', 'shifter', 'protector', 'wasT', 'heldBy', 'targetCap', 'dealtDamage', 'asPending', 'notedLife', 'fenceOf', 'sides', 'chosenNames2', 'noActUntil', 'onRegen', 'noCountersWhile', 'takesForTeam', 'regenSteal', 'tapOnLose', 'qDeck', 'lights', 'midway', 'ferris', 'ferried', 'dropTower', 'untilUpkeep', 'exilesVictims', 'foughtTurn', 'lastUpk', 'weaponry', 'spiesOn', 'onlyColorless', 'onlyDefendersBlock', 'sacWithSrc', 'noBlockIids', 'lostProt', 'cantUntapStep', 'attackWith', 'echoSoak', 'dblVsCreatures', 'angelfire', 'masked', 'notedMana', 'secretType', 'noPhaseBefore', 'strikeWith', 'protNonHumanTurn', 'exileOnLeave', 'cantUntapSrc', 'losesUntil', 'stored', 'whelp', 'noted', 'textIs', 'textSwap', 'lostKws', 'dealsNoDamage', 'asUnblockedTurn', 'dblDmgTurn', 'doublesTriggersOf', 'noActTapped', 'noActivateEver', 'phaseLockTapped', 'notedTypes', 'boundTo', 'loreWith', 'appleOf', 'phaseLocked', 'garth', 'textBy', 'tiedTo', 'putBy', 'countersEndCombat', 'noUntapWhileTapped', 'clonePending', 'eotLoses', 'cantAttackTurn', 'cantAttackWhile', 'cantAttackWhileCtl', 'whileGrants', 'batchKeys', 'unblockableUntil', 'voidCounter', 'deathLoses', 'copyDone', 'tripleVs', 'cantBlockWhile', 'ntGrants', 'noCombatDamageTurn', 'zenosChosen', 'harnessed', 'copyWhileTapped', 'notedMana', 'chosenNumber', 'chosenCardType', 'fromLibTurn', 'hiddenExile', 'ianSrc', 'exiledFromHand', 'mayCastFromGy', 'mayCastFromGyTurn', 'lockeGroup', 'tapped', 'damage', 'deathtouched', 'auraBuffs', 'eot', 'eotGrants', 'pacifiedBy', 'attachedTo', 'attacking',
   'blocking', 'animated', 'crewedTurn', 'saddledTurn', 'stationCreature', 'regen', 'goaded', 'detainedUntil', 'monstrous',
   'renowned', 'classLevel', 'proto', 'setPT', 'modesUsed', 'chosenColor', 'lostAbilities', 'endOfTurn', 'endOfTurnWho', 'eotUnlessBlessing', 'blightLand', 'becameLand', 'exileIfLeaves', 'noUntapUntil', 'phasedOut', 'phasedUntil', 'phaseInTapped', 'exiledLinked', 'sector', 'chosenType', 'floated',
   'cantBlockTurn', 'unblockableTurn', 'suspected', 'mutated', 'usedAbilities', 'usedTimes', 'kicked', 'bargained', 'castMode', 'xPaid', 'impending',
@@ -629,7 +630,7 @@ export function move(iid, zone, opts = {}) {
     const es = s.cards[s.effectSrc];
     if (es && /exiled with (?:~|this|it\b)|exiled with [A-Z]/i.test((DB[es.def].faces[es.face || 0] || DB[es.def].faces[0]).oracle || '')) c.exiledWith = s.effectSrc;
   }
-  if (zone === 'exile') { c.exiledOnTurn = s.turn; c.exiledByPid = s.effectCtl || null; }
+  if (zone === 'exile') { c.exiledOnTurn = s.turn; c.exiledByPid = s.effectCtl || null; c.exiledBySrcId = s.effectSrc || null; }
   if (zone === 'exile' && fromZone && fromZone !== 'exile') {
     const batch = eventQueue.find((e) => e.type === 'exiledBatch');
     const item = { iid, from: fromZone, owner: c.owner, controller: fromZone === 'battlefield' ? c.controller : c.owner, by: s.effectCtl || null }; // by: whose spell or ability is resolving (Hero of Bretagard)
@@ -750,10 +751,10 @@ export function move(iid, zone, opts = {}) {
   }
   const leavingField = fromZone === 'battlefield' && zone !== 'battlefield';
   // Grafted Exoskeleton leaving: the creature it was attached to is sacrificed
-  if (leavingField && c.attachedTo && s.cards[c.attachedTo] && s.cards[c.attachedTo].zone === 'battlefield' && /becomes unattached from a permanent, sacrifice that permanent/i.test(oracle(c))) {
-    const host = c.attachedTo;
+  if (leavingField && c.attachedTo && s.cards[c.attachedTo] && s.cards[c.attachedTo].zone === 'battlefield' && /becomes unattached from a permanent, (?:sacrifice|destroy) that permanent/i.test(oracle(c))) {
+    const host = c.attachedTo, ruin = /from a permanent, destroy that permanent/i.test(oracle(c)); // Captain's Hook destroys
     c.attachedTo = null;
-    queueMicrotask(() => { if (G.s === s && s.cards[host] && s.cards[host].zone === 'battlefield') { log(s.cards[host].controller, `${nameTag(s.cards[host])} is sacrificed (its Equipment came off).`); sacrifice(host); } });
+    queueMicrotask(() => { if (G.s === s && s.cards[host] && s.cards[host].zone === 'battlefield') { log(s.cards[host].controller, `${nameTag(s.cards[host])} is ${ruin ? 'destroyed' : 'sacrificed'} (its Equipment came off).`); if (ruin) destroy(host); else sacrifice(host); } });
   }
   if (leavingField && c.copyHost) { const h = s.cards[c.copyHost]; if (h && h.zone === 'battlefield' && h.copyUntil === 'aura') { endCopy(h); s.bfv = (s.bfv || 0) + 1; } delete c.copyHost; } // Metamorphic Alteration
   if (leavingField && /exiled with this creature's delve ability/.test(DB[c.def].faces[0].oracle || '')) for (const x of Object.values(s.cards)) if (x.delvedFor === c.iid) delete x.delvedFor;
@@ -946,6 +947,13 @@ export function entersTapped(c, o = oracle(c).replace(/\([^)]*\)/g, ''), quiet =
 // Things that happen as a permanent enters: counters it enters with, enters-tapped effects, events.
 function entering(c, opts) {
   const s = G.s;
+  // Sheltered Valley: "If this land would enter, instead sacrifice each other permanent named Sheltered Valley you control, then put this land onto the battlefield."
+  if (!c.faceDown && /If this land would enter, instead sacrifice each other permanent named/.test(oracle(c))) for (const x of cardsIn(c.controller, 'battlefield')) if (x.iid !== c.iid && cardName(x) === cardName(c)) { log(c.controller, `${nameTag(x)} is sacrificed for the new one.`); sacrifice(x.iid); }
+  // Essence of the Wild: "Creatures you control enter as a copy of this creature."
+  if (!c.faceDown && !c.copyDone && isCreature(c)) {
+    const e = cardsIn(c.controller, 'battlefield').find((x) => x.iid !== c.iid && !x.phasedOut && !x.faceDown && /(?:^|\n)Creatures you control enter as a copy of this creature/.test(oracle(x)) && !abilitiesGone(x));
+    if (e) { c.origDef = c.origDef || c.def; c.origFace = c.origFace || c.face || 0; c.def = e.def; c.face = e.face || 0; delete c.proto; }
+  }
   if (c.faceDown) {
     queueEvent({ type: 'enters', iid: c.iid, controller: c.controller, creature: true, token: c.token });
     return;
@@ -954,6 +962,7 @@ function entering(c, opts) {
   const f = face(c);
   if (isType(c, 'Planeswalker') && c.counters.loyalty === undefined) c.counters.loyalty = /^x$/i.test(f.loyalty || '') ? c.xPaid || 0 : parseInt(f.loyalty, 10) || 0; // Nissa, Steward of Elements: X
   if (isType(c, 'Battle') && c.counters.defense === undefined) c.counters.defense = parseInt(f.defense, 10) || 0;
+  if (hasSubtype(c, 'Siege')) c.protector = opp(c.controller); // (in a pod its controller picks who protects it: triggers.js)
   let m;
   // "enters with N +1/+1 counters", "enters with X …", modular, graft, fading, vanishing, sunburst-ish
   for (const mm of o.replace(/( counters? on (?:it|him|her)),? and with [^\n]*$/gim, '$1.').matchAll(/enters(?: the battlefield)?(?: tapped)? with (a|an|one|two|three|four|five|six|seven|eight|nine|ten|x|\d+) ([+-]\d+\/[+-]\d+|[a-z]+) counters? on (?:it|him|her|them)( for each time (?:it|he|she|~|this [a-z]+) was kicked)?( for each (?!time (?:it|he|she|~|this [a-z]+) was kicked)[^.\n]+?)?(?: (if|unless) ([^.\n]+))?(?=[.\n]|$)/gi)) {
@@ -991,6 +1000,11 @@ function entering(c, opts) {
   if (/(?:^|\n)(?:This creature|~|[^\n.]+?) enters prepared\b/.test(o)) c.prepared = true; // Blazing Firesinger
   if ((m = o.match(/\bModular (\d+)/))) addCounters(c, '+1/+1', +m[1], { silent: true });
   if ((m = o.match(/\bGraft (\d+)/))) addCounters(c, '+1/+1', +m[1], { silent: true });
+  // Amplify N: N counters for each card in your hand that shares a creature type with it (revealing costs nothing, so all of them are)
+  if ((m = o.match(/(?:^|\n)Amplify (\d+)/))) {
+    const kin = (typeLine(c).split(' — ')[1] || '').split(' ').filter(Boolean), shown = cardsIn(c.controller, 'hand').filter((x) => x.iid !== c.iid && kin.some((k) => hasSubtype(x, k)));
+    if (shown.length) { addCounters(c, '+1/+1', +m[1] * shown.length, { silent: true }); log(c.controller, `${nameTag(c)}: amplify reveals ${shown.map((x) => nameTag(x)).join(', ')}.`); }
+  }
   if ((m = o.match(/\bFading (\d+)/))) addCounters(c, 'fade', +m[1], { silent: true });
   if ((m = o.match(/\bVanishing (\d+)/))) addCounters(c, 'time', +m[1], { silent: true });
   if (/\bSunburst\b/.test(o) && c.colorsSpent) addCounters(c, isCreature(c) ? '+1/+1' : 'charge', c.colorsSpent, { silent: true });
@@ -1669,10 +1683,13 @@ export function untapAll(pid) {
     if (c.noUntapWhileTapped && G.s.cards[c.noUntapWhileTapped] && G.s.cards[c.noUntapWhileTapped].zone === 'battlefield' && G.s.cards[c.noUntapWhileTapped].tapped) continue; // Rust Tick, Deserter's Quarters
     if (c.noUntapWhile && G.s.cards[c.noUntapWhile] && G.s.cards[c.noUntapWhile].zone === 'battlefield' && (!c.noUntapWhileCtl || G.s.cards[c.noUntapWhile].controller === c.noUntapWhileCtl)) continue; // Origin of Iron Man, Merchant Raiders
     if (c.pacifiedBy && /doesn't untap/i.test(oracle(card(c.pacifiedBy) || c))) continue;
+    if (c.tapped && Object.values(G.s.cards).some((x) => x.zone === 'battlefield' && x.attachedTo === c.iid && /If this creature would untap during your untap step, remove a \+1\/\+1 counter from it instead\. If you do, untap it/.test((DB[x.def].faces[0] || {}).oracle || ''))) { if (!((c.counters || {})['+1/+1'] > 0)) continue; c.counters['+1/+1']--; if (!c.counters['+1/+1']) delete c.counters['+1/+1']; } // Bewitching Leechcraft
+    if ((c.counters || {}).wind && seats().some((p) => cardsIn(p, 'battlefield').some((x) => !x.phasedOut && /If a permanent with a wind counter on it would untap during its controller's untap step, remove all wind counters from it instead/.test(oracle(x))))) { delete c.counters.wind; continue; } // Freyalise's Winds
     c.tapped = false;
     untappedNow.push(c.iid);
   }
   // Mesmeric Orb: "Whenever a permanent becomes untapped, …"
+  for (const i of untappedNow) if (card(i)) card(i).wasT = false; // (told here, not again by stateBased)
   if (untappedNow.length) queueEvent({ type: 'untapped', ids: untappedNow, pid, untapStep: G.s.step === 'untap' && G.s.active === pid });
 }
 
@@ -1794,6 +1811,35 @@ function playerCounterGuard(s) {
 export function stateBased() {
   if (G.s && G.s.delayNow) G.s.delayNow = false;
   const s = G.s;
+  // "When this card becomes plotted, …" (Aloe Alchemist, Longhorn Sharpshooter)
+  for (const p of seats()) for (const c of cardsIn(p, 'exile')) if (c.plotted && !c.plotSaid) { c.plotSaid = true; queueEvent({ type: 'plotted', iid: c.iid, controller: c.owner, pid: c.owner }); }
+  // a change that lasts for as long as its source stays (Tide Shaper)
+  for (const p of seats()) for (const c of cardsIn(p, 'battlefield')) if ((c.layerFx || []).some((e) => /^with:/.test(e.until))) { const keep = c.layerFx.filter((e) => !/^with:/.test(e.until) || (s.cards[e.until.slice(5)] || {}).zone === 'battlefield'); if (keep.length < c.layerFx.length) { c.layerFx = keep; s.bfv = (s.bfv || 0) + 1; } }
+  // a creature that's a copy only while an Equipment is on it (Blade of Shared Souls, Assimilation Aegis)
+  for (const p of seats()) for (const c of cardsIn(p, 'battlefield')) if (c.copyWorn && !(s.cards[c.copyWorn] && s.cards[c.copyWorn].zone === 'battlefield' && s.cards[c.copyWorn].attachedTo === c.iid)) { delete c.copyWorn; endCopy(c); s.bfv = (s.bfv || 0) + 1; }
+  // Volrath's Shapeshifter: "As long as the top card of your graveyard is a creature card, this creature has the full text of that card and has the text "{2}: Discard a card.""
+  if (s.players) for (const p of seats()) for (const c of cardsIn(p, 'battlefield')) {
+    const own = c.shifter || c.def;
+    if (c.faceDown || !DB[own] || !/has the full text of that card and has the text/.test((DB[own].faces[0] || {}).oracle || '')) continue;
+    const g = s.players[c.controller].zones.graveyard, top = s.cards[g[g.length - 1]], want = top && !top.token && /\bCreature\b/.test((DB[top.def].faces[0] || {}).typeLine || '') ? top.def : own;
+    if (c.def === want) continue;
+    c.shifter = own; c.origDef = own; c.origFace = 0; c.def = want; c.face = 0; c.extraText = want === own ? '' : '{2}: Discard a card.'; s.bfv = (s.bfv || 0) + 1;
+    if (want === own) { delete c.origDef; delete c.origFace; delete c.shifter; }
+    log(c.controller, want === own ? `${nameTag(c)} is itself again.` : `Volrath's Shapeshifter has the full text of ${DB[want].name}.`);
+  }
+  // Call to Arms: sacrificed when the chosen color isn't the most common one (or is tied)
+  for (const p of seats()) for (const c of cardsIn(p, 'battlefield')) if (c.chosenColor && c.chosenPlayer && /When the chosen color isn't the most common color among nontoken permanents/.test((DB[c.def].faces[0] || {}).oracle || '') && s.players[c.chosenPlayer]) {
+    const n = (k) => cardsIn(c.chosenPlayer, 'battlefield').filter((x) => !x.token && colorsOf(x).includes(k)).length, me = n(c.chosenColor);
+    if (!me || ['W', 'U', 'B', 'R', 'G'].some((k) => k !== c.chosenColor && n(k) >= me)) { log(p, `${nameTag(c)} is sacrificed: its color isn't the most common.`); sacrifice(c.iid); }
+  }
+  // something untapped it outside the untap step: "Whenever ~ becomes untapped" (Pain Seer, Mesmeric Orb)
+  { const up = {};
+    for (const p of seats()) for (const c of cardsIn(p, 'battlefield')) {
+      if (c.wasT && !c.tapped && !c.phasedOut) (up[p] = up[p] || []).push(c.iid);
+      if (c.wasT || c.tapped) c.wasT = !!c.tapped;
+      if (c.protector && s.players[c.protector] && s.players[c.protector].lost && opponents(c.controller).length) c.protector = opponents(c.controller).find((o) => !s.players[o].lost) || c.protector; // a Siege whose protector left the game
+    }
+    for (const p of Object.keys(up)) queueEvent({ type: 'untapped', ids: up[p], pid: p }); }
   playerCounterGuard(s);
   if (s.hasBound) sweepBound(s);
   // Zygon Infiltrator: "becomes a copy of that creature for as long as that creature remains tapped"
@@ -1902,7 +1948,7 @@ export function stateBased() {
       if (c.pacifiedBy && (!s.cards[c.pacifiedBy] || s.cards[c.pacifiedBy].zone !== 'battlefield')) c.pacifiedBy = null;
       if (c.auraBuffs)
         for (const k of Object.keys(c.auraBuffs))
-          if (!s.cards[k] || s.cards[k].zone !== 'battlefield' || s.cards[k].attachedTo !== c.iid) delete c.auraBuffs[k];
+          if (!s.cards[k] || s.cards[k].zone !== 'battlefield' || s.cards[k].attachedTo !== c.iid) { delete c.auraBuffs[k]; if (c.attachedTo) queueEvent({ type: 'rewear' }); }
       // layered effects from an Aura that's gone (Frogify, Darksteel Mutation…)
       if (c.layerFx && c.layerFx.some((e) => /^(?:aura|atype):/.test(String(e.until)))) {
         const keep = c.layerFx.filter((e) => {

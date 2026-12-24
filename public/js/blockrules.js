@@ -3,8 +3,9 @@
 import { DB } from './data.js';
 import { G, card, seats, opponents, inGame } from './state.js';
 import { oracle, hasKw, isCreature, isLand, typeLine, power, toughness, abilitiesGone, canBlock, hasSubtype } from './rules.js';
-import { matchesFilter, evalCond, subtypeWords } from './effects.js';
+import { matchesFilter, evalCond, subtypeWords, stripName } from './effects.js';
 import { rules } from './bans.js';
+import { hostCond } from './worn.js';
 
 const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, 'ninety-nine': 99 };
 const RULE = /can block (?:an additional|any number)|by more than one creature|except by (?:three|four|five|six|seven) or more|(?:attack|block) alone|only attack alone|by exactly one creature/i;
@@ -202,9 +203,12 @@ function evadeCond(text, src, a, b) {
 }
 // "As long as you control a creature with power 4 or greater, this creature can attack as though it didn't have defender"
 export function defenderLifted(c) {
+  if (seats().some((p) => bf(p).some((x) => x.attachedTo === c.iid && /As long as (?:equipped|enchanted) creature has defender, it can attack as though it didn't have defender/.test(oracle(x))))) return true; // Warmonger's Chariot
+  // Guardians of Oboro: "Modified creatures you control can attack as though they didn't have defender."
+  for (const x of bf(c.controller)) { const g = !abilitiesGone(x) && oracle(x).match(/(?:^|\n)([A-Z][a-z]+) creatures you control can attack as though they didn't have defender/); if (g && matchesFilter(c, `${g[1].toLowerCase()} creature`)) return true; }
   const o = oracle(c).replace(/\([^)]*\)/g, '');
   for (const s of o.split(/\n|(?<=\.)\s+/)) {
-    if (!/as though (?:it|he|she|they) didn't have defender/.test(s) || /^(?:When|Whenever|\{|Until)|: |this turn|target /.test(s) || /creatures you control/i.test(s.split(' can ')[0].replace(/^As long as [^,]+, /, ''))) continue;
+    if (!/as though (?:it|he|she|they) didn't have defender/.test(s) || /^(?:When|Whenever|\{|Until)|: |can attack this turn|target /.test(s) || /creatures you control/i.test(s.split(' can ')[0].replace(/^As long as [^,]+, /, ''))) continue;
     if (/players who attacked you during their last turn/.test(s)) { if (opponents(c.controller).some((p) => { const l = (G.s.attackLog || {})[p]; return l && l.targets.includes(c.controller); })) return true; continue; }
     const m = s.match(/^(?:[^—]{1,40} — )?As long as ([^,]+), /) || s.match(/didn't have defender as long as (.+?)\.?$/);
     if (!m || condOf(m[1], c) === true) return true;
@@ -348,7 +352,21 @@ export function legalizeBlocks(blocks, note) {
   return blocks;
 }
 // creatures with "blocks each combat if able" / "attacks or blocks each combat if able" that aren't blocking yet
-export const mustBlockEach = (b) => /(?:^|\n|\. )(?:~|This creature|[A-Z][^.\n]*?) (?:attacks or )?blocks each combat if able/.test(oracle(b));
+// "All creatures able to block this creature do so" (Lure, Taunting Elf, Nemesis Mask), printed on the attacker or on what it wears
+const LURE = /(?:^|\n|— )(?:As long as ([^,\n]+), )?(?:it gets [+-]\d+\/[+-]\d+ and )?all creatures able to block (~(?: or enchanted creature)?|this creature or enchanted creature|this creature|enchanted creature|equipped creature|it|[A-Z][^.\n]*?) do so\b/i;
+export function lures(a) {
+  if (!a || !G.s) return false;
+  const says = (x, worn) => { if (x.phasedOut || !/able to block/.test(oracle(x))) return false; const m = stripName(oracle(x), x).match(LURE); return !!m && (/ or enchanted/i.test(m[2]) || worn === (/^(?:enchanted|equipped)/i.test(m[2]) || (/^it$/i.test(m[2]) && /^(?:enchanted|equipped) creature/i.test(m[1] || '')))) && !(m[1] && (worn && /^(?:enchanted|equipped) creature/i.test(m[1]) ? hostCond(m[1], x, a) : condOf(m[1], x)) !== true); };
+  return says(a, false) || seats().some((p) => bf(p).some((x) => x.attachedTo === a.iid && says(x, true)));
+}
+// has to block this attacker: a lure, or "target creature blocks it this turn if able"
+// Talruum Piper: "All creatures with flying able to block this creature do so."; Marble Priest: "All Walls …"
+const partLure = (b, a) => { const m = /able to block/.test(oracle(a)) && !abilitiesGone(a) && stripName(oracle(a), a).match(/(?:^|\n)All (creatures with [a-z ]+|[A-Z][a-z]+s) able to block (?:~|this creature) do so/); return !!m && (/^creatures with/.test(m[1]) ? hasKw(b, m[1].slice(15)) : hasSubtype(b, m[1].replace(/s$/, ''))); };
+export const drawnTo = (b, a) => b.controller !== a.controller && (lures(a) || partLure(b, a) || (b.mustBlockTurn === G.s.turn && b.mustBlockIid === a.iid));
+// Invasion Plans: "All creatures block each combat if able. The attacking player chooses how each creature blocks each combat."
+// (Grand Melee has the first half only)
+export const plansFor = (line) => !!G.s && seats().some((p) => bf(p).some((x) => !x.phasedOut && !abilitiesGone(x) && (line === 'choose' ? /The attacking player chooses how each creature blocks each combat/ : /All creatures block each combat if able/).test(oracle(x))));
+export const mustBlockEach = (b) => plansFor(true) || /(?:^|\n|\. )(?:~|This creature|[A-Z][^.\n]*?) (?:attacks or )?blocks each combat if able/.test(oracle(b));
 // a creature that may block more attackers than it already does: which would it be glad to add? (the AI: kills it or stops damage, and survives)
 export function extraBlockTargets(b, blocks, attackers) {
   const now = Object.entries(blocks).filter(([, v]) => v.includes(b.iid)).map(([a]) => a);

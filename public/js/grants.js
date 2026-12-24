@@ -19,14 +19,16 @@ function givesOf(def, faceIdx) {
   if (v) return v;
   v = [];
   const d = DB[def], f = d && (d.faces[faceIdx] || d.faces[0]);
-  if (f && /\b(?:has|have)\b[^\n]*(?:"|all activated|all loyalty|the loyalty abilities of)/.test(f.oracle || '')) {
+  if (f && /\b(?:has|have)\b[^\n]*(?:"|all activated|all loyalty|the loyalty abilities of|outlast|modular|living weapon|exploit)/.test(f.oracle || '')) {
     for (const l0 of stripName(f.oracle, { def, face: faceIdx }).replace(/\([^)]*\)/g, '').split('\n')) {
       const l = l0.replace(/^(?!Max speed|Solved)[A-Z][\w' -]* — (?=As long as )/, '').replace(/^(?!Max speed|Solved)[A-Z][\w' -]* — (?!.*: )/, '').trim();
       if (/^(?:When|Whenever|At |•|Until|During|[+−-]?[\dX]+:)/.test(l)) continue;
       let m;
       if (/^Each other planeswalker you control has the loyalty abilities of ~\.?$/.test(l)) v.push({ cond: '', subj: 'other planeswalkers you control', from: 'itself, for planeswalkers' }); // Kasmina, Enigma Sage
+      else if ((m = l.match(/^(?:Each |All )?([^".:]*?) (?:has|have) (outlast (?:\{[^}]+\})+|modular \d+|living weapon|exploit)\.?$/i))) v.push({ cond: '', subj: m[1].replace(/^([Oo]ther )/, 'other '), abilities: [m[2][0].toUpperCase() + m[2].slice(1)] }); // Arcus Acolyte, Blaster, Ekthi
+      else if (/^As long as ~ is enchanted, equipped, and has a counter on it, ~ has "/.test(l)) v.push({ cond: '~ is enchanted, equipped, and has a counter on it', subj: '~', abilities: [l.match(/"([^"]+)"/)[1]] }); // Kosei
       else if ((m = l.match(BORROWS))) v.push({ cond: m[1], subj: m[2], trig: !!m[3], from: m[4], once: /only once each turn/i.test(l) });
-      else if ((m = l.match(/^As long as ([^,]+), (?:~|this [a-z]+|it|he|she)(?= )([^"]*?)\b(?:has|and) "/)) && !/enchanted|equipped/i.test(m[1]) && /\bhas\b/.test(l)) v.push({ cond: m[1], subj: '~', abilities: [...l.matchAll(/"([^"]+)"/g)].map((x) => x[1]) }); // "Threshold — As long as …, this creature gets +1/+1 and has "…""
+      else if ((m = l.match(/^As long as ([^,]+), (?:~|this [a-z]+|it|he|she)(?= )([^"]*?)\b(?:has|and) "/)) && !/\b(?:enchanted|equipped) (?:creature|permanent|artifact|land)/i.test(m[1]) && /\bhas\b/.test(l)) v.push({ cond: m[1], subj: '~', abilities: [...l.matchAll(/"([^"]+)"/g)].map((x) => x[1]) }); // "Threshold — As long as …, this creature gets +1/+1 and has "…""
       else if ((m = l.match(GIVES)) && [...m[3].matchAll(/"([^"]+)"/g)].some((x) => !NOT_HERE.test(x[1])) && !/^(?:it|they|enchanted|equipped|the token|you may|each of those|both creatures)\b|\btokens?\b(?! you control)|except/i.test(m[2])) v.push({ cond: m[1], subj: m[2].replace(/^(?:All|Each) /, '').replace(/ (?:is|are) .+? in addition to (?:its|their) other (?:creature |land |card )?types,? and$/, ''), abilities: [...[...l.replace(/"[^"]*"/g, '').matchAll(/\bequip ((?:[A-Z][a-z]+ )?(?:\{[^}]+\})+)/g)].map((x) => `Equip ${x[1]}`), ...m[3].matchAll(/"([^"]+)"/g)].map((x) => x[1]).filter((x) => m[1] || !NOT_HERE.test(x)) });
     }
   }
@@ -73,6 +75,8 @@ export function grantedLines(inst, have) {
   return out;
 }
 function fits(c, subj, x) {
+  { const w = subj.match(/^(?:~|this creature) and (other .+)$/i); if (w) return c.iid === x.iid || fits(c, w[1], x); } // Henry Wu
+  { const w = subj.match(/^(.+?) without an? (\S+) counter on (?:it|them)$/i); if (w) return !((c.counters || {})[w[2]] > 0) && fits(c, w[1], x); } // Arcus Acolyte
   if (/^(?:~|this [a-z]+|it)$/i.test(subj)) return c.iid === x.iid;
   if (/^commander creatures you own$/i.test(subj)) return !!c.isCommander && c.owner === x.controller && isCreature(c);
   if (/^(?:creatures?|permanents?|artifacts?) that|same name/i.test(subj)) return false;

@@ -37,7 +37,7 @@ import { countPhrase } from './statics.js';
 import { venture, takeInitiative } from './dungeon.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame } from './state.js';
 import { isGoaded, noteBend, noteExert } from './state.js';
-import { seatName } from './state.js';
+import { seatName, shuffle } from './state.js';
 import { triggerHushed } from './bans.js';
 const onceKey0 = (c, k) => { const key = `${G.s.turn}:${G.s.step}:${G.s.evBatch || 0}`; c.batchKeys = c.batchKeys || {}; if (c.batchKeys[k] === key) return false; c.batchKeys[k] = key; return true; };
 const tlOf = (def, face) => (DB[def] ? (DB[def].faces[face || 0] || DB[def].faces[0]).typeLine || '' : '');
@@ -436,6 +436,7 @@ function parseTriggerLines(text, speed) {
           if (isAI(ctx.me)) pick = [...ps].sort((a2, b2) => cardsIn(b2, 'hand').length - cardsIn(a2, 'hand').length)[0];
           else { const a = await T.choosers[ctx.me].choose({ prompt: `${cardName(me)}: choose an opponent`, options: ps.map((p) => ({ label: seatName(p) })), aiPick: () => 0 }); pick = ps[a] || ps[0]; }
           me.chosenPlayers = [pick];
+          me.chosenPlayer = pick; G.s.bfv = (G.s.bfv || 0) + 1;
           return [`chooses ${seatName(pick)}`];
         } });
         continue;
@@ -697,6 +698,7 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
           if (isAI(ctx.me)) pick = [...ps].sort((a2, b2) => cardsIn(b2, 'graveyard').length - cardsIn(a2, 'graveyard').length)[0];
           else { const a = await T.choosers[ctx.me].choose({ prompt: `${cardName(me)}: choose a player`, options: ps.map((p) => ({ label: seatName(p) })), aiPick: () => 0 }); pick = ps[a] || ps[0]; }
           me.chosenPlayers = [pick];
+          me.chosenPlayer = pick; G.s.bfv = (G.s.bfv || 0) + 1;
           return [`chooses ${seatName(pick)}`];
         } });
         continue;
@@ -835,6 +837,8 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
       // Vivi's Persistence / Endless Ranks of HYDRA (from the graveyard too)
       if ((q = line.match(/^Whenever your commander enters or attacks, (.+)$/i))) { add('enters', q[1], { commander: 'own' }); add('attacks', q[1], { commander: 'own' }); continue; }
       // Squall, Gunblade Duelist
+      // Party Dude
+      if ((q = line.match(/^Whenever one or more of your opponents (?:is|are) attacked, (.+)$/i))) { add('p:youAttack', q[1], { pred: (c, ev) => { const foes = opponents(c.controller), t = (G.s.combat || {}).targets || {}; return foes.includes(ev.defender) || ((G.s.combat || {}).attackers || []).some((i) => foes.includes(t[i])); } }); continue; }
       if ((q = line.match(/^Whenever one or more creatures attack one of your opponents, if any of those creatures have power or toughness equal to the chosen number, (.+)$/i))) { add('youAttack', q[1], { chosenNumberAtk: true }); continue; }
       // Seifer, Balamb Rival
       if ((q = line.match(/^Whenever a creature attacking one of your opponents becomes blocked by (two|three) or more creatures, (.+)$/i))) { add('blocked', q[2], { attackingMyOpp: true, minBlockers: q[1] === 'two' ? 2 : 3 }); continue; }
@@ -979,7 +983,7 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
     }
     // ---- precon batch 3
     // Grafted Exoskeleton: handled when it moves (effects attachTo / state move)
-    else if (/^Whenever ~ becomes unattached from a permanent, sacrifice that permanent/i.test(line)) add('ruleMarker', 'rule marker noop', {});
+    else if (/^Whenever ~ becomes unattached from a permanent, (?:sacrifice|destroy) that permanent|^When the chosen color isn't the most common color among nontoken permanents/i.test(line)) add('ruleMarker', 'rule marker noop', {});
     // Hammer of Nazahn: "Whenever ~ or another Equipment you control enters"
     // Arbaaz Mir: "Whenever ~ or another nontoken historic permanent you control enters"
     else if ((m = line.match(/^Whenever ~ or another (nontoken historic permanent|historic permanent) you control enters, (.+)$/i))) {
@@ -1378,6 +1382,9 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
       add('cast', m[1], { spell: '', second: true });
     else if ((m = line.match(/^When(?:ever)? an opponent casts their second spell each turn, (.+)$/i)))
       add('cast', m[1], { spell: '', theirs: true, second: true });
+    // Chancellor of the Annex
+    else if ((m = line.match(/^Whenever an opponent casts their first spell of the game, (.+)$/i)))
+      add('p:cast', m[1], { pred: (c, ev) => opponents(c.controller).includes(ev.controller) && (G.s.castGame || {})[ev.controller] === 1 && { it: { iid: ev.iid }, thatPlayer: ev.controller } });
     else if ((m = line.match(/^When(?:ever)? an opponent casts (?:a|an|their first) ([^,]*?)spell[^,]*, (.+)$/i)))
       add('cast', m[2], { spell: m[1].toLowerCase().trim(), theirs: true, first: /their first/i.test(line) });
     // Pain Distributor: "Whenever a player casts their first spell each turn"
@@ -1486,12 +1493,21 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
       add('monstrous', m[1], { self: true });
     else if ((m = line.match(/^When ~ exploits a creature, (.+)$/i)))
       add('exploited', m[1], { self: true });
+    // Cases: "To solve — You control seven or more lands. (If unsolved, solve at the beginning of your end step.)"
+    else if ((m = line.match(/^To solve — (.+?)\.?(?: \(.*\))?$/i)))
+      add('endStep', `if ${m[1][0].toLowerCase()}${m[1].slice(1)}, solve ~`, { whose: 'your', solves: true });
     else if ((m = line.match(/^When (?:this Class|~) becomes level (\d+), (.+)$/i)))
       add('classLevel', m[2], { self: true, level: +m[1] });
     // Interface Ace, Dionus's Elves: "Whenever this creature becomes tapped during your turn, untap it[ and …]." (once each turn: handled generically)
     else if ((m = line.match(/^Whenever ~ becomes tapped during your turn, (.+?)(?: This ability triggers only once each turn\.)?$/i)))
       add('p:tapped', m[1], { pred: (c, ev) => { if (ev.iid !== c.iid || G.s.active !== c.controller) return false; if (/only once each turn/i.test(line)) { if (c.tapUntapTurn === G.s.turn) return false; c.tapUntapTurn = G.s.turn; } return { it: { iid: c.iid } }; } });
-    else if ((m = line.match(/^When(?:ever)? ~ (?:transforms into|becomes) (?!tapped,|tapped during)[^,]+, (.+)$/i)))
+    // Ashling, Rimebound: "Whenever this creature transforms into Ashling, Rimebound and at the beginning of your first main phase, add two mana …"
+    else if ((m = line.match(/^Whenever ~ transforms into (?:~|[^,]+(?:, [^,]+?)?) and at the beginning of your first main phase, (.+)$/i))) {
+      add('transformed', m[1], { self: true });
+      add('mainPhase', m[1], { whose: 'your' });
+    }
+    // ("becomes untapped", "becomes the target of …", "becomes renowned" are other events: they're read further down)
+    else if ((m = line.match(/^When(?:ever)? ~ (?:transforms into|becomes (?=~|[A-Z])) ?[^,]+, (.+)$/) || line.match(/^When(?:ever)? ~ transforms into [^,]+, (.+)$/i)))
       add('transformed', m[1], { self: true });
     // Ashling, Rekindled: "Whenever this creature enters or transforms into Ashling, Rekindled"
     else if ((m = line.match(/^Whenever ~ enters or transforms into [^,]+, (.+)$/i))) {
@@ -2049,7 +2065,8 @@ function keywordTriggersRaw(c) {
     if (k > 0) pumpEOT(c, { p: kwNum(c, 'Rampage') * k, t: kwNum(c, 'Rampage') * k, grants: [] });
     return k > 0 ? [`rampage: +${kwNum(c, 'Rampage') * k}/+${kwNum(c, 'Rampage') * k}`] : [];
   }, 'Rampage', { self: true });
-  if (hasKw(c, 'flanking')) f('blocked', async (ctx, hit, ev) => {
+  // Cavalry Master: "Other creatures you control with flanking have flanking." (each instance triggers)
+  if (hasKw(c, 'flanking')) for (let k = 1 + (c.zone === 'battlefield' ? cardsIn(c.controller, 'battlefield').filter((x) => x.iid !== c.iid && !x.phasedOut && /Other creatures you control with flanking have flanking/.test(oracle(x))).length : 0); k > 0; k--) f('blocked', async (ctx, hit, ev) => {
     const did = [];
     for (const b of (ev.blockers || []).map(card).filter(Boolean)) {
       if (hasKw(b, 'flanking')) continue;
@@ -2155,6 +2172,26 @@ function keywordTriggersRaw(c) {
     }
     return [];
   }, 'Evolve', { other: true, mine: true, kind: 'creature' });
+  // Graft N: "Whenever another creature enters, you may move a +1/+1 counter from this permanent onto it."
+  if (/(?:^|\n|, )graft \d/i.test(o)) f('enters', async (ctx, hit, ev) => {
+    const nc = card(ev.iid), me = card(c.iid);
+    if (!nc || !me || !isCreature(nc) || nc.zone !== 'battlefield' || me.zone !== 'battlefield' || !((me.counters || {})['+1/+1'] > 0)) return [];
+    // an AI helps its own creatures, and doesn't shrink one that would die of it
+    const yes = await ctx.choosers[c.controller].confirm(cardName(c), `Graft: move a +1/+1 counter from ${cardName(c)} onto ${cardName(nc)}?`, { aiPick: () => nc.controller === c.controller && (!isCreature(me) || (toughness(me) > 1 && me.counters['+1/+1'] > 1)) });
+    if (!yes) return [];
+    me.counters['+1/+1']--; if (!me.counters['+1/+1']) delete me.counters['+1/+1'];
+    addCounters(nc, '+1/+1', 1);
+    return [`moves a +1/+1 counter onto ${nameTag(nc)}`];
+  }, 'Graft', { other: true, kind: 'creature' });
+  // Partner with X: "When this creature enters, target player may put X into their hand from their library, then shuffle."
+  { const pw = o.match(/(?:^|\n)Partner with ([^\n(]+?)\s*(?:\(|\n|$)/);
+    if (pw) f('enters', async (ctx) => {
+      const me = c.controller, found = cardsIn(me, 'library').find((x) => DB[x.def].name === pw[1] || DB[x.def].name.split(' // ')[0] === pw[1]);
+      if (!isAI(me) && !(await ctx.choosers[me].confirm(cardName(c), `Search your library for ${pw[1]}?`, {}))) return [];
+      if (found) move(found.iid, 'hand');
+      shuffle(me);
+      return [found ? `finds ${nameTag(found)}` : `searches for ${pw[1]} and finds nothing`];
+    }, 'Partner with', { self: true }); }
   // Sieges (Windcrag Siege, Outpost Siege…): "As this enchantment enters, choose Mardu or Jeskai."
   {
     const sm = (DB[c.def].faces[c.face || 0].oracle || '').match(/(?:^|\n)As (?:~|this [a-z]+|[^,\n]+) enters(?: the battlefield)?, choose ([A-Z][A-Za-z]+) or ([A-Z][A-Za-z]+)\./);
@@ -2195,6 +2232,13 @@ function keywordTriggersRaw(c) {
       if (!had && hasSubtype(card(c.iid), t)) enterCounterBonus(card(c.iid), t);
       return [`chooses ${t}`];
     }, 'Choose a creature type', { self: true, asEnters: true });
+  // Sieges: "As a Siege enters, choose an opponent to protect it. You and others can attack it."
+  if (hasSubtype(c, 'Siege') && isType(c, 'Battle') && multiplayer()) f('enters', async (ctx) => {
+    const os = opponents(c.controller).filter((o) => !G.s.players[o].lost); if (os.length < 2 || !card(c.iid)) return [];
+    const k = await ctx.choosers[c.controller].choose({ prompt: `${cardName(c)}: which opponent protects it?`, options: os.map((o) => ({ label: seatName(o) })), aiPick: () => { const n = os.map((o) => cardsIn(o, 'battlefield').filter((x) => isCreature(x) && !x.tapped).length); return n.indexOf(Math.min(...n)); } });
+    card(c.iid).protector = os[k] || os[0];
+    return [`is protected by ${seatName(card(c.iid).protector)}`];
+  }, 'Choose a protector', { self: true, asEnters: true });
   // Squall, Gunblade Duelist: "As Squall enters, choose a number."
   if (/(?:^|\n|\. )As (?:~|this [a-z]+|it) enters(?: the battlefield)?, choose a number/i.test(asName(o, c)) && c.chosenNumber === undefined && !/choose a number between \d+ and \d+/i.test(o))
     f('enters', async () => {
@@ -2289,7 +2333,7 @@ function keywordTriggersRaw(c) {
       }, 'Choose a card type', { self: true, asEnters: true });
   }
   // "As ~ enters, choose a color" (Utopia Sprawl, Caged Sun, Gauntlet of Power…)
-  if (/(?:^|\n|\. )As (?:~|this [a-z]+|it) enters(?: the battlefield)?, choose a color/i.test(asName(o, c)) && !c.chosenColor)
+  if (/(?:^|\n|\. )As (?:~|this [a-z]+|it) enters(?: the battlefield)?, choose a color(?! and an opponent)/i.test(asName(o, c)) && !c.chosenColor)
     f('enters', async () => {
       // "choose a color other than red" (Thriving lands)
       const other = (o.match(/choose a color other than (white|blue|black|red|green)/i) || [])[1];
@@ -2307,7 +2351,7 @@ function keywordTriggersRaw(c) {
       return [`chooses ${names[k] || 'green'}`];
     }, 'Choose a color', { self: true, asEnters: true });
   // Pontiff of Blight gives it to the others; each instance triggers on its own
-  for (let k = (o.match(/(?:^|\n|, )extort\b(?! \()/gi) || []).length + [...(c.grants || []), ...grantsOf(c)].filter((g) => g === 'extort').length; k > 0; k--) f('cast', async () => {
+  for (let k = (o.match(/(?:^|\n|, )extort\b/gi) || []).length + [...(c.grants || []), ...grantsOf(c)].filter((g) => g === 'extort').length; k > 0; k--) f('cast', async () => {
     if (!T.payMana) return [];
     const paid = await T.payMana(c.controller, '{W/B}', `Extort (${cardName(c)})`);
     if (!paid) return [];
@@ -2351,10 +2395,12 @@ function keywordTriggersRaw(c) {
     if (!cands.length) return [];
     const picks = await ctx.choosers[c.controller].pickCards({ prompt: `Devour ${k}: sacrifice any number of other creatures`, cards: cands.map((x) => x.iid), min: 0, max: cands.length, purpose: 'devour', src: c, aiScore: (x) => (x.token ? 5 : -cardValue(x)) });
     const eat = isAI(c.controller) ? picks.filter((i) => card(i).token) : picks;
+    c.devoured = eat.map((i) => ({ iid: i, def: card(i).def })); // "for each creature it devoured" (Skullmulcher)
     eat.forEach((i) => sacrifice(i));
+    G.s.bfv = (G.s.bfv || 0) + 1;
     addCounters(c, '+1/+1', k * eat.length);
     return eat.length ? [`devours ${eat.length}`] : [];
-  }, 'Devour', { self: true });
+  }, 'Devour', { self: true, asEnters: true });
   // Afterlife Insurance grants it until end of turn: remembered by card id, since the grant is gone once the creature dies
   const alEot = G.s && G.s.afterlifeEOT && G.s.afterlifeEOT.turn === G.s.turn ? G.s.afterlifeEOT.ids[c.iid] || 0 : 0;
   const alN = kwNum(c, 'Afterlife') + ((c.eotGrants || []).some((g) => /^afterlife /.test(g)) ? 0 : alEot);
@@ -2669,7 +2715,7 @@ function matchesAnyTurn(ev) {
     if (g) for (const trig of triggersOf({ ...g, zone: 'battlefield' }, g.def)) if (trig.event === 'p:' + ev.type && trig.byParts) pushPred(g, trig, { controller: (ev.attachedCtl || {})[iid] || g.controller });
   }
   // the permanent itself just left the battlefield (Ordeal of Nylea: "When you sacrifice ~", Psychomancer)
-  if (ev.iid && (ev.type === 'leaves' || ev.type === 'sacrificed' || ev.type === 'dies' || ev.type === 'cycle' || ev.type === 'discard' || ev.type === 'gyToHand')) {
+  if (ev.iid && (ev.type === 'leaves' || ev.type === 'sacrificed' || ev.type === 'dies' || ev.type === 'cycle' || ev.type === 'discard' || ev.type === 'gyToHand' || ev.type === 'plotted')) {
     const g = card(ev.iid);
     if (g && g.zone !== 'battlefield') for (const trig of triggersOf({ ...g, zone: 'battlefield', controller: ev.controller || g.controller }, ev.def)) if (trig.event === 'p:' + ev.type && trig.pred && trig.selfGone) pushPred({ ...g, controller: ev.controller || g.controller }, trig, { controller: ev.controller || g.controller });
   }
@@ -3124,6 +3170,7 @@ function matchesAnyTurn(ev) {
         if (trig.event !== ev.type) return;
         const w = trig.whose || 'your';
         if (trig.firstUpkeep && ev.extra) return;
+        if (trig.solves && c.solved) return;
         if (w === 'enchanted') {
           const host = c.attachedTo && card(c.attachedTo);
           const pl = host ? host.controller : c.enchantedPlayer || opp(c.controller);
@@ -3441,6 +3488,13 @@ function matchesAnyTurn(ev) {
     case 'exploited':
     case 'transformed':
     case 'mutates':
+      // it turned over again before this was looked at: its own trigger is the one on the face it transformed into then
+      if (ev.type === 'transformed' && ev.face !== undefined && card(ev.iid) && (card(ev.iid).face || 0) !== ev.face) {
+        const c = card(ev.iid);
+        if (c.zone === 'battlefield' && !c.phasedOut) for (const trig of triggersOf({ ...c, face: ev.face })) if (trig.event === 'transformed' && trig.self) out.push({ src: c, trig, it: { iid: c.iid } });
+        each((x, trig) => trig.event === 'transformed' && !trig.self && x.controller === ev.controller && out.push({ src: x, trig, it: { iid: ev.iid } }));
+        break;
+      }
       each((c, trig) => trig.event === ev.type && (trig.self ? c.iid === ev.iid : c.controller === ev.controller) && (!trig.exploreKind || (trig.exploreKind === 'land') === !!ev.land) && out.push({ src: c, trig, it: { iid: ev.iid } }));
       break;
     case 'untapped':
@@ -3721,7 +3775,7 @@ async function specialEvent(ev) {
     if (c && c.counters && c.counters.lore === 0 && /^[IVX]+(?:, [IVX]+)* — /m.test(face(c).oracle || '')) {
       // read ahead: choose a starting chapter
       let start = 1;
-      if (/Read ahead/i.test(oracle(c))) {
+      if (/Read ahead/i.test(oracle(c)) || cardsIn(c.controller, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n|— )Sagas you control have read ahead/.test(oracle(x)))) { // Barbara Wright
         const max = Math.max(...[...face(c).oracle.matchAll(/^([IVX]+)(?:, ([IVX]+))* — /gm)].flatMap((m) => m[0].replace(' — ', '').split(', ').map((r) => ROMAN[r] || 0)));
         start = 1 + (await ch[c.controller].choose({ prompt: `Read ahead: start ${cardName(c)} on which chapter?`, options: Array.from({ length: max }, (_, k) => ({ label: `Chapter ${k + 1}` })), aiPick: () => readAheadPick(c) }));
         c.counters.lore = start - 1;
@@ -3842,6 +3896,7 @@ export async function settle() {
         if (onceDone(hit)) continue;
         if (interveningIfFails(hit, ev)) continue;
         if (hit.trig && hit.trig.oncePerTurn && !hit.trig.doOnce) markOnce(hit);
+        if (hit.src && hit.src.iid && card(hit.src.iid)) hit.flips = card(hit.src.iid).flips || 0;
         pending.push({ hit, ev });
       }
       if (ev.type === 'chapter') after.push(ev);
@@ -4117,6 +4172,7 @@ async function resolveTriggerRaw(hit, controller, ev) {
     if (ev) ctx.event = ctx.event || ev;
   }
   if (hit.them) ctx.them_ = ctx.trigThem = hit.them;
+  if (hit.flips !== undefined) ctx.flipsAt = hit.flips;
   if (hit.leftCounters) ctx.leftCounters = hit.leftCounters; // The Ozolith
   if (hit.counterKind) ctx.counterKind = hit.counterKind;
   if (trig.fn) {
@@ -4135,8 +4191,12 @@ async function resolveTriggerRaw(hit, controller, ev) {
     ctx.lastMay = true; // "you may discard a card. If you do, draw two cards."
   }
   ctx.triggered = true;
+  // a permanent's own ability transforms it only if it hasn't transformed since the ability triggered: don't ask anyone to pay for nothing
+  // (Ashling with her triggers doubled used to turn over once for every copy)
+  if (hit.flips !== undefined && card(src.iid) && (card(src.iid).flips || 0) !== hit.flips && /^(?:you may )?pay [^.]+\. If you do, (?:transform|convert) ~\.?$/i.test(text)) return;
+  const named = nameTag(src); // (its name as it triggered: resolving may turn it over)
   const did = await resolveEffects(text, src, ctx);
-  if (did.length) log(controller, `${nameTag(src)} ${trig.event === 'chapter' ? 'chapter' : 'triggers'}${G.s.trigBatch > 1 ? ` ×${G.s.trigBatch}` : ''}: ${did.join('; ')}.`);
+  if (did.length) log(controller, `${named} ${trig.event === 'chapter' ? 'chapter' : 'triggers'}${G.s.trigBatch > 1 ? ` ×${G.s.trigBatch}` : ''}: ${did.join('; ')}.`);
   else if (!trig.kw && !did.skipped && (did.handled || knownEffect(text))) log(controller, `${nameTag(src)} triggers, but it does nothing${/\btarget\b/i.test(text) ? ' (no legal targets)' : ''}.`);
   else if (!trig.kw && !did.skipped) log(controller, `${nameTag(src)} triggers: <i>${esc(text.slice(0, 140))}</i> — apply it by hand.`);
   stateBased();

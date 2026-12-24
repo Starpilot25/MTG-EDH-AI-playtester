@@ -17031,8 +17031,8 @@ ${basics(24, 'Swamp')}
 ${basics(23, 'Forest')}`,
   },
   whiteTokens: {
-    label: 'Built-in deck · Bracket 2 — Mono-White Tokens (Adeline)',
-    bracket: 2,
+    label: 'Built-in deck · Bracket 3 — Mono-White Tokens (Adeline)',
+    bracket: 3,
     text: `Commander
 1 Adeline, Resplendent Cathar
 
@@ -17271,9 +17271,496 @@ Deck
 10 Island
 10 Swamp`,
   },
+  fliers: {
+    label: "Built-in deck · Bracket 2 — Azorius Fliers (Kangee, Sky Warden)",
+    bracket: 2,
+    text: `Commander
+1 Kangee, Sky Warden
+
+Deck
+1 Tranquil Cove
+1 Azorius Guildgate
+1 Temple of Enlightenment
+1 Meandering River
+1 Coastal Tower
+1 Evolving Wilds
+1 Terramorphic Expanse
+1 Command Tower
+1 Moorland Haunt
+1 Path of Ancestry
+1 Azorius Signet
+1 Arcane Signet
+1 Commander's Sphere
+1 Mind Stone
+1 Azorius Locket
+1 Wayfarer's Bauble
+1 Marble Diamond
+1 Sky Diamond
+1 Serra Angel
+1 Wind Drake
+1 Air Elemental
+1 Aven Fisher
+1 Empyrean Eagle
+1 Warden of Evos Isle
+1 Watcher of the Spheres
+1 Azure Drake
+1 Cloud Elemental
+1 Cloudreader Sphinx
+1 Windreader Sphinx
+1 Aven Eternal
+1 Aven Gagglemaster
+1 Angel of the Dire Hour
+1 Archon of Redemption
+1 Cartographer's Hawk
+1 Galecaster Colossus
+1 Skycat Sovereign
+1 Soulsworn Spirit
+1 Kangee's Lieutenant
+1 Pride of the Clouds
+1 Windstorm Drake
+1 Faerie Seer
+1 Spectral Sailor
+1 Kangee, Aerie Keeper
+1 Sunblade Angel
+1 Angel of Sanctions
+1 Snapping Drake
+1 Mistmeadow Witch
+1 Mulldrifter
+1 Cloudblazer
+1 Skyscanner
+1 Moon-Blessed Cleric
+1 Sphinx of Enlightenment
+1 Telling Time
+1 Ghostly Prison
+1 Opportunity
+1 Migratory Route
+1 Thassa's Ire
+1 Whitemane Lion
+1 Staggering Insight
+1 Swords to Plowshares
+1 Condemn
+1 Pacifism
+1 Banishing Light
+1 Oblivion Ring
+1 Cancel
+1 Essence Scatter
+1 Negate
+1 Divination
+1 Azorius Charm
+1 Time Wipe
+1 Winds of Abandon
+1 Inspired Charge
+1 Sleep
+13 Plains
+13 Island`,
+  },
+  bears: {
+    label: "Built-in deck · Bracket 2 — Mono-Green Bears and Beasts (Ruxa, Patient Professor)",
+    bracket: 2,
+    text: `Commander
+1 Ruxa, Patient Professor
+
+Deck
+1 Evolving Wilds
+1 Terramorphic Expanse
+1 Blighted Woodland
+1 Arcane Signet
+1 Commander's Sphere
+1 Mind Stone
+1 Moss Diamond
+1 Rampant Growth
+1 Cultivate
+1 Kodama's Reach
+1 Sakura-Tribe Elder
+1 Wayfarer's Bauble
+1 Explosive Vegetation
+1 Grizzly Bears
+1 Runeclaw Bear
+1 Bear Cub
+1 Forest Bear
+1 Balduvian Bears
+1 Centaur Courser
+1 Nessian Courser
+1 Trained Armodon
+1 Kalonian Tusker
+1 Garruk's Companion
+1 Alpine Grizzly
+1 Leatherback Baloth
+1 Rumbling Baloth
+1 Craw Wurm
+1 Vastwood Gorger
+1 Spined Wurm
+1 Colossal Dreadmaw
+1 Gigantosaurus
+1 Quilled Slagwurm
+1 Vorstclaw
+1 Terrain Elemental
+1 Woodland Druid
+1 Feral Krushok
+1 Elvish Visionary
+1 Eternal Witness
+1 Reclamation Sage
+1 Acidic Slime
+1 Soul of the Harvest
+1 Owlbear
+1 Webweaver Changeling
+1 Axebane Beast
+1 Durkwood Boars
+1 Muraganda Petroglyphs
+1 Overwhelming Instinct
+1 Hunter's Insight
+1 Hunter's Prowess
+1 Beast Within
+1 Prey Upon
+1 Rabid Bite
+1 Epic Confrontation
+1 Naturalize
+1 Return to Nature
+1 Harmonize
+1 Garruk's Uprising
+1 Elemental Bond
+1 Colossal Majesty
+1 Bear Umbra
+1 Ranger's Guile
+1 Blossoming Defense
+1 Lignify
+1 Kenrith's Transformation
+1 Predator's Strike
+1 Lifecrafter's Gift
+33 Forest`,
+  },
+  angels: {
+    label: "Built-in deck · Bracket 2 — Orzhov Angels (Liesa, Forgotten Archangel)",
+    bracket: 2,
+    text: `Commander
+1 Liesa, Forgotten Archangel
+
+Deck
+1 Scoured Barrens
+1 Orzhov Guildgate
+1 Temple of Silence
+1 Forsaken Sanctuary
+1 Snowfield Sinkhole
+1 Evolving Wilds
+1 Terramorphic Expanse
+1 Command Tower
+1 Path of Ancestry
+1 Orzhov Basilica
+1 Orzhov Signet
+1 Arcane Signet
+1 Commander's Sphere
+1 Mind Stone
+1 Orzhov Locket
+1 Marble Diamond
+1 Charcoal Diamond
+1 Wayfarer's Bauble
+1 Pristine Talisman
+1 Serra Angel
+1 Angel of Vitality
+1 Youthful Valkyrie
+1 Righteous Valkyrie
+1 Seraph of Dawn
+1 Angelic Page
+1 Segovian Angel
+1 Resplendent Marshal
+1 Angel of Mercy
+1 Sunblade Angel
+1 Angel of the Dawn
+1 Angelic Edict
+1 Dawning Angel
+1 Herald of Faith
+1 Angel of Finality
+1 Angel of Despair
+1 Deathbringer Regent
+1 Seraph of the Scales
+1 Shattered Angel
+1 Vampire Nighthawk
+1 Restoration Angel
+1 Gravedigger
+1 Mentor of the Meek
+1 Wall of Omens
+1 Solemn Simulacrum
+1 Kingpin's Pet
+1 Tithe Drinker
+1 Doomed Traveler
+1 Cathedral Sanctifier
+1 Syndic of Tithes
+1 Burnished Hart
+1 Phyrexian Rager
+1 Attended Knight
+1 Pilgrim's Eye
+1 Emancipation Angel
+1 Basilica Screecher
+1 Mortify
+1 Vindicate
+1 Swords to Plowshares
+1 Murder
+1 Doom Blade
+1 Pacifism
+1 Oblivion Ring
+1 Read the Bones
+1 Sign in Blood
+1 Night's Whisper
+1 Damn
+1 Merciless Eviction
+1 Unbreakable Formation
+1 Zombify
+1 Ambition's Cost
+1 Zealous Persecution
+1 Divine Visitation
+1 Disenchant
+15 Plains
+11 Swamp`,
+  },
+  krakens: {
+    label: "Built-in deck · Bracket 2 — Simic Sea Monsters (Arixmethes, Slumbering Isle)",
+    bracket: 2,
+    text: `Commander
+1 Arixmethes, Slumbering Isle
+
+Deck
+1 Thornwood Falls
+1 Simic Guildgate
+1 Temple of Mystery
+1 Woodland Stream
+1 Rimewood Falls
+1 Evolving Wilds
+1 Terramorphic Expanse
+1 Command Tower
+1 Simic Growth Chamber
+1 Vineglimmer Snarl
+1 Arcane Signet
+1 Simic Signet
+1 Commander's Sphere
+1 Mind Stone
+1 Rampant Growth
+1 Cultivate
+1 Kodama's Reach
+1 Coiling Oracle
+1 Sakura-Tribe Elder
+1 Explosive Vegetation
+1 Kiora's Follower
+1 Springbloom Druid
+1 Stormtide Leviathan
+1 Kederekt Leviathan
+1 Shipbreaker Kraken
+1 Lorthos, the Tidemaker
+1 Slinn Voda, the Rising Deep
+1 Nezahal, Primal Tide
+1 Pearl Lake Ancient
+1 Kraken Hatchling
+1 Benthic Giant
+1 Deep-Sea Kraken
+1 Kraken of the Straits
+1 Isleback Spawn
+1 Tromokratis
+1 Reef Worm
+1 Elder Deep-Fiend
+1 Spawning Kraken
+1 Breaching Leviathan
+1 Vantress Gargoyle
+1 Wormhole Serpent
+1 Serpent of Yawning Depths
+1 Giant Octopus
+1 Octopus Umbra
+1 Sea Serpent
+1 Harbor Serpent
+1 Kiora, Sovereign of the Deep
+1 Wavebreak Hippocamp
+1 Trench Behemoth
+1 Eternal Witness
+1 Mulldrifter
+1 Risen Reef
+1 Whelming Wave
+1 Quest for Ula's Temple
+1 Growth Spiral
+1 Cancel
+1 Counterspell
+1 Negate
+1 Essence Scatter
+1 Rapid Hybridization
+1 Pongify
+1 Beast Within
+1 Simic Charm
+1 Naturalize
+1 Divination
+1 Harmonize
+1 Aetherize
+1 Crush of Tentacles
+1 Elemental Bond
+1 Garruk's Uprising
+1 Rites of Flourishing
+11 Forest
+17 Island`,
+  },
+  goad: {
+    label: "Built-in deck · Bracket 2 — Rakdos Troublemakers (Kardur, Doomscourge)",
+    bracket: 2,
+    text: `Commander
+1 Kardur, Doomscourge
+
+Deck
+1 Bloodfell Caves
+1 Rakdos Guildgate
+1 Temple of Malice
+1 Cinder Barrens
+1 Sulfurous Mire
+1 Evolving Wilds
+1 Terramorphic Expanse
+1 Command Tower
+1 Rakdos Carnarium
+1 Foreboding Ruins
+1 Arcane Signet
+1 Rakdos Signet
+1 Commander's Sphere
+1 Mind Stone
+1 Rakdos Locket
+1 Fire Diamond
+1 Charcoal Diamond
+1 Wayfarer's Bauble
+1 Goblin Spymaster
+1 Bloodthirsty Blade
+1 Disrupt Decorum
+1 Geode Rager
+1 Vengeful Ancestor
+1 Agitator Ant
+1 Spectacular Showdown
+1 Taunting Kobold
+1 Goblin Racketeer
+1 Grenzo, Havoc Raiser
+1 Goblin Diplomats
+1 Shiny Impetus
+1 Parasitic Impetus
+1 Kazuul, Tyrant of the Cliffs
+1 Rakdos Charm
+1 Hunted Dragon
+1 Hunted Horror
+1 Fumiko the Lowblood
+1 Blood Artist
+1 Zulaport Cutthroat
+1 Vengeful Bloodwitch
+1 Vampire Nighthawk
+1 Gravedigger
+1 Phyrexian Rager
+1 Burnished Hart
+1 Solemn Simulacrum
+1 Falkenrath Noble
+1 Dread
+1 Archfiend of Depravity
+1 Fleshbag Marauder
+1 Merciless Executioner
+1 Kardur's Vicious Return
+1 Rakdos, the Showstopper
+1 Harvester of Souls
+1 Mogis's Marauder
+1 Shivan Dragon
+1 Mindclaw Shaman
+1 Siege Dragon
+1 Terminate
+1 Bedevil
+1 Murder
+1 Lightning Bolt
+1 Chaos Warp
+1 Blasphemous Act
+1 Crux of Fate
+1 Read the Bones
+1 Night's Whisper
+1 Sign in Blood
+1 Syphon Mind
+1 Faithless Looting
+1 Vandalblast
+1 Blood Reckoning
+1 No Mercy
+1 Revenge of Ravens
+1 Seize the Spotlight
+14 Swamp
+12 Mountain`,
+  },
+  equipment: {
+    label: "Built-in deck · Bracket 2 — Boros Equipment (Akiri, Fearless Voyager)",
+    bracket: 2,
+    text: `Commander
+1 Akiri, Fearless Voyager
+
+Deck
+1 Wind-Scarred Crag
+1 Boros Guildgate
+1 Temple of Triumph
+1 Stone Quarry
+1 Alpine Meadow
+1 Evolving Wilds
+1 Terramorphic Expanse
+1 Command Tower
+1 Boros Garrison
+1 Furycalm Snarl
+1 Arcane Signet
+1 Boros Signet
+1 Commander's Sphere
+1 Mind Stone
+1 Boros Locket
+1 Marble Diamond
+1 Fire Diamond
+1 Wayfarer's Bauble
+1 Bonesplitter
+1 Vulshok Morningstar
+1 Loxodon Warhammer
+1 Swiftfoot Boots
+1 Mask of Memory
+1 Fireshrieker
+1 Sylvok Lifestaff
+1 Trailblazer's Boots
+1 Explorer's Scope
+1 Vulshok Battlegear
+1 Leonin Scimitar
+1 Mace of the Valiant
+1 Dwarven Hammer
+1 Maul of the Skyclaves
+1 Champion's Helm
+1 Whispersilk Cloak
+1 Argentum Armor
+1 Fervent Champion
+1 Kor Outfitter
+1 Kor Duelist
+1 Leonin Shikari
+1 Goblin Gaveleer
+1 Kitesail Apprentice
+1 Kor Skyfisher
+1 Armored Skyhunter
+1 Danitha Capashen, Paragon
+1 Auriok Steelshaper
+1 Skyhunter Skirmisher
+1 Sram, Senior Edificer
+1 Kemba, Kha Regent
+1 Kemba's Legion
+1 Balan, Wandering Knight
+1 Dwarven Armorer
+1 Bruenor Battlehammer
+1 Nahiri, the Lithomancer
+1 Oathkeeper, Takeno's Daisho
+1 Mentor of the Meek
+1 Boros Swiftblade
+1 Akroan Hoplite
+1 Seraph of the Sword
+1 Fencing Ace
+1 Swords to Plowshares
+1 Lightning Helix
+1 Boros Charm
+1 Lightning Bolt
+1 Oblivion Ring
+1 Disenchant
+1 Wear // Tear
+1 Generous Gift
+1 Divine Reckoning
+1 Unbreakable Formation
+1 Valorous Stance
+1 Faithless Looting
+1 Rally the Peasants
+16 Plains
+11 Mountain`,
+  },
   cats: {
-    label: 'Built-in deck · Bracket 1 — Selesnya Cats (Arahbo)',
-    bracket: 1,
+    label: 'Built-in deck · Bracket 2 — Selesnya Cats (Arahbo)',
+    bracket: 2,
     text: `Commander
 1 Arahbo, Roar of the World
 
@@ -17350,8 +17837,8 @@ ${basics(15, 'Plains')}
 ${basics(16, 'Forest')}`,
   },
   goblins: {
-    label: 'Built-in deck · Bracket 1 — Mono-Red Goblins (Krenko, Tin Street Kingpin)',
-    bracket: 1,
+    label: 'Built-in deck · Bracket 2 — Mono-Red Goblins (Krenko, Tin Street Kingpin)',
+    bracket: 2,
     text: `Commander
 1 Krenko, Tin Street Kingpin
 

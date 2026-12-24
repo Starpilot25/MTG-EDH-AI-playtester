@@ -77,6 +77,11 @@ export function mustAttackBy(c) {
   if (rules(/^all creatures attack enchanted creature's controller each combat if able/i).some(({ x }) => { const h = x && x.attachedTo && G.s.cards[x.attachedTo]; return h && h.controller !== c.controller; })) return true;
   // Galactus: "attacks an opponent with the most life among your opponents each combat if able unless you control a creature named …"
   { const q = oracle(c).match(/attacks an opponent with the most life among your opponents each combat if able(?: unless you control a creature named ([^.\n]+))?/i); if (q && !(q[1] && cardsIn(c.controller, 'battlefield').some((x) => q[1].startsWith(DB[x.def].name)))) return true; }
+  // Viashino Bey: "If this creature attacks, all creatures you control attack if able."; Ekundu Cyclops: "If a creature you control attacks, this creature also attacks if able."
+  if (G.s.step === 'combat' || G.s.combat) {
+    const off = cardsIn(c.controller, 'battlefield').filter((x) => x.iid !== c.iid && (x.attacking || ((G.s.combat || {}).attackers || []).includes(x.iid)));
+    if (off.length && (/If a creature you control attacks, this creature also attacks if able/.test(oracle(c)) || off.some((x) => /If this creature attacks, all creatures you control attack if able/.test(oracle(x))))) return true;
+  }
   // War's Toll: "If a creature an opponent controls attacks, all creatures that opponent controls attack if able."
   if (G.s.step === 'combat' && cardsIn(c.controller, 'battlefield').some((x) => x.attacking || ((G.s.combat || {}).attackers || []).includes(x.iid)) && opponents(c.controller).some((o) => cardsIn(o, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)If a creature an opponent controls attacks, all creatures that opponent controls attack if able/i.test(DB[x.def].faces[0].oracle || '')))) return true;
   return rules(/^(.+?)(?: (?:have|has) .+?,?)?(?: and|,)? attacks? each (?:combat|turn) if able/i).some(({ x, ctl, m }) => !/^(?:~|this |enchanted|equipped|target|until)/i.test(m[1]) && fits(c, m[1], x, ctl));

@@ -3,7 +3,7 @@
 // Sutured Ghoul is never a 0/0 and The Mimeoplasm triggers as the creature it became. Each entry gets the card and a kit.
 import { DB } from './data.js';
 import { G, card, cardsIn, cardName, nameTag, log, move, sacrifice, addCounters, changeLife, discard, mill, seats, opponents, isAI, inGame, seatName, queueEvent } from './state.js';
-import { power, toughness, isCreature, isLand, isType, hasSubtype, hasKw, cardValue } from './rules.js';
+import { colorsOf, power, toughness, isCreature, isLand, isType, hasSubtype, hasKw, cardValue } from './rules.js';
 
 const faceOf = (c) => DB[c.def].faces[c.face || 0] || DB[c.def].faces[0];
 const typesOf = (c) => faceOf(c).typeLine || DB[c.def].typeLine || '';
@@ -342,6 +342,12 @@ const COMMON = [
   [/^choose odd or even\b/, async (c, k) => { c.chosenMode = (await k.option('choose odd or even', ['Odd', 'Even'], oddEven(k.me))) === 1 ? 'Even' : 'Odd'; return `chooses ${c.chosenMode.toLowerCase()}`; }],
   [/^choose (\d+), (\d+), or (\d+) at random\b/, async (c, k, m) => { c.chosenNumber = +m[1 + Math.floor(Math.random() * 3)]; return `chooses ${c.chosenNumber} at random`; }],
   [/^choose an? opponent\. ~ enters with a -1\/-1 counter on it for each creature that player controls|^choose an opponent\. This creature enters with a -1\/-1 counter/, async (c, k) => { const p = await k.foe('choose an opponent', (o) => -cardsIn(o, 'battlefield').filter(isCreature).length), n = p ? cardsIn(p, 'battlefield').filter(isCreature).length : 0; c.chosenPlayer = p; if (n) addCounters(c, '-1/-1', n, { silent: true }); return `enters with ${n} -1/-1 counter${n === 1 ? '' : 's'}`; }],
+  [/^choose a color and an opponent\b/, async (c, k) => { // Call to Arms
+    c.chosenPlayer = await k.foe('choose an opponent', (o) => cardsIn(o, 'battlefield').length);
+    const cols = ['White', 'Blue', 'Black', 'Red', 'Green'], n = cols.map((w, i) => (c.chosenPlayer ? cardsIn(c.chosenPlayer, 'battlefield').filter((x) => !x.token && colorsOf(x).includes('WUBRG'[i])).length : 0));
+    c.chosenColor = 'WUBRG'[await k.option('choose a color', cols, n.indexOf(Math.max(...n)))]; c.asked = true;
+    return `chooses ${cols['WUBRG'.indexOf(c.chosenColor)].toLowerCase()} and ${c.chosenPlayer ? seatName(c.chosenPlayer) : 'nobody'}`;
+  }],
   [/^secretly choose an opponent\b/, async (c, k) => { c.chosenPlayer = await k.foe('secretly choose an opponent', (o) => G.s.players[o].life); return 'secretly chooses an opponent'; }],
   [/^choose an opponent and a card name\b/, async (c, k) => {
     const p = await k.foe('choose an opponent', (o) => G.s.players[o].life); if (!p) return null;

@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.3.453",
+    "title": "Gentler decks, and hundreds of card fixes",
+    "notes": [
+      "Six new built-in decks at bracket 2, for slower games: Azorius Fliers, Green Bears and Beasts, Orzhov Angels, Simic Sea Monsters, Rakdos Troublemakers and Boros Equipment. New players now start against three of them.",
+      "Some built-in decks were stronger than their label: Adeline is now bracket 3, and Goblins and Cats are bracket 2.",
+      "Extort works again. An earlier update broke it on every card that has it printed.",
+      "Classes level up, Cases get solved, Leylines can start on the battlefield, and Chancellors work from your opening hand.",
+      "Partner with, Splice, Cleave, Graft, Amplify, Fortify, More Than Meets the Eye and Haunt on spells now work. Reconfigure, Impending and Prototype follow the real rules, and you choose which opponent protects a Siege.",
+      "\"Becomes untapped\" and \"becomes the target\" abilities now trigger properly (Pain Seer, Phantasmal Dragon and dozens more).",
+      "\"Spend this mana only on…\" is now enforced (Ashling, Ancient Ziggurat, Mishra's Workshop, Delighted Halfling, Plaza of Heroes and more). Ashling also transforms only once when her trigger is doubled.",
+      "Strive and Fireball charge for extra targets, Lure and Spreading Seas style Auras work, and Runes work on Equipment.",
+      "Many single cards fixed, including Scotty, The Holodeck, Kindle, Skullmulcher, Clone Shell, Hide in Plain Sight, Titania's Song and Volrath's Shapeshifter.",
+      "The AI now uses Squad, Replicate and Escalate when it has spare mana."
+    ]
+  },
+  {
     "version": "1.3.452",
     "title": "Smarter AI freeze fixed",
     "notes": [

@@ -84,9 +84,6 @@
  "Artifact Mutation": [
   "spell: Destroy target artifact. It can't be regenerated. Create X 1/1 green Saproling creature tokens, where X is that artifact's mana value."
  ],
- "Aspiring Champion": [
-  "trigger: sacrifice it. If you do, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield, then shuffle the rest i"
- ],
  "Auditore Ambush": [
   "spell-mode: Target player searches their library and/or graveyard for a card named Ezio, Blade of Vengeance, reveals it, and puts it into their hand. If they search their l"
  ],
@@ -136,9 +133,6 @@
  "Bill Ferny, Bree Swindler": [
   "trigger-mode: Target opponent gains control of target Horse you control. If they do, remove ~ from combat and create three Treasure tokens."
  ],
- "Birthing Ritual": [
-  "trigger: if you control a creature, look at the top seven cards of your library. Then you may sacrifice a creature. If you do, you may put a creature card with mana valu"
- ],
  "Bismuth Mindrender": [
   "trigger: that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the spell's mana value ra"
  ],
@@ -153,9 +147,6 @@
  ],
  "Blinding Beam": [
   "spell-mode: Creatures don't untap during target player's next untap step."
- ],
- "Blood Spatter Analysis": [
-  "trigger: mill a card and put a bloodstain counter on ~. Then sacrifice it if it has five or more bloodstain counters on it. When you do, return target creature card from"
  ],
  "Blooming Blast": [
   "spell: ~ deals 2 damage to target creature. If the gift was promised, ~ also deals 3 damage to that creature's controller."
@@ -433,9 +424,6 @@
  "Endless Ranks of HYDRA": [
   "spell: For each opponent, you create a 2/1 black Villain creature token with menace."
  ],
- "Entish Restoration": [
-  "spell: Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If you control a creature with power 4"
- ],
  "Erebos's Intervention": [
   "spell-mode: Exile up to twice X target cards from graveyards."
  ],
@@ -555,17 +543,11 @@
  "Gem of Becoming": [
   "ability: Search your library for an Island card, a Swamp card, and a Mountain card. Reveal those cards, put them into your hand, then shuffle."
  ],
- "Genesis Device": [
-  "ability: Sacrifice any number of lands you control, then search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle."
- ],
  "Geth's Summons": [
   "spell: Return up to one target creature card from your graveyard to the battlefield.\nFor each opponent who has three or more poison counters as you cast ~, put up to o"
  ],
  "Ghazbán Ogre": [
   "trigger: if a player has more life than each other player, the player with the most life gains control of ~."
- ],
- "Giant Opportunity": [
-  "spell: You may sacrifice two Foods. If you do, create a 7/7 green Giant creature token. Otherwise, create three Food tokens. "
  ],
  "Goblin Charbelcher": [
   "ability: Reveal cards from the top of your library until you reveal a land card. ~ deals damage equal to the number of nonland cards revealed this way to any target. If "
@@ -575,7 +557,6 @@
   "trigger: flip a coin. If you lose the flip, the next time it would deal combat damage this turn, it deals that damage to you instead."
  ],
  "God-Eternal Bontu": [
-  "trigger: sacrifice any number of other permanents, then draw that many cards.",
   "trigger: you may put her into her owner's library third from the top.",
   "trigger: you may put her into her owner's library third from the top."
  ],
@@ -825,10 +806,6 @@
  "Lithomantic Barrage": [
   "spell: ~ deals 1 damage to target creature or planeswalker. It deals 5 damage instead if that target is white and/or blue."
  ],
- "Living Lore": [
-  "trigger: you may sacrifice it. If you do, you may cast the exiled card without paying its mana cost.",
-  "trigger: you may sacrifice it. If you do, you may cast the exiled card without paying its mana cost."
- ],
  "Long River's Pull": [
   "spell: Counter target creature spell. If the gift was promised, instead counter target spell."
  ],
@@ -1001,9 +978,6 @@
  "Pet Avengers": [
   "ability: Put a +1/+1 counter on ~ and create a 3/2 white Hero creature token with vigilance."
  ],
- "Pitiless Carnage": [
-  "spell: Sacrifice any number of permanents you control, then draw that many cards."
- ],
  "Planar Collapse": [
   "trigger: if there are four or more creatures on the battlefield, sacrifice ~ and destroy all creatures. They can't be regenerated."
  ],
@@ -1092,9 +1066,6 @@
  ],
  "Rassilon, the War President": [
   "trigger: you lose 2 life and exile the top card of your library. You may play that card for as long as it remains exiled."
- ],
- "Redcap Gutter-Dweller": [
-  "trigger: you may sacrifice another creature. If you do, put a +1/+1 counter on ~ and exile the top card of your library. You may play that card this turn."
  ],
  "Redoubled Stormsinger": [
   "trigger: for each creature token you control that entered this turn, create a tapped and attacking token that's a copy of that token. At the beginning of the next end st"
@@ -1332,9 +1303,6 @@
  ],
  "Surge of Brilliance": [
   "spell: Paradox — Draw a card for each spell you've cast this turn from anywhere other than your hand."
- ],
- "Surtland Flinger": [
-  "trigger: you may sacrifice another creature. When you do, ~ deals damage equal to the sacrificed creature's power to any target. If the sacrificed creature was a Giant, "
  ],
  "Surveyor's Scope": [
   "ability: Search your library for up to X basic land cards, where X is the number of players who control at least two more lands than you. Put those cards onto the battle"

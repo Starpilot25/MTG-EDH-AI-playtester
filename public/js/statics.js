@@ -61,6 +61,14 @@ function filterFrom(words) {
 
 const ANTHEM_SUBJ = /^~ and |\bcreatures?\b|\btokens?\b|\bpermanents?\b|^(?:other |all |each |another )?[a-z][a-z' -]*s?\b/;
 function parseStatics(text, selfName) {
+  // Homicidal Seclusion, Deadly Wanderings: "As long as you control exactly one creature, that creature gets +3/+1 and has lifelink."
+  text = String(text || '').replace(/(^|\n)As long as you control exactly one creature, that creature gets ([^\n]+?) and has ([^.\n]+)\./gi, '$1Creatures you control get $2 and have $3 as long as you control exactly one creature.')
+    // Flaring Flame-Kin: "As long as ~ is enchanted, it gets +2/+2, has trample, and has "…"" (the quoted ability is read in grants.js)
+    .replace(/(^|\n)((?:[A-Z][\w' -]* — )?As long as [^,\n]+, (?:it|~|this creature) gets [+-]\d+\/[+-]\d+), has ([a-z ]+), and has "[^"\n]*"/gi, '$1$2 and has $3.')
+    // Hellkite Hatchling
+    .replace(/(^|\n)(~|This creature) has ([a-z ]+?) if it devoured a creature\./gi, '$1$2 has $3 as long as it devoured a creature.')
+    // Guardian Beast (its other two parts: attachBan, and the control rule in state.js)
+    .replace(/(^|\n)As long as (?:~|this creature) is untapped, noncreature artifacts you control can't be enchanted, they have indestructible, [^\n]+/gi, '$1Noncreature artifacts you control have indestructible as long as ~ is untapped.');
   const out = { anthems: [], costs: [], repl: {}, player: {}, self: [] };
   const me = String(selfName || '').split(' // ')[0].toLowerCase();
   const short = /,/.test(me) || !/^\S+ (?:of|the|and)\b/.test(me) ? me.split(',')[0] : me.split(' ')[0]; // Svyelun of Sea and Sky: "Svyelun has …"
@@ -122,6 +130,10 @@ function parseStatics(text, selfName) {
     // Coram, the Undertaker: "~ gets +X/+0, where X is the greatest power among creature cards in all graveyards."
     if ((m = sl.match(/^~ gets \+x\/\+(x|0), where x is (.+?)\.?$/))) {
       out.self.push({ p: 1, t: m[1] === 'x' ? 1 : 0, each: m[2].replace(/^the /, ''), grants: [] });
+      continue;
+    }
+    if ((m = sl.match(/^~ gets ([+-]\d+)\/([+-]\d+) for every (two|three|four|five|six|seven|eight|nine|ten) (.+?)\.?$/))) { // Dark Matter Manipulator
+      out.self.push({ p: +m[1], t: +m[2], every: { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }[m[3]], each: m[4], grants: [] });
       continue;
     }
     if ((m = sl.match(/^~ gets ([+-]\d+)\/([+-]\d+) for each (.+?)\.?$/))) {
@@ -311,6 +323,11 @@ function parseStatics(text, selfName) {
     }
     if ((m = l.match(/^all ([\w-]+?)s get ([+-]\d+)\/([+-]\d+)/))) {
       pushAnthem({ who: 'all', f: filterFrom(m[1]), p: +m[2], t: +m[3], grants: [] });
+      continue;
+    }
+    // Meatsqueak, Hoard Lord: "For every seven Foods you control, Squirrels you control get +3/+3."
+    if ((m = l.match(/^for every (two|three|four|five|six|seven|eight|nine|ten) (.+?), ([a-z]+) you control get ([+-]\d+)\/([+-]\d+)\.?$/))) {
+      pushAnthem({ who: 'you', f: filterFrom(m[3].replace(/s$/, '')), p: +m[4], t: +m[5], grants: [], each: m[2].replace(/s (?=you control)/, ' '), every: { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }[m[1]] });
       continue;
     }
     // Crescendo of War: "Attacking creatures get +1/+0 for each strife counter on ~." /
@@ -696,6 +713,7 @@ function staticModsRaw(c, helpers) {
       if (a.each) {
         const own = a.thing || a.eachX ? eachFor(c, a.each, src, helpers, a.eachX) : null, v = own !== null ? own : countPhrase(src.controller, a.each, helpers, src.iid);
         k = v === null ? 1 : v; // a count it can't work out: as before, once
+        if (a.every) k = Math.floor((v || 0) / a.every);
       }
       out.p += a.p * k;
       out.t += a.t * k;
@@ -724,6 +742,7 @@ function selfBuffs(c, helpers, out) {
     for (const b of list) {
       let k = 1;
       if (b.each) k = countPhrase(c.controller, b.each, helpers, c.iid) || 0;
+      if (b.every) k = Math.floor(k / b.every);
       if (b.unless && evalCond(b.unless, { me: c.controller, src: c, did: [], unknown: [] }) !== false) continue;
       if (b.cond) {
         let ok = null;
@@ -1023,6 +1042,7 @@ countHook((pid, phrase, srcIid) => countPhrase(pid, phrase, rulesHelpersObj, src
 var moreCounts; // var: effects.js may plug in before this file has run
 export function plugCounts(f) { moreCounts = f; }
 export function countPhrase(pid, phrase, helpers, srcIid) {
+  if (/\bnamed ~/.test(phrase || '') && G.s && G.s.cards[srcIid]) phrase = String(phrase).replace(/\bnamed ~/, `named ${DB[G.s.cards[srcIid].def].name.split(' // ')[0].toLowerCase()}`); // Kindle, Flame Burst: "cards named ~ in all graveyards"
   phrase = String(phrase || '').replace(/^((?:the )?(?:number of )?)([a-z -]*?[a-rt-z]) you control with (an? [^ ]+) counter on it$/i, '$1$2s you control with $3 counter on them'); // "for each land you control with a flood counter on it"
   { // "noncreature token you control", "creature tokens you control", "Blood tokens you control"
     const tk = phrase.trim().match(/^(?:the )?(?:number of )?((?:(?!differently|named|of|other|that)[a-z-]+ )*?)tokens? you control$/i);
@@ -1299,7 +1319,7 @@ function countPhraseRaw(pid, phrase, helpers, srcIid) {
   }
   {
     const nm = p.match(/^cards? named (.+?) in (?:each|all) graveyards?$/);
-    if (nm && G.s) return seats().flatMap((w) => G.s.players[w].zones.graveyard).filter((i) => G.s.cards[i] && DB[G.s.cards[i].def].name.toLowerCase() === nm[1]).length;
+    if (nm && G.s) return seats().flatMap((w) => G.s.players[w].zones.graveyard).filter((i) => G.s.cards[i] && (DB[G.s.cards[i].def].name.toLowerCase() === nm[1] || (/effects from spells named/.test((DB[G.s.cards[i].def].faces[0] || {}).oracle || '') && nm[1] === 'flame burst'))).length; // (Pardic Firecat)
   }
   const s = G.s;
   const opp = oppOf(pid);
@@ -1330,6 +1350,7 @@ function countPhraseRaw(pid, phrase, helpers, srcIid) {
   if (/^creature cards in all graveyards/.test(p)) return seats().flatMap(gy).filter((c) => /Creature/.test(DB[c.def].typeLine)).length;
   // Sewer Nemesis: "the number of cards in the chosen player's graveyard"
   if (/^cards in the chosen player's graveyard$/.test(p)) { const me = srcIid && G.s && G.s.cards[srcIid]; const cp = me && (me.chosenPlayers || [])[0]; return cp ? gy(cp).length : 0; }
+  { const q = p.match(/^([a-z]+) creature cards in the chosen player's graveyard$/), me = q && srcIid && G.s && G.s.cards[srcIid], cp = me && (me.chosenPlayer || (me.chosenPlayers || [])[0]); if (q) return cp ? gy(cp).filter((c) => /\bCreature\b/.test((DB[c.def].faces[0] || {}).typeLine || '') && (DB[c.def].colors || []).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[q[1]])).length : 0; } // Haunting Apparition
   if (/^creature cards in your graveyard/.test(p)) return gy(pid).filter((c) => /Creature/.test(DB[c.def].typeLine)).length;
   if (/^(?:instant and sorcery|instant or sorcery) cards in your graveyard/.test(p)) return gy(pid).filter((c) => /Instant|Sorcery/.test(DB[c.def].typeLine)).length;
   if (/^land cards in your graveyard/.test(p)) return gy(pid).filter((c) => /Land/.test(DB[c.def].typeLine)).length;
@@ -1399,7 +1420,7 @@ export function maxHandSize(pid) {
   for (const src of field()) { // Cursed Rack: "The chosen player's maximum hand size is four"; Winter: "each opponent's maximum hand size is equal to seven minus the number of those card types"
     const o = String((textFn ? textFn(src) : '') || '');
     let m = o.match(/The chosen player's maximum hand size is (\w+)/i);
-    if (m && src.chosenPlayer === pid) max = WORDS[m[1].toLowerCase()] ?? max;
+    if (m && (src.chosenPlayer || (src.chosenPlayers || [])[0]) === pid) max = WORDS[m[1].toLowerCase()] ?? max;
     if (/each opponent's maximum hand size is equal to seven minus the number of those card types/i.test(o) && opponents(src.controller).includes(pid)) { const k = countPhrase(src.controller, 'card types among cards in your graveyard', rulesHelpersObj, src.iid) || 0; if (k >= 4) max = Math.min(max, 7 - k); }
   }
   return Math.max(0, max);

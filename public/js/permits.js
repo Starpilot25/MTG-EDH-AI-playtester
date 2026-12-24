@@ -90,12 +90,13 @@ const LINKED = /^(?:[^".:]*, |(?:Each|That) player may [^".]*?, and )?(?:You|Eac
 const linkText = new Map();
 // the lines of a card that let someone play linked cards (emblems too: Tibalt)
 const COUNTED = /^(?:During your turn, )?(?:you may play cards you don't own with (\w+) counters on them from exile|you may play lands and cast spells from among cards you own in exile with (\w+) counters on them|you may cast spells from among cards in exile your opponents own with (\w+) counters on them|you may play lands and cast noncreature spells from among cards you exiled that have (\w+) counters on them)/i; // Tinybones, Bauble Burglar
-function linkLines(text, x) {
+function linkLines(text0, x) {
+  const text = text0.replace(/you may cast the exiled card, and mana of any type can be spent to cast that spell/, 'you may cast spells from among cards exiled with ~, and mana of any type can be spent to cast them'); // Null Summoner
   let v = linkText.get(text);
-  if (!v) linkText.set(text, (v = /exiled with|surveilled this turn|counters on them from exile|in exile with \w+ counters on them|opponents own with \w+ counters|that have \w+ counters on them/.test(text) ? (x ? linesOf(x) : [text]).map((l) => l.replace(/^You may look at (?:the )?cards exiled with (~|this [a-z]+), and you may (.+?) from among those cards/i, 'You may $2 from among cards exiled with $1').replace(/^Each player may look at cards they exiled with (~|this [a-z]+), and they may (.+?) from among those cards/i, 'Each player may $2 from among cards they exiled with $1')).filter((l) => (LINKED.test(l) || COUNTED.test(l)) && !/^(?:When|Whenever|At |Until|•|[IVX]+(?:, [IVX]+)* — |\{)/.test(l)) : []));
+  if (!v) linkText.set(text, (v = /exiled with|surveilled this turn|counters on them from exile|in exile with \w+ counters on them|opponents own with \w+ counters|that have \w+ counters on them/.test(text) ? (x ? linesOf(x) : [text]).map((l) => l.replace(/you may cast the exiled card, and mana of any type can be spent to cast that spell/, 'you may cast spells from among cards exiled with ~, and mana of any type can be spent to cast them').replace(/^You may look at (?:the )?cards exiled with (~|this [a-z]+), and you may (.+?) from among those cards/i, 'You may $2 from among cards exiled with $1').replace(/^Each player may look at cards they exiled with (~|this [a-z]+), and they may (.+?) from among those cards/i, 'Each player may $2 from among cards they exiled with $1')).filter((l) => (LINKED.test(l) || COUNTED.test(l)) && !/^(?:When|Whenever|At |Until|•|[IVX]+(?:, [IVX]+)* — |\{)/.test(l)) : []));
   return v;
 }
-const linkedTo = (c, x) => [c.exiledWith, c.exiledLinked, c.exiledWithSrc, c.exiledBy].includes(x.iid);
+const linkedTo = (c, x) => [c.exiledWith, c.exiledLinked, c.exiledWithSrc, c.exiledBy].includes(x.iid) || (c.exiledBySrcId === x.iid && /you may cast the exiled card/.test(oracleOf(x)));
 // Is this card only playable through the permanent that exiled it? (then an older "may play" mark on it doesn't count by itself)
 export const viaSource = (c) => { const x = c.zone === 'exile' && c.exiledWith && card(c.exiledWith); return !!x && linkLines(oracleOf(x), x).length > 0; };
 const oracleOf = (x) => (DB[x.def].faces[x.face || 0] || DB[x.def].faces[0]).oracle || '';
@@ -197,9 +198,11 @@ export function gravePermits(pid, c) {
   }
   for (const src of cardsIn(pid, 'battlefield')) {
     if (src.phasedOut || src.faceDown || abilitiesGone(src) || !/from your graveyard|from among cards in your graveyard/.test(oracle(src))) continue;
+    // Scotty, Miracle Worker: "During your main phase, each card in your graveyard has beam me up." (its mana cost, and return another creature you control; then it's exiled)
+    if (/each card in your graveyard has beam me up/.test(oracle(src)) && G.s.active === pid && /^main/.test(G.s.step) && /\b(?:Instant|Sorcery)\b/.test(tl)) out.push({ src: src.iid, name: 'Beam me up', spell: true, exileAfter: true, other: `Return a creature you control other than ${cardName(src).split(/[ ,]/)[0]} to its owner's hand` });
     for (const line0 of linesOf(src)) {
       // Raul, Kagha, Banon: "… from among cards in your graveyard that were milled this turn"
-      const am = line0.match(/ from among cards in your graveyard that were (milled this turn|put there from your library this turn|put there from anywhere other than the battlefield this turn)/i), line = am ? line0.replace(am[0], ' from your graveyard') : line0;
+      const am = line0.match(/ from among cards in your graveyard that were (milled this turn|put there from your library this turn|put there from anywhere other than the battlefield this turn)/i), line = am ? line0.replace(am[0], ' from your graveyard') : line0.replace('play a permanent card you own from outside the game or from your graveyard', 'play a land or cast a permanent spell from your graveyard'); // (The Holodeck: nothing is outside the game here)
       if (am && !(/battlefield/i.test(am[1]) ? c.gyTurn === G.s.turn && c.fromBfTurn !== G.s.turn : c.milledTurn === G.s.turn)) continue;
       if (/^(?:When|Whenever|At |Until|•|\{|[+−-]?[\dX]+:|[IVX]+(?:, [IVX]+)* — )|^[^"]*: |outside the game/.test(line) || !/\bmay (?:play|cast)\b[^.]*from your graveyard/i.test(line)) continue;
       const op = opened(line, src);

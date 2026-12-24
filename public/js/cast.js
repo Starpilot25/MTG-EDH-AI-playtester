@@ -17,7 +17,7 @@ import {
 import { tapPerm } from './state.js';
 import {
   activationConds, activationTiming, usedUp, resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
-  matchesFilter, matchesAny, analyze, stripName, spellFilterOk,
+  matchesFilter, matchesAny, analyze, modeValue, stripName, spellFilterOk,
   isModified, legalTargets, aimFits, predictTargets, enterAsCopy, attachLooseAuras, evalCond, canTarget,
 } from './effects.js';
 import { costDelta, costPips, costWord, countPhrase, repl } from './statics.js';
@@ -40,8 +40,58 @@ const instantFace = (f) => /\bInstant\b/.test((f.typeLine || '').split('—')[0]
 // ------------------------------------------------------------ mana sources
 // Restricted mana ("Spend this mana only to cast an Angel spell", Orb of Dragonkind's "Dragon spells or abilities of Dragons"):
 // may it pay for this spell or ability?
+// The restriction in the card's own words ("to cast spells with mana value 4 or greater", "to cast Room spells and unlock doors"): does this payment fit?
+const OUTLAW = ['Assassin', 'Mercenary', 'Pirate', 'Rogue', 'Warlock'];
+export function spendFits(words, spell, opts = {}) {
+  const p = String(words).replace(/[.\s]+$/, ''), d = spell && DB[spell.def], f = d && (d.faces[spell.face || 0] || d.faces[0]), tl = f ? f.typeLine || d.typeLine || '' : '', cost = f ? f.manaCost || (spell.face ? '' : d.manaCost) || '' : '';
+  const isKind = (w) => {
+    const k = w.trim().replace(/^(?:an?|the) /i, '').replace(/ (?:spells?|sources?|permanents?|cards?)$/i, '');
+    if (!k || /^spells?$/i.test(k)) return true;
+    if (/^outlaws?$/i.test(k)) return OUTLAW.some((t) => hasSubtype({ ...spell, zone: 'hand' }, t));
+    if (/^colorless$/i.test(k)) return !(d.colors || []).length;
+    if (/^multicolored$/i.test(k)) return (d.colors || []).length > 1;
+    if (/^legendary$/i.test(k)) return /\bLegendary\b/.test(tl);
+    if (/^non[a-z]+$/.test(k)) return !new RegExp(k.slice(3), 'i').test(tl);
+    return k.split(' ').every((z) => { if (/^colorless$/i.test(z)) return !(d.colors || []).length; if (/^multicolored$/i.test(z)) return (d.colors || []).length > 1; const s = z.replace(/(?<!s)s$/, ''); return new RegExp(`\\b${s}\\b`, 'i').test(tl) || (/^[A-Z]/.test(s) && hasSubtype({ ...spell, zone: 'hand' }, s)); });
+  };
+  const any = (t) => t.split(/,? and\/or |,? or |,? and |, /).some(isKind);
+  const xCost = /costs that contain \{X\}/i.test(p);
+  if (xCost) return /\{X\}/.test(opts.ability ? opts.costText || '' : cost);
+  if (/cumulative upkeep/i.test(p)) return !!opts.upkeep;
+  if (opts.ability || (spell && spell.zone === 'battlefield')) {
+    if (/unlock doors?/i.test(p) && /\bRoom\b/.test(d ? d.typeLine || tl : '')) return true;
+    if (/Class level/i.test(p) && /\bClass\b/.test(tl)) return true;
+    if (/equip abilit/i.test(p) && opts.equip) return true;
+    const m = p.match(/activate (?:an )?(equip )?abilit(?:y|ies)(?: of (.+?))?(?=,? or (?:cast|pay)\b|$)/i);
+    if (!m || m[1] || !opts.ability) return false;
+    return !m[2] || (!!d && any(m[2]));
+  }
+  if (opts.turnUp) return /\bturn (?:permanents|creatures|a permanent)(?: [a-z ]+)? face up/i.test(p);
+  if (!spell || !/\bcast\b/i.test(p)) return false;
+  const said = p.replace(/^.*?\bcast /i, '').replace(/,? (?:or|and) (?:to )?(?:activate|gain|unlock|turn|foretell|pay)\b.*$/i, '').replace(/, (?:unlock|activate|and that spell)\b.*$/i, '');
+  // each kind of spell on its own: "spells with mana value 5 or greater or spells with {X} in their mana costs"
+  return said.split(/ or (?!(?:greater|less|more)\b)(?=[^,]*?\bspells? (?:with|that)\b|a kicked)/i).some((q0) => {
+  let q = q0, m;
+  const cut = (re) => { m = q.match(re); if (m) q = q.replace(re, ''); return m; }, from = spell.zone === 'stack' ? spell.castFrom || 'hand' : spell.zone;
+  if (/^(?:your |a )?commanders?$/i.test(q)) return !!spell.isCommander;
+  if (/kicked spells?|face-down|last card exiled/i.test(q)) return false;
+  if (cut(/ you don't own/i) && spell.owner === (spell.controller || spell.owner)) return false;
+  if (cut(/ with no abilities/i) && (f.oracle || '').trim()) return false;
+  if (cut(/ with mana value (\d+) or (greater|less|more)/i)) { const v = manaValueOf(cost); if (/less/i.test(m[2]) ? v > +m[1] : v < +m[1] && !/\{X\}/.test(cost)) return false; } // (an {X} spell can grow into it)
+  if (cut(/ with (?:exactly )?(two|three|four|five) (?:or more )?colors/i)) { const k = { two: 2, three: 3, four: 4, five: 5 }[m[1].toLowerCase()], n = (d.colors || []).length; if (/or more/.test(m[0]) ? n < k : n !== k) return false; }
+  if (cut(/ that's one or more colors/i) && !(d.colors || []).length) return false;
+  if (cut(/ without \{X\} in its mana cost/i) && /\{X\}/.test(cost)) return false;
+  if (cut(/ with \{X\} in (?:its|their) mana costs?/i) && !/\{X\}/.test(cost)) return false;
+  if (cut(/ (?:that have|that has|with) (foretell|devoid|freerunning|flashback|disturb)/i) && !new RegExp(`(?:^|\\n)${m[1]}\\b`, 'i').test(f.oracle || '')) return false;
+  if (cut(/ from (?:your|a) graveyards?/i) && from !== 'graveyard') return false;
+  if (cut(/ from exile/i) && from !== 'exile') return false;
+  if (cut(/ from anywhere other than your hand/i) && from === 'hand') return false;
+  return any(q);
+  });
+}
 function restrictedOk(onlyFor, abilitiesOf, spell, opts) {
   if (!onlyFor || onlyFor === 'nogeneric') return true;
+  if (/^if:/.test(onlyFor)) return spendFits(onlyFor.slice(3), spell, opts);
   if (onlyFor === 'abilities') return !!opts.ability; // The Enigma Jewel
   if (onlyFor === 'equipSpellOrAbility') return opts.ability ? !!opts.equip : !!spell && spell.zone !== 'battlefield' && /\bEquipment\b/.test((DB[spell.def].faces[spell.face || 0] || {}).typeLine || DB[spell.def].typeLine || ''); // Freya Crescent, Ronin
   if (onlyFor === 'spells') return !opts.ability && !!spell && spell.zone !== 'battlefield'; // Klauth: "Spend this mana only to cast spells."
@@ -73,6 +123,18 @@ export function tagPoolSym(col, m) {
 
 // Interface Ace, Giant Ox, Dionus: "crews Vehicles / saddles Mounts using its toughness rather than its power"
 const crewPow = (x) => (x && /(?:crews? Vehicles|saddles Mounts)(?: and (?:crews? Vehicles|saddles Mounts))? using its toughness rather than its power|creatures? you control crews? Vehicles using (?:its|their) toughness/i.test(oracle(x)) ? toughness(x) : power(x));
+// lines in play that let mana count as another color for this spell: { any } or { from, to }
+function asThough(pid, spell) {
+  const out = [], C1 = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+  for (const x of cardsIn(pid, 'battlefield')) {
+    if (x.phasedOut || x.faceDown || !/as though it were/.test((DB[x.def].faces[0] || {}).oracle || '') || abilitiesGone(x)) continue;
+    for (const l of oracle(x).split('\n')) {
+      const m = l.match(/^You may spend (white|blue|black|red|green) mana as though it were (white|blue|black|red|green) mana\.$/), a = l.match(/^You may spend mana as though it were mana of any color to cast ([A-Z][a-z]+) spells\.$/);
+      if (m) out.push({ from: C1[m[1]], to: C1[m[2]] }); else if (a && spell && new RegExp(`\\b${a[1]}\\b`).test(typeLine(spell))) out.push({ any: true });
+    }
+  }
+  return out;
+}
 export function manaSources(pid, opts = {}) {
   const out = [];
   const pool = (G.s.pool && G.s.pool[pid]) || [];
@@ -133,6 +195,8 @@ export function manaSources(pid, opts = {}) {
     const o = (DB[spell.def].faces[spell.face || 0] || DB[spell.def].faces[0]).oracle || '', from = o.match(/Spend only mana produced by (creatures|basic lands) to cast this spell/i);
     const free = (s) => ['convoke', 'delve', 'improvise'].includes(s.kind);
     if (/You can't spend mana to cast this spell/i.test(o)) return out.filter(free);
+    // "You may spend white mana as though it were red mana" (Sunglasses of Urza); "… mana of any color to cast Case spells" (Case File Auditor)
+    for (const l of asThough(pid, spell)) for (const s of out) if (!free(s) && (l.any || (s.colors || []).includes(l.from))) s.colors = l.any ? ['W', 'U', 'B', 'R', 'G'] : [...new Set([...s.colors, l.to])], s.each = undefined;
     if (from) return out.filter((s) => free(s) || (() => { const x = card(s.iid); return !!x && (from[1].toLowerCase() === 'creatures' ? isCreature(x) : /\bBasic\b/.test(typeLine(x))); })());
   }
   return out;
@@ -484,6 +548,11 @@ function flashGranted(pid, c, f, opt) {
 function quickOptions(pid, c, raw) {
   const f = DB[c.def].faces[0] || {}, o = stripName(f.oracle || '', c);
   const extra = [];
+  // Weftwalking: "The first spell each player casts during each of their turns may be cast without paying its mana cost."
+  if (c.zone === 'hand' && !/\bLand\b/.test((f.typeLine || '').split(' — ')[0]) && !raw.some((x) => x.free) && G.s.active === pid && !(((G.s.ts || {})[pid] || {}).spells > 0)) {
+    const src = allBattlefields().find((x) => !x.phasedOut && !abilitiesGone(x) && /The first spell each player casts during each of their turns may be cast without paying its mana cost/.test(oracle(x)));
+    if (src) extra.push({ face: 0, from: 'hand', mode: 'normal', label: `Cast without paying its mana cost (${cardName(src)})`, cost: '', free: true });
+  }
   // Aluren: any player may cast small creature spells for nothing
   if (c.zone === 'hand' && /\bCreature\b/.test(f.typeLine || '') && !raw.some((x) => x.free)) {
     for (const src of allBattlefields()) {
@@ -668,7 +737,9 @@ function castOptionsRaw(pid, c) {
         : (() => { try { return !!evalCond(cond.toLowerCase(), { me: pid, src: c }); } catch (e) { return false; } })();
       if (ok) add({ mode: 'freecast', label: `Cast without paying its mana cost (${cond})`, cost: '', free: true });
     }
-    if ((m = o0.match(/(?:^|\n)Prototype ((?:\{[^}]+\})+) — (\d+)\/(\d+)/))) add({ mode: 'prototype', label: `Prototype ${m[1]} (${m[2]}/${m[3]})`, cost: m[1], proto: { p: +m[2], t: +m[3] } });
+    if ((m = o0.match(/(?:^|\n)Prototype ((?:\{[^}]+\})+) — (\d+)\/(\d+)/))) add({ mode: 'prototype', label: `Prototype ${m[1]} (${m[2]}/${m[3]})`, cost: m[1], proto: { p: +m[2], t: +m[3], cost: m[1] } });
+    if ((m = o0.match(/(?:^|\n)Cleave ((?:\{[^}]+\})+)/))) add({ mode: 'cleave', label: `Cleave ${m[1]}`, cost: m[1] });
+    if ((m = o0.match(/(?:^|\n)More Than Meets the Eye ((?:\{[^}]+\})+)/)) && d.faces[1]) add({ mode: 'mtmte', face: 1, label: `More Than Meets the Eye ${m[1]} (${d.faces[1].name})`, cost: m[1] });
     if ((m = o0.match(/(?:^|\n)Mutate ((?:\{[^}]+\})+)/))) {
       if (cardsIn(pid, 'battlefield').some((x) => isCreature(x) && !hasSubtype(x, 'Human') && x.owner === pid)) add({ mode: 'mutate', label: `Mutate ${m[1]}`, cost: m[1] });
     }
@@ -769,6 +840,7 @@ export function altPayable(pid, c, text) {
     if ((m = q.match(/^discard (an?|two|three|four) ?([a-z ]*?) ?cards?(?: at random)?$/)) && own('hand')(kind(m[2])) < cnt(m[1])) return false;
     if ((m = q.match(/^reveal an? ([a-z]+) card in your hand$/)) && !own('hand')(kind(m[1]))) return false;
     if ((m = q.match(/^exile (an?|another|two|three|four|five|six|seven|eight|\d+) (?:other )?([a-z /]*?) ?cards? from your graveyard$/)) && own('graveyard')(kind(m[2])) < cnt(m[1])) return false;
+    if ((m = q.match(/^return a creature you control other than (\S+) to its owner's hand$/)) && !own('battlefield')((x) => isCreature(x) && !cardName(x).toLowerCase().startsWith(m[1]))) return false;
     if ((m = q.match(/^return (an?|two) ([a-z ]+?)s? you control to (?:its|their) owner's hand$/)) && own('battlefield')(kind(m[2])) < cnt(m[1])) return false;
   }
   if ((m = t.match(/collect evidence (\d+)/)) && cardsIn(pid, 'graveyard').filter((x) => x.iid !== c.iid).reduce((a, x) => a + (DB[x.def].cmc || 0), 0) < +m[1]) return false;
@@ -1142,7 +1214,37 @@ export function freeFirstEquip(pid) {
 }
 
 // "Spend only black mana on X": the pip each X costs
-export const xOnlyOf = (text) => { const m = String(text || '').match(/Spend only (white|blue|black|red|green)(?: and\/or (white|blue|black|red|green))? mana on X/i), K = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }; return m ? (m[2] ? `{${K[m[1].toLowerCase()]}/${K[m[2].toLowerCase()]}}` : `{${K[m[1].toLowerCase()]}}`) : undefined; };
+// what X mana of a restricted kind can be paid with: "Spend only black mana on X", or "No more than one mana of each color may be spent this way" (Emblazoned Golem)
+export const xPays = (only, k) => {
+  if (only !== 'each') return [only.repeat(k)];
+  if (k > 5) return [];
+  const out = [], go = (at, s, left) => { if (!left) return out.push(s); for (let i = at; i <= 5 - left; i++) go(i + 1, `${s}{${'WUBRG'[i]}}`, left - 1); };
+  go(0, '', k);
+  return out;
+};
+export const xOnlyOf = (text) => { if (/Spend only colored mana on X\. No more than one mana of each color may be spent this way/i.test(text || '')) return 'each'; const m = String(text || '').match(/Spend only (white|blue|black|red|green)(?: and\/or (white|blue|black|red|green))? mana on X/i), K = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }; return m ? (m[2] ? `{${K[m[1].toLowerCase()]}/${K[m[2].toLowerCase()]}}` : `{${K[m[1].toLowerCase()]}}`) : undefined; };
+// "any number of target creatures you control": how many there are to choose (legal), how many an AI would want (good), and for damage what each is worth
+function manyTargets(pid, c, text) {
+  const t = text.toLowerCase(), foes = opponents(pid).filter((o) => !s_lost(o)), all = [pid, ...foes];
+  if (/any number of targets/.test(t)) {
+    const cs = all.flatMap((p) => cardsIn(p, 'battlefield')).filter((x) => isCreature(x) || isType(x, 'Planeswalker'));
+    return { legal: cs.length + all.length, good: 1, scores: cs.filter((x) => x.controller !== pid && isCreature(x) && !hasKw(x, 'indestructible') && !hasKw(x, 'hexproof') && !hasKw(x, 'shroud')).map((x) => ({ toughness: toughness(x) - (x.damage || 0), value: cardValue(x) })).sort((a, b) => b.value - a.value) };
+  }
+  if (/any number of target (?:players|opponents)/.test(t)) return { legal: /opponents/.test(t) ? foes.length : all.length, good: foes.filter((o) => cardsIn(o, 'battlefield').some(isCreature)).length };
+  const ph = (t.match(/any number of target ((?:artifacts and\/or enchantments|enchantments|creatures))( you control)?/) || []);
+  const pool = all.flatMap((p) => cardsIn(p, 'battlefield')).filter((x) => !x.phasedOut && (/^creat/.test(ph[1]) ? isCreature(x) : isType(x, 'Enchantment') || (/^art/.test(ph[1]) && isType(x, 'Artifact'))) && (!ph[2] || x.controller === pid) && canTarget(x, pid, c));
+  const harm = /destroy any|gain control|can't block|to their owners'|exile any number of target creatures and/.test(t);
+  return { legal: pool.length, good: pool.filter((x) => (harm ? x.controller !== pid : x.controller === pid) && (!/sphinx/.test(t) || power(x) < 4)).length };
+}
+const s_lost = (o) => !G.s.players[o] || G.s.players[o].lost;
+// How often an AI pays a repeatable extra (replicate, squad): as often as the mana left over allows, up to what's useful
+function extraTimes(pid, c, f, info, cost, most) {
+  if (!isAI(pid)) return 0;
+  const base = (f.manaCost || DB[c.def].manaCost || '').replace(/\{X\}/g, '') + (info.extraMana || ''), src = manaSources(pid, { spell: c });
+  let k = 0;
+  while (k < Math.min(most, 6) && payCost(base + cost.repeat(k + 1), src)) k++;
+  return k;
+}
 export async function castSpell(pid, iid, opt, env) {
   const s = G.s;
   try {
@@ -1205,7 +1307,7 @@ async function castSpellInner(pid, iid, opt, env) {
       const max = /^one$/.test(want) ? 1 : /^two$/.test(want) ? 2 : modes.length;
       info.modes = await ch.chooseModes({
         prompt: `${label}: choose ${want}`, modes, min: /any number/.test(want) ? 0 : 1, max: spree || escalate ? modes.length : max, src: c, spree, escalate: escalate && escalate.mana,
-        aiScore: (t) => Object.keys(analyze(t)).length,
+        aiScore: (t) => modeValue(t.replace(/^\+?(?:\{[^}]+\})+ — /, ''), { ...env, me: pid, src: c }), // what the mode would do on this board
       });
       if (!info.modes || (!info.modes.length && !/any number/.test(want))) throw new Cancelled();
       if (escalate && info.modes.length > 1 && !escalate.mana && escalate.other) {
@@ -1266,6 +1368,36 @@ async function castSpellInner(pid, iid, opt, env) {
     for (let k = 0; k < times; k++) info.extraMana = (info.extraMana || '') + (k ? mk : geckoKick(pid, mk));
     info.kicked = times;
   }
+  // Strive, Fireball, Phyrexian Purge: more to pay for each target, so how many comes first
+  delete c.targetCap;
+  const per = (f.oracle || "").match(/(?:This spell|~) costs ((?:\{[^}]+\})+|\d+ life) more to cast for each target( beyond the first)?/i);
+  if (per) {
+    const free1 = !!per[2], life = /life$/.test(per[1]) ? +per[1].split(' ')[0] : 0;
+    const { legal, good, scores } = manyTargets(pid, c, spellText({ ...c, face: fIdx }) || '');
+    const canPay = (k) => (life ? s.players[pid].life > life * k + 5 : payCost((env.free ? '' : (env.costOverride !== undefined ? env.costOverride : opt.cost || f.manaCost || '')) + (info.extraMana || '') + per[1].repeat(free1 ? k - 1 : k), manaSources(pid, { spell: c })));
+    let want = 1;
+    if (isAI(pid)) {
+      if (scores && !env.free) {
+        // Fireball: the split of X and targets that takes down the most
+        const spare = manaSources(pid, { spell: c }).reduce((a, x) => a + (x.amount || 1), 0) - 1;
+        let top = -1;
+        for (let k = 1; k <= Math.min(legal, 10) && spare - (k - 1) >= k; k++) { const share = Math.floor((spare - (k - 1)) / k), dies = scores.filter((x) => x.toughness <= share).slice(0, k); if (dies.length < k && k > 1) continue; const v = dies.reduce((a, x) => a + x.value, 0); if (v > top) { top = v; want = k; } }
+      } else while (want < Math.min(good, 20) && canPay(want + 1)) want++;
+    } else if (legal > 1) want = await ch.chooseNumber({ prompt: `${label}: how many targets? (${per[1]} more for each ${free1 ? 'after the first' : 'one'})`, min: 1, max: Math.min(legal, 20), ai: 1 });
+    c.targetCap = Math.max(1, want || 1);
+    const times = free1 ? c.targetCap - 1 : c.targetCap;
+    if (life) info.targetLife = life * times; else info.extraMana = (info.extraMana || '') + per[1].repeat(times);
+    if (info.targetLife && s.players[pid].life < info.targetLife) throw new Cancelled();
+  }
+  // Splice onto Arcane / onto instant or sorcery: reveal it from your hand, pay its splice cost, and this spell does its text too (the card stays in hand)
+  const hostLine = f.typeLine || d.typeLine || '';
+  if (/\b(?:Instant|Sorcery)\b/.test(hostLine)) for (const h of cardsIn(pid, 'hand')) {
+    const sp = h.iid !== c.iid && ((DB[h.def].faces[0] || {}).oracle || '').match(/(?:^|\n)Splice onto (Arcane|instant or sorcery)(?: ((?:\{[^}]+\})+)|\s*—\s*([^(\n]+?)\.?)\s*(?:\(|\n|$)/i);
+    if (!sp || (/^arcane$/i.test(sp[1]) && !/\bArcane\b/.test(hostLine)) || (sp[3] && !altPayable(pid, c, sp[3]))) continue;
+    if (!(await ch.confirm(label, `Splice ${cardName(h)} onto ${label} (${sp[2] || sp[3]})?`, sp[2] ? { cost: sp[2] } : { aiPick: () => cheapFor(pid, c, sp[3]) }))) continue;
+    if (sp[2]) info.extraMana = (info.extraMana || '') + sp[2]; else if (!(await payOtherCost(pid, sp[3], c, env))) continue;
+    (info.spliced = info.spliced || []).push({ def: h.def, iid: h.iid });
+  }
   const bb0 = altCost(o, 'Buyback'), bb = bb0 && cheaper(bb0, kwCostChange(pid, 'buyback'));
   if (bb && !env.free && (await ch.confirm(label, `Pay buyback ${bb} to return ${label} to your hand?`, { cost: bb }))) {
     info.buyback = true;
@@ -1285,12 +1417,12 @@ async function castSpellInner(pid, iid, opt, env) {
   }
   const rep = altCost(o, 'Replicate');
   if (rep && !env.free) {
-    info.replicate = await ch.chooseNumber({ prompt: `Replicate ${rep}: how many copies?`, min: 0, max: 8, ai: 0 });
+    info.replicate = await ch.chooseNumber({ prompt: `Replicate ${rep}: how many copies?`, min: 0, max: 8, ai: extraTimes(pid, c, f, info, rep, Math.max(0, opponents(pid).flatMap((o) => cardsIn(o, 'battlefield')).length - 1)) });
     for (let k = 0; k < info.replicate; k++) info.extraMana = (info.extraMana || '') + rep;
   }
   const sq = altCost(o, 'Squad');
   if (sq && !env.free) {
-    info.squad = await ch.chooseNumber({ prompt: `Squad ${sq}: how many copies?`, min: 0, max: 6, ai: 0 });
+    info.squad = await ch.chooseNumber({ prompt: `Squad ${sq}: how many copies?`, min: 0, max: 6, ai: extraTimes(pid, c, f, info, sq, 6) });
     for (let k = 0; k < info.squad; k++) info.extraMana = (info.extraMana || '') + sq;
   }
   let off = altCost(o, 'Offspring');
@@ -1342,6 +1474,7 @@ async function castSpellInner(pid, iid, opt, env) {
       if (chosen.reduce((a, i) => a + Math.max(0, power(card(i))), 0) >= need) {
         chosen.forEach((i) => tapPerm(card(i)));
         info.teamwork = true;
+        queueEvent({ type: 'teamworked', iids: [...chosen], pid }); // Agent Maria Hill
         log(pid, `Teamwork: ${chosen.map((i) => nameTag(card(i))).join(', ')} tap${chosen.length === 1 ? 's' : ''}.`);
       }
     }
@@ -1565,6 +1698,7 @@ async function castSpellInner(pid, iid, opt, env) {
   }
   applyPayment(pid, pay, c.iid);
   if (!opt.copy) for (const t of extraPayments(c, null, (d.faces[fIdx] || d.faces[0]).manaCost)) await payOtherCost(pid, t, c, env); // Drought: a Swamp for each black symbol (after they've been tapped for mana)
+  if (info.targetLife) { payLife(pid, info.targetLife, false); log(pid, `${pid === 'p' ? 'You pay' : seatName(pid) + ' pays'} ${info.targetLife} life for ${nameTag(c)}.`); } // Phyrexian Purge
   if (opt.payLife) { payLife(pid, opt.payLife, false); log(pid, `${pid === 'p' ? 'You pay' : seatName(pid) + ' pays'} ${opt.payLife} life for ${nameTag(c)}.`); } // Bolas's Citadel
   // Expend: the total mana spent on spells this turn
   { const sp = (pay.payers || []).length + (pay.special || []).filter((x) => x.kind !== 'delve').length; if (sp && s.ts && s.ts[pid] && !opt.copy) { const b0 = s.ts[pid].expended || 0; s.ts[pid].expended = b0 + sp; for (let k = b0 + 1; k <= b0 + sp; k++) queueEvent({ type: 'expend', pid, n: k }); } }
@@ -2042,7 +2176,7 @@ async function resolveSpell(pid, c, opt, info, env) {
       if (did.length) log(pid, `${nameTag(c)} ${did.join('; ')}.`);
       return;
     }
-    if (opt.mode === 'prototype') c.proto = opt.proto;
+    if (opt.mode === 'prototype') c.proto = { ...opt.proto, def: c.def };
     if (opt.mode === 'impending') c.impending = true;
     // Clone & co.: choose what it copies before it enters
     const preName = cardName(c);
@@ -2131,6 +2265,12 @@ async function resolveSpell(pid, c, opt, info, env) {
   // Throes of Chaos: a spell that's only keywords (cascade, retrace) has nothing left to do as it resolves
   const onlyKw = !did.length && !did.handled && !String(spellText({ ...c, face: fIdx }) || '').trim();
   log(pid, onlyKw ? `${nameTag({ ...c, face: fIdx })} resolves.` : did.length ? `${nameTag({ ...c, face: fIdx })} resolves: ${did.join('; ')}.` : did.handled || did.skipped ? `${nameTag({ ...c, face: fIdx })} resolves, but it does nothing.` : `${nameTag({ ...c, face: fIdx })} resolves — its effect isn't automated, apply it by hand.`);
+  // the spliced cards' text, in order, as part of this spell
+  for (const h of info.spliced || []) {
+    if (G.s !== s) return;
+    const part = { ...c, def: h.def, face: 0, castMode: null }, words = String(spellText(part) || '').split('\n').filter((l) => !/^Splice onto\b/i.test(l)).join('\n'), got = await resolveEffects(words, part, ctx);
+    log(pid, `${nameTag(part)} (spliced)${got.length ? `: ${got.join('; ')}` : ' does nothing'}.`);
+  }
   // Bill Potts: "Whenever you cast an instant or sorcery spell that targets only Bill Potts …, copy that spell"
   {
     const picked = did.picked || [];
@@ -2202,6 +2342,9 @@ async function resolveSpell(pid, c, opt, info, env) {
     }
   } else if (!c.copyCard && card(c.iid).zone !== zoneBefore && ['library', 'hand', 'exile', 'battlefield'].includes(card(c.iid).zone)) { /* its own text already put it there (Approach of the Second Sun) */ }
   else move(c.iid, 'graveyard');
+  // haunt on an instant or sorcery (Cry of Contrition): it's exiled haunting a creature, and does its text again when that creature dies
+  const hm = !c.copyCard && !opt.copy && card(c.iid) && card(c.iid).zone === 'graveyard' && /(?:^|\n)Haunt\b/.test(o) && stripName(o, c).match(/(?:^|\n)When the creature ~ haunts dies, ([^\n]+)/i);
+  if (hm) { const got = await resolveEffects(`haunt target creature: ${hm[1]}`, card(c.iid), ctx); if (got.length) log(pid, `${nameTag(c)} ${got.join('; ')}.`); }
 }
 
 function mergeMutate(c, host, onTop, pid) {
@@ -2595,8 +2738,8 @@ export async function payOtherCost(pid, text, src, env) {
       for (const i of picks) move(i, 'hand');
       continue;
     }
-    if ((m = p.match(/^return (a|an) ([a-z ]+?) you control to its owner's hand$/))) {
-      const pool = cardsIn(pid, 'battlefield').filter((x) => x.iid !== src.iid && matchesFilter(x, m[2]));
+    if ((m = p.match(/^return (a|an) ([a-z ]+?) you control(?: other than (\S+))? to its owner's hand$/))) {
+      const pool = cardsIn(pid, 'battlefield').filter((x) => x.iid !== src.iid && matchesFilter(x, m[2]) && !(m[3] && cardName(x).toLowerCase().startsWith(m[3])));
       if (!pool.length) return false;
       const [pick] = await ch.pickCards({ prompt: `Return a ${m[2]} you control to its owner's hand`, cards: pool.map((x) => x.iid), min: 1, max: 1, purpose: 'bounce', src, aiScore: (x) => -cardValue(x) });
       move(pick, 'hand');
@@ -2799,6 +2942,10 @@ export async function useZoneAbility(pid, iid, ab, env) {
         shuffle(pid);
         if (pick) move(pick, 'hand');
         log(pid, `${seatNameCap(pid)} ${typ}cycle${isAI(pid) ? 's' : ''} ${nameTag(c)}${pick ? ' and find' + (isAI(pid) ? 's' : '') + ' a card' : ''}.`);
+      } else if (!isLand(c) && cardsIn(pid, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && DB[x.def].name === 'Unpredictable Cyclone')) {
+        log(pid, `${pid === 'p' ? 'You cycle' : `${seatNameCap(pid)} cycles`} ${nameTag(c)}.`);
+        const did = await resolveEffects('Unpredictable Cyclone for the cycled card.', c, ctxFor(pid, env));
+        log(pid, `Unpredictable Cyclone: ${did.join('; ')}.`);
       } else {
         draw(pid, 1, true);
         log(pid, `${pid === 'p' ? 'You cycle' : 'The AI cycles'} ${nameTag(c)}.`);
@@ -2810,6 +2957,7 @@ export async function useZoneAbility(pid, iid, ab, env) {
       if (ab.kind === 'forecast' && !(s.step === 'upkeep' && s.active === pid)) return false;
       if (!(await payM(ab.mana))) return false;
       if (ab.kind === 'channel') discardCard(iid);
+      if (!ab.text) { log(pid, `${nameTag(c)} is discarded.`); return true; } // Circling Vultures
       const did = await resolveEffects(ab.text, c, { me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env) });
       log(pid, `${ab.label} — ${nameTag(c)}: ${did.join('; ') || (did.handled || did.skipped ? 'nothing happens' : 'apply by hand')}.`);
       return true;
@@ -2943,9 +3091,17 @@ export async function activateAbility(pid, c, ab, env) {
     if (ts0.firstArtAbility) return 0;
     return cardsIn(pid, 'battlefield').reduce((a, x) => { const mm = oracle(x).match(/The first activated ability of an artifact you activate each turn costs \{(\d+)\} less to activate/i); return a + (mm ? +mm[1] : 0); }, 0);
   };
+  // Professor Hojo: "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate."
+  const hojo = () => {
+    if (!c || s.active !== pid || ab.kind === 'mana' || ab.kind === 'loyalty') return 0;
+    const t = String(ab.text || ''), own = ab.kind === 'equip' || /\btarget (?:[a-z]+ )*creatures? you control\b/i.test(t) || /(?:^|\. |, )(?:Untap |Regenerate )?(?:another )?target creature (?:gets \+|gains |can't be blocked|has )|(?:Untap|Regenerate) (?:another )?target creature\b/i.test(t) && !/an opponent controls/i.test(t);
+    const ts0 = (s.ts && s.ts[pid]) || {};
+    if (!own || ts0.ownAimed) return 0;
+    return cardsIn(pid, 'battlefield').filter((x) => !x.phasedOut && !abilitiesGone(x)).reduce((a, x) => { const mm = oracle(x).match(/The first activated ability you activate during your turn that targets a creature you control costs \{(\d+)\} less to activate/i); if (mm) ts0.ownAimed = true; return a + (mm ? +mm[1] : 0); }, 0);
+  };
   const payM = async (cost, opts = {}) => {
     cost = reducedAbilityCost(pid, c, ab, cost, opts.equipTarget);
-    const less = artLess();
+    const less = artLess() + hojo();
     if (less && cost) {
       let left = less;
       cost = cost.replace(/\{(\d+)\}/, (mm, d) => { const k = Math.max(0, +d - left); left -= +d - k; return k ? `{${k}}` : ''; });
@@ -3083,16 +3239,17 @@ export async function activateAbility(pid, c, ab, env) {
       return true;
     }
     case 'equip':
-    case 'reconfigure': {
-      const pool = cardsIn(pid, 'battlefield').filter((x) => isCreature(x) && x.iid !== c.iid && x.iid !== c.attachedTo && (!ab.filter || matchesFilter(x, ab.filter)) && !attachBan(c, x));
+    case 'reconfigure':
+    case 'fortify': {
+      const pool = cardsIn(pid, 'battlefield').filter((x) => (ab.kind === 'fortify' ? isLand(x) : isCreature(x)) && x.iid !== c.iid && x.iid !== c.attachedTo && (!ab.filter || matchesFilter(x, ab.filter)) && !attachBan(c, x));
       if (ab.kind === 'reconfigure' && c.attachedTo) {
         if (!(await payM(ab.mana))) return false;
-        c.attachedTo = null;
+        c.attachedTo = null; s.bfv = (s.bfv || 0) + 1;
         log(pid, `${nameTag(c)} unattaches and is a creature again.`);
         return true;
       }
-      if (!pool.length) return env.say('No creature to attach to.');
-      const pick = await ch.target({ prompt: `Attach ${name} to which creature?`, candidates: pool.map((x) => x.iid), harm: false, src: c });
+      if (!pool.length) return env.say(`No ${ab.kind === 'fortify' ? 'land' : 'creature'} to attach to.`);
+      const pick = await ch.target({ prompt: `Attach ${name} to which ${ab.kind === 'fortify' ? 'land' : 'creature'}?`, candidates: pool.map((x) => x.iid), harm: false, src: c });
       if (!pick || !pick.iid) throw new Cancelled();
       if (ab.kind === 'equip' && freeFirstEquip(pid)) log(pid, `${seatNameCap(pid)} pay${isAI(pid) ? 's' : ''} {0} rather than the equip cost (first equip ability this turn).`);
       else if (!(await payM(ab.mana, ab.kind === 'equip' ? { equipTarget: card(pick.iid), equip: true } : {}))) throw new Cancelled();
@@ -3108,6 +3265,18 @@ export async function activateAbility(pid, c, ab, env) {
       const pool = cardsIn(pid, 'battlefield').filter((x) => isCreature(x) && !x.tapped && x.iid !== c.iid && (ab.kind !== 'saddle' || !x.attacking));
       if (!pool.length) return env.say('No untapped creatures.');
       const need = ab.n || 0;
+      // Heart of Kiran: "You may remove a loyalty counter from a planeswalker you control rather than pay ~'s crew cost." (an AI does it when its creatures can't)
+      if (ab.kind === 'crew' && /You may remove a loyalty counter from a planeswalker you control rather than pay (?:~|Heart of Kiran)'s crew cost/i.test(oracle(c))) {
+        const pws = cardsIn(pid, 'battlefield').filter((x) => isType(x, 'Planeswalker') && (x.counters || {}).loyalty > 0), short = pool.reduce((a, x) => a + Math.max(0, crewPow(x)), 0) < need;
+        if (pws.length && (await ch.confirm(name, 'Remove a loyalty counter from a planeswalker instead of tapping creatures to crew?', { aiPick: () => short && pws.some((x) => x.counters.loyalty > 2) }))) {
+          const [w] = pws.length > 1 ? await ch.pickCards({ prompt: 'Remove a loyalty counter from which planeswalker?', cards: pws.map((x) => x.iid), min: 1, max: 1, forced: true, purpose: 'cost', src: c, aiScore: (x) => x.counters.loyalty }) : [pws[0].iid];
+          card(w).counters.loyalty--;
+          c.crewedTurn = s.turn; s.bfv = (s.bfv || 0) + 1;
+          log(pid, `${nameTag(c)} is crewed with a loyalty counter from ${nameTag(card(w))}.`);
+          stateBased();
+          return true;
+        }
+      }
       // the AI taps as little as it can: creatures that can't attack well this turn first, and only up to the power it needs
       const aiPicks = () => {
         const order = [...pool].sort((x, y) => {
@@ -3502,7 +3671,7 @@ export async function turnFaceUp(pid, c, env) {
   if (!cost && c.manifested && /Creature/.test(DB[c.def].faces[0].typeLine)) cost = DB[c.def].faces[0].manaCost;
   if (!cost) return env.say("This card can't be turned face up that way.");
   if (m[2] && m[1] !== 'Disguise') cost = cheaper(cost, kwCostChange(pid, 'morph')); // Exiled Doomsayer
-  const p = await env.pay(pid, cost, cardName(real), {});
+  const p = await env.pay(pid, cost, cardName(real), { turnUp: true });
   if (!p) return false;
   applyPayment(pid, p);
   c.faceDown = false;

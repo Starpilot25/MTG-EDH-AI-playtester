@@ -9,7 +9,7 @@ import {
 } from './rules.js';
 import { G, card, cardsIn, opp, casualAI, readCache, cacheTwin, idea } from './state.js';
 import { opponents, isAI, multiplayer } from './state.js';
-import { minBlockers, maxBlockers } from './blockrules.js';
+import { minBlockers, maxBlockers, drawnTo, blockCapacity } from './blockrules.js';
 
 // ------------------------------------------------------------ how dangerous is it?
 export function threat(c) {
@@ -201,6 +201,12 @@ export function planBlocks(defender, attackerIds, opts = {}) {
       blocks[a.iid] = [...(blocks[a.iid] || []), b.iid];
       used.add(b.iid);
     }
+  }
+  // Lure and friends: everything that can block that attacker does
+  for (const a of atk) for (const b of pool) {
+    if (!drawnTo(b, a) || !ok(b, a) || (blocks[a.iid] || []).includes(b.iid) || Object.values(blocks).filter((v) => v.includes(b.iid)).length >= blockCapacity(b)) continue;
+    blocks[a.iid] = [...(blocks[a.iid] || []), b.iid];
+    used.add(b.iid);
   }
   // Berserker's Frenzy: creatures that must block this turn (and, if the caster chose, which attacker)
   for (const b of pool) {

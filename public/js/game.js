@@ -13,13 +13,14 @@ import {
 } from './state.js';
 import { maxHandSize } from './statics.js';
 import { fire, settle, T } from './triggers.js';
+import { stripName, resolveEffects as resolveText } from './effects.js';
 import {
   aiMainPhase, aiChooseAttackers, aiChooseBlocks, aiCleanup, aiKeepHand, aiBottom, aiAttackTargets, aiPrepareCombat, aiPay, aiEnv,
   aiInstantWindow, asSeat,
 } from './ai.js';
 import { emptyPools, castFree, applyPayment, payOtherCost } from './cast.js';
-import { combatDmgOf, cardValue, mustBeBlockedNow } from './rules.js';
-import { tooMany, capAttackers, illegalAttackers, legalizeBlocks, attackUnless, mustBlockEach, extraBlockTargets } from './blockrules.js';
+import { combatDmgOf, cardValue, mustBeBlockedNow, hitBy } from './rules.js';
+import { tooMany, capAttackers, illegalAttackers, legalizeBlocks, attackUnless, mustBlockEach, extraBlockTargets, drawnTo, blockCapacity, plansFor } from './blockrules.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, nextSeat, inGame, seatName } from './state.js';
 import { isGoaded, goadersOf, expireGoads, goadOk, leftOf, rightOf } from './state.js';
 import { extraTurnSkipped, loyaltyAfter } from './replace.js';
@@ -71,9 +72,38 @@ export function aiMulligans() {
   });
 }
 
+// Cards that do something from the opening hand: the Leylines and Gemstone Caverns start on the battlefield, the Chancellors (and Providence,
+// Sphinx of Foresight, Devourer of Destiny) are revealed now and do their thing at the first upkeep or main phase
+export async function openingHands() {
+  const s = G.s, all = seats(), at = all.indexOf(s.first), order = [...all.slice(at), ...all.slice(0, at)];
+  for (const pid of order) for (const c of cardsIn(pid, 'hand')) {
+    const o = stripName((DB[c.def].faces[0] || {}).oracle || '', c);
+    let m = o.match(/(?:^|\n)If (?:~|this card) is in your opening hand( and you're not the starting player)?, you may begin the game with (?:~|it|him|her|them) on the battlefield(?: with an? (\w+) counter on it\. If you do, (exile a card from your hand))?/i);
+    const ask = (q) => (isAI(pid) ? !/your life total becomes/i.test(o) || s.players[pid].life < 26 : T.choosers[pid].confirm(cardName(c), q));
+    if (m) {
+      if ((m[1] && pid === s.first) || !(await ask(`Begin the game with ${cardName(c)} on the battlefield?`))) continue;
+      if (G.s !== s) return;
+      toBattlefield(c.iid, pid);
+      c.sick = false;
+      if (m[2]) addCounters(c, m[2], 1);
+      log(pid, `${pid === 'p' ? 'You begin' : `${aiName(pid)} begins`} the game with ${nameTag(c)} on the battlefield.`);
+      if (m[3]) { const did = await resolveText('Exile a card from your hand.', c, { me: pid, choosers: T.choosers }); log(pid, `${nameTag(c)}: ${did.join('; ')}.`); }
+      continue;
+    }
+    m = o.match(/(?:^|\n)You may reveal (?:~|this card) from your opening hand\. If you do, ([^\n]+)/i);
+    if (!m || !(await ask(`Reveal ${cardName(c)} from your opening hand?`))) continue;
+    if (G.s !== s) return;
+    log(pid, `${pid === 'p' ? 'You reveal' : `${aiName(pid)} reveals`} ${nameTag(c)} from the opening hand.`);
+    const t = m[1].trim(), up = t.match(/^at the beginning of (the|your) first (upkeep|main phase of the game|main phase), (.+)$/i) || (t.match(/^(.+?) at the beginning of (your|the) first upkeep\.?$/i) || []).reduce((r, x, i, a) => (i === 1 ? [a[0], a[2], 'upkeep', a[1]] : r), null);
+    if (up) (s.openers = s.openers || []).push({ pid, iid: c.iid, mine: /your/i.test(up[1]), at: /upkeep/i.test(up[2]) ? 'upkeep' : 'mainPhase', text: up[3] });
+    else if (/^when each opponent casts their first spell of the game, counter that spell unless that player pays \{1\}/i.test(t)) s.players[pid].emblems = [...(s.players[pid].emblems || []), 'Whenever an opponent casts their first spell of the game, counter that spell unless that player pays {1}.']; // Chancellor of the Annex
+  }
+  await settle();
+}
 export async function startPlay() {
   G.s.phase = 'play';
   G.s.turn = 0;
+  { const s = G.s; await openingHands(); if (G.s !== s) return; }
   await beginTurn(G.s.first);
 }
 
@@ -127,6 +157,7 @@ export async function beginTurn(pid) {
   s.combat = null;
   s.lastTs = s.ts; // "if you lost life last turn"
   s.ts = freshTurnStats();
+  s.handAtStart = Object.fromEntries(seats().map((k) => [k, cardsIn(k, 'hand').length])); // Mindstorm Crown
   log('turn', `${pid === 'p' ? 'Your turn' : `${aiName(pid)}'s turn`} ${s.turns[pid]} (round ${Math.ceil(s.turn / (multiplayer() ? seats().length : 2))})${s.extraTurnNow ? ' (extra turn)' : ''}`);
   // grudges fade: what an opponent did to this player a round ago matters less now
   if (s.grudge && s.grudge[pid]) for (const k of Object.keys(s.grudge[pid])) s.grudge[pid][k] *= 0.6;
@@ -307,7 +338,7 @@ export function phasing(pid) {
         delete a.phasedWith;
       }
       log(pid, `${nameTag(c)} phases in.`);
-    } else if (hasKw(c, 'phasing')) {
+    } else if (hasKw(c, 'phasing') || (isLand(c) && seats().flatMap(allOnField).some((x) => !x.phasedOut && x.chosenType && hasSubtype(c, x.chosenType) && /Each land of the chosen type has phasing/.test((DB[x.def].faces[0] || {}).oracle || '')))) { // (Shimmer)
       c.phasedOut = true; queueEvent({ type: 'phasedOut', iid: c.iid, controller: c.controller });
       for (const a of seats().flatMap(allOnField)) if (a.attachedTo === c.iid) {
         a.phasedOut = true;
@@ -353,7 +384,8 @@ async function upkeepKeywords(pid) {
     // echo
     const echo = kwCost(c, 'Echo');
     if (echo && !c.echoPaid) {
-      const cost = echo.mana || DB[c.def].manaCost;
+      // Thick-Skinned Goblin: "You may pay {0} rather than pay the echo cost for permanents you control."
+      const cost = allOnField(pid).some((x) => !x.phasedOut && /You may pay \{0\} rather than pay the echo cost/.test(oracle(x))) ? '{0}' : echo.mana || DB[c.def].manaCost;
       if (await payOrNot(pid, cost, `Pay echo ${cost} for ${cardName(c)}? (Otherwise sacrifice it.)`)) {
         c.echoPaid = true;
         fire({ type: 'echoPaid', iid: c.iid, controller: pid });
@@ -410,14 +442,6 @@ async function upkeepKeywords(pid) {
         log(pid, `${nameTag(c)} is sacrificed (fading).`);
         sacrifice(c.iid);
         continue;
-      }
-    }
-    // impending
-    if (c.impending && (c.counters.time || 0) > 0) {
-      c.counters.time--;
-      if (!c.counters.time) {
-        delete c.impending;
-        log(pid, `${nameTag(c)} is no longer impending — it's a creature now.`);
       }
     }
   }
@@ -544,6 +568,11 @@ async function endStepThings(pid) {
   if (s.monarch === pid) {
     draw(pid, 1, true);
     log(pid, `The monarch (${who(pid)}) draws a card.`);
+  }
+  // impending: a time counter comes off at the beginning of its controller's end step
+  for (const c of allOnField(pid)) if (c.impending && (c.counters.time || 0) > 0) {
+    c.counters.time--;
+    if (!c.counters.time) { delete c.counters.time; delete c.impending; s.bfv = (s.bfv || 0) + 1; log(pid, `${nameTag(c)} is no longer impending — it's a creature now.`); }
   }
   for (const c of seats().flatMap(allOnField)) {
     if (!c.endOfTurn || c.zone !== 'battlefield') continue;
@@ -1264,6 +1293,7 @@ function legalTargetsFor(cb) {
 
 // Odric, Master Tactician: is the attacking player choosing the blocks this combat?
 function odricActive(attackerPid) {
+  if (plansFor('choose')) return true; // Invasion Plans
   const o = G.s.odric;
   return !!o && o.pid === attackerPid && o.turn === G.s.turn && o.n === ((G.s.combatNo || {})[attackerPid] || 0);
 }
@@ -1666,7 +1696,7 @@ function applyCombat(attackers, blocks, defender, targets = {}) {
         t.counters.defense = Math.max(0, (t.counters.defense || 0) - ev.amount);
         t.lastDamagedBy = ev.controller;
         lines.push(`${nameTag(src)} deals ${ev.amount} to ${nameTag(t)}`);
-      } else if (isCreature(t)) t.damage += ev.amount;
+      } else if (isCreature(t)) { t.damage += ev.amount; hitBy(t, src, ev.amount); }
       continue;
     }
     if (ev.type !== 'player') continue;
@@ -1891,6 +1921,15 @@ async function aiCombat(pid = 'ai') {
     if (Object.values(cb.blocks).some((v) => v.includes(b.iid))) continue;
     cb.blocks[b.provokedBy] = [...(cb.blocks[b.provokedBy] || []), b.iid];
     log('p', `${nameTag(b)} is provoked into blocking.`);
+  }
+  // Lure and friends: everything of yours that can block that attacker does
+  for (const a of atMe) for (const b of cardsIn('p', 'battlefield')) {
+    const ac = card(a);
+    if (!ac || !isCreature(b) || b.tapped || !drawnTo(b, ac) || (cb.blocks[a] || []).includes(b.iid) || !canBlock(b, ac)) continue;
+    const on = Object.keys(cb.blocks).filter((k) => cb.blocks[k].includes(b.iid)), free = on.find((k) => !(card(k) && drawnTo(b, card(k))));
+    if (on.length >= blockCapacity(b)) { if (!free) continue; cb.blocks[free] = cb.blocks[free].filter((x) => x !== b.iid); }
+    cb.blocks[a] = [...(cb.blocks[a] || []), b.iid];
+    log('p', `${nameTag(b)} has to block ${nameTag(ac)}.`);
   }
   // creatures that must block this combat (Tolsimir's Wolf, Berserker's Frenzy): put them in if they could block
   for (const b of cardsIn('p', 'battlefield')) {

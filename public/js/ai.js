@@ -21,7 +21,7 @@ import { threat, planBlocks, planAttack, scoreAttack, fight, pumpOf, evasive, li
 import {
   manaSources, castOptions, castSpell as castThrough, effectiveCost, landOptions, playLand as playLandThrough, landsAllowed,
   activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk, landsFrom, linkedOk, reducedAbilityCost, freeFirstEquip,
-  castFree as castFreeThrough,
+  xPays, castFree as castFreeThrough,
 } from './cast.js';
 import { seats, opponents, isAI, multiplayer, inGame, seatName, seatHooks } from './state.js';
 import { nextSeat } from './state.js';
@@ -144,7 +144,7 @@ export async function aiPay(pid, cost, label, opts = {}) {
   const fixed = opts.xFixed !== undefined ? opts.xFixed : most ? aimedX(opts.xText, most.x, pid, opts.self && card(opts.self)) ?? undefined : undefined;
   if (hasX && opts.xOnly) { // "Spend only black mana on X"
     const xs = (cost.match(/\{X\}/g) || []).length, base = cost.replace(/\{X\}/g, '');
-    for (let x = fixed !== undefined ? fixed : opts.xFixed !== undefined ? opts.xFixed : 20; x >= (fixed !== undefined ? fixed : 1); x--) { const p = payCost(base + opts.xOnly.repeat(x * xs), src, { extraGeneric: opts.extraGeneric || 0 }); if (p) return { ...p, x }; }
+    for (let x = fixed !== undefined ? fixed : opts.xFixed !== undefined ? opts.xFixed : 20; x >= (fixed !== undefined ? fixed : 1); x--) { for (const w of xPays(opts.xOnly, x * xs)) { const p = payCost(base + w, src, { extraGeneric: opts.extraGeneric || 0 }); if (p) return { ...p, x }; } }
     return null;
   }
   if (!hasX) return payCostKeep(cost, src, { extraGeneric: opts.extraGeneric || 0, waterbend: opts.waterbend || 0, self: opts.self }, pid);
@@ -745,7 +745,7 @@ function scoreSpellRaw(c, pay, opt = {}) {
   if (opt.mode === 'overload' || opt.mode === 'awaken') s += 4;
   if (opt.mode === 'flashback' || opt.mode === 'escape' || opt.mode === 'foretold' || opt.mode === 'plotted' || opt.mode === 'impulse' || opt.mode === 'hideaway') s += 1; // card advantage
   if (opt.mode === 'impulse' && c.mayPlayUntil === G.s.turn) s += 3; // use it or lose it
-  if (opt.mode === 'prototype') s -= 1;
+  if (opt.mode === 'prototype' || opt.mode === 'impending' || opt.mode === 'warp') s -= 1;
   return s;
 }
 
@@ -820,7 +820,7 @@ function targetsAvailable(text, c) {
 
 // Modes the AI knows how to use well.
 const AI_MODES = new Set(['normal', 'back', 'adventure', 'fuse', 'flashback', 'escape', 'foretold', 'plotted', 'impulse', 'hideaway', 'fromGraveyard',
-  'mayhem', 'gyPermit', 'handPermit', 'disturb', 'aftermath', 'prototype', 'surge', 'spectacle', 'prowl', 'freerunning', 'overload', 'awaken', 'bestow', 'harmonize', 'omen', 'coram', 'freecast', 'retrace']);
+  'mayhem', 'gyPermit', 'handPermit', 'disturb', 'aftermath', 'prototype', 'surge', 'spectacle', 'prowl', 'freerunning', 'overload', 'cleave', 'mtmte', 'impending', 'warp', 'awaken', 'bestow', 'harmonize', 'omen', 'coram', 'freecast', 'retrace']);
 
 // Every way the AI could cast something right now, best option per card.
 function options(filter = () => true) {

@@ -36,6 +36,7 @@ import { aiChooser, aiMaybeCounter, aiMaybeCounterTrigger, aiPay, aiEnv, seatCho
 import {
   manaSources, castOptions, castSpell, castFree, timingOk, effectiveCost, displayCost, manaLifeGain, topAccess, gyLandsOk, isLibraryTop, landOptions, landsFrom, linkedOk, playLand, landsAllowed, applyPayment, poolSym, tagPoolSym,
   castOnlyWhy, sorceryTime, activateAbility, useZoneAbility, turnFaceUp, companionToHand, loyaltyUsesLeft, instantLoyalty,
+  xPays,
 } from './cast.js';
 import { T, fire, settle, triggersOf } from './triggers.js';
 import { DUNGEONS, venture, takeInitiative } from './dungeon.js';
@@ -655,7 +656,7 @@ function statusLine(pid) {
   const pool = (s.pool && s.pool[pid]) || [];
   if (pool.length) {
     const lim = pool.map(poolSym).filter((p) => p.onlyFor);
-    const tip = `Floating mana (empties between steps)${lim.length ? ` — ${lim.length} restricted: only for ${[...new Set(lim.map((p) => (p.onlyFor === 'abilities' ? 'abilities' : p.onlyFor === 'artifactOrAbility' ? 'artifact spells and abilities' : p.onlyFor === 'fromExile' ? 'spells from exile' : p.onlyFor === 'spells' ? 'spells (not abilities)' : p.onlyFor === 'notHand' ? 'abilities and spells not cast from your hand' : p.onlyFor + ' spells')))].join(', ')}` : ''}`;
+    const tip = `Floating mana (empties between steps)${lim.length ? ` — ${lim.length} restricted: only for ${[...new Set(lim.map((p) => (/^if:/.test(p.onlyFor) ? p.onlyFor.slice(3).replace(/^(?:to cast|to|on) /, '') : p.onlyFor === 'abilities' ? 'abilities' : p.onlyFor === 'artifactOrAbility' ? 'artifact spells and abilities' : p.onlyFor === 'fromExile' ? 'spells from exile' : p.onlyFor === 'spells' ? 'spells (not abilities)' : p.onlyFor === 'notHand' ? 'abilities and spells not cast from your hand' : p.onlyFor + ' spells')))].join(', ')}` : ''}`;
     // grouped by color with a count: {C}×3 {G}×2 — restricted mana shown separately with a dashed ring
     const groups = new Map();
     for (const x of pool) {
@@ -668,7 +669,7 @@ function statusLine(pid) {
     const order = ['W', 'U', 'B', 'R', 'G', 'C', 'ANY'];
     const pips = [...groups.values()].sort((a, b) => !!a.only - !!b.only || order.indexOf(a.col) - order.indexOf(b.col)).map((g) => {
       const label = g.col === 'ANY' ? '✦' : g.col;
-      const only = g.only ? ` — only for ${g.only === 'abilities' ? 'abilities' : g.only === 'artifactOrAbility' ? 'artifact spells and abilities' : g.only === 'fromExile' ? 'spells from exile' : g.only === 'spells' ? 'spells (not abilities)' : g.only === 'notHand' ? 'abilities and spells not cast from your hand' : g.only + ' spells'}` : '';
+      const only = g.only ? ` — only for ${/^if:/.test(g.only) ? g.only.slice(3).replace(/^(?:to cast|to|on) /, '') : g.only === 'abilities' ? 'abilities' : g.only === 'artifactOrAbility' ? 'artifact spells and abilities' : g.only === 'fromExile' ? 'spells from exile' : g.only === 'spells' ? 'spells (not abilities)' : g.only === 'notHand' ? 'abilities and spells not cast from your hand' : g.only + ' spells'}` : '';
       return `<span class="pool-pip${g.only ? ' only' : ''}" title="${esc(`${g.n} ${g.col === 'ANY' ? 'mana of any color' : '{' + g.col + '}'}${only}`)}"><span class="ms ms-${g.col.toLowerCase()}">${label}</span>${g.n > 1 ? `<i>×${g.n}</i>` : ''}</span>`;
     }).join('');
     bits.push(`<span class="st pool" title="${esc(tip)}"><b>Floating ${pool.length}</b>${pips}</span>`);
@@ -2149,12 +2150,12 @@ async function playerPay(pid, cost, label, opts = {}) {
       const base = payCost(cost.replace(/\{X\}/g, ''), src, { extraGeneric: extra, waterbend: opts.waterbend || 0 });
       const used = base ? base.payers.length + base.special.length : 0;
       let max = base ? Math.floor((totalMana(src) - used) / xs) : 0;
-      if (opts.xOnly) while (max > 0 && !payCost(cost.replace(/\{X\}/g, '') + opts.xOnly.repeat(max * xs), src, { extraGeneric: extra })) max--; // "Spend only black mana on X"
+      if (opts.xOnly) while (max > 0 && !xPays(opts.xOnly, max * xs).some((w) => payCost(cost.replace(/\{X\}/g, '') + w, src, { extraGeneric: extra }))) max--; // "Spend only black mana on X"
       const v = await askNumber(`Choose X for ${label}`, Math.max(0, max), { min: 0, hint: `Your untapped mana can pay up to X = ${Math.max(0, max)}.` });
       if (v === null) return null;
       x = v;
     }
-    pay = payCostKeep(cost.replace(/\{X\}/g, '') + (opts.xOnly || '').repeat(x * xs), src, { extraGeneric: extra + (opts.xOnly ? 0 : x * xs), waterbend: opts.waterbend || 0, self: opts.self }, 'p');
+    pay = payCostKeep(cost.replace(/\{X\}/g, '') + (opts.xOnly ? xPays(opts.xOnly, x * xs).find((w) => payCost(cost.replace(/\{X\}/g, '') + w, src, { extraGeneric: extra })) || '' : ''), src, { extraGeneric: extra + (opts.xOnly ? 0 : x * xs), waterbend: opts.waterbend || 0, self: opts.self }, 'p');
   } else {
     // Phyrexian mana you could pay with mana: ask whether to pay 2 life instead
     let phyLife = 0;
@@ -2407,8 +2408,8 @@ async function floatMana(c, m0) {
   let m = m0 || manaAbility(c);
   // Shrine of the Forsaken Gods: the plain ability or the bigger, restricted one
   if (m.alts && m.alts.length) {
-    const all = [m, ...m.alts];
-    const k = await playerChooser.choose({ prompt: `Tap ${cardName(c)} for…`, options: all.map((x) => ({ label: (x.colors.length > 1 ? `${x.amount > 1 ? x.amount + ' mana' : 'One mana'} of any of ${x.colors.map((q) => '{' + q + '}').join('')}` : `${'{' + (x.colors[0] || 'C') + '}'}`.repeat(x.amount || 1)) + (x.onlyFor ? ` (only for ${x.onlyFor} spells)` : '') })), aiPick: () => 0 });
+    const all = [m, ...m.alts].filter((x) => x.amount > 0 && x.colors.length);
+    const k = all.length === 1 ? 0 : await playerChooser.choose({ prompt: `Tap ${cardName(c)} for…`, options: all.map((x) => ({ label: (x.colors.length > 1 ? `${x.amount > 1 ? x.amount + ' mana' : 'One mana'} of any of ${x.colors.map((q) => '{' + q + '}').join('')}` : `${'{' + (x.colors[0] || 'C') + '}'}`.repeat(x.amount || 1)) + (x.onlyFor ? (/^if:/.test(x.onlyFor) ? ` (only ${x.onlyFor.slice(3)})` : ` (only for ${x.onlyFor} spells)`) : '') })), aiPick: () => 0 });
     if (k === null || k === undefined || k < 0) return;
     m = { ...m, ...all[k], alts: undefined };
   }
@@ -2888,7 +2889,7 @@ function menuForCard(c, x, y) {
       for (const ab of abs) {
         const short = cardName(c).split(',')[0];
         const label = (ab.kind === 'loyalty' ? `${ab.label}: ${ab.text}`
-          : ab.kind === 'equip' ? `Equip ${ab.mana}` : ab.kind === 'reconfigure' ? `Reconfigure ${ab.mana}`
+          : ab.kind === 'equip' ? `Equip ${ab.mana}` : ab.kind === 'reconfigure' ? `Reconfigure ${ab.mana}` : ab.kind === 'fortify' ? `Fortify ${ab.mana}`
           : ab.kind === 'crew' ? `Crew ${ab.n}` : ab.kind === 'saddle' ? `Saddle ${ab.n}` : ab.kind === 'station' ? 'Station (tap creatures)'
           : ab.kind === 'craft' ? `Craft ${ab.mana} (exile ${ab.more ? ab.min + '+' : ab.min} ${ab.filter}s)` : ab.kind === 'levelup' ? `Level up ${ab.mana}` : ab.kind === 'classlevel' ? `${ab.mana}: Level ${ab.level}`
           : `${ab.costText}: ${ab.text}`).replace(/~/g, short);

@@ -28,6 +28,7 @@ node --no-warnings tools/dev/ignored-endings.mjs       # sentence endings nobody
 node --no-warnings tests/games/soak.mjs 501 10 12 2    # random-deck AI games: seed, games, rounds, AI seats
 node --no-warnings tests/pool/play-all.mjs 0/2         # play every card (run 0/2 and 1/2 side by side)
 node --no-warnings tests/games/arena.mjs 77 12 casual  # AI vs AI on precons, to measure an AI change
+node tests/games/in-app.cjs http://localhost:5173 4 smart 100 1 3   # whole games in the real app (needs playwright): run before shipping an AI or screen change
 npm run ship "Title" "note 1" "note 2"                 # version bump, patch notes, manifest, commit, push
 ```
 
@@ -53,11 +54,12 @@ npm run ship "Title" "note 1" "note 2"                 # version bump, patch not
 3. Fix the general rule when other cards share the wording; use `CARD_FX` only for a true one-off.
 4. `npm run test:cards`, then the full suite before shipping.
 
-Traps seen before: regexes without `^` and `$` matching half a condition; splitting on "or" inside "2 or less"; `G.s` is replaced on a new game, so don't hang hooks on `G`; "coverage" only means a spell, trigger or activated ability is recognised. It says nothing about ongoing text ("Creatures you control …", "You may play …"): use `dead-lines.mjs` for that, and check what a card actually does. A loose regex such as `untap (.+)` can swallow a second instruction ("… and after this phase, there is an additional combat phase").
+Traps seen before: the tests don't load `ui.js`, which hangs its own things on the engine (`T.choosers` is a getter there), so an AI change can pass every test and still freeze the app: play it with `in-app.cjs`; regexes without `^` and `$` matching half a condition; splitting on "or" inside "2 or less"; `G.s` is replaced on a new game, so don't hang hooks on `G`; "coverage" only means a spell, trigger or activated ability is recognised. It says nothing about ongoing text ("Creatures you control …", "You may play …"): use `dead-lines.mjs` for that, and check what a card actually does. A loose regex such as `untap (.+)` can swallow a second instruction ("… and after this phase, there is an additional combat phase").
 
 ## To do
 - Small starter bug: some log lines show a raw `~` instead of the card's name (Supernatural Stamina: `gains +2/+0, "when ~ dies, …"`).
-- Providence can't be revealed from the opening hand.
+- `dead-lines.mjs` has been run over the whole pool once. Most of what it still flags is harmless (it can't see choices, attack costs or cast conditions), so test a card before changing code. Run it on new sets.
+- Every keyword has been played from start to finish once (`tests/cards/mechanics.test.mjs`, `ongoing.test.mjs`). Known gaps: banding and "bands with other", dice rerolls (Monitor Monitor, Xenosquirrels), Illusionary Mask, Bludgeon Brawl, Land Equilibrium, Trove of Temptation, draft-only text (Cogwork Librarian and friends).
 - "Coverage" says 98.4%, not counting ongoing text; keep checking popular cards for wrong behaviour, not just missing text.
 - Cards from outside the game find nothing; sticker sheets and Attraction lights are random.
 - Bigger ideas, none started: 60-card 1v1, accounts and shared decks with online multiplayer, website hosting, a full code review, a new installer with the `server.js` security change.

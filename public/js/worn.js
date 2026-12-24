@@ -13,7 +13,7 @@ const tidy = (s) => s.trim().replace(/\.$/, '').replace(/^(?!as long as)[A-Z][\w
 // "gets +2/+2 for each … and has flying and "…"" → { p, t, each, kws, text }, or null when there's nothing of the sort in it
 function gives(body) {
   const quotes = [...body.matchAll(/"([^"]+)"/g)].map((q) => q[1].replace(/,$/, '.')), b = body.replace(/"[^"]*"/g, '¤');
-  const pt = b.match(/\bgets (?:an additional )?([+-]\d+)\/([+-]\d+)(?: for each (.+?))?(?=,? and (?:has|have|can|is|loses)\b|$|,)/i), kws = [];
+  const pt = b.match(/\bgets (?:an additional )?([+-]\d+)\/([+-]\d+)(?: for each (.+?))?(?=,? and (?:has|have|can|is|loses|all creatures)\b|$|,)/i), kws = [];
   for (let part of b.split(/\b(?:has|have|gains?)\b/i).slice(1)) {
     part = part.split(/,? and (?:is|are|can't|attacks|loses|gets)\b|, (?:is|can't|attacks)\b|\.|¤/i)[0];
     for (const k of kwList(part.toLowerCase().trim().replace(/(?:,|\band)\s*$/, ''))) if (GRANTABLE.test(k)) kws.push(k);
@@ -91,11 +91,22 @@ export function hostCond(cond, src, host) {
 }
 export function hostCondOk(c, src, host) { return c.unless !== undefined ? hostCond(c.unless, src, host) === false : hostCond(c.cond, src, host) === true; }
 // "for each …" on an Aura or Equipment: some count things on the creature wearing it
+let snowDeep = false;
 export function hostCount(each, src, host) {
   const e = each.toLowerCase().replace(/\.$/, '').replace(/^the /, '');
   let m;
   const mine = () => seats().flatMap((p) => G.s.players[p].zones.battlefield.map((i) => G.s.cards[i])).filter((c) => c && !c.phasedOut);
   if (/^(?:its mana value|equipped creature's mana value)$/.test(e)) return DB[host.def].cmc || 0;
+  if ((m = e.match(/^half the number of (.+?), rounded (up|down)$/))) { const k = (countPhrase(src.controller, m[1], helpers, src.iid) || 0) / 2; return m[2] === 'up' ? Math.ceil(k) : Math.floor(k); } // Aspect of Wolf
+  // Snowblind: X snow lands of the defending player (while it attacks) or of its controller; Y is X, but it never kills by itself
+  if (/^snowblind [xy]$/.test(e)) {
+    if (snowDeep) return 0;
+    const at = host.attacking && G.s.combat && (G.s.combat.targets || {})[host.iid], tc = at && G.s.cards[at], who = !at ? host.controller : tc ? tc.protector || tc.controller : at;
+    const x = mine().filter((c) => c.controller === who && /\bSnow\b/.test(helpers.typeLine(c)) && /\bLand\b/.test(helpers.typeLine(c))).length;
+    if (/x$/.test(e)) return x;
+    snowDeep = true;
+    try { return Math.max(0, Math.min(x, helpers.toughness(host) - 1)); } finally { snowDeep = false; }
+  }
   if ((m = e.match(/^(aura|equipment|aura and equipment) attached to it$/))) return mine().filter((c) => c.attachedTo === host.iid && m[1].split(' and ').some((k) => helpers.hasSubtype(c, k[0].toUpperCase() + k.slice(1)))).length;
   if ((m = e.match(/^exiled card's (power|toughness|mana value)$/))) { const x = Object.values(G.s.cards).find((c) => c.zone === 'exile' && (c.exiledWith === src.iid || c.exiledWithSrc === src.iid || c.exiledLinked === src.iid || c.exiledBy === src.iid)); return x ? (m[1] === 'mana value' ? DB[x.def].cmc : +DB[x.def].faces[0][m[1]]) || 0 : 0; }
   if (/ in its controller's (?:hand|graveyard)$/.test(e)) return countPhrase(host.controller, e.replace(/its controller's/, 'your'), helpers, host.iid) || 0;

@@ -4,7 +4,7 @@ import {
   DB, parseDecklist, importFromUrl, resolveDeck, legendaryCandidates, secondCandidates, canPair, wantsPair, SAMPLE_DECKS, PRECON_DECKS,
   listSaved, saveDeck, deleteSaved, deckToText, fetchHooks, loadStats,
 } from './data.js';
-import { G, newGame, cardsIn, move, log, esc, emit } from './state.js';
+import { G, newGame, cardsIn, move, draw, log, esc, emit } from './state.js';
 import { loadDungeons } from './dungeon.js';
 import { voiceSupported, speak, stopSpeaking } from './voice.js';
 import { run, aiMulligans, mulligan, bottomCount, startPlay } from './game.js';
@@ -481,7 +481,7 @@ function initSetup() {
       })
       .join('');
     $('.in-paste', el).value = store.get(pid + ':paste', '');
-    $('.in-sample', el).value = store.get(pid + ':sample', { p: 'gruul', ai: 'golgari', ai2: 'izzet', ai3: 'korvold' }[pid]);
+    $('.in-sample', el).value = store.get(pid + ':sample', { p: 'gruul', ai: 'angels', ai2: 'krakens', ai3: 'equipment' }[pid]);
     if (!$('.in-sample', el).value) $('.in-sample', el).selectedIndex = 0;
     const precons = Object.entries(PRECON_DECKS);
     const sets = [...new Set(precons.map(([, v]) => v.set || 'Other'))];
@@ -698,11 +698,20 @@ function mulliganDialog() {
     <div class="btns">
       <button class="primary" id="keep">Keep ${keepCount}</button>
       <button id="mull">Mulligan${nextFree ? ' (free)' : ''}</button>
+      ${hand.some((c) => DB[c.def].name === 'Serum Powder') ? '<button id="powder">Exile this hand with Serum Powder and draw that many</button>' : ''}
     </div>`, { wide: true, noClose: true });
   $('#keep', dlg).addEventListener('click', () => {
     const n = bottomCount('p');
     if (n > 0) return bottomDialog(n);
     finishMulligans();
+  });
+  // Serum Powder: "you may exile all the cards from your hand, then draw that many cards"
+  if ($('#powder', dlg)) $('#powder', dlg).addEventListener('click', () => {
+    const ids = cardsIn('p', 'hand').map((c) => c.iid);
+    ids.forEach((i) => move(i, 'exile'));
+    draw('p', ids.length, true);
+    render();
+    mulliganDialog();
   });
   $('#mull', dlg).addEventListener('click', () => {
     mulligan('p');

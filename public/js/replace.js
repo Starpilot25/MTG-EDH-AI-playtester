@@ -1,7 +1,7 @@
 // Standing replacement and prevention effects: "If … would …, instead …", "Prevent all … damage that would be dealt to …", "Double all damage …".
 // Everything is read from the card's own line, so cards that share a wording work the same way.
 import { DB } from './data.js';
-import { G, card, cardsIn, zoneOf, seats, opponents, queueEvent, genericTokenDef, addCounters, changeLife } from './state.js';
+import { G, card, cardsIn, zoneOf, seats, opponents, queueEvent, genericTokenDef, addCounters, changeLife, log, nameTag, move } from './state.js';
 import { typeLine, isCreature, isType, hasSubtype, hasKw, power, colorsOf, SELF_PREVENT, helpers } from './rules.js';
 import { costWord, countPhrase } from './statics.js';
 import { evalCond, stripName, subtypeWords } from './effects.js';
@@ -103,6 +103,11 @@ export function damageInstead(amt, src, victimPid, opts = {}) {
     if ((q = l.match(/^(.*) while ((?:there are|it has|you have|you're|you control) [^,]+?)(,.*)$/i))) { if (!holds(q[2].replace(/^it has/i, '~ has'), ctl, x)) continue; l = q[1] + q[3]; }
     if ((q = l.match(/^(.*?) during your turn$/i))) { if (G.s.active !== ctl) continue; l = q[1]; }
     if ((q = l.match(/ as long as (.+?)\. otherwise, (prevent .+)$/i))) { if (!x.attachedTo || hostCond(q[1], x, card(x.attachedTo)) !== false) continue; l = q[2]; } // Armament of Nyx
+    if (/^prevent all damage that would be dealt to a creature by another creature if they share a color$/i.test(l)) { if (v && isCreature(v) && src && src.zone === 'battlefield' && isCreature(src) && src.iid !== v.iid && colorsOf(src).some((k) => colorsOf(v).includes(k))) last.push(() => 0); continue; } // Well-Laid Plans
+    if (/^if an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead$/i.test(l)) { if (!v && victimPid === ctl && src && src.zone !== 'battlefield' && /\b(?:Instant|Sorcery)\b/.test((DB[src.def].faces[src.face || 0] || {}).typeLine || '') && colorsOf(src).includes(x.chosenColor)) last.push((n) => { notes.push(['harsh judgment', x, ctl, n]); return 0; }); continue; }
+    // Rock Hydra: a +1/+1 counter comes off for each 1 damage prevented
+    if (/^for each 1 damage that would be dealt to (?:~|this creature), if it has a \+1\/\+1 counter on it, remove/i.test(l)) { if (v && v.iid === x.iid) last.push((n) => { const k = Math.min(n, (x.counters || {})['+1/+1'] || 0); if (k) notes.push(['remove that many +1/+1 counters from ~', x, ctl, k]); return n - k; }); continue; }
+    if (/^as long as ~ is attacking, prevent all damage deserts would deal to ~/i.test(l) || (x.attacking && /^prevent all damage deserts would deal to (?:~|this creature)/i.test(l))) { if (v && v.iid === x.iid && x.attacking && src && hasSubtype(src, 'Desert')) last.push(() => 0); continue; } // Camel
     // "Prevent all combat damage that would be dealt to and dealt by enchanted creature"
     if ((q = l.match(/^prevent all (combat |noncombat )?damage that (?:would be dealt to and dealt by|would be dealt to|would be dealt by|this creature would deal to|~ would deal to) (.+)$/i))) {
       const kind = (q[1] || '').trim().toLowerCase();
@@ -112,7 +117,8 @@ export function damageInstead(amt, src, victimPid, opts = {}) {
       if (own) { if (src && src.iid === x.iid && to(rest, x, ctl)) last.push(() => 0); continue; }
       if (both) { if (from(rest, x, ctl) || to(rest, x, ctl)) last.push(() => 0); continue; }
       if (by) { if (from(rest, x, ctl)) last.push(() => 0); continue; }
-      if (bySrc && /^creatures (?:it's blocking|blocking it)$/i.test(bySrc)) { const bl = (G.s.combat || {}).blocks || {}; if (!src || !(/it's blocking/.test(bySrc) ? (bl[src.iid] || []).includes(x.iid) : (bl[x.iid] || []).includes(src.iid))) continue; }
+      if (bySrc && /^spells that target it$/i.test(bySrc)) { if (!src || src.zone === 'battlefield' || !/\b(?:any )?target\b/i.test((DB[src.def].faces[src.face || 0] || DB[src.def].faces[0]).oracle || '')) continue; } // Bronze Horse
+      else if (bySrc && /^creatures (?:it's blocking|blocking it)$/i.test(bySrc)) { const bl = (G.s.combat || {}).blocks || {}; if (!src || !(/it's blocking/.test(bySrc) ? (bl[src.iid] || []).includes(x.iid) : (bl[x.iid] || []).includes(src.iid))) continue; }
       else if (bySrc && !from(bySrc, x, ctl)) continue;
       if (to(rest, x, ctl)) last.push(() => 0);
       continue;
@@ -163,6 +169,7 @@ export function damageInstead(amt, src, victimPid, opts = {}) {
 function aside(side, x, ctl, k, victim, victimPid, src) {
   let q;
   let s = side.trim().replace(/\.$/, '');
+  if (s === 'harsh judgment') return queueEvent({ type: 'runText', iid: src.iid, pid: ctlOf(src), why: 'Harsh Judgment', text: `~ deals ${k} damage to you.` });
   if ((q = s.match(/^(remove that many .+?), then give each player a rad counter for each .+$/i))) { s = q[1]; queueEvent({ type: 'runText', iid: x.iid, pid: ctl, why: 'instead of damage', text: `each player gets ${k} rad counters` }); } // Bloatfly Swarm
   if ((q = s.match(/^(?:instead )?(put|remove) (that many|an?|one) (\S+) counters? (?:on|from) (.+?)(?: for each 1 damage prevented this way)?$/i))) {
     const each = / for each 1 damage/i.test(s), c = /^(?:~|this |him|her)/i.test(q[4]) ? x : /^(?:that creature|it)$/i.test(q[4]) ? victim || x : x;
@@ -309,6 +316,7 @@ export function tokenChoices(pid) {
     const first = /^the first time you would create one or more tokens (?:each turn|during each of your turns)/i.test(line);
     if (first && (((G.s.tokenFirst || {})[pid] || {}).turn === G.s.turn || (/during each of your turns/i.test(line) && G.s.active !== pid))) continue;
     if ((q = line.match(/that many tokens that are copies of (enchanted|equipped) (?:creature|permanent)/i))) { const h = x.attachedTo && card(x.attachedTo); if (h && h.zone === 'battlefield') out.push({ src: x, label: `copies of ${DB[h.def].name}`, copy: h.iid }); } else if (/choose a creature other than ~ and create that many tokens that are copies of that creature/i.test(line)) out.push({ src: x, label: 'copies of a creature', pick: true });
+    else if (/^if you would create one or more tokens, you may create that many Clue tokens instead$/i.test(line)) out.push({ src: x, label: 'Clue tokens', def: genericTokenDef(0, 0, 'Clue'), val: 2.5 }); // Flitwing
     else if ((q = line.match(/^if you would create one or more tokens, you may instead create that many (.+?) creature tokens(?: with (\w+))? or that many (.+?) creature tokens(?: with (\w+))?$/i))) for (const [w, k] of [[q[1], q[2]], [q[3], q[4]]]) { const m = w.match(/^(\d+)\/(\d+) (\w+) (.+)$/); if (m) out.push({ src: x, label: `${m[1]}/${m[2]} ${m[4]}${k ? ` with ${k}` : ''}`, def: genericTokenDef(+m[1], +m[2], m[4], [COL[m[3].toLowerCase()]], { keywords: k ? [k] : [] }), val: +m[1] + +m[2] }); } else if (/^if you would create one or more tokens, you may create that many Clue tokens instead/i.test(line)) out.push({ src: x, label: 'Clues', def: genericTokenDef(0, 0, 'Clue'), val: 2 });
   }
   return out;
@@ -435,6 +443,11 @@ export function drawInstead(pid, exempt, ts) {
       return { text: what.replace(/ instead$/i, ''), by: x, say: what.replace(/ instead$/i, '') };
     }
     if ((q = l.match(/^if you would draw a card while you have no cards in hand, (?:instead )?(?:you )?draw two cards(?: and you lose (\d+) life)?/i))) { if (hand) continue; if (q[1]) changeLife(pid, -q[1], false); return { mult: 2, why: [x] }; }
+    if (/^if you would draw a card, reveal the top card of your library instead\. If it's a creature card, put it into your graveyard\. Otherwise, draw a card/i.test(l)) { // Enduring Renewal
+      const top = empty ? null : G.s.cards[zoneOf(pid, 'library').slice(-1)[0]];
+      if (!top || !/\bCreature\b/.test(DB[top.def].faces[0].typeLine || '')) continue;
+      log(pid, `${nameTag(x)}: ${nameTag(top)} is a creature card, so it goes to the graveyard.`); move(top.iid, 'graveyard'); return { skipQuietly: true };
+    }
     if (/^if you would draw a card, exile the top two cards of your library instead\. You may play those cards this turn/i.test(l)) return { exileTop: 2, by: x };
     if (/^if you would draw a card, exile the top card of your library face down instead/i.test(l)) return { exileTop: 1, faceDown: true, by: x };
     if (/^if you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until/i.test(l)) return empty ? null : { text: 'choose land or nonland. reveal cards from the top of your library until you reveal a card of the chosen kind. put that card into your hand and the rest on the bottom of your library in a random order', by: x, say: 'choose land or nonland and dig for one' };
@@ -459,7 +472,7 @@ export function drawCollector(pid, n) {
 export const angelSaves = (pid) => (rules(/^if your life total would be reduced to 0 or less, instead transform (?:this creature|~) and your life total becomes (\d+)/i).filter((r) => r.ctl === pid && r.x && DB[r.x.def].faces.length > 1 && !(r.x.face > 0)).map((r) => ({ x: r.x, life: +r.m[1] }))[0]) || null;
 // "If this creature would be destroyed, regenerate it" (Mossbridge Troll); "If enchanted land would be destroyed, instead sacrifice this Aura and that land gains indestructible …"
 export function destroyInstead(c) {
-  for (const { x, m } of rules(/^if (~|this creature|enchanted land) would be destroyed, (regenerate it|instead sacrifice this aura and that land gains indestructible)/i)) {
+  for (const { x, m } of rules(/^if (~|this creature|enchanted land) would be destroyed, (regenerate it|instead sacrifice (?:this aura|~) and that land gains indestructible)/i)) {
     if (/^enchanted/i.test(m[1]) ? x && x.attachedTo === c.iid : x && x.iid === c.iid) return /regenerate/i.test(m[2]) ? { regen: true } : { aura: x };
   }
   return null;
