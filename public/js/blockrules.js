@@ -7,7 +7,7 @@ import { matchesFilter, evalCond, subtypeWords } from './effects.js';
 import { rules } from './bans.js';
 
 const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, 'ninety-nine': 99 };
-const RULE = /can block (?:an additional|any number)|by more than one creature|except by (?:three|four|five|six|seven) or more|(?:attack|block) alone|only attack alone/i;
+const RULE = /can block (?:an additional|any number)|by more than one creature|except by (?:three|four|five|six|seven) or more|(?:attack|block) alone|only attack alone|by exactly one creature/i;
 const bf = (pid) => G.s.players[pid].zones.battlefield.map((i) => G.s.cards[i]).filter((c) => c && !c.phasedOut);
 
 // permanents that hand these rules to other creatures (Brave the Sands, Familiar Ground, Echo Circlet)
@@ -106,7 +106,7 @@ function fitsOne(b, p, a) {
   }
   return null;
 }
-const EVADE = /can't be blocked|can't block/;
+const EVADE = /can't be blocked|can't (?:attack or )?block/;
 const evadeSeen = new Map();
 // the sentences of a card that say who can't block whom, read once per text
 function evadeLines(text) {
@@ -114,7 +114,7 @@ function evadeLines(text) {
   if (v) return v;
   v = [];
   for (const line of text.replace(/\([^)]*\)/g, '').split('\n')) {
-    if (!EVADE.test(line) || /^(?:When|Whenever|At |\{|[−+\d]|•|Until)/.test(line) || /this turn|until end of turn|target |: /.test(line)) continue;
+    if (!EVADE.test(line) || /^(?:When|Whenever|At |\{|[−+\d]|•|Until)/.test(line) || /this turn|until end of turn|target |: /.test(line.replace(/(can't be blocked (?:if|as long as) [^.]*?) this turn(?=\.|$)/, '$1'))) continue;
     for (const s0 of line.split(/(?<=\.)\s+/)) {
       let s = s0.replace(/\.$/, '').replace(/^[^—.]{1,40} — /, ''), when = '', m;
       if (!EVADE.test(s)) continue;
@@ -124,13 +124,13 @@ function evadeLines(text) {
       if ((m = s.match(/^Creatures with power less than the number of ([A-Z]\w+?)s you control can't block (?:this creature|it|~)$/))) { v.push({ group: '', lands: m[1], when }); continue; }
       if (/^Your opponents can't block with creatures with (even|odd) mana values$/.test(s)) { v.push({ group: 'all', by: `creatures with ${/even/.test(s) ? 'even' : 'odd'} mana values`, foes: true, when }); continue; }
       if ((m = s.match(/^(.+?) (?:gets? [^,.]*? and |has [^.]*? and |have [^.]*? and )?can't be blocked(?: (except by|by) (.+?))?(?: (as long as|if|unless) (.+))?$/))) {
-        const who = m[1], self = /^(?:this creature|~|it|he|she)$/i.test(who) || !/creature|you control|^(?:[A-Z][a-z]+s)$/.test(who);
+        const who = m[1], self = /^(?:this creature|~|it|he|she)$/i.test(who) || !(/creature|you control/i.test(who) || /^[A-Z][a-z]+s$/.test(who));
         if (/more than one creature|or more creatures$/.test(m[3] || '')) continue;
         v.push({ group: self ? '' : who, by: m[2] === 'by' ? m[3] : '', except: m[2] === 'except by' ? m[3] : '', when: when || (m[4] && m[4] !== 'unless' ? m[5] : ''), unless: m[4] === 'unless' ? m[5] : '' });
         continue;
       }
       if ((m = s.match(/^(.+?) can't (?:attack or )?block(?: (.+))?$/)) && !/^(?:enchanted|equipped) /i.test(m[1]) && !/^(?:unless|if|alone|as long)/.test(m[2] || '')) {
-        const self = /^(?:this creature|~)$/i.test(m[1]) || !/creature|you control|opponents control|^(?:[A-Z][a-z]+s)$/.test(m[1]);
+        const self = /^(?:this creature|~)$/i.test(m[1]) || !(/creature|you control|opponents control/i.test(m[1]) || /^[A-Z][a-z]+s$/.test(m[1])); // Bower Passage: "Creatures with flying can't block creatures you control"
         if (/ unless |^a\b/.test(m[2] || '')) continue;
         if (self && !m[2]) continue; // "~ can't block": rules.js
         v.push({ blocker: self ? '' : m[1], what: m[2] || '', when });
@@ -150,6 +150,7 @@ export function inGroup(c, group, src) {
   if (/ your opponents control\b/.test(g)) { if (!opponents(src.controller).includes(c.controller)) return false; g = g.replace(/ your opponents control\b/, ''); }
   g = g.toLowerCase().trim();
   let m;
+  if ((m = g.match(/^creatures that are (enchanted|equipped)$/))) g = `${m[1]} creatures`; // Infiltrator's Magemark, Song of Serenity
   if ((m = g.match(/^creatures with power or toughness (\d+) or less$/))) return power(c) <= +m[1] || toughness(c) <= +m[1];
   if (/^creatures with counters on them$/.test(g)) return Object.values(c.counters || {}).some((v) => v > 0);
   if ((m = g.match(/^creatures with ([+-]1\/[+-]1|[a-z]+) counters on them$/))) return ((c.counters || {})[m[1]] || 0) > 0;
@@ -245,7 +246,7 @@ export function minBlockers(a) {
 }
 export function maxBlockers(a) {
   if (a.oneBlockerTurn === G.s.turn) return 1;
-  return linesFor(a).some((s) => /can't be blocked by more than one creature/i.test(s)) ? 1 : 99;
+  return linesFor(a).some((s) => /can't be blocked by more than one creature|must be blocked by exactly one creature if able/i.test(s)) ? 1 : 99;
 }
 const alone = (c, what) => linesFor(c).some((s) => (what === 'attack' ? /can't attack (?:or block )?alone/i : /can't (?:attack or )?block alone/i).test(s) && !(/ unless (?:he|she|it) has an? \+1\/\+1 counter/i.test(s) && (c.counters || {})['+1/+1'] > 0));
 
@@ -336,6 +337,8 @@ export function legalizeBlocks(blocks, note) {
     if (ac && blocks[a].length && blocks[a].length < minBlockers(ac)) { for (const b of blocks[a]) load[b]--; if (note) note(`${DB[ac.def].name} needs ${minBlockers(ac)} or more blockers.`); blocks[a] = []; }
     if (!blocks[a].length) delete blocks[a];
   }
+  // Tromokratis: "can't be blocked unless all creatures defending player controls block it"
+  for (const a of Object.keys(blocks)) { const ac = card(a); if (ac && /can't be blocked unless all creatures defending player controls block it/i.test(oracle(ac)) && card(blocks[a][0]) && bf(card(blocks[a][0]).controller).some((x) => isCreature(x) && !blocks[a].includes(x.iid))) { if (note) note(`${DB[ac.def].name} can't be blocked unless every creature blocks it.`); delete blocks[a]; } }
   for (const c of groupCaps('block')) { // Silent Arbiter, Dueling Grounds: the first blockers declared stay
     const seen = new Set();
     for (const a of Object.keys(blocks)) { blocks[a] = blocks[a].filter((b) => { if (!seen.has(b) && seen.size >= c.n) { if (note) note(`${c.x ? DB[c.x.def].name : 'An emblem'}: no more than ${c.n === 1 ? 'one creature' : 'two creatures'} can block each combat.`); return false; } seen.add(b); return true; }); if (!blocks[a].length) delete blocks[a]; }

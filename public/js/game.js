@@ -4,7 +4,7 @@
 // "at the beginning of the next end step" clean-ups (dash, blitz, unearth, warp, mobilize…).
 import { DB } from './data.js';
 import {
-  oracle, hasSubtype, isCreature, hasKw, power, toughness, combatDamage, canBlock, isLand, isType, kwCost, canAttack, mustAttack, face, parseCost, typeLine,
+  oracle, hasSubtype, isCreature, hasKw, power, toughness, combatDamage, canBlock, isLand, isType, kwCost, kwNum, canAttack, mustAttack, face, parseCost, typeLine,
 } from './rules.js';
 import {
   G, card, cardsIn, allOnField, zoneOf, move, draw, log, nameTag, aiSlaved, untapAll, cleanupDamage, stateBased, shuffle, opp, checkLoss,
@@ -22,7 +22,7 @@ import { combatDmgOf, cardValue, mustBeBlockedNow } from './rules.js';
 import { tooMany, capAttackers, illegalAttackers, legalizeBlocks, attackUnless, mustBlockEach, extraBlockTargets } from './blockrules.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, nextSeat, inGame, seatName } from './state.js';
 import { isGoaded, goadersOf, expireGoads, goadOk, leftOf, rightOf } from './state.js';
-import { extraTurnSkipped } from './replace.js';
+import { extraTurnSkipped, loyaltyAfter } from './replace.js';
 import { rules, untapCaps, staysTapped, transformBan, stepSkipped } from './bans.js';
 import { hostLock } from './worn.js';
 import { attackTaxOf, attackBan, combatCosts, costSum } from './combatcost.js';
@@ -1658,7 +1658,7 @@ function applyCombat(attackers, blocks, defender, targets = {}) {
       const t = card(ev.to);
       if (!t || t.zone !== 'battlefield') continue;
       if (isType(t, 'Planeswalker')) {
-        t.counters.loyalty = Math.max(0, (t.counters.loyalty || 0) - ev.amount);
+        t.counters.loyalty = loyaltyAfter(t, ev.amount);
         lines.push(`${nameTag(src)} deals ${ev.amount} to ${nameTag(t)}`);
       } else if (isType(t, 'Battle')) {
         t.counters.defense = Math.max(0, (t.counters.defense || 0) - ev.amount);
@@ -1683,6 +1683,7 @@ function applyCombat(attackers, blocks, defender, targets = {}) {
       lines.push(`${nameTag(src)} deals ${ev.amount}`);
     }
     s.ts[ev.controller].damagedOpp = true;
+    { const x = src; if (x && x.def) s.ts[ev.controller].hitBy = [...(s.ts[ev.controller].hitBy || []), { types: typeLine(x).split('—').slice(1).join(' ').trim(), all: hasKw(x, 'changeling'), cmd: !!x.isCommander }]; } // prowl, freerunning
     if (ev.amount > 0 && multiplayer() && isAI(victim)) {
       s.grudge = s.grudge || {};
       s.grudge[victim] = s.grudge[victim] || {};
@@ -1709,9 +1710,8 @@ function applyCombat(attackers, blocks, defender, targets = {}) {
       if (s.rebuke && s.rebuke.some((x) => x.turn === s.turn && x.pid === victim)) import('./effects.js').then((m) => m.rebukeCheck(card(ev.from), victim));
       // toxic N / poisonous N: extra poison on top of the damage
       const o = oracle(src);
-      const tox = o.match(/\bToxic (\d+)/i);
-      const psn = o.match(/\bPoisonous (\d+)/i);
-      const extra = (tox ? +tox[1] : 0) + (psn ? +psn[1] : 0);
+      void o;
+      const extra = kwNum(src, 'toxic') + kwNum(src, 'poisonous'); // (its own and what others give it: Karumonix, Virulent Sliver)
       if (extra) {
         dpl.poison += extra;
         lines.push(`${nameTag(src)} adds ${extra} poison`);

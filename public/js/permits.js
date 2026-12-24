@@ -89,10 +89,10 @@ export function topOptions(pid, c, f0, cost) {
 const LINKED = /^(?:[^".:]*, |(?:Each|That) player may [^".]*?, and )?(?:You|Each player|that player|they) may [^".:]*?\b(?:play|cast)\b[^".:]*?(?:exiled with (?:~|it\b|this [A-Za-z]+)|they exiled with|surveilled this turn)/i;
 const linkText = new Map();
 // the lines of a card that let someone play linked cards (emblems too: Tibalt)
-const COUNTED = /^(?:During your turn, )?you may play cards you don't own with (\w+) counters on them from exile/i; // Tinybones, Bauble Burglar
+const COUNTED = /^(?:During your turn, )?(?:you may play cards you don't own with (\w+) counters on them from exile|you may play lands and cast spells from among cards you own in exile with (\w+) counters on them|you may cast spells from among cards in exile your opponents own with (\w+) counters on them|you may play lands and cast noncreature spells from among cards you exiled that have (\w+) counters on them)/i; // Tinybones, Bauble Burglar
 function linkLines(text, x) {
   let v = linkText.get(text);
-  if (!v) linkText.set(text, (v = /exiled with|surveilled this turn|counters on them from exile/.test(text) ? (x ? linesOf(x) : [text]).map((l) => l.replace(/^You may look at (?:the )?cards exiled with (~|this [a-z]+), and you may (.+?) from among those cards/i, 'You may $2 from among cards exiled with $1').replace(/^Each player may look at cards they exiled with (~|this [a-z]+), and they may (.+?) from among those cards/i, 'Each player may $2 from among cards they exiled with $1')).filter((l) => (LINKED.test(l) || COUNTED.test(l)) && !/^(?:When|Whenever|At |Until|•|[IVX]+(?:, [IVX]+)* — |\{)/.test(l)) : []));
+  if (!v) linkText.set(text, (v = /exiled with|surveilled this turn|counters on them from exile|in exile with \w+ counters on them|opponents own with \w+ counters|that have \w+ counters on them/.test(text) ? (x ? linesOf(x) : [text]).map((l) => l.replace(/^You may look at (?:the )?cards exiled with (~|this [a-z]+), and you may (.+?) from among those cards/i, 'You may $2 from among cards exiled with $1').replace(/^Each player may look at cards they exiled with (~|this [a-z]+), and they may (.+?) from among those cards/i, 'Each player may $2 from among cards they exiled with $1')).filter((l) => (LINKED.test(l) || COUNTED.test(l)) && !/^(?:When|Whenever|At |Until|•|[IVX]+(?:, [IVX]+)* — |\{)/.test(l)) : []));
   return v;
 }
 const linkedTo = (c, x) => [c.exiledWith, c.exiledLinked, c.exiledWithSrc, c.exiledBy].includes(x.iid);
@@ -102,6 +102,7 @@ const oracleOf = (x) => (DB[x.def].faces[x.face || 0] || DB[x.def].faces[0]).ora
 export function linkedPermits(pid, c) {
   if (!G.s || !['exile', 'graveyard'].includes(c.zone)) return [];
   const out = [], mv = DB[c.def].cmc || 0;
+  if (c.zone === 'exile' && c.owner === pid && !c.faceDown && /(?:^|\n)You may cast this card from exile\.?(?:$|\n)/i.test(DB[c.def].faces[0].oracle || '')) out.push({ src: c.iid, name: '', land: false, spell: true }); // Eternal Scourge, Misthollow Griffin
   for (const owner of seats()) {
     const from = [...cardsIn(owner, 'battlefield').filter((x) => !x.phasedOut && !x.faceDown && !abilitiesGone(x)).map((x) => ({ x, lines: linkLines(oracle(x), x) })),
       ...(G.s.players[owner].emblems || []).filter((e) => /exiled with/.test(e)).map((e) => ({ x: null, lines: linkLines(e, null) }))];
@@ -117,7 +118,7 @@ export function linkedPermits(pid, c) {
       if ((m = op.rest.match(/^If ([^,]+), /i))) { if (!holds(m[1], src)) continue; op.rest = op.rest.slice(m[0].length); }
       const ck = op.rest.match(COUNTED);
       if (ck) {
-        if (c.zone === 'exile' && c.owner !== pid && ((c.counters || {})[ck[1]] || 0) > 0) { const isL = /\bLand\b/.test((DB[c.def].faces[0].typeLine || '').split('—')[0]); out.push({ src: src.iid, name: cardName(x), land: isL, spell: !isL, anyMana: /mana of any (?:type|color)/i.test(op.rest) }); }
+        if (c.zone === 'exile' && (ck[2] ? c.owner === pid : ck[3] ? opponents(pid).includes(c.owner) && !/\bLand\b/.test(DB[c.def].faces[0].typeLine || '') : ck[4] ? (c.exiledByPid || c.exiledBy || pid) === pid && !/\bCreature\b/.test(DB[c.def].faces[0].typeLine || '') : c.owner !== pid) && ((c.counters || {})[ck[1] || ck[2] || ck[3] || ck[4]] || 0) > 0) { const isL = /\bLand\b/.test((DB[c.def].faces[0].typeLine || '').split('—')[0]); out.push({ src: src.iid, name: cardName(x), land: isL, spell: !isL, anyMana: /mana of any (?:type|color)/i.test(op.rest) }); }
         continue;
       }
       const first = op.rest.split(/\. /)[0], here = first.match(/\b(play|cast)\b(.*?)(?:from among |cards exiled with|cards? they exiled)(.*)$/i);
@@ -195,8 +196,11 @@ export function gravePermits(pid, c) {
     out.push({ self: true, spell: true, name: '', ...howPaid(rest), ...ridersOf(rest), ...(more ? { more } : {}) });
   }
   for (const src of cardsIn(pid, 'battlefield')) {
-    if (src.phasedOut || src.faceDown || abilitiesGone(src) || !/from your graveyard/.test(oracle(src))) continue;
-    for (const line of linesOf(src)) {
+    if (src.phasedOut || src.faceDown || abilitiesGone(src) || !/from your graveyard|from among cards in your graveyard/.test(oracle(src))) continue;
+    for (const line0 of linesOf(src)) {
+      // Raul, Kagha, Banon: "… from among cards in your graveyard that were milled this turn"
+      const am = line0.match(/ from among cards in your graveyard that were (milled this turn|put there from your library this turn|put there from anywhere other than the battlefield this turn)/i), line = am ? line0.replace(am[0], ' from your graveyard') : line0;
+      if (am && !(/battlefield/i.test(am[1]) ? c.gyTurn === G.s.turn && c.fromBfTurn !== G.s.turn : c.milledTurn === G.s.turn)) continue;
       if (/^(?:When|Whenever|At |Until|•|\{|[+−-]?[\dX]+:|[IVX]+(?:, [IVX]+)* — )|^[^"]*: |outside the game/.test(line) || !/\bmay (?:play|cast)\b[^.]*from your graveyard/i.test(line)) continue;
       const op = opened(line, src);
       if (!op) continue;

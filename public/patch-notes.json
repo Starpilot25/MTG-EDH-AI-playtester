@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.3.450",
+    "title": "Dozens more cards do what they say",
+    "notes": [
+      "Conspire now works, both on cards that have it and when Raiding Schemes, Wort or Rassilon gives it to your spells.",
+      "Bring to Light and Power of Persuasion now play themselves, with nothing left to do by hand.",
+      "Blocking rules fixed: Bower Passage, Masako the Humorless, Gwafa Hazid, Nacatl War-Pride, Nimble Trapfinder, Tromokratis and Infiltrator's Magemark.",
+      "Bonuses fixed: Garland, Narfi, The Third Doctor, Curse of Death's Hold, Ruxa, Steel of the Godhead and Murkfiend Liege.",
+      "Costs fixed: Myth Unbound, The Scarlet Witch, Ranar, New Perspectives and Momo. Asmoranomardicadaistinaculdacar can no longer be cast for free.",
+      "Planeswalkers fixed: Kasmina and Nicol Bolas, Dragon-God share loyalty abilities properly, and Deification protects your chosen type.",
+      "Rare rules now count: Phyrexian Unlife, Everlasting Torment, Melira, Zilortha, Skullbriar keeping its counters, and Wilt-Leaf Liege when an opponent makes you discard it.",
+      "Lands and Auras fixed: abilities that Auras give to lands work, along with Rootpath Purifier, Riftstone Portal and Dune Chanter."
+    ]
+  },
+  {
     "version": "1.3.449",
     "title": "The rules on the table finally count",
     "notes": [

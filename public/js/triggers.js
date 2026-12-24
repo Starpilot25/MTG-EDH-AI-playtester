@@ -32,7 +32,8 @@ function interveningIfFails(hit, ev) {
 }
 import { damagePlayer, damagePermanent } from './effects.js';
 import { OLD_SETS } from './oldsets.js';
-import { manaAbility, colorsOf } from './rules.js';
+import { manaAbility, colorsOf, grantsOf, helpers } from './rules.js';
+import { countPhrase } from './statics.js';
 import { venture, takeInitiative } from './dungeon.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame } from './state.js';
 import { isGoaded, noteBend, noteExert } from './state.js';
@@ -284,7 +285,7 @@ function parseTriggerLines(text, speed) {
       if (speed < 4) continue;
       line = line.replace(/^Max speed — /i, '');
     }
-    line = line.replace(/^[A-Z~][A-Za-z0-9',.!?&\-:/ ~]{1,40} — (?=When|At|Whenever|As )/, ''); // ability words: "Landfall — …", "Allons-y! — …"
+    line = line.replace(/^[A-Z~\d][\p{L}0-9',.!?&\-:/ ~]{1,40} — (?=When|At|Whenever|As )/u, ''); // ability words: "Landfall — …", "Allons-y! — …"
     // "is put into a graveyard from the battlefield" said of a creature is "dies" (Boggart Shenanigans, Nether Traitor)
     line = line.replace(/^Whenever (another (?:[A-Z][\w-]+|creature|nontoken creature)) you control is put into (?:a|your) graveyard from the battlefield, /, 'Whenever $1 you control dies, ')
       .replace(/^Whenever another creature is put into your graveyard from the battlefield, /, 'Whenever another creature you own dies, ');
@@ -734,6 +735,8 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
         add('p:combatDamageAll', q[2], { pred: (c, ev) => { if (ev.controller !== c.controller) return false; const hit = Object.entries(ev.players || {}).filter(([v, srcs]) => opponents(c.controller).includes(v) && srcs.some((x) => card(x.iid) && hasSubtype(card(x.iid), sub))); return hit.length > 0 && { amount: hit.length }; } });
         continue;
       }
+      // Danny Pink: "Whenever one or more counters are put on ~ for the first time each turn, draw a card."
+      if ((q = line.match(/^Whenever one or more counters are put on ~ for the first time each turn, (.+)$/i))) { add('p:counterPut', q[1], { pred: (c, ev) => { if (ev.iid !== c.iid || !(ev.n > 0) || c.firstAnyCtr === G.s.turn) return false; c.firstAnyCtr = G.s.turn; return true; } }); continue; }
       // U.S.S. Enterprise-D: "Whenever one or more charge counters are put on ~ for the first time each turn, …"
       if ((q = line.match(/^Whenever one or more ([a-z+\/0-9-]+) counters are put on ~ for the first time each turn, (.+)$/i))) {
         const kind = q[1].toLowerCase();
@@ -2093,6 +2096,8 @@ function keywordTriggersRaw(c) {
     return [`becomes renowned (+${kwNum(c, 'Renown')} counters)`];
   }, 'Renown', { self: true });
   if (kwNum(c, 'Frenzy')) t('unblocked', `~ gets +${kwNum(c, 'Frenzy')}/+0 until end of turn`, { self: true });
+  // Avenger of the Fallen: "Mobilize X, where X is the number of creature cards in your graveyard"; Infantry Shield: "has menace and mobilize X, where X is its power"
+  { const worn = Object.values(G.s ? G.s.cards : {}).find((x) => x.attachedTo === c.iid && x.zone === 'battlefield' && /creature has [^.\n]*mobilize X, where X is its power/i.test(oracle(x))), q = oracle(c).match(/(?:^|\n)Mobilize X, where X is ([^.(\n]+)/i); if (worn || q) t('attacks', `create X 1/1 red Warrior creature tokens tapped and attacking, where X is ${worn ? "~'s power" : q[1].trim()}. sacrifice them at the beginning of the next end step`, { self: true }); }
   if (kwNum(c, 'Mobilize')) t('attacks', `create ${kwNum(c, 'Mobilize')} 1/1 red Warrior creature tokens tapped and attacking. sacrifice them at the beginning of the next end step`, { self: true });
   // Myriad: "Whenever this creature attacks, for each opponent other than defending player, you may create a token that's a copy of
   // this creature that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat."
@@ -2301,14 +2306,16 @@ function keywordTriggersRaw(c) {
       card(c.iid).chosenColor = cols[k] || 'G';
       return [`chooses ${names[k] || 'green'}`];
     }, 'Choose a color', { self: true, asEnters: true });
-  if (/\bExtort\b/.test(o)) f('cast', async () => {
+  // Pontiff of Blight gives it to the others; each instance triggers on its own
+  for (let k = (o.match(/(?:^|\n|, )extort\b(?! \()/gi) || []).length + [...(c.grants || []), ...grantsOf(c)].filter((g) => g === 'extort').length; k > 0; k--) f('cast', async () => {
     if (!T.payMana) return [];
     const paid = await T.payMana(c.controller, '{W/B}', `Extort (${cardName(c)})`);
     if (!paid) return [];
     const opps = opponents(c.controller);
-    for (const def of opps) G.s.players[def].life -= 1;
-    G.s.players[c.controller].life += opps.length;
-    return [`extorts ${opps.length}`];
+    let n = 0;
+    for (const def of opps) { const was = G.s.players[def].life; changeLife(def, -1); n += Math.max(0, was - G.s.players[def].life); }
+    if (n) changeLife(c.controller, n);
+    return [`extorts ${n}`];
   }, 'Extort', { spell: '', mine: true });
   if (hasKw(c, 'exploit')) f('enters', async (ctx) => {
     const cands = cardsIn(c.controller, 'battlefield').filter(isCreature);
@@ -2438,11 +2445,13 @@ function keywordTriggersRaw(c) {
   // Firebending N: "Whenever this creature attacks, add {R} N times. This mana lasts until end of combat."
   // also when it's been given firebending (Sozin's Comet: "Each creature you control gains firebending 5 until end of turn.")
   const fbGranted = [...(c.eotGrants || []), ...(c.grants || [])].map((g) => String(g).match(/^firebending (\d+)$/i)).filter(Boolean).map((m) => +m[1]);
-  if (/(?:^|\n|, )Firebending (\d+)/i.test(o) || fbGranted.length) f('attacks', async () => {
+  const fbIf = / has firebending \d+ as long as /i.test(o);
+  if (/(?:^|\n|, )Firebending (?:\d+|X\b)/i.test(o) || fbIf || fbGranted.length) f('attacks', async () => {
     const live = card(c.iid) || c;
     const more = [...(live.eotGrants || []), ...(live.grants || [])].map((g) => String(g).match(/^firebending (\d+)$/i)).filter(Boolean).reduce((a, m) => a + +m[1], 0);
-    const k = (+(o.match(/(?:^|\n|, )Firebending (\d+)/i) || [])[1] || 0) + more;
-    if (!k) return [];
+    let k = (+(o.match(/(?:^|\n|, )Firebending (\d+)/i) || [])[1] || 0) + more + (/(?:^|\n|, )Firebending X, where X is /i.test(o) ? Math.max(0, countPhrase(live.controller, stripName(o, live).match(/Firebending X, where X is (?:the number of )?([^.(\n]+)/i)[1].trim().toLowerCase(), helpers, live.iid) || 0) : 0); // Fire Lord Zuko
+    if (!k && !(fbIf && kwNum(live, 'firebending'))) return [];
+    if (fbIf) k += kwNum(live, 'firebending');
     addMana(c.controller, Array(k).fill('R'));
     noteBend(c.controller, 'firebend');
     return [`adds ${'{R}'.repeat(k)} (until end of combat)`];
@@ -3519,7 +3528,7 @@ async function specialEvent(ev) {
       }
     } else if (ev.kind === 'leng') {
       const x = card(ev.iid);
-      if (x && x.zone === 'graveyard' && (await c_.confirm('Library of Leng', `Put ${cardName(x)} on top of your library instead of into your graveyard?`, { aiPick: () => !isLand(x) }))) { move(ev.iid, 'library'); log(pid, `Library of Leng: ${pid === 'p' ? 'you put' : `${seatName(pid)} puts`} the discarded card on top of ${pid === 'p' ? 'your' : 'their'} library.`); }
+      if (x && x.zone === 'graveyard' && (await c_.confirm('Library', `Put ${cardName(x)} on top of your library instead of into your graveyard?`, { aiPick: () => !isLand(x) }))) { move(ev.iid, 'library'); log(pid, `${pid === 'p' ? 'You put' : `${seatName(pid)} puts`} the discarded card on top of ${pid === 'p' ? 'your' : 'their'} library.`); }
     } else if (ev.kind === 'zur') {
       // the card is revealed; another player may pay 2 life to put it into the graveyard
       const [i] = libTop(pid, 1);

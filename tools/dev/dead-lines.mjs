@@ -3,6 +3,7 @@
 // (types, sizes, keywords, mana, costs, what may be cast, attacked, blocked or targeted) and the outcome of a scripted series of events is compared.
 // A line that makes no difference probably does nothing. (Some need a situation these boards don't have, so read the card before changing code.)
 //   node --no-warnings tools/dev/dead-lines.mjs 0/2          half of the pool (run 0/2 and 1/2 side by side)
+//   node --no-warnings tools/dev/dead-lines.mjs 0/2 5000     the same, skipping the first 5000 cards (they are in order of popularity)
 //   node --no-warnings tools/dev/dead-lines.mjs "Card Name"  one card, showing what the line changes
 import * as T from '../../tests/lib.mjs';
 import { DB } from '../../public/js/data.js';
@@ -120,10 +121,10 @@ function staticLines(f, kws) {
   });
 }
 const arg = process.argv[2] || '0/1', one = !/^\d+\/\d+$/.test(arg), [pi, pn] = one ? [0, 1] : arg.split('/').map(Number);
-const works = new Set();
+const works = new Set(), from = +process.argv[3] || 0;
 let k = 0, n = 0;
 for (const q of T.pool) {
-  if (one ? q.name !== arg : k++ % pn !== pi) continue;
+  if (one ? q.name !== arg : k++ % pn !== pi || k <= from) continue;
   const f0 = (q.card_faces || [q])[0];
   if (/Instant|Sorcery/.test(f0.type_line) || !f0.oracle_text) continue;
   const id = T.id(q.name), d = DB[id], lines = staticLines(d.faces[0], d.keywords || []);

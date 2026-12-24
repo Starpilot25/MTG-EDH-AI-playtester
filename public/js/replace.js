@@ -375,6 +375,13 @@ export function graveyardInstead(c, from) {
 // "If a nontoken creature would enter and it wasn't cast, exile it instead" (Containment Priest)
 export const uncastExiled = (c) => !c.token && /\bCreature\b/.test((DB[c.def].faces[c.face || 0] || DB[c.def].faces[0]).typeLine || '') && (rules(/^if a nontoken creature would enter and it wasn't cast, exile it instead/i)[0] || {}).x;
 
+// Deification: "if damage dealt to a planeswalker you control of the chosen type would result in all loyalty counters on it being removed, instead all but one of those counters are removed"
+export function loyaltyAfter(c, amt) {
+  const had = (c.counters || {}).loyalty || 0, left = Math.max(0, had - amt);
+  if (left > 0 || had < 1) return left;
+  return rules(/^if damage dealt to an? .{0,40}?planeswalker you control(?: of the chosen type)? would result in all loyalty counters/i)
+    .some(({ x, ctl }) => x && x.chosenType && c.controller === ctl && hasSubtype(c, x.chosenType) && cardsIn(ctl, 'battlefield').some((y) => isCreature(y))) ? 1 : left;
+}
 // ------------------------------------------------------------ everything else that happens "instead"
 // mill: Bruvac (twice), The Water Crystal (plus four)
 export function millInstead(pid, n) {

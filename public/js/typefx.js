@@ -30,6 +30,7 @@ function kinds(phrase, r, plus) {
     if (/^(?:and|colorless)$/.test(l)) { if (l === 'colorless') r.colors = []; continue; }
     if (COL[l]) { cols.push(COL[l]); continue; }
     if (l === 'legendary') { r.legendary = true; continue; }
+    if (l === 'snow') { r.snow = true; continue; } // Glittering Frost, Rimefeather Owl
     const s = l.replace(/s$/, '');
     if (CARD[s]) { adds.push(CARD[s]); continue; }
     if (/^[A-Z]/.test(w)) { subs.push(sing(w)); continue; }
@@ -51,7 +52,9 @@ export function readTypeLine(line0) {
   const same = /\. The same is true for (.+)$/.exec(line);
   if (same) line = line.slice(0, same.index);
   line = line.replace(/\. (?:They're|It's|They are) still (?:lands|a land)$/, '').replace(/ that are still lands$| that's still a (?:land|planeswalker)$/, '').replace(/"[^"]*"/g, '¤').replace(/\bthat are enchanted\b/g, 'that\u00a0are\u00a0enchanted');
-  const r = { add: [], subAdd: [], kws: [], elsewhere: !!same || /spells you control|cards you own that aren't on the battlefield/.test(line) };
+  const elsewhere0 = / and land cards you own that aren't on the battlefield/.test(line); // Dune Chanter
+  line = line.replace(/ and land cards you own that aren't on the battlefield/, '').replace(/( in addition to its other types) and it has annihilator \d+$/, '$1');
+  const r = { add: [], subAdd: [], kws: [], elsewhere: elsewhere0 || !!same || /spells you control|cards you own that aren't on the battlefield/.test(line) };
   if ((m = line.match(/^As long as ([^,]+), (.+)$/))) { r.cond = m[1]; line = m[2]; } else if ((m = line.match(/^During (your turn|turns other than yours), (.+)$/))) { r.cond = m[1] === 'your turn' ? "it's your turn" : "it's not your turn"; line = m[2]; }
   line = line.replace(/^(?:it|he|she)'s (?=an? )/, 'it is '); // "As long as Arixmethes has a slumber counter on it, it's a land"
   if (r.cond && /enchanted|equipped/i.test(r.cond) && /^(?:it|he|she) /.test(line)) return null; // about the creature wearing it: worn.js

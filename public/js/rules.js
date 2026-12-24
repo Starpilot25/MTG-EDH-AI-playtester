@@ -7,7 +7,7 @@ import { covers, readTypeLine, BASICS, sing } from './typefx.js';
 import { hostCondOk, hostCount, hostLock, wornBanned } from './worn.js';
 import { grantedLines, cardLines, anyCardGiver, anyGiver, sharedKws, depth as grantDepth } from './grants.js';
 import { damageInstead, damageTaker, damagePid } from './replace.js';
-import { manaBanned, costBan, keywordBan, noPreventing, treasureKept } from './bans.js';
+import { rules as standing, manaBanned, costBan, keywordBan, noPreventing, treasureKept } from './bans.js';
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
 const COLOR_WORDS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
@@ -135,6 +135,7 @@ function areTypes(g, inst, fx) {
   if (r.chosen === 'set' && chosen) put({ subSet: chosen });
   if (r.chosen === 'second' && g.src.chosenType2) put({ subSet: g.src.chosenType2 }); // Illusionary Terrain
   if (r.subSet !== undefined) put({ subSet: r.subSet });
+  if (r.snow) put({ snow: true });
   // all in one step: after "becomes a creature" the sentence may no longer describe it ("noncreature artifacts …")
   if (r.add.length || r.subAdd.length || r.legendary || (r.chosen === 'add' && chosen)) put({ add: r.add[0], adds: r.add.slice(1), subAdd: [...r.subAdd, ...(r.chosen === 'add' && chosen ? [chosen] : [])].join(' '), legendary: r.legendary });
 }
@@ -187,6 +188,13 @@ export function treasured(inst) {
   const a = G.s.cards[inst.minimusBy];
   return !!a && a.zone === 'battlefield' && a.attachedTo === inst.iid;
 }
+// who has "Lands you control and land cards in your library are basic" (kept until the board changes: typeLine is asked for all the time)
+let pure = {};
+function purified() {
+  const s = G.s, k = `${s.turn}:${s.bfv || 0}:${seats().map((p) => s.players[p].zones.battlefield.length).join()}`;
+  if (pure.s !== s || pure.k !== k) pure = { s, k, by: seats().filter((p) => s.players[p].zones.battlefield.some((i) => { const x = s.cards[i]; return x && !x.phasedOut && !x.faceDown && !x.lostAbilities && /(?:^|\n)Lands you control and land cards in your library are basic/.test((DB[x.def].faces[0] || {}).oracle || ''); })) };
+  return pure.by;
+}
 export function typeLine(inst) {
   if (inst.faceDown) return inst.faceDownTypes || 'Creature'; // Doctor Who: "It's a 2/2 Cyberman artifact creature"
   if (treasured(inst)) return 'Artifact — Treasure'; // Vraska, Betrayal's Sting
@@ -197,6 +205,7 @@ export function typeLine(inst) {
   if (blighted(inst)) t = t.split(' — ')[0];
   if (inst.notLegendary) t = t.replace(/^Legendary /, '');
   if (inst.makeLegendary && !/\bLegendary\b/.test(t)) t = 'Legendary ' + t; // Adagia: "except it's legendary"
+  if ((inst.zone === 'battlefield' || inst.zone === 'library') && G.s && /\bLand\b/.test(t) && !/\bBasic\b/.test(t) && purified().includes(inst.zone === 'library' ? inst.owner : inst.controller)) t = 'Basic ' + t; // Rootpath Purifier
   // Layer 4, in timestamp order (each one sees the result of the ones before it: Opalescence after March of the Machines…)
   for (const f of typeFxOf(inst, t)) {
     if (f.when && !f.when(t)) continue;
@@ -339,6 +348,7 @@ export const isLand = (i) => isType(i, 'Land');
 export function mustBeBlockedNow(c) {
   if (!c || !G.s) return false;
   const o = oracle(c);
+  if (/(?:^|\n)(?:~|This creature) must be blocked by exactly one creature if able/i.test(o)) return true; // Nacatl War-Pride
   if (!/must be blocked if able/i.test(o)) return false;
   if (/As long as [^,]+ is equipped, it must be blocked if able/i.test(o)) return Object.values(G.s.cards).some((x) => x.zone === 'battlefield' && x.attachedTo === c.iid && /\bEquipment\b/.test(typeLine(x)));
   return /(?:^|\n)(?:~|[A-Z][^.\n]*?) must be blocked if able\./.test(o) && !/ each combat/.test(o);
@@ -699,7 +709,7 @@ function oracleRaw(inst) {
   if (inst.chosenType) {
     const T = inst.chosenType;
     text = text
-      .replace(/\b(creature spells?|creatures?|creature cards?|permanents?|spells?|cards?)( you (?:control|cast))? of the chosen type/gi, `${T} $1$2`)
+      .replace(/\b(creature spells?|creatures?|creature cards?|planeswalkers?|permanents?|spells?|cards?)( you (?:control|cast))? of the chosen type/gi, `${T} $1$2`)
       .replace(/\bthe chosen type\b/gi, T);
   }
   return text;
@@ -779,6 +789,7 @@ export function grantsOf(inst) {
 export function hasKw(inst, kw) {
   if (!inst) return false;
   kw = kw.toLowerCase();
+  if (kw === 'wither' && G.s && standing(/^all damage is dealt as though its source had wither/i).length) return true; // Everlasting Torment
   if (kw === 'indestructible' && G.s && inst.loseIndestructibleTurn === G.s.turn) return false; // Exterminatus, Smite the Deathless
   if (inst.textIs != null) return inst.textIs.split('\n').some((l) => !/[.:"]/.test(l.replace(/\([^)]*\)/g, '')) && new RegExp('\\b' + kw.replace(/[^a-z ]/g, '') + '\\b', 'i').test(l.replace(/\([^)]*\)/g, ''))) || (inst.grants || []).includes(kw) || (inst.eotGrants || []).includes(kw);
   if (G.s && inst.losesUntil && inst.losesUntil.until > G.s.turn && inst.losesUntil.kws.includes(kw)) return false;
@@ -857,6 +868,9 @@ export function kwNum(inst, name) {
   }
   // Ulamog, the Defiler: "Ulamog has annihilator X, where X is the number of +1/+1 counters on it."
   const w = !n && inst.zone === 'battlefield' && oracle(inst).match(new RegExp('(?:^|\\n)[^\\n".]*? has ' + name + ' X, where X is (?:the number of )?([^.\\n]+)', 'i'));
+  // Idol of False Gods: "As long as this artifact has eight or more +1/+1 counters on it, it's a 0/0 creature … and it has annihilator 2."
+  if (!n && inst.zone === 'battlefield') { const q = oracle(inst).match(new RegExp('(?:^|\\n)(?:~|This creature|[A-Z][^.\\n]{0,40}) has ' + name + ' (\\d+) as long as ([^.\\n(]+)', 'i')); if (q && condHook.fn && condHook.fn(q[2].trim().toLowerCase(), { me: inst.controller, src: inst, did: [], unknown: [] }) === true) n += +q[1]; } // Fire Nation Cadets
+  if (!n && inst.zone === 'battlefield') { const q = oracle(inst).match(new RegExp('(?:^|\\n)As long as ([^,\\n]+), [^\\n".]*\\bhas ' + name + ' (\\d+)', 'i')); if (q && condHook.fn && condHook.fn(q[1].toLowerCase(), { me: inst.controller, src: inst, did: [], unknown: [] }) === true) n += +q[2]; }
   if (w) n += countPhrase(inst.controller, w[1].replace(/ \(.*$/, ''), helpers, inst.iid) || 0;
   return n;
 }
@@ -920,10 +934,14 @@ export function isProtectedFrom(inst, src) {
   return protectedByList(protections(inst), src);
 }
 // Serra's Emissary: "You … have protection from the chosen type"
+// Phyrexian Unlife: "As long as you have 0 or less life, all damage is dealt to you as though its source had infect."
+export const infectedTo = (pid) => !!(G.s && G.s.players[pid] && G.s.players[pid].life <= 0 && standing(/all damage is dealt to you as though its source had infect/i).some((r) => r.ctl === pid));
 export function playerProtectedFrom(pid, src) {
   if (!src || !G.s) return false;
   // Seht's Tiger: "you gain protection from the color of your choice until end of turn"
   if ((G.s.playerProt || []).some((x) => x.pid === pid && x.until > G.s.turn && colorsOf(src).some((k) => x.colors.includes(k)))) return true;
+  // Absolute Virtue: "You have protection from each of your opponents."
+  { const by = src.controller || src.owner; if (by && by !== pid && opponents(pid).includes(by) && standing(/^you have protection from each of your opponents/i).some((r) => r.ctl === pid)) return true; }
   const list = playerFlag(pid, 'protection');
   return !!(list && list.length && protectedByList(list, src));
 }
@@ -1454,6 +1472,7 @@ function manaAbilityNow(inst) {
     }
   }
   const o = oracle(inst);
+  if (/Mana abilities of this land cost an additional 1 life to activate/i.test(o)) return { ...r, pain: r.colors || [] }; // Thran Portal
   const painful = new Set();
   const symsOf = (t) => (/one mana of any color/i.test(t) ? ['W', 'U', 'B', 'R', 'G'] : (t.match(/\{[WUBRGC]\}/g) || []).map((x) => x[1]));
   for (const m of o.matchAll(/\{T\}: Add ([^.\n]+)\. [^.\n]*?deals 1 damage to you/g)) symsOf(m[1]).forEach((x) => painful.add(x));
@@ -1541,6 +1560,8 @@ function grantedManaText(inst) {
       if (ok) out.push(m[2]);
     }
   }
+  // Riftstone Portal: "As long as this card is in your graveyard, lands you control have "{T}: Add {G} or {W}.""
+  if (isLand(inst)) for (const i of G.s.players[inst.controller].zones.graveyard) { const x = G.s.cards[i], q = x && ((DB[x.def].faces[0] || {}).oracle || '').match(/As long as this card is in your graveyard, lands you control have "([^"]*\bAdd\b[^"]*)"/); if (q) out.push(q[1]); }
   // Alpine Moon: "… and they gain "{T}: Add one mana of any color.""
   for (const g of globalLayerFx()) if (g.k === 'are' && g.r.gains && areCovers(g, inst, printedTypes(inst))) for (const t of g.r.gains) if (/\bAdd\b/.test(t) && !out.includes(t)) out.push(t);
   // Song of Freyalise / Rain of Filth: mana abilities granted for a while ("Until your next turn, creatures you control gain …")
@@ -2318,7 +2339,7 @@ function blockBans() {
   return l;
 }
 function canBlockRaw(blocker, attacker) {
-  if (!isCreature(blocker) || blocker.tapped || blocker.pacifiedBy || blocker.phasedOut) return false;
+  if (!isCreature(blocker) || (blocker.tapped && !(G.s && G.s.players[blocker.controller] && G.s.players[blocker.controller].zones.battlefield.some((i) => { const x = G.s.cards[i]; return x && !x.phasedOut && /(?:^|\n)Tapped creatures you control can block as though they were untapped/.test((DB[x.def].faces[0] || {}).oracle || '') && !abilitiesGone(x); }))) || blocker.pacifiedBy || blocker.phasedOut) return false;
   if (G.s && hostLock(blocker, 'block', attacker || null)) return false;
   if (G.s && blocker.detainedUntil && blocker.detainedUntil > G.s.turn) return false;
   if (G.s && G.s.sectorBlockTurn === G.s.turn && attacker && blocker.sector !== attacker.sector) return false;
@@ -2370,8 +2391,12 @@ function canBlockRaw(blocker, attacker) {
     const leg = hasKw(attacker, 'legendary landwalk');
     if (G.s.players[blocker.controller].zones.battlefield.some((i) => { const x = G.s.cards[i]; if (!x) return false; const tl = typeLine(x); return /\bLand\b/.test(tl) && (leg ? /\bLegendary\b/.test(tl) : !/\bBasic\b/.test(tl)); })) return false;
   }
+  // Security Bypass: "As long as enchanted creature is attacking alone, it can't be blocked."
+  if (G.s && G.s.combat && (G.s.combat.attackers || []).length === 1 && G.s.combat.attackers[0] === attacker.iid && Object.values(G.s.cards).some((x) => x.attachedTo === attacker.iid && x.zone === 'battlefield' && !abilitiesGone(x) && /(?:^|\n)As long as enchanted creature is attacking alone, it can't be blocked/i.test(oracle(x)))) return false;
   // Whispersilk Cloak, Rogue's Passage-style grants: "Equipped creature can't be blocked and has shroud." / "Enchanted creature can't be blocked."
   if (G.s && Object.values(G.s.cards).some((x) => x.attachedTo === attacker.iid && x.zone === 'battlefield' && !abilitiesGone(x) && /(?:^|\n)(?:Equipped|Enchanted) creature (?:gets [+-]\d+\/[+-]\d+,? (?:and )?)?can't be blocked(?:\.| and )/i.test(oracle(x)))) return false;
+  // Steel of the Godhead: "As long as enchanted creature is blue, it gets +1/+1 and can't be blocked."
+  if (G.s && Object.values(G.s.cards).some((x) => { if (x.attachedTo !== attacker.iid || x.zone !== 'battlefield' || abilitiesGone(x)) return false; const q = oracle(x).match(/(?:^|\n)As long as enchanted creature is (white|blue|black|red|green), it (?:gets [+-]\d+\/[+-]\d+ and )?can't be blocked\./i); return !!q && colorsOf(attacker).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[q[1].toLowerCase()]); })) return false;
   if (attacker.unblockableUntil && G.s && attacker.unblockableUntil > G.s.turn) return false; // Sly Instigator: until your next turn
   if (G.s && attacker.notBlockedBy && attacker.notBlockedBy.turn === G.s.turn && blockerFits(blocker, attacker.notBlockedBy.by)) return false; // Legion Loyalist
   if (attacker.unblockableTurn === (G.s && G.s.turn) && !(attacker.unblockableExcept && blockerFits(blocker, attacker.unblockableExcept))) return false;
@@ -2407,6 +2432,7 @@ function canBlockRaw(blocker, attacker) {
 export function canAttack(inst) {
   if (inst.cantAttackWhile && G.s && G.s.cards[inst.cantAttackWhile] && G.s.cards[inst.cantAttackWhile].zone === 'battlefield' && G.s.cards[inst.cantAttackWhile].controller === inst.cantAttackWhileCtl) return false; // Possession Engine
   if (!isCreature(inst) || inst.tapped || inst.pacifiedBy || inst.phasedOut) return false;
+  if (G.s && Object.keys(inst.counters || {}).length && standing(/^creatures with (\w+) counters on them can't attack\b/i).some((r) => (inst.counters[r.m[1].toLowerCase()] || 0) > 0)) return false; // Gwafa Hazid
   if (G.s && (inst.cantAttackTurn === G.s.turn || G.s.peaceTalks >= G.s.turn)) return false;
   { const sk = G.s && (G.s.skipPart || {})[inst.controller]; if (sk && sk.turn === G.s.turn && sk.part === 'combat') return false; }
   { const lc = G.s && G.s.landCombat; if (lc && lc.turn === G.s.turn && lc.pid === inst.controller && lc.n === (G.s.combatNo || {})[inst.controller] && !isLand(inst)) return false; } // Bumi, Unleashed
@@ -2444,6 +2470,8 @@ export function isDead(inst) {
   if (!isCreature(inst)) return false;
   if (toughness(inst) <= 0) return true;
   if (hasKw(inst, 'indestructible')) return false;
+  // Zilortha: "Lethal damage dealt to creatures you control is determined by their power rather than their toughness."
+  if (inst.damage > 0 && !inst.deathtouched && G.s && Object.values(G.s.cards).some((x) => x.zone === 'battlefield' && x.controller === inst.controller && !x.phasedOut && /(?:^|\n)Lethal damage dealt to creatures you control is determined by their power/.test((DB[x.def].faces[0] || {}).oracle || '') && !abilitiesGone(x))) return inst.damage >= power(inst);
   return inst.damage >= toughness(inst) || inst.deathtouched;
 }
 
@@ -2744,7 +2772,7 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
         }
       }
       ev.commander = !!src.isCommander;
-      ev.infect = hasKw(src, 'infect');
+      ev.infect = hasKw(src, 'infect') || (ev.type === 'player' && infectedTo(ev.to || defender));
       ev.lifelink = hasKw(src, 'lifelink');
       ev.controller = ownerOf(ev.from);
       events.push(ev);
@@ -2763,10 +2791,12 @@ function toughnessDamageFrom(c) {
     if (x.zone !== 'battlefield' || x.phasedOut ) continue;
     const xr = (DB[x.def].faces[x.face || 0] || {}).oracle || '';
     if (!/combat damage equal to (?:its|their) toughness rather than/i.test(xr) || abilitiesGone(x)) continue;
-    const m = oracle(x).match(/(?:^|\n)(?:Each creature|Creatures)( you control)?( with defender)? assigns? combat damage equal to (?:its|their) toughness rather than (?:its|their) power/i);
+    const m = oracle(x).match(/(?:^|\n)(During your turn, )?(?:[Ee]ach creature|[Cc]reatures)( you control)?( with defender)?( with toughness greater than its power)? assigns? combat damage equal to (?:its|their) toughness rather than (?:its|their) power/i);
     if (!m) continue;
-    if (m[1] && x.controller !== c.controller) continue;
-    if (m[2] && !hasKw(c, 'defender')) continue;
+    if (m[1] && G.s.active !== x.controller) continue; // Baldin
+    if (m[2] && x.controller !== c.controller) continue;
+    if (m[3] && !hasKw(c, 'defender')) continue;
+    if (m[4] && toughness(c) <= power(c)) continue; // Bedrock Tortoise
     return x;
   }
   return null;

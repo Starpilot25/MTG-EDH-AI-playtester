@@ -52,7 +52,7 @@ function zoneOf(pid, z) {
 import { countPhrase as countPhrase0, kwList, repl, plugCounts } from './statics.js';
 import { OLD_SETS } from './oldsets.js';
 import { ATTRACTIONS, TWO_LIT, STICKERS } from './carnivaldata.js';
-import { helpers, damageMods, redirectTarget, playerProtectedFrom, abilitiesGone, treasured, lostKw } from './rules.js';
+import { helpers, damageMods, redirectTarget, playerProtectedFrom, infectedTo, abilitiesGone, treasured, lostKw } from './rules.js';
 import { venture, takeInitiative } from './dungeon.js';
 import { seats, opponents, isAI, isPlayer, multiplayer, livingSeats, inGame, seatName } from './state.js';
 import { nextTurnNumber, noteBend, eventHooks, bindTo } from './state.js';
@@ -62,7 +62,7 @@ import { condHook } from './state.js';
 import { goad, goadUntil, isGoaded } from './state.js';
 import { leftOf, rightOf, turnOrderFrom } from './state.js';
 import { seatNameCap, seatPoss } from './state.js';
-import { damagePid, playerCountersInstead, tokenChoices, scryInstead, proliferateTimes, exploreInstead, extraDice, extraCoins, extraCopies, searchTop } from './replace.js';
+import { damagePid, playerCountersInstead, tokenChoices, scryInstead, proliferateTimes, exploreInstead, extraDice, extraCoins, extraCopies, searchTop, loyaltyAfter } from './replace.js';
 import { hostRules } from './worn.js';
 import { kwCostChange, cheaper, krrik, uncounterable, abilitySafe } from './permits.js';
 import { searchBan, targetBan, noPreventing, attachBan, hexproofIgnored, wardIgnored, transformBan, playerShielded } from './bans.js';
@@ -416,6 +416,11 @@ export function usedUp(c, ab) {
   return !!ab.once && u === G.s.turn;
 }
 function boardAbilityCost(c, ab) {
+  // New Perspectives: "As long as you have seven or more cards in hand, you may pay {0} rather than pay cycling costs."
+  if (G.s && ab && ab.kind === 'cycling' && !ab.costDone && c.zone === 'hand' && zoneOf(c.owner, 'hand').length >= 7 && cardsIn(c.owner, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /As long as you have seven or more cards in hand, you may pay \{0\} rather than pay cycling costs/.test(oracle(x)))) {
+    ab.costDone = true; ab.mana = '{0}'; delete ab.other; ab.label = `${ab.type ? ab.type[0].toUpperCase() + ab.type.slice(1) + 'cycling' : 'Cycling'} {0}`;
+    return;
+  }
   if (!G.s || !ab || !ab.mana || ab.kind === 'loyalty' || ab.kind === 'mana' || ab.costDone) return;
   ab.costDone = true;
   { const k = krrik(c.zone === 'battlefield' ? c.controller : c.owner, ab.mana); if (k !== ab.mana) setAbilityCost(ab, k); }
@@ -1232,6 +1237,7 @@ function standCond(lc, env) {
   if (/^you've put one or more \+1\/\+1 counters on a creature this turn$/.test(lc)) return !!ts.counterOnCreature;
   if (src && /^you've put one or more \+1\/\+1 counters on ~ this turn$/.test(lc)) return src.plusPutTurn === G.s.turn;
   if ((q = lc.match(/^you attacked with (\w+) or more ([a-z]+) this turn$/))) return allBf().filter((c) => c.controller === me && c.attackedTurn === G.s.turn && matchesFilter(c, q[2])).length >= n(q[1]);
+  if ((q = lc.match(/^you had another ([a-z]+(?:, (?:or )?[a-z]+)+) enter the battlefield under your control this turn$/))) return cardsIn(me, 'battlefield').some((c) => c.enteredTurn === G.s.turn && (!src || c.iid !== src.iid) && q[1].split(/, (?:or )?/).some((w) => matchesFilter(c, w))); // Nimble Trapfinder
   if ((q = lc.match(/^you had another ([a-z]+) enter the battlefield under your control this turn$/))) return cardsIn(me, 'battlefield').some((c) => c.enteredTurn === G.s.turn && (!src || c.iid !== src.iid) && matchesFilter(c, q[1]));
   // life
   const start = (p) => G.s.players[p].startLife || G.s.startLife || 40;
@@ -1260,6 +1266,13 @@ function activationCond(lc, env) {
   if ((q = lc.match(/^(?:~|this creature|[a-z' ]+?)'s (power|toughness) is (\d+) or (greater|less)$/)) && src) { const v = q[1] === 'power' ? power(src) : toughness(src); return q[3] === 'greater' ? v >= +q[2] : v <= +q[2]; }
   if ((q = lc.match(/^an opponent has (\w+) or more cards in their graveyard$/))) return opponents(me).filter(inGame).some((o) => cardsIn(o, 'graveyard').length >= n(q[1]));
   if ((q = lc.match(/^an opponent controls (\w+) or more ([a-z ]+)$/)) && n(q[1])) return opponents(me).filter(inGame).some((o) => (countPhrase(o, `${q[2]} you control`, helpers) || 0) >= n(q[1]));
+  { // the Avatars: "there are ten or more creature cards total in all graveyards", "an opponent controls at least four more creatures than you"
+    const NW = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+    let aq = lc.match(/^there are (\w+) or more ([a-z]+) cards total in all graveyards$/);
+    if (aq) return seats().flatMap((p) => cardsIn(p, 'graveyard')).filter((x) => matchesFilter(x, `${aq[2]} card`)).length >= (NW[aq[1]] || +aq[1]);
+    aq = lc.match(/^an opponent controls at least (\w+) more (?!lands)([a-z]+)s than you$/);
+    if (aq) { const k = (p) => cardsIn(p, 'battlefield').filter((x) => matchesFilter(x, aq[2])).length; return opponents(me).some((o) => k(o) >= k(me) + (NW[aq[1]] || +aq[1])); }
+  }
   if (/^an opponent controls at least two more lands than you$/.test(lc)) { const mine = cardsIn(me, 'battlefield').filter(isLand).length; return opponents(me).filter(inGame).some((o) => cardsIn(o, 'battlefield').filter(isLand).length >= mine + 2); }
   if ((q = lc.match(/^you(?:'ve| have) cast (\w+) or more spells this turn$/))) return (ts.spells || 0) >= n(q[1]);
   if (/^you(?:'ve| have) discarded a card this turn$/.test(lc)) return (ts.discarded || []).length > 0;
@@ -1333,6 +1346,8 @@ function activationCond(lc, env) {
 export function evalCond(cond, env) {
   { const q = G.s && env && env.me && String(cond).trim().toLowerCase().match(/^you control an? (enchanted|equipped) creature$/); if (q) return cardsIn(env.me, 'battlefield').some((c) => isCreature(c) && allBf().some((a) => a.attachedTo === c.iid && hasSubtype(a, q[1] === 'enchanted' ? 'Aura' : 'Equipment'))); }
   if (G.s && env && env.src && /^(?:~|it|he|she|this creature) hasn't dealt damage yet$/i.test(String(cond).trim())) return !(card(env.src.iid) || env.src).dealtDamage;
+  // The Tarrasque: "has haste and ward {10} as long as it was cast"
+  if (G.s && env && env.src && !(env.it && env.it.iid && env.it.iid !== env.src.iid) && /^(?:it|~|he|she) was cast$/i.test(String(cond).trim())) { const x = card(env.src.iid) || env.src; if (x.zone === 'battlefield') return x.castTurn !== undefined && x.castTurn === x.enteredTurn; }
   if (G.s && env && env.me) {
     const lc = String(cond).trim().toLowerCase().replace(/\bthis spell\b/g, '~'), x = (env.src && env.src.iid && card(env.src.iid)) || env.src || {}; let q;
     const from = env.castFrom || (x.castTurn === G.s.turn ? x.castFrom : null);
@@ -8598,7 +8613,7 @@ function damagePlayerNow(env, source, pid, amount) {
     }
     return env.did.push(`the damage to ${who(pid)} is prevented`);
   }
-  if (G.s.players[pid] && source && hasKw(source, 'infect')) {
+  if (G.s.players[pid] && source && (hasKw(source, 'infect') || infectedTo(pid))) {
     G.s.players[pid].poison += amount;
     env.did.push(`gives ${who(pid)} ${amount} poison counter${amount === 1 ? '' : 's'}`);
   } else {
@@ -8676,7 +8691,7 @@ function damagePermanentNow(env, source, c, amount, log_) {
   // excess damage (Bottle-Cap Blast): beyond lethal for a creature, beyond loyalty/defense otherwise
   env.excessDamage = excessOf(c, amount, source);
   noteExcess(c, env.excessDamage, false, source);
-  if (isType(c, 'Planeswalker') && !isCreature(c)) c.counters.loyalty = Math.max(0, (c.counters.loyalty || 0) - amount);
+  if (isType(c, 'Planeswalker') && !isCreature(c)) c.counters.loyalty = loyaltyAfter(c, amount);
   else if (isType(c, 'Battle') && !isCreature(c)) c.counters.defense = Math.max(0, (c.counters.defense || 0) - amount);
   else if (source && (hasKw(source, 'infect') || hasKw(source, 'wither'))) addCounters(c, '-1/-1', amount);
   else {
@@ -18425,8 +18440,8 @@ on(/^add an amount of \{([wubrg])\} equal to its power\. until end of turn, you 
   env.did.push(`adds ${k} {${col}}`);
 }, { first: true, multi: true });
 // Treasure Nabber
-on(/^gain control of that artifact until the end of your next turn$/, async (m, env) => {
-  const c = env.it && env.it.iid && card(env.it.iid);
+on(/^gain control of (?:that artifact|that creature|it) until the end of your next turn$/, async (m, env) => { // Power of Persuasion too
+  const c = (env.it && env.it.iid && card(env.it.iid)) || lastThing(env);
   if (!c || c.zone !== 'battlefield' || c.controller === env.me) return;
   const prev = c.controller;
   move(c.iid, 'battlefield', { controller: env.me });
@@ -20856,9 +20871,12 @@ export function auraGrants(o) {
   const { plain, conds } = hostRules(o);
   const out = { kws: [], base: null, texts: [], conds };
   for (const raw of plain.split('\n').map((l) => l.replace(/^[A-Z][\w' -]{1,30} — (?=E(?:nchanted|quipped) )/, ''))) {
-    if (!/^(?:Enchanted|Equipped) (?:creature|permanent|planeswalker)\b/i.test(raw.trim())) continue;
-    const quotes = [...raw.matchAll(/"([^"]+)"/g)].map((q) => q[1].trim().replace(/,$/, '.')); // Dancer's Chakrams: '…have lifelink,'
+    // Squirrel Nest, Underworld Connections: "Enchanted land has "{T}: Create …"" (its mana abilities are read by grantedManaText)
+    const other = /^Enchanted (?:land|artifact|enchantment|equipment|vehicle|plains|island|swamp|mountain|forest)\b/i.test(raw.trim());
+    if (!other && !/^(?:Enchanted|Equipped) (?:creature|permanent|planeswalker)\b/i.test(raw.trim())) continue;
+    const quotes = [...raw.matchAll(/"([^"]+)"/g)].map((q) => q[1].trim().replace(/,$/, '.')).filter((q) => !other || !/^[^:]*:\s*Add\b/.test(q)); // Dancer's Chakrams: '…have lifelink,'
     out.texts.push(...quotes);
+    if (other) continue;
     const line = raw.replace(/"[^"]*"/g, '¤').replace(/\([^)]*\)/g, '');
     const bp = line.match(/base power and toughness (\d+)\/(\d+)/i);
     if (bp) out.base = { p: +bp[1], t: +bp[2] };
@@ -34250,3 +34268,16 @@ fx(/^(until end of turn, )?(.+?) (?:loses? all abilities( until end of turn)? an
 });
 // Fervent Mastery: "search your library for up to three cards, put them into your hand, shuffle, then discard three cards at random"
 fx(/^(search your library for .+?, put (?:it|them|that card|those cards) into your hand), (?:then )?shuffle, then (discard .+)$/, async (m, env) => { await runSentence(`${m[1]}, then shuffle`, env); await runSentence(m[2], env); });
+// Bring to Light: "search your library for a creature, instant, or sorcery card with mana value less than or equal to the number of colors of mana spent to cast ~, exile that card, then shuffle"
+fx(/^(?:converge — )?search your library for a creature, instant, or sorcery card with mana value less than or equal to the number of colors of mana spent to cast ~, exile that card, then shuffle(?:\. you may cast that card without paying its mana cost)?$/, async (m, env) => {
+  const src = env.src && (card(env.src.iid) || env.src), n = (src && +src.colorsSpent) || 0, ban = searchBan(env.me);
+  env.noHit = true; env.it = null;
+  if (ban) return env.did.push(`can't search (${ban.why})`);
+  const deep = searchTop(env.me), lib = zoneOf(env.me, 'library').map(card).slice(Number.isFinite(deep) ? -deep : 0);
+  const pool = lib.filter((c) => /\b(?:Creature|Instant|Sorcery)\b/.test((DB[c.def].faces[0].typeLine || '').split('—')[0]) && (DB[c.def].cmc || 0) <= n);
+  const [p] = pool.length ? await env.choosers[env.me].pickCards({ prompt: `Search for a creature, instant or sorcery card with mana value ${n} or less`, cards: pool.map((c) => c.iid), min: 0, max: 1, purpose: 'tutor', src: env.src, aiScore: (c) => (DB[c.def].cmc || 0) * 2 + (isCreature({ ...c, zone: 'battlefield' }) ? 1 : 0) }) : [];
+  if (p) { move(p, 'exile'); env.it = { iid: p }; env.noHit = false; }
+  shuffle(env.me);
+  env.did.push(p ? `searches for ${nameTag(card(p))} and exiles it` : 'finds nothing');
+  if (p && /you may cast that card/.test(m[0])) await runSentence('you may cast that card without paying its mana cost', env);
+});

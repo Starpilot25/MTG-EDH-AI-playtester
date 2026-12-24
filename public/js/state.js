@@ -1,6 +1,6 @@
 // Game state, zones and the actions both players use.
 import { DB } from './data.js';
-import { isCreature, isLand, power, toughness, isDead, def, isType, hasKw, oracle, face, typeLine, hasSubtype, abilitiesGone, pairGrantText } from './rules.js';
+import { colorsOf, isCreature, isLand, power, toughness, isDead, def, isType, hasKw, oracle, face, typeLine, hasSubtype, abilitiesGone, pairGrantText } from './rules.js';
 import { repl, playerFlag } from './statics.js';
 import { hasAsEnters } from './asenters.js';
 import { damageTaker, lifeFloor, lifeInstead, countersInstead, tokensInstead, graveyardInstead, uncastExiled, millInstead, loseInstead, enterAttacking, drawInstead, drawCollector, angelSaves, destroyInstead } from './replace.js';
@@ -577,6 +577,10 @@ export function move(iid, zone, opts = {}) {
     const no = enterBan(c, fromZone);
     if (no) { log(c.owner, `${nameTag(c)} can't enter the battlefield (${cardName(no)}).`); return; }
   }
+  // Primeval Spawn: "If this creature would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
+  if (zone === 'battlefield' && fromZone && fromZone !== 'battlefield' && !c.token && !c.faceDown && !opts.faceDown && !(c.castFrom && c.castTurn === s.turn && c.manaSpent > 0) && /(?:^|\n)If this creature would enter and it wasn't cast or no mana was spent to cast it, exile it instead/.test((DB[c.def].faces[0] || {}).oracle || '')) {
+    log(c.owner, `${nameTag(c)} is exiled instead of entering.`); if (fromZone === 'exile') return; zone = requested = 'exile';
+  }
   // Containment Priest: a nontoken creature that wasn't cast is exiled instead of entering
   if (zone === 'battlefield' && fromZone && fromZone !== 'battlefield' && !c.faceDown && !opts.faceDown && !(c.castFrom && c.castTurn === s.turn)) {
     const cp = uncastExiled(c);
@@ -763,7 +767,8 @@ export function move(iid, zone, opts = {}) {
     if (c.becameLand) delete c.nameOverride;
     for (const k of RESET) delete c[k];
     if (libToGy) c.fromLibTurn = s.turn;
-    c.counters = {};
+    // Skullbriar: "Counters remain on Skullbriar as it moves to any zone other than a player's hand or library."
+    if (!(!['hand', 'library'].includes(zone) && !['hand', 'library'].includes(fromZone) && /\bCounters remain on [^.\n]+ as it moves to any zone other than a player's hand or library/.test((DB[c.def].faces[0] || {}).oracle || ''))) c.counters = {};
     c.grants = [];
     c.ptMod = null;
     c.damage = 0;
@@ -1365,9 +1370,11 @@ export function discard(iid) {
     move(iid, 'exile');
     c.madness = true;
     queueEvent({ type: 'madness', iid, pid });
+  } else if (G.s.effectCtl && opponents(pid).includes(G.s.effectCtl) && /If a spell or ability an opponent controls causes you to discard (?:this card|~), put it onto the battlefield instead of putting it into your graveyard/i.test((DB[c.def].faces[0] || {}).oracle || '')) {
+    log(pid, `${nameTag(c)} goes onto the battlefield instead of the graveyard.`); toBattlefield(iid, pid); // Wilt-Leaf Liege, Loxodon Smiter
   } else {
     move(iid, 'graveyard');
-    if (G.s.effectCtl && cardsIn(pid, 'battlefield').some((x) => !x.phasedOut && /if an effect causes you to discard a card, discard it, but you may put it on top of your library/i.test(oracle(x)))) queueEvent({ type: 'replacedDraw', kind: 'leng', iid, pid }); // Library of Leng
+    if (G.s.effectCtl && cardsIn(pid, 'battlefield').some((x) => !x.phasedOut && (/if an effect causes you to discard a card, discard it, but you may put it on top of your library/i.test(oracle(x)) || (opponents(pid).includes(G.s.effectCtl) && /if a spell or ability an opponent controls causes you to discard a card, you may reveal that card and put it on top of your library/i.test(oracle(x)))))) queueEvent({ type: 'replacedDraw', kind: 'leng', iid, pid }); // Library of Leng
   }
   queueEvent({ type: 'discard', iid, pid, by: G.s.effectCtl || null });
 }
@@ -1496,6 +1503,8 @@ export function changeLife(pid, delta, reason) {
   }
   if (G.s && G.s.phase === 'play' && delta) delta = lifeInstead(pid, delta); // Tainted Remedy, Sulfuric Vortex, Bloodletter of Aclazotz
   if (delta < 0 && G.s && G.s.damageNow) { const fl = lifeFloor(pid); if (fl !== null) delta = Math.max(delta, Math.min(0, fl - G.s.players[pid].life)); } // Worship
+  // Archon of Coronation: "As long as you're the monarch, damage doesn't cause you to lose life."
+  if (delta < 0 && G.s && G.s.damageNow && G.s.monarch === pid && cardsIn(pid, 'battlefield').some((c) => !c.phasedOut && !abilitiesGone(c) && /as long as you're the monarch, damage doesn't cause you to lose life/i.test(oracle(c)))) delta = 0;
   // Angel's Grace: "damage that would reduce your life total to less than 1 reduces it to 1 instead"
   if (delta < 0 && G.s && G.s.damageNow && G.s.players[pid].lifeFloorTurn === G.s.turn) delta = Math.max(delta, Math.min(0, 1 - G.s.players[pid].life));
   setLife(pid, G.s.players[pid].life + delta, reason);
@@ -1623,8 +1632,10 @@ export function untapAll(pid) {
   const groupUntap = new Set();
   for (const src of seats().filter((k) => k !== pid).flatMap((k) => cardsIn(k, 'battlefield'))) {
     if (src.phasedOut || abilitiesGone(src)) continue;
-    const gm = oracle(src).match(/Untap all ([a-z ]+?) you control during each other player's untap step/i);
+    const gm = oracle(src).replace(/and\/or/g, 'and').match(/Untap all ([a-z ]+?) you control during each other player's untap step/i);
     if (!gm) continue;
+    // Murkfiend Liege: "all green and/or blue creatures"
+    { const cg = gm[1].toLowerCase().match(/^(white|blue|black|red|green) and (white|blue|black|red|green) creatures$/); if (cg) { for (const c of cardsIn(src.controller, 'battlefield')) if (isCreature(c) && [cg[1], cg[2]].some((w) => colorsOf(c).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[w]))) groupUntap.add(c.iid); continue; } }
     const kinds = gm[1].toLowerCase().replace(/s$/, '').split(/ and | or |, /).map((w) => w.trim().replace(/s$/, ''));
     for (const c of cardsIn(src.controller, 'battlefield')) {
       if (kinds.some((k) => k === 'permanent' || (k === 'creature' ? isCreature(c) : isType(c, k[0].toUpperCase() + k.slice(1))))) groupUntap.add(c.iid);
@@ -1728,7 +1739,8 @@ export function destroy(iid, opts = {}) {
     log(c.controller, `${nameTag(c)} regenerates.`);
     return false;
   }
-  const umbra = Object.values(G.s.cards).find((a) => a.zone === 'battlefield' && a.attachedTo === iid && /\b(?:Umbra|Totem) armor\b/i.test(oracle(a)));
+  const mystic = cardsIn(c.controller, 'battlefield').some((a) => !a.phasedOut && !abilitiesGone(a) && /(?:^|\n)Auras attached to permanents you control have umbra armor/i.test(oracle(a))); // Umbra Mystic
+  const umbra = Object.values(G.s.cards).find((a) => a.zone === 'battlefield' && a.attachedTo === iid && (/(?:^|\n|, )(?:Umbra|Totem) armor\b/i.test(oracle(a)) || (mystic && hasSubtype(a, 'Aura'))));
   if (umbra) {
     c.damage = 0;
     c.deathtouched = false;

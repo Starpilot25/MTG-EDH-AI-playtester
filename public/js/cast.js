@@ -318,6 +318,8 @@ export function emptyPools(endOfTurn = false) {
       if (pid === 'p' && left.length > kept.length) log('p', `Unused mana empties from your pool (${left.length - kept.length}).`);
     }
   }
+  // Yurlok: "A player losing unspent mana causes that player to lose that much life."
+  { const n = allBattlefields().filter((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)A player losing unspent mana causes that player to lose that much life/i.test(oracle(x))).length; if (n) for (const pid of seats()) { const lost = (G.s.pool[pid] || []).length - next[pid].length; if (lost > 0) { changeLife(pid, -lost * n, false); log(pid, `Yurlok: ${pid === 'p' ? 'you lose' : `${seatName(pid)} loses`} ${lost * n} life for unspent mana.`); } } }
   G.s.pool = next;
   if (!Object.values(next).some((x) => x.length)) G.s.treasurePool = null;
 }
@@ -534,7 +536,7 @@ function selfPriced(pid, c, opt) {
   if (opt.free || !opt.cost || !/\{/.test(opt.cost)) return [opt];
   { // Morophon: "cost {W}{U}{B}{R}{G} less"; Jade Leech: "cost {G} more"; Killian: "Spells you cast that target a creature cost {2} less"
     const { less, more } = costPips(pid, c, c.zone, opt.face || 0);
-    if (less.length || more.length) opt = { ...opt, cost: minusPips(opt.cost, less) + more.map((p) => `{${p}}`).join('') || '{0}' };
+    if (less.length || more.length) opt = { ...opt, cost: minusPips(opt.cost, less, cardsIn(pid, 'battlefield').some((x) => /costs \{[WUBRG]\} \(or \{1\}\) less/.test(DB[x.def].faces[0].oracle || ''))) + more.map((p) => `{${p}}`).join('') || '{0}' };
   }
   const f = DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0];
   const aimed = /\{\d+\}/.test(opt.cost) ? aimedDiscounts(pid, c, f) : [];
@@ -591,7 +593,9 @@ function castOptionsRaw(pid, c) {
   }
   if (zone === 'hand' || (zone === 'command' && c.isCommander)) {
     // a card with no mana cost (Lotus Bloom, Ancestral Vision) can't be cast normally — only suspended
-    const noCost = !(f0.manaCost || d.manaCost) && /(?:^|\n)Suspend\b/.test(o0);
+    const noCost = !(f0.manaCost || d.manaCost) && !/\bLand\b/.test(f0.typeLine || '');
+    // Asmoranomardicadaistinaculdacar: "As long as you've discarded a card this turn, you may pay {B/R} to cast this spell."
+    if (noCost) { const am = o0.match(/(?:^|\n)As long as ([^,\n]+), you may pay ((?:\{[^}]+\})+) to cast (?:this spell|~)/); if (am && evalCond(am[1].toLowerCase(), { me: pid, src: c, did: [], unknown: [] }) === true) add({ mode: 'normal', label: `Cast for ${am[2]}`, cost: am[2] }); }
     if (!isLandFace(f0) && !noCost) add({ mode: 'normal', label: zone === 'command' ? `Cast commander (tax +${commanderTax(pid, c.iid)})` : d.faces[1] && (d.layout === 'split' || d.layout === 'modal_dfc') ? `Cast ${f0.name}` : 'Cast', cost: f0.manaCost || d.manaCost || '' });
     // Dracogenesis, Omniscience: "You may cast Dragon spells without paying their mana costs."
     // Yusri, Fortune's Flame (five flips won): "you may cast spells from your hand this turn without paying their mana costs"
@@ -612,12 +616,16 @@ function castOptionsRaw(pid, c) {
       ['Sneak', 'sneak'],
     ];
     for (const [kw, mode] of alts) {
-      const price = kwPrice(o0, kw), cost = price && (price.mana || '{0}');
+      // Ashling, the Limitless: "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them."
+      const given = kw === 'Evoke' && zone === 'hand' && !/Instant|Sorcery/.test((f0.typeLine || '').split('—')[0]) && (/\bElemental\b/.test(f0.typeLine || '') || hasKw(c, 'changeling')) && cardsIn(pid, 'battlefield').map((x) => !x.phasedOut && !abilitiesGone(x) && oracle(x).match(/(?:^|\n)Elemental permanent spells you cast from your hand gain evoke ((?:\{[^}]+\})+)/)).find(Boolean);
+      const price = kwPrice(o0, kw) || (given && { mana: given[1] }), cost = price && (price.mana || '{0}');
       if (!cost || (price.other && !altPayable(pid, c, price.other))) continue;
       if (mode === 'surge' && ts.spells < 1) continue;
       if (mode === 'spectacle' && !opponents(pid).some((o) => (s.ts[o] || {}).lifeLost > 0)) continue;
-      if (mode === 'prowl' && !ts.damagedOpp) continue;
-      if (mode === 'freerunning' && !ts.damagedOpp) continue;
+      // prowl: combat damage from a creature that shares a creature type; freerunning: from an Assassin or a commander
+      const types = (f0.typeLine || '').split('—').slice(1).join(' ').trim().split(/\s+/).filter(Boolean);
+      if (mode === 'prowl' && !(ts.hitBy || []).some((h) => h.all || types.some((w) => h.types.split(/\s+/).includes(w)))) continue;
+      if (mode === 'freerunning' && !(ts.hitBy || []).some((h) => h.all || h.cmd || /\bAssassin\b/.test(h.types))) continue;
       if (mode === 'webslinging' && !cardsIn(pid, 'battlefield').some((x) => isCreature(x) && x.tapped)) continue;
       if (mode === 'sneak' && !(s.combat && s.combat.attackers.some((a) => card(a) && card(a).controller === pid))) continue;
       add({ mode, label: `${kw} ${[price.mana, price.other].filter(Boolean).join(', ')}`, cost, ...(price.other ? { other: price.other } : {}) });
@@ -868,7 +876,8 @@ function aimable(pid, c, phrase) {
   const helps = !/\bgain control\b/i.test(oracle(c)) && /\bgets? \+|\bcounters? on target|you control|enchanted [a-z]+ has (?:indestructible|hexproof|protection|flying|ward)/i.test(oracle(c));
   return legalTargets(p, pid, c).some((x) => !isAI(pid) || / you control\b/.test(p) || (helps ? x.controller === pid : x.controller !== pid));
 }
-const minusPips = (cost, pips) => pips.reduce((a, p) => a.replace(`{${p}}`, ''), cost);
+// or1: "costs {U} (or {1}) less" (Eluge): with no {U} left, one generic mana instead
+const minusPips = (cost, pips, or1 = false) => pips.reduce((a, p) => (or1 && !a.includes(`{${p}}`) ? a.replace(/\{([1-9]\d*)\}/, (m, d) => (+d > 1 ? `{${+d - 1}}` : '')) : a.replace(`{${p}}`, '')), cost);
 // Generic mana added or removed by the card itself and the battlefield.
 function undauntedSlot(u, tl) {
   if (u.art && /\bArtifact\b/.test(tl) && /\bCreature\b/.test(tl)) return 'art';
@@ -933,7 +942,6 @@ function genericAdjust(pid, c, opt) {
     const giver = cardsIn(pid, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)Spells you cast have affinity for artifacts/i.test(oracle(x)));
     if (giver) delta -= cardsIn(pid, 'battlefield').filter((x) => isType(x, 'Artifact')).length;
   }
-  delta += nameSpellTax(c); // Disruptor Flute
   if (opt.extraGeneric) delta += opt.extraGeneric;
   if (c.playTax && c.zone === 'exile' && opt.mode === 'impulse') delta += c.playTax; // Lightstall Inquisitor: "Each spell cast this way costs {1} more"
   return delta;
@@ -1013,6 +1021,10 @@ export function timingOk(pid, c, opt) {
   if (s.sorceryFlash && (s.sorceryFlash[pid] || 0) >= s.turn && /\bSorcery\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return true; // Teferi, Time Raveler +1
   const d = DB[c.def];
   const f = d.faces[opt.face || 0] || d.faces[0];
+  { // Colossal Rattlewurm: "~ has flash as long as you control a Desert"
+    const fl = !opt.sorcery && !instantFace(f) && (f.oracle || '').match(/(?:^|\n)[^.\n]{1,60} has flash as long as ([^.\n]+)/);
+    if (fl && evalCond(fl[1].toLowerCase(), { me: pid, src: c, did: [], unknown: [] }) === true) return true;
+  }
   if (opt.quick) return true; // "You may cast this spell as though it had flash if …"
   if (opt.sorcery || !(instantFace(f) || hasKw(c, 'flash') || opt.mode === 'faceDown' && false)) {
     if (!opt.sorcery && flashGranted(pid, c, f, opt)) return true;
@@ -1104,6 +1116,8 @@ export function equipReduction(pid, c, target) {
     const sm = o.match(/(?:^|\n)Equip costs you pay cost \{(\d+)\} less/);
     if (sm) n += +sm[1];
   }
+  // Bladegraft Aspirant: "Activated abilities of Equipment you control that target this creature cost {1} less to activate."
+  if (target && target.controller === pid) { const q = oracle(target).match(/(?:^|\n)Activated abilities of Equipment you control that target (?:this creature|~) cost \{(\d+)\} less to activate/i); if (q) n += +q[1]; }
   const own = (oracle(c) + '\n' + (c.extraText || '')).match(/This Equipment's equip abilit(?:y|ies) costs? \{(\d+)\} less to activate(?: if it targets an? ([a-z]+) creature)?/);
   if (own) {
     const col = own[2];
@@ -1343,6 +1357,17 @@ async function castSpellInner(pid, iid, opt, env) {
         info.casualty = true;
       }
     }
+  }
+  // Conspire: "As you cast this spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it"
+  // (each time it has conspire counts: Raiding Schemes, Wort)
+  for (const _ of o.replace(/\([^)]*\)/g, '').match(/(?:^|\n|, )Conspire\b/gi) || []) {
+    const cols = colorsOf(c), pool = cardsIn(pid, 'battlefield').filter((x) => isCreature(x) && !x.tapped && !x.phasedOut && colorsOf(x).some((k) => cols.includes(k)));
+    if (pool.length < 2 || !(await ch.confirm(label, 'Conspire: tap two creatures that share a color with this spell to copy it?', { conspire: true }))) break;
+    const picks = await ch.pickCards({ prompt: 'Conspire: tap two creatures', cards: pool.map((x) => x.iid), min: 2, max: 2, purpose: 'tap', src: c, aiScore: (x) => -cardValue(x) });
+    if (!picks || picks.length < 2) break;
+    picks.slice(0, 2).forEach((i) => tapPerm(card(i)));
+    info.conspired = (info.conspired || 0) + 1;
+    log(pid, `Conspire: ${picks.slice(0, 2).map((i) => nameTag(card(i))).join(' and ')} tap.`);
   }
   // Plumb the Forbidden: "As an additional cost to cast this spell, you may sacrifice one or more creatures. When you do, copy this spell
   // for each creature sacrificed this way."
@@ -1672,7 +1697,7 @@ async function castSpellInner(pid, iid, opt, env) {
   // Storm, Force of Nature: "the next instant or sorcery spell you cast this turn has storm"
   const nextStorm = !opt.copy && s.nextStorm && s.nextStorm.pid === pid && s.nextStorm.turn === s.turn && /\b(?:Instant|Sorcery)\b/.test(DB[c.def].typeLine || '');
   if (nextStorm) delete s.nextStorm;
-  let copies = (hasKw(c, 'storm') || nextStorm ? ts.spells - 1 + seats().filter((k) => k !== pid).reduce((a, k) => a + ((s.ts[k] || {}).spells || 0), 0) : 0) + info.replicate + (info.casualty ? 1 : 0);
+  let copies = (hasKw(c, 'storm') || nextStorm ? ts.spells - 1 + seats().filter((k) => k !== pid).reduce((a, k) => a + ((s.ts[k] || {}).spells || 0), 0) : 0) + info.replicate + (info.conspired || 0) + (info.casualty ? 1 : 0);
   // Finale of Promise: "If X is 10 or more, copy each of those spells twice."
   if (s.copyCast && s.copyCast[iid] && !opt.copy) {
     copies += s.copyCast[iid];
@@ -2735,6 +2760,7 @@ export function instantLoyalty(c) {
   if ((pl.emblems || []).some((e) => /activate loyalty abilities of planeswalkers you control on any player's turn/i.test(e))) return true;
   if (cardsIn(c.controller, 'battlefield').some((x) => /(?:^|\n)You may activate (?:the )?loyalty abilities of planeswalkers you control on any player's turn/i.test(oracle(x)))) return true;
   { const m = oracle(c).match(/(?:^|\n)You may activate (?:the )?loyalty abilities of ([^.\n]+?) on any player's turn/i); if (m && DB[c.def].name.split(/,| /)[0].toLowerCase() === m[1].split(/,| /)[0].replace('~', DB[c.def].name.split(/,| /)[0]).toLowerCase()) return true; } // Teferi, Master of Time
+  if (c.enteredTurn === G.s.turn && /(?:^|\n)As long as [^,\n]+ entered this turn, you may activate (?:her|his|its|their) loyalty abilities any time you could cast an instant/i.test(oracle(c))) return true; // The Wandering Emperor
   const il = G.s.instantLoyalty;
   return !!(il && il.pid === c.controller && il.turn === G.s.turn && (!il.subtype || hasSubtype(c, il.subtype)));
 }
@@ -2825,7 +2851,13 @@ export async function useZoneAbility(pid, iid, ab, env) {
       return true;
     }
     case 'foretell': {
-      if (s.active !== pid || !(await payM('{2}'))) return false;
+      if (s.active !== pid) return false;
+      { // Ranar: "The first card you foretell each turn costs {0} to foretell."
+        const n = s.foretells && s.foretells.turn === s.turn ? s.foretells.n : {};
+        const free = !n[pid] && cardsIn(pid, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)The first card you foretell each turn costs \{0\} to foretell/i.test(oracle(x)));
+        if (!free && !(await payM('{2}'))) return false;
+        s.foretells = { turn: s.turn, n: { ...n, [pid]: (n[pid] || 0) + 1 } };
+      }
       move(iid, 'exile', { faceDown: true });
       Object.assign(card(iid), { foretold: true, foretoldTurn: s.turn, faceDownOwnerSees: true });
       log(pid, `${pid === 'p' ? 'You foretell' : 'The AI foretells'} a card.`);

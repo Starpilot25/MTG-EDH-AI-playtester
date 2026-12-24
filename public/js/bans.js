@@ -8,7 +8,7 @@ import { oracle, typeLine, colorsOf, power, isCreature, isType, isLand, hasSubty
 import { costWord, countPhrase } from './statics.js';
 import { evalCond, stripName, matchesFilter, activatedAbilities } from './effects.js';
 
-const HINT = /can't|\bno more than (?:one|two) creatures? can\b|\battacks? each (?:combat|turn) if able|\bonly\b|don't (?:untap|cause|lose the game)|doesn't untap|legend rule|\benters? (?:the battlefield )?(?:un)?tapped\b|\bskips? (?:your|their)\b|didn't have hexproof|\byou\b[^.]* have (?:hexproof|shroud|protection from each of your opponents)|\bwould\b/i, KEY = /can't (?:\w+ )*?(?:cast|activate|be activated|be cast|play|search|pay life)|can cast (?:no more than \w+ )?spells|cast additional|lands or cast/i;
+const HINT = /can't|\bis dealt (?:to you )?as though\b|\bno more than (?:one|two) creatures? can\b|\battacks? each (?:combat|turn) if able|\bonly\b|don't (?:untap|cause|lose the game)|doesn't untap|legend rule|\battack enchanted creature's controller\b|\benters? (?:the battlefield )?(?:un)?tapped\b|\bskips? (?:your|their)\b|didn't have hexproof|\byou\b[^.]* have (?:hexproof|shroud|protection from each of your opponents)|\bwould\b/i, KEY = /can't (?:\w+ )*?(?:cast|activate|be activated|be cast|play|search|pay life)|can cast (?:no more than \w+ )?spells|cast additional|lands or cast/i;
 const known = new Map(), parsed = new Map();
 function mayBan(def) {
   let v = known.get(def);
@@ -333,12 +333,13 @@ export function sacBan(c) {
 // "Creatures your opponents control lose flying and can't have or gain flying" (the Archetypes)
 let arch = { s: null, v: -1, on: false };
 export function keywordBan(c, kw) {
-  if (!G.s || c.zone !== 'battlefield' || !/^(?:flying|trample|hexproof|first strike|deathtouch)$/.test(kw)) return false;
-  if (arch.s !== G.s || arch.v !== G.s.bfv || G.s.bfv === undefined) arch = { s: G.s, v: G.s.bfv, on: seats().some((p) => G.s.players[p].zones.battlefield.some((i) => G.s.cards[i] && /can't have or gain/.test((DB[G.s.cards[i].def].faces[0] || {}).oracle || ''))) };
+  if (!G.s || c.zone !== 'battlefield' || !/^(?:flying|trample|hexproof|first strike|deathtouch|infect)$/.test(kw)) return false;
+  if (arch.s !== G.s || arch.v !== G.s.bfv || G.s.bfv === undefined) arch = { s: G.s, v: G.s.bfv, on: seats().some((p) => G.s.players[p].zones.battlefield.some((i) => G.s.cards[i] && /can't have or gain|opponents control lose infect/.test((DB[G.s.cards[i].def].faces[0] || {}).oracle || ''))) };
   if (!arch.on) return false;
   for (const p of opponents(c.controller)) for (const i of G.s.players[p].zones.battlefield) {
     const x = G.s.cards[i];
-    if (!x || x.phasedOut || x.faceDown || !/can't have or gain/.test((DB[x.def].faces[0] || {}).oracle || '') || abilitiesGone(x)) continue;
+    if (!x || x.phasedOut || x.faceDown || !/can't have or gain|opponents control lose infect/.test((DB[x.def].faces[0] || {}).oracle || '') || abilitiesGone(x)) continue;
+    if (kw === 'infect' && /Creatures your opponents control lose infect/i.test(oracle(x)) && isCreature(c)) return true; // Melira
     if (new RegExp(`Creatures your opponents control lose ${kw} and can't have or gain ${kw}`, 'i').test(oracle(x)) && isCreature(c)) return true;
   }
   return false;

@@ -9,8 +9,8 @@ import { evalCond, stripName } from './effects.js';
 import { thing } from './replace.js';
 
 export let depth = 0; // >0 while working grants out: texts read meanwhile leave the grants off, and aren't cached
-const GIVES = /^(?:As long as ([^,]+), )?((?:All |Each |Other |Another )?[^".:]*?) (?:has|have) ((?:[a-z][a-z ,]*? and )?"[^"]+"(?: and "[^"]+")*)/;
-const BORROWS = /^(?:As long as (.+?), )?([^".:]*?) (?:has|have) all activated (and triggered )?abilities of (.+?)(?:\.|$| and gets )/;
+const GIVES = /^(?:As long as ([^,]+), )?((?:All |Each |Other |Another )?[^".:]*?)(?: gets? [+-]\d+\/[+-]\d+ and)? (?:has|have) ((?:[a-z][a-z ,]*?(?: and|,) )?"[^"]+"(?:,? and "[^"]+")*)/;
+const BORROWS = /^(?:As long as (.+?), )?([^".:]*?) (?:has|have) all (?:activated|loyalty) (and triggered )?abilities of (.+?)(?:\.|$| and gets )/;
 const NOT_HERE = /^[^:]*:\s*Add\b|^bands with/; // mana abilities are read by grantedManaText (rules.js)
 const parsed = new Map();
 function givesOf(def, faceIdx) {
@@ -19,12 +19,13 @@ function givesOf(def, faceIdx) {
   if (v) return v;
   v = [];
   const d = DB[def], f = d && (d.faces[faceIdx] || d.faces[0]);
-  if (f && /\b(?:has|have)\b[^\n]*(?:"|all activated)/.test(f.oracle || '')) {
+  if (f && /\b(?:has|have)\b[^\n]*(?:"|all activated|all loyalty|the loyalty abilities of)/.test(f.oracle || '')) {
     for (const l0 of stripName(f.oracle, { def, face: faceIdx }).replace(/\([^)]*\)/g, '').split('\n')) {
       const l = l0.replace(/^(?!Max speed|Solved)[A-Z][\w' -]* — (?=As long as )/, '').replace(/^(?!Max speed|Solved)[A-Z][\w' -]* — (?!.*: )/, '').trim();
       if (/^(?:When|Whenever|At |•|Until|During|[+−-]?[\dX]+:)/.test(l)) continue;
       let m;
-      if ((m = l.match(BORROWS))) v.push({ cond: m[1], subj: m[2], trig: !!m[3], from: m[4], once: /only once each turn/i.test(l) });
+      if (/^Each other planeswalker you control has the loyalty abilities of ~\.?$/.test(l)) v.push({ cond: '', subj: 'other planeswalkers you control', from: 'itself, for planeswalkers' }); // Kasmina, Enigma Sage
+      else if ((m = l.match(BORROWS))) v.push({ cond: m[1], subj: m[2], trig: !!m[3], from: m[4], once: /only once each turn/i.test(l) });
       else if ((m = l.match(/^As long as ([^,]+), (?:~|this [a-z]+|it|he|she)(?= )([^"]*?)\b(?:has|and) "/)) && !/enchanted|equipped/i.test(m[1]) && /\bhas\b/.test(l)) v.push({ cond: m[1], subj: '~', abilities: [...l.matchAll(/"([^"]+)"/g)].map((x) => x[1]) }); // "Threshold — As long as …, this creature gets +1/+1 and has "…""
       else if ((m = l.match(GIVES)) && [...m[3].matchAll(/"([^"]+)"/g)].some((x) => !NOT_HERE.test(x[1])) && !/^(?:it|they|enchanted|equipped|the token|you may|each of those|both creatures)\b|\btokens?\b(?! you control)|except/i.test(m[2])) v.push({ cond: m[1], subj: m[2].replace(/^(?:All|Each) /, '').replace(/ (?:is|are) .+? in addition to (?:its|their) other (?:creature |land |card )?types,? and$/, ''), abilities: [...[...l.replace(/"[^"]*"/g, '').matchAll(/\bequip ((?:[A-Z][a-z]+ )?(?:\{[^}]+\})+)/g)].map((x) => `Equip ${x[1]}`), ...m[3].matchAll(/"([^"]+)"/g)].map((x) => x[1]).filter((x) => m[1] || !NOT_HERE.test(x)) });
     }
@@ -64,8 +65,8 @@ export function grantedLines(inst, have) {
       for (const g of givesOf(x.def, x.face || 0)) {
         if (!fits(inst, g.subj, x)) continue;
         if (g.cond && !(/^(?:~|this [a-z]+) is on the battlefield$/i.test(g.cond) || evalCond(g.cond.toLowerCase(), { me: x.controller, src: x, did: [], unknown: [] }) === true)) continue;
-        if (g.abilities) { for (const a of g.abilities) add(a); continue; }
-        for (const c of lenders(g.from, x)) if (c.iid !== inst.iid) for (const l of abilitiesOf(c, inst, g.trig, /except mana/i.test(g.from))) add(l, g.once);
+        if (g.abilities) { for (const a of g.abilities) add(a.replace(/,$/, '.')); continue; }
+        for (const c of lenders(g.from, x)) if (c.iid !== inst.iid) for (const l of /planeswalkers/.test(g.from) ? loyaltyOf(c, inst) : abilitiesOf(c, inst, g.trig, /except mana/i.test(g.from))) add(l, g.once);
       }
     }
   } finally { depth--; }
@@ -90,12 +91,15 @@ function lenders(from, x) {
   if ((q = w.match(/^cards(?: you own)? in exile with (\w+) counters on them$/i))) return all.filter((c) => c.zone === 'exile' && (c.counters || {})[q[1]] > 0 && (!/you own/.test(w) || c.owner === x.controller));
   if ((q = w.match(/^(\w+) cards in (all graveyards|your graveyard)$/i))) return (/^all/.test(q[2]) ? seats() : [x.controller]).flatMap((p) => cardsIn(p, 'graveyard')).filter((c) => new RegExp('\\b' + q[1] + '\\b', 'i').test(front(c)) || hasSubtype(c, q[1]));
   if (/^that card$/i.test(w)) { const lib = zoneOf(x.controller, 'library'); return lib.length ? [G.s.cards[lib[lib.length - 1]]] : []; }
+  if (w === 'itself, for planeswalkers') return [x];
+  if (/^other planeswalkers on the battlefield$/i.test(w)) return field().filter((c) => c.iid !== x.iid && isType(c, 'Planeswalker')); // Nicol Bolas, Dragon-God
   if (/^lands on the battlefield$/i.test(w)) return field().filter(isLand);
   if (/^creatures you control that don't have the same name as/i.test(w)) return field().filter((c) => c.controller === x.controller && isCreature(c) && DB[c.def].name !== DB[x.def].name);
   if (/^each other creature with a \+1\/\+1 counter on it$/i.test(w)) return field().filter((c) => c.iid !== x.iid && isCreature(c) && (c.counters || {})['+1/+1'] > 0);
   if ((q = w.match(/^(legendary )?(creatures|lands|artifacts) (you control|your opponents control)$/i))) return field().filter((c) => (/^you /.test(q[3]) ? c.controller === x.controller : opponents(x.controller).includes(c.controller)) && isType(c, q[2][0].toUpperCase() + q[2].slice(1, -1)) && (!q[1] || /\bLegendary\b/.test(typeLine(c))));
   return [];
 }
+const loyaltyOf = (c, inst) => { const f = DB[c.def].faces[c.face || 0] || DB[c.def].faces[0], own = DB[inst.def].name.split(' // ')[0]; return (f.oracle || '').split('\n').filter((l) => /^[+−-]?[\dX]+: /.test(l)).map((l) => l.split(f.name).join(own).split(f.name.split(',')[0]).join(own.split(',')[0])); };
 function abilitiesOf(c, inst, trig, noMana) {
   const f = DB[c.def].faces[c.face || 0] || DB[c.def].faces[0], own = DB[inst.def].name.split(' // ')[0], out = [];
   for (const l0 of (f.oracle || '').replace(/\([^)]*\)/g, '').split('\n')) {

@@ -69,6 +69,7 @@ function parseStatics(text, selfName) {
   const pushAnthem = (...as) => {
     for (const a of as) {
       if (a && a.f && /\bcreatures?\b/.test(cur) && !/(?<!creature )\b(?:permanents|artifacts|lands|enchantments|planeswalkers|tokens)\b (?:you|your opponents) control/.test(cur)) a.f = { ...a.f, creature: true };
+      if (a && a.f && a.f.supers && a.f.subtypes && / snow and /.test(` ${cur}`)) { const { supers, subtypes, ...f } = a.f; a.f = { ...f, anyOf: [{ supers }, { subtypes }] }; } // Narfi: "Other snow and Zombie creatures you control"
       out.anthems.push(a);
     }
   };
@@ -85,12 +86,13 @@ function parseStatics(text, selfName) {
     l = l.toLowerCase().replace(/^(?!solved|companion|max speed|level|station|[ivx]+(?:, [ivx]+)* —)[a-z][a-z0-9'’!?, -]{1,40} — (?!.*: )/, '').replace(/\b(el|dwar|wol|werewol)ves\b/g, '$1fs'); // "Other Elves you control get +1/+1"
     // types whose plural has no s: "Other Merfolk you control get +1/+1", "Mice you control …", "Oxen you control have double strike"
     l = l.replace(/^((?:as long as [^,]+, |during your turn, )?(?:other |all (?:other )?|each other )?)(merfolk|mice|oxen|treefolk|kithkin|aetherborn|eldrazi|moonfolk|fish|kor|vedalken|myr|sheep|djinn|samurai|homunculi|fungi)( you control)?(?= (?:get|have) )/, (x, a, w, y) => `${a}${{ mice: 'mouse', oxen: 'ox', homunculi: 'homunculus', fungi: 'fungus' }[w] || w} creatures${y || ''}`);
+    l = l.replace(/^during your turn, as long as ([^,]+), (?=it |he |she |~ )/, "as long as $1 and it's your turn, "); // Cloud, Planet's Champion
     cur = l;
     if (/^(when|whenever|at the beginning|\{|[+−-]?\d+:|level|station)/.test(l)) continue;
     let m;
     // buffs to this creature itself: "~ gets +1/+1 for each …", "As long as …, ~ gets +2/+2 and has flying"
     const wd = (x) => new RegExp('(?<![a-z])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])', 'g');
-    let sl = (me ? l.replace(wd(me), '~') : l).replace(short && short.length <= 3 ? new RegExp(`(^|, |— )${short.replace(/[^a-z0-9-]/g, '')}(?= (?:gets|has|is|and) )`, 'g') : /\u0000/g, '$1~').replace(new RegExp(`(^|, |— )${(me.split(' ')[0] || '\u0000').replace(/[^a-z0-9'-]/g, '')}(?= (?:gets|has|attacks|can't) )`), '$1~').replace(short && short.length > 3 ? wd(short) : /\u0000/g, '~').replace(/\bthis (?:creature|permanent|vehicle|artifact|enchantment|spacecraft|planet|land)\b/g, '~');
+    let sl = (me ? l.replace(wd(me), '~') : l).replace(short && short.length <= 3 ? new RegExp(`(^|, |— |as long as )${short.replace(/[^a-z0-9-]/g, '')}(?= (?:gets|has|is|and) )`, 'g') : /\u0000/g, '$1~').replace(new RegExp(`(^|, |— )${(me.split(' ')[0] || '\u0000').replace(/[^a-z0-9'-]/g, '')}(?= (?:gets|has|attacks|can't) )`), '$1~').replace(short && short.length > 3 ? wd(short) : /\u0000/g, '~').replace(/\bthis (?:creature|permanent|vehicle|artifact|enchantment|spacecraft|planet|land)\b/g, '~');
     // "… gets +2/+2 and can't block": the numbers here, the rest in rules.js and blockrules.js. "gets an additional +2/+2" is just more
     if (/~ gets |, it gets /.test(sl)) sl = sl.replace(/ gets an additional /, ' gets ').replace(/( (?:gets [+-]\d+\/[+-]\d+|has [a-z ,]+?)),? and (?:can't|attacks|can|must|is|loses) [^."]*(?=\.?$)/, '$1');
     if ((m = sl.match(/^otherwise, (?:it|~) (?:gets ([+-]\d+)\/([+-]\d+))?(?:(?: and)? ?has ([a-z ,]+?))?\.?$/))) {
@@ -115,6 +117,8 @@ function parseStatics(text, selfName) {
       }
       if (any) continue;
     }
+    // Elturel Survivors: "As long as ~ is attacking, it gets +X/+0, where X is the number of lands defending player controls."
+    if ((m = sl.match(/^as long as ([^,]+), (?:~|it|he|she) gets \+x\/\+(x|0), where x is (?:the )?(.+?)\.?$/)) && !/enchanted|equipped/.test(m[1])) { out.self.push({ cond: m[1], p: 1, t: m[2] === 'x' ? 1 : 0, each: m[3], grants: [] }); continue; }
     // Coram, the Undertaker: "~ gets +X/+0, where X is the greatest power among creature cards in all graveyards."
     if ((m = sl.match(/^~ gets \+x\/\+(x|0), where x is (.+?)\.?$/))) {
       out.self.push({ p: 1, t: m[1] === 'x' ? 1 : 0, each: m[2].replace(/^the /, ''), grants: [] });
@@ -330,7 +334,7 @@ function parseStatics(text, selfName) {
       const sub = parseStatics(`${s2} ${m[2]}1/${m[3]}${m[4] === 'x' ? 1 : 0}${kws ? ` and have ${kws}` : m[5]}.`, selfName);
       if (sub.anthems.length) { for (const a of sub.anthems) out.anthems.push({ ...a, each: m[6], eachX: true }); continue; }
     }
-    if (!/(?:until end of turn|this turn|this combat|as though|in addition to|\btarget\b|\bcopy\b|\bpaired\b|\bcould\b|: )/.test(sl.replace(/"[^"]*"/g, '')) && (m = sl.replace(/^[a-z][a-z0-9' -]{1,40} — /, '').replace(/^(during your turn, |during turns other than yours, )?as long as (?:~|this creature) (is [^,]+|has [^,]+), (?:it|he|she) /, (x, t, c0) => `as long as ~ ${c0}${t ? " and it's your turn" : ''}, ~ `).replace(/ and "[^\n]*"\.?$|,? and are [^.]*$/, '').match(/^(?:(as long as [^,]+|during your turn|during turns other than yours), )?((?:other |all |each |another )?[a-z~][^."]*?) (?:(?:each )?gets? ([+-]\d+)\/([+-]\d+)(?: for each ([^.]+?))?)?(?:(?: and)? ?(?:have|has|gain) ([^."]+?))?(?: as long as ([^.]+?))?\.?$/)) && (m[3] || m[6]) && ANTHEM_SUBJ.test(m[2]) && !/^(?:enchanted|equipped|you|your|players?|target|it|they|this|that|those|up to|if|spells?|cards?)\b| spells?\b| cards?\b|\bplayers?(?:'s?)? (?!is|controls?$)|\bthat (?:entered|dealt|died|could)|\bcan't\b|\bif\b|^(?:when|whenever|at|until|pay|create|he|she|for (?:each|every)|prevent|except|fortified|each of those)\b/.test(m[2].replace(/ with that card$/, ''))) {
+    if (!/(?:until end of turn|this turn|this combat|as though|in addition to|\btarget\b|\bcopy\b|\bpaired\b|\bcould\b|: )/.test(sl.replace(/"[^"]*"/g, '')) && (m = sl.replace(/^[a-z][a-z0-9' -]{1,40} — /, '').replace(/^(during your turn, |during turns other than yours, )?as long as (?:~|this creature) (is [^,]+|has [^,]+), (?:it|he|she) /, (x, t, c0) => `as long as ~ ${c0}${t ? " and it's your turn" : ''}, ~ `).replace(/(?: and|,) "[^\n]*"\.?$|,? and are [^.]*$|,? and can't be (?:sacrificed|blocked)[^.]*\.?$/, '').match(/^(?:(as long as [^,]+|during your turn|during turns other than yours), )?((?:other |all |each |another )?[a-z~][^."]*?) (?:(?:each )?gets? ([+-]\d+)\/([+-]\d+)(?: for each ([^.]+?))?)?(?:(?: and)? ?(?:have|has|gain) ([^."]+?))?(?: as long as ([^.]+?))?\.?$/)) && (m[3] || m[6]) && ANTHEM_SUBJ.test(m[2]) && !/^(?:enchanted|equipped|you|your|players?|target|it|they|this|that|those|up to|if|spells?|cards?)\b| spells?\b| cards?\b|\bplayers?(?:'s?)? (?!is|controls?$)|\bthat (?:entered|dealt|died|could)|\bcan't\b|\bif\b|^(?:when|whenever|at|until|pay|create|he|she|for (?:each|every)|prevent|except|fortified|each of those)\b/.test(m[2].replace(/ with that card$/, ''))) {
       const gs = kwList(m[6]);
       if (gs.every((k) => SELF_KW.test(k) || /walk$|^(?:protection from|hexproof from|ward|toxic|afflict|annihilator|bushido|rampage|exalted|flanking|shadow|horsemanship|fear|shroud|skulk|banding|infect|wither|haste|changeling|undying|persist|melee|myriad|dethrone|mentor|training|battle cry|bloodthirst|modular|riot|extort|landwalk)/.test(k))) {
         const cond = m[1] ? (m[1] === 'during your turn' ? "it's your turn" : m[1] === 'during turns other than yours' ? "it's not your turn" : m[1].replace(/^as long as /, '')) : m[7] || '';
@@ -541,6 +545,7 @@ function isWorn(c, how) {
 function matchesFilter(c, f, helpers) {
   const d = DB[c.def], cols = (f.color || f.multicolored || f.colorless || f.not) && helpers.colorsOf && c.zone === 'battlefield' ? helpers.colorsOf(c) : d.colors || [];
   const tl = helpers.typeLine(c);
+  if (f.anyOf && !f.anyOf.some((g) => matchesFilter(c, g, helpers))) return false;
   if (f.nontoken && c.token) return false;
   if (f.token && !c.token) return false;
   if (f.commander && !c.isCommander) return false;
@@ -561,12 +566,18 @@ function matchesFilter(c, f, helpers) {
   if (f.colorless && cols.length) return false;
   if (f.not) for (const w of f.not) if (new RegExp('\\b' + w + '\\b', 'i').test(tl) || (COLOR_WORDS[w] && cols.includes(COLOR_WORDS[w]))) return false;
   if (f.subtypes && !f.subtypes.some((st) => helpers.hasSubtype(c, st))) return false;
-  if (f.withKw && !printedKw(c, f.withKw)) return false;
+  if (f.withKw === 'no abilities') { if (hasOwnAbilities(c)) return false; } else if (f.withKw && !printedKw(c, f.withKw)) return false;
   if (f.notOwned && c.owner === c.controller) return false;
   if (f.withCounters && !Object.entries(c.counters || {}).some(([k, v]) => v > 0 && (f.withCounters === 'any' || k === f.withCounters))) return false;
   return true;
 }
 // keyword check that doesn't consult anthems (avoids recursion): printed text, aura/equipment grants, until-end-of-turn grants
+// Ruxa, Muraganda Petroglyphs: "creatures with no abilities" (reminder text aside, nothing printed and nothing given)
+function hasOwnAbilities(c) {
+  if (c.lostAbilities) return false;
+  const d = DB[c.def], f = d.faces[c.face || 0] || d.faces[0];
+  return !!(f.oracle || '').replace(/\([^)]*\)/g, '').trim() || !!(c.extraText || c.eotText || (c.grants || []).length || (c.eotGrants || []).length) || Object.values(c.auraBuffs || {}).some((b) => (b.grants || []).length || (b.texts || []).length);
+}
 function printedKw(c, kw) {
   const k = kw.toLowerCase();
   const d = DB[c.def];
@@ -603,6 +614,7 @@ function anthemThing(c, phrase, src) {
   if (/^the chosen creature$/i.test(phrase)) return !!src.chosenCreature && src.chosenCreature === c.iid; // Tyrannical Pitlord
   if (/ (?:you control|creatures) and (?:other )?[a-z ]+ (?:you control|creatures)$/.test(phrase)) return phrase.split(/(?<= you control| creatures) and /).some((x) => anthemThing(c, x, src)); // Death Baron: "Skeletons you control and other Zombies you control"
   let p = ` ${phrase} `;
+  if (/ enchanted player controls $/.test(p)) { if ((src.enchantedPlayer || src.attachedPlayer) !== c.controller) return false; p = p.replace(/ enchanted player controls $/, ' '); } // Curse of Death's Hold
   const cut = (re) => { const q = p.match(re); if (q) p = p.replace(re, ' '); return q; };
   let q;
   if (/\bcreatures?\b/.test(p) && !/\bcreature (?:tokens?|and)\b/.test(p) && !rulesHelpersObj.isCreature(c)) return false;
@@ -628,6 +640,7 @@ function anthemThing(c, phrase, src) {
   if (cut(/ with a mana ability(?= )/) && !(/(?:^|\n)[^\n"]*: Add /.test((d.faces[c.face || 0] || d.faces[0]).oracle || ''))) return false;
   if ((q = cut(/ that share a (color|creature type) with equipped creature(?= )/))) { const h = src.attachedTo && G.s.cards[src.attachedTo]; if (!h) return false; const of = (y) => (q[1] === 'color' ? DB[y.def].colors || [] : (DB[y.def].typeLine.split('—')[1] || '').trim().split(/\s+/).filter(Boolean)); if (!of(h).some((k) => of(c).includes(k))) return false; }
   if (cut(/ other than ~(?= )/) && c.iid === src.iid) return false;
+  if (cut(/ but don't own(?= )/) && c.owner === src.controller) return false; // Garland, Royal Kidnapper
   if ((q = cut(/ named (.+?)(?= $)/))) { const nm = d.name.split(' // ')[0].toLowerCase(), want = q[1].split(/,? and |, /).map((w) => (w === '~' ? DB[src.def].name.toLowerCase() : w)); if (!want.some((w) => w === nm)) return false; }
   if ((q = cut(/^ (each |all )?(other )?commanders?(?: creatures)?(?= )/))) { if (!c.isCommander || (q[2] && c.iid === src.iid)) return false; if (cut(/ you own(?= )/)) return c.owner === src.controller; p = p.trim() ? ` permanents ${p.trim()} ` : ' permanents '; }
   cut(/ each player controls(?= )/);
@@ -738,6 +751,7 @@ function isChangelingDef(d) {
 // "Red creature spells and green creature spells cost {1} more to cast", "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast"
 export function parseSpellCost(line) {
   line = line.replace(/\. this effect (?:reduces only the amount of|can't reduce)[^.]*\.?$/, '').replace(/^(?:max speed|[a-z][a-z' ]+?) — /, '');
+  if (/ \(or \{\d\}\) | costs? \{[a-z]\}  /.test(line)) line = line.replace(/ \(or \{\d\}\)/, '').replace(/ {2,}/g, ' '); // Eluge: "costs {U} (or {1}) less"
   line = line.replace(/^(the (?:first|second|third) [^{]*?spell(?:[^{]|\{x\})*?) costs (\{)/i, '$1 cost $2');
   // "Each spell you cast that's red or green costs {1} less to cast" → "red or green spells you cast cost …"
   { const e = line.match(/^each ((?:[a-z' -]+ )??)spell( you cast| your opponents cast| a player casts| an opponent casts|)(?: that's (?:an? )?([a-z', -]+?))?( with [^{]+?)? costs (\{.*)$/);
@@ -753,6 +767,8 @@ export function parseSpellCost(line) {
   let q;
   if ((q = subj.match(/^ (?:the )?(first|second|third) (.*?)spells?( with flying)? you cast( with \{x\} in its mana cost)? (each turn|during each of your turns) /i))) { c.nth = { first: 0, second: 1, third: 2 }[q[1].toLowerCase()]; if (q[4]) c.hasX = true; if (/each of your/.test(q[5])) c.turn = 'during your turn'; subj = ` ${q[2]}spells${q[3] || ''} you cast `; } // Conduit of Ruin
   if (cut(/ that share a card type with the exiled card(?= )/)) c.shares = true; // Semblance Anvil
+  if (cut(/ with the chosen name(?= )/)) c.named = true; // Disruptor Flute
+  if (cut(/ enchanted player casts(?= )/)) c.who = 'enchanted'; // Curse of Silence
   if (/ that target | that shares? | this way | chosen name | enchanted player |\bcommander/.test(subj)) return null;
   if (cut(/ you cast(?= )/)) c.who = 'mine'; else if (cut(/ your opponents cast(?= )/)) c.who = 'theirs'; else if (cut(/ (?:each opponent|players?) casts?(?= )/)) return null;
   if (cut(/ during your turn(?= )/)) c.turn = 'during your turn';
@@ -787,7 +803,7 @@ export function parseSpellCost(line) {
   return c;
 }
 export function costWord(w, d, c, tl) {
-  if (/^non(?=[a-z])/.test(w)) return !costWord(w.slice(3), d, c, tl);
+  if (/^non-?(?=[a-z])/.test(w)) return !costWord(w.replace(/^non-?/, ''), d, c, tl);
   if (COLOR_WORDS[w]) return (d.colors || []).includes(COLOR_WORDS[w]);
   if (w === 'multicolored') return (d.colors || []).length > 1;
   if (w === 'colorless') return !(d.colors || []).length;
@@ -800,7 +816,8 @@ export function costWord(w, d, c, tl) {
 // does this cost change apply to this spell?
 function costApplies(cm, src, pid, c, fromZone, faceIdx) {
   const d = DB[c.def], f = d.faces[faceIdx] || d.faces[0], tl = f.typeLine || d.faces[0].typeLine || '', from = fromZone || 'hand';
-  if (cm.who === 'mine' ? src.controller !== pid : cm.who === 'theirs' && !opponents(src.controller).includes(pid)) return false;
+  if (cm.named) { const nm = String(src.chosenName || src.namedCard || '').toLowerCase(); if (!nm || !(d.name.toLowerCase() === nm || d.faces.some((x) => (x.name || '').toLowerCase() === nm))) return false; }
+  if (cm.who === 'enchanted') { if ((src.enchantedPlayer || src.attachedPlayer) !== pid) return false; } else if (cm.who === 'mine' ? src.controller !== pid : cm.who === 'theirs' && !opponents(src.controller).includes(pid)) return false;
   if (cm.turn && (cm.turn === 'during your turn' ? G.s.active !== src.controller : G.s.active === src.controller)) return false;
   if (cm.from) {
     if (/^(?:your graveyard|graveyards)/.test(cm.from) && !(from === 'graveyard' || (/exile/.test(cm.from) && from === 'exile'))) return false;
@@ -837,7 +854,8 @@ function targetsCreatures(o) {
 }
 // how many times it counts ("for each target", "for each Ally you control"), or what X is
 function costTimes(cm, src, pid, c, faceIdx) {
-  const phrase = cm.each || cm.xIs;
+  let phrase = cm.each || cm.xIs;
+  if (phrase) { const nm = DB[src.def].name.split(' // ')[0].toLowerCase(); for (const w of [nm, nm.split(',')[0]]) if (w.length > 3 && phrase.includes(w)) phrase = phrase.split(w).join('~'); } // The Scarlet Witch, The Kenriths' Royal Funeral
   if (!phrase) return 1;
   const d = DB[c.def], f = d.faces[faceIdx] || d.faces[0];
   let q;
@@ -897,6 +915,8 @@ export function costDelta(pid, c, fromZone, faceIdx = 0) {
   const d = DB[c.def];
   let delta = 0;
   for (const src of field()) {
+    // Myth Unbound: "Your commander costs {1} less to cast for each time it's been cast from the command zone this game."
+    if (c.isCommander && c.owner === pid && src.controller === pid && /(?:^|\n)Your commander costs \{1\} less to cast for each time it's been cast from the command zone this game/.test((DB[src.def].faces[0] || {}).oracle || '')) delta -= (G.s.players[pid].tax || {})[c.iid] || 0;
     for (const cm of staticsOf(src).costs) {
       if (cm.alts) { if (cm.delta && costApplies(cm, src, pid, c, fromZone, faceIdx)) delta += cm.delta * costTimes(cm, src, pid, c, faceIdx); continue; }
       if (cm.who === 'mine' && src.controller !== pid) continue;
@@ -1003,6 +1023,13 @@ countHook((pid, phrase, srcIid) => countPhrase(pid, phrase, rulesHelpersObj, src
 var moreCounts; // var: effects.js may plug in before this file has run
 export function plugCounts(f) { moreCounts = f; }
 export function countPhrase(pid, phrase, helpers, srcIid) {
+  phrase = String(phrase || '').replace(/^((?:the )?(?:number of )?)([a-z -]*?[a-rt-z]) you control with (an? [^ ]+) counter on it$/i, '$1$2s you control with $3 counter on them'); // "for each land you control with a flood counter on it"
+  { // "noncreature token you control", "creature tokens you control", "Blood tokens you control"
+    const tk = phrase.trim().match(/^(?:the )?(?:number of )?((?:(?!differently|named|of|other|that)[a-z-]+ )*?)tokens? you control$/i);
+    if (tk && G.s) { const h = helpers || rulesHelpersObj, f = { ...filterFrom(tk[1]), token: true, ...(/\bcreature\b/i.test(tk[1]) ? { creature: true } : {}) }; return G.s.players[pid].zones.battlefield.map((i) => G.s.cards[i]).filter((c) => c && !c.phasedOut && matchesFilter(c, f, h)).length; }
+    if (/^cards? exiled with (?:~|this \w+)$/i.test(phrase.trim()) && G.s && srcIid) return Object.values(G.s.cards).filter((c) => c.zone === 'exile' && (c.exiledWith === srcIid || c.exiledLinked === srcIid)).length; // The Kenriths' Royal Funeral
+  }
+  { const ao = phrase.match(/^((?:the )?(?:number of )?)([a-z]+?)s? and\/or ([a-z]+?)s? you control$/i); if (ao && G.s) return G.s.players[pid].zones.battlefield.map((i) => G.s.cards[i]).filter((c) => c && !c.phasedOut && [ao[2], ao[3]].some((w) => matchesFilter(c, /^creature$/i.test(w) ? { creature: true } : filterFrom(w.toLowerCase()), helpers || rulesHelpersObj))).length; } // Born to Drive: "creature and/or Vehicle you control"
   // Abomination of Llanowar, Soulless One: "the number of Elves you control plus the number of Elf cards in your graveyard"
   {
     const [one, two, ...more] = String(phrase || '').split(/ plus (?=the (?:total )?number of )/i);
@@ -1283,6 +1310,7 @@ function countPhraseRaw(pid, phrase, helpers, srcIid) {
     const syms = [COLOR_WORDS[m[1]], m[2] && COLOR_WORDS[m[2]]].filter(Boolean);
     let k = 0;
     for (const c of bf(pid)) for (const mm of ((DB[c.def].faces[c.face || 0] || {}).manaCost || DB[c.def].manaCost).matchAll(/\{([^}]+)\}/g)) if (syms.some((y) => mm[1].includes(y))) k++;
+    k += bf(pid).filter((c) => /(?:^|\n)Your devotion to each color and each combination of colors is increased by one/i.test((DB[c.def].faces[c.face || 0] || {}).oracle || '')).length; // Altar of the Pantheon
     return k;
   }
   const inHand = (w) => s.players[w].zones.hand.filter((i) => !((s.stack && s.stack.iid === i) || (s.pstack && s.pstack.iid === i) || (s.resolving || []).includes(i))).length;

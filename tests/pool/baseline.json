@@ -190,9 +190,6 @@
  "Bring the Ending": [
   "spell: Counter target spell unless its controller pays {2}.\nCounter that spell instead if its controller has three or more poison counters."
  ],
- "Bring to Light": [
-  "spell: Converge — Search your library for a creature, instant, or sorcery card with mana value less than or equal to the number of colors of mana spent to cast ~, exil"
- ],
  "Brink of Madness": [
   "trigger: if you have no cards in hand, sacrifice ~ and target opponent discards their hand."
  ],

@@ -45,6 +45,7 @@ export const attackHaste = (c) => ownHaste(c) || brutes().some((x) => opponents(
 export function attackBan(c, def = null, pw = false) {
   if (!G.s || !isCreature(c)) return null;
   if (def && c.sick && !hasKw(c, 'haste') && !ownHaste(c)) { const b = brutes(); if (b.length && !b.some((x) => opponents(x.controller).includes(def))) return b[0]; }
+  if (G.s.inExtraTurn && /can't attack during extra turns/i.test(oracle(c))) return c; // Medomai
   // Port Razer: "can't attack a player it has already attacked this turn"
   if (!pw && c.attackedPids && c.attackedPids.turn === G.s.turn && /can't attack a player it has already attacked this turn/i.test(oracle(c))) { const seen = c.attackedPids.pids; if (def ? seen.includes(def) : opponents(c.controller).filter(inGame).every((o) => seen.includes(o) && !cardsIn(o, 'battlefield').some((w) => isType(w, 'Planeswalker')))) return c; }
   if (def && !pw) {
@@ -71,6 +72,12 @@ export function attackBanned(c) {
 // "Goblin creatures attack each combat if able", "Creatures you control have haste and attack each combat if able"
 export function mustAttackBy(c) {
   if (!G.s) return false;
+  // Public Enemy: "All creatures attack enchanted creature's controller each combat if able."
+  if (rules(/^all creatures attack enchanted creature's controller each combat if able/i).some(({ x }) => { const h = x && x.attachedTo && G.s.cards[x.attachedTo]; return h && h.controller !== c.controller; })) return true;
+  // Galactus: "attacks an opponent with the most life among your opponents each combat if able unless you control a creature named …"
+  { const q = oracle(c).match(/attacks an opponent with the most life among your opponents each combat if able(?: unless you control a creature named ([^.\n]+))?/i); if (q && !(q[1] && cardsIn(c.controller, 'battlefield').some((x) => q[1].startsWith(DB[x.def].name)))) return true; }
+  // War's Toll: "If a creature an opponent controls attacks, all creatures that opponent controls attack if able."
+  if (G.s.step === 'combat' && cardsIn(c.controller, 'battlefield').some((x) => x.attacking || ((G.s.combat || {}).attackers || []).includes(x.iid)) && opponents(c.controller).some((o) => cardsIn(o, 'battlefield').some((x) => !x.phasedOut && !abilitiesGone(x) && /(?:^|\n)If a creature an opponent controls attacks, all creatures that opponent controls attack if able/i.test(DB[x.def].faces[0].oracle || '')))) return true;
   return rules(/^(.+?)(?: (?:have|has) .+?,?)?(?: and|,)? attacks? each (?:combat|turn) if able/i).some(({ x, ctl, m }) => !/^(?:~|this |enchanted|equipped|target|until)/i.test(m[1]) && fits(c, m[1], x, ctl));
 }
 
