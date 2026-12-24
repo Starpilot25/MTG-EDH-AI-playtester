@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.452",
+    "title": "Smarter AI freeze fixed",
+    "notes": [
+      "Fixed the game freezing on the AI's turn when AI thinking is set to Smarter.",
+      "If something goes wrong during an AI's turn, the game now moves on instead of getting stuck."
+    ]
+  },
+  {
     "version": "1.3.451",
     "title": "Cards now read their whole text",
     "notes": [

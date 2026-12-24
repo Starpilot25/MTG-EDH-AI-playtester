@@ -49,6 +49,7 @@ export function id(n) {
 const patched = [];
 export function fresh({ pod = 1, active = 'ai', step = 'main1', library = 0 } = {}) {
   loadPool();
+  G.strict = true; // an error in an AI's turn fails the test instead of being stepped over
   while (patched.length) { const [o, k, f] = patched.pop(); o[k] = f; } // undo forceChoose from the last test
   const deck = () => ({ name: 'test', commanders: [], cards: [] });
   S.newGame(deck(), ...Array.from({ length: pod }, deck));

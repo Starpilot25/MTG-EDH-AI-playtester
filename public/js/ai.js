@@ -21,6 +21,7 @@ import { threat, planBlocks, planAttack, scoreAttack, fight, pumpOf, evasive, li
 import {
   manaSources, castOptions, castSpell as castThrough, effectiveCost, landOptions, playLand as playLandThrough, landsAllowed,
   activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk, landsFrom, linkedOk, reducedAbilityCost, freeFirstEquip,
+  castFree as castFreeThrough,
 } from './cast.js';
 import { seats, opponents, isAI, multiplayer, inGame, seatName, seatHooks } from './state.js';
 import { nextSeat } from './state.js';
@@ -996,14 +997,22 @@ export function standing(pid) {
 async function imagine(h, o) {
   const s = G.s, before = withReadCache(() => standing(AI));
   const snap = JSON.stringify({ s, nextId: 0 }), queued = eventQueue.slice(), rnd = Math.random;
-  const hooksWere = { ...h }, choosersWere = TRG.choosers, budgetWas = CH().budget;
+  const hooksWere = { ...h }, trgWere = Object.getOwnPropertyDescriptors(TRG), budgetWas = CH().budget, seen = [...G.listeners], undoWas = G.undo ? G.undo.length : 0;
   const all = seatChoosers(chooserFor('p'));
-  for (const k of Object.keys(h)) if (typeof h[k] === 'function') h[k] = async () => {};
-  h.render = () => {}; h.say = () => false; h.playerChooser = all.p; h.attackTargets = hooksWere.attackTargets; h.envFor = null; h.payFor = null;
-  TRG.choosers = all;
-  G.simming = true;
   let val = null, timer;
+  // Everything the app hangs on the engine (dialogs, redraws, payments) is unplugged meanwhile. In the app some of these are getters (ui.js:
+  // T.choosers), so they are redefined, never assigned; and all of it happens inside the try, so whatever goes wrong is put back.
+  const plug = (k, value) => Object.defineProperty(TRG, k, { configurable: true, enumerable: true, writable: true, value });
   try {
+    for (const k of Object.keys(h)) if (typeof h[k] === 'function') h[k] = async () => {};
+    h.render = () => {}; h.say = () => false; h.playerChooser = all.p; h.attackTargets = hooksWere.attackTargets; h.envFor = null; h.payFor = null;
+    G.listeners.clear();
+    const envOf = (pid) => ({ ...aiEnv(h, { me: pid }), choosers: all, respond: undefined, aiCounter: undefined });
+    for (const k of Object.keys(trgWere)) if (typeof TRG[k] === 'function') plug(k, async () => {});
+    plug('choosers', all); plug('render', () => {}); plug('confirm', async () => true);
+    plug('castFree', (pid, iid, x = {}) => castFreeThrough(pid, iid, envOf(pid), x));
+    plug('payMana', async (pid, cost, label, x = {}) => { const p = await envOf(pid).pay(pid, cost, label, x); if (!p) return false; applyPayment(pid, p); return true; });
+    G.simming = true;
     CH().budget = Math.max(0, o.spare || 0);
     const env = { ...aiEnv(h, { x: o.pay.x || undefined }), choosers: all, respond: undefined, aiCounter: undefined };
     const run = (async () => { await castThrough(AI, o.c.iid, o.opt, env); await settle(); return true; })();
@@ -1018,7 +1027,11 @@ async function imagine(h, o) {
     G.s.bfv = bfv; // nothing worked out about the imagined board may be mistaken for the real one
     eventQueue.length = 0; eventQueue.push(...queued);
     Object.assign(h, hooksWere); for (const k of Object.keys(h)) if (!(k in hooksWere)) delete h[k];
-    TRG.choosers = choosersWere; CH().budget = budgetWas; Math.random = rnd;
+    for (const k of Object.keys(TRG)) if (!(k in trgWere)) delete TRG[k];
+    Object.defineProperties(TRG, trgWere);
+    for (const fn of seen) G.listeners.add(fn);
+    if (G.undo && G.undo.length > undoWas) G.undo.length = undoWas;
+    CH().budget = budgetWas; Math.random = rnd;
     G.simming = false;
   }
   return val;
@@ -1640,7 +1653,7 @@ export async function aiMainPhase(h, post = false) {
   if (G.s === s0) await gyCastPermits(h);
   for (let guard = 0; guard < 20 && G.s === s0 && !G.s.winner; guard++) {
     for (const v of imagined.values()) v.fresh = false; // the board moved on: look again
-    await tryOdd(h);
+    try { await tryOdd(h); } catch (e) { console.error('AI look-ahead', e); } // thinking ahead must never cost the AI its turn
     if (G.s !== s0) return;
     const plan = withReadCache(() => planMain(post));
     if (!plan) break;

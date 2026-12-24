@@ -1951,6 +1951,20 @@ async function aiCombat(pid = 'ai') {
   await wait();
 }
 
+// If something goes wrong in part of an AI's turn, that part ends and the turn goes on: one bad card must never freeze the game
+async function steady(pid, part) {
+  const s = G.s;
+  try { return await part(); } catch (e) {
+    if (G.strict) throw e; // tests want to see it
+    console.error(`${aiName(pid)}'s turn`, e);
+    if (G.s !== s) return undefined;
+    s.stack = null; s.pstack = null;
+    if (s.combat) { for (const i of s.combat.attackers || []) if (card(i)) card(i).attacking = false; s.combat = null; }
+    log('sys', `Something went wrong during ${aiName(pid)}'s turn, so it moves on to its next step.`);
+    hooks.render();
+    return undefined;
+  }
+}
 export async function runAiTurn(pid = 'ai') {
   const s = G.s;
   run.aiBusy = true;
@@ -1964,19 +1978,19 @@ export async function runAiTurn(pid = 'ai') {
       await wait();
       if (G.s !== s) return;
       if (aiSlaved() && hooks.slavedMain) await hooks.slavedMain(false);
-      else if (!skips(pid, 'main')) await aiMainPhase(hooks);
+      else if (!skips(pid, 'main')) await steady(pid, () => aiMainPhase(hooks));
       if (over()) return;
-      if (!ended() && !skips(pid, 'combat')) await aiCombat(pid);
+      if (!ended() && !skips(pid, 'combat')) await steady(pid, () => aiCombat(pid));
       while (!ended() && G.s === s && !s.winner && inGame(pid) && s.extraCombats > 0) {
         s.extraCombats--;
         // "an additional combat phase followed by an additional main phase": the AI gets a main phase between combats
         setStep('main2');
         hooks.render();
-        await aiMainPhase(hooks, true);
+        await steady(pid, () => aiMainPhase(hooks, true));
         if (over() || ended()) break;
         untapForExtraCombat(pid);
         log('sys', 'An additional combat phase begins.');
-        await aiCombat(pid);
+        await steady(pid, () => aiCombat(pid));
       }
       if (over()) return;
       if (!ended()) {
@@ -1988,7 +2002,7 @@ export async function runAiTurn(pid = 'ai') {
       }
       if (!ended()) {
         if (aiSlaved() && hooks.slavedMain) await hooks.slavedMain(true);
-        else if (!skips(pid, 'main')) await aiMainPhase(hooks, true);
+        else if (!skips(pid, 'main')) await steady(pid, () => aiMainPhase(hooks, true));
       }
       if (over()) return;
       if (!ended()) await extraBeginningPhases(pid);

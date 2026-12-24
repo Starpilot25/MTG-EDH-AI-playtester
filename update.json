@@ -1,5 +1,5 @@
 {
-  "version": "1.3.451",
+  "version": "1.3.452",
   "minAppVersion": "1.0.0",
   "files": {
     "public/css/pizza/cheese.png": "30daee868d430963f364d0ae10ab40a7fdee7d2ccd899d1b9433e96027634925",
@@ -14,7 +14,7 @@
     "public/css/theme-refinery.css": "d2a85e8084eea846d3bbc0c9e58dbaeec7eddaf2108f9e9810fdd2b84aa174de",
     "public/css/theme-spellbook.css": "02bb1164fc4a0931ebe88f76f1331de175ee460b3fa81ed709e8255a929c2605",
     "public/index.html": "8ea89667f44f5674f7d3a992efad58b4a106a952b9c3c8e4128b09fa64b493be",
-    "public/js/ai.js": "f6bd0dc16400a63aae7bb3a3038b20ab3a6a846bfb01b8162f8a4e2c7a118304",
+    "public/js/ai.js": "265774e0cf1012ad12221389df4e2e3404f1eee260d2d5331dcb42e9f3b47f18",
     "public/js/aicombat.js": "75cafdb76935fd8053c973e16416fd25aa454e130af901bdee139a71b72c3c34",
     "public/js/asenters.js": "90d2f557e1be2dee78e6f5804b05116b237d8ef326ffd9e9c9777a41c6a1b09e",
     "public/js/bans.js": "6a383b21f906786e32c584127bb2bc944c480ec367bf71de95ba6ba182536008",
@@ -29,7 +29,7 @@
     "public/js/e2/keywords.js": "fedffdf5dacd0eecb858b32b25030244080c8807f1339b2269863d4807e2a333",
     "public/js/e2/subtypes.js": "dc30d1a76dc9b2464fec13b570b37b9e96d075d9829354e31d107731a88ff28a",
     "public/js/effects.js": "29226e98affc5fac147dac77792a1c21ce9e7c439f95c2a4ff579a9d83d7c33c",
-    "public/js/game.js": "b0a552dfc5f7acd4f58f70a450dc6f23d4badf4eb2d01a1fc0487b94d899380f",
+    "public/js/game.js": "cc642fd4f4df848f6ce9826c63da4a14ae622693e2710e03c82000af2935ee76",
     "public/js/grants.js": "d3bc20f98bd510e0def4e84ada44ec8cbc586c5d1869803caf44c3dfc2c110b0",
     "public/js/library.js": "afef9997b2cf75efeaef228f50eaaba5cd853fcff2dc596522118f83f22f75fd",
     "public/js/main.js": "f83c18feb2e7a7dae4d9f366935a3ea8b70b0939fd4b5f4ccbc516d257f9dc84",
@@ -51,6 +51,6 @@
     "public/js/ui.js": "be617147d92d01b5f82e2b605beeefb95c4f9175af18ad8444e733d5ef347910",
     "public/js/voice.js": "4622a40593b7db7f8997e96207d0412fcbaa4fa4fe658247c91b3345de1dabe6",
     "public/js/worn.js": "3a5aa55655f75b2ee71e29058b084c8926878b0ba0659cae37a32ea054d9fb7e",
-    "public/patch-notes.json": "ca0446a72052620e352f23aceae46e6e4cb8115f5a8402e6f73d604bbc4fbac4"
+    "public/patch-notes.json": "cb6dcfc078b0f9030aac07bed3381f90a2078bfa6fd30d197c005adae751ae97"
   }
 }
