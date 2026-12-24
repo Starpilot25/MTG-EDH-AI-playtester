@@ -1432,7 +1432,7 @@ export function cacheTwin(inst) {
 // The arena (tests/games/arena.mjs) plays the AI against itself with some ideas switched on or off for one seat.
 // In the app: the "AI thinking" setting. Normal has the quick ideas; Smarter adds the ones that take time.
 const READY = ['fetch', 'abilities', 'gear', 'firebreath', 'finisher', 'costs'];
-const SMART = [...READY, 'imagine', 'mana', 'attack', 'engine', 'lands'];
+const SMART = [...READY, 'imagine', 'mana', 'attack', 'engine', 'lands', 'trial', 'hits'];
 export const idea = (pid, k) => ((G.aiBrain && G.aiBrain[pid]) || (G.settings.aiThinking === 'smart' ? SMART : READY)).includes(k);
 // Read the board as it is this instant, even while a plan is cached ("what if my creatures had +3/+3?")
 export function freshRead(fn) {
@@ -1856,7 +1856,7 @@ export function stateBased() {
     for (const c of Object.values(s.cards)) {
       if (c.zone !== 'battlefield' || !c.controlWhile) continue;
       const src = s.cards[c.controlWhile.src];
-      const gone = !src || src.zone !== 'battlefield' || (c.controlWhile.youControl && src.controller !== c.controlWhile.by) || (c.controlWhile.counter && !((c.counters || {})[c.controlWhile.counter] > 0)) || (c.controlWhile.attached && src.attachedTo !== c.iid);
+      const gone = !src || src.zone !== 'battlefield' || (c.controlWhile.youControl && src.controller !== c.controlWhile.by) || (c.controlWhile.counter && !((c.counters || {})[c.controlWhile.counter] > 0)) || (c.controlWhile.attached && src.attachedTo !== c.iid) || (c.controlWhile.tapped && !src.tapped);
       if (gone) {
         const back = c.controlWhile.prev;
         // Opportunistic Dragon: the stolen permanent gets its abilities back and can fight again

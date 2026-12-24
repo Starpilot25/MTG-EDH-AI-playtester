@@ -1032,6 +1032,16 @@ async function tryOdd(h) {
     const bar = casualAI() ? 3 : 1.5;
     imagined.set(`${o.c.iid}|${o.opt.mode || ''}`, { turn: G.s.turn, s: G.s, fresh: true, score: v === null || v < bar ? -1 : Math.min(30, v + 2) });
   }
+  // the other big plays: how the table really looks afterwards counts as much as what the card promises
+  if (!idea(AI, 'trial')) return;
+  const more = options((o) => !oddSpell(o) && !['counter', 'fog', 'trick', 'flash', 'value'].includes(o.role) && (DB[o.c.def].cmc || 0) >= 3 && o.score > 0 && o.score < 500)
+    .filter((o) => !(imagined.get(`${o.c.iid}|${o.opt.mode || ''}`) || {}).fresh).sort((a, b) => b.score - a.score).slice(0, 3);
+  if (more.length < 2) return; // nothing to choose between
+  for (const o of more) {
+    const k = `${o.c.iid}|${o.opt.mode || ''}`, was = imagined.get(k), said = was && was.said !== undefined ? was.said : o.score, v = await imagine(h, o);
+    if (v === null) continue;
+    imagined.set(k, { turn: G.s.turn, s: G.s, fresh: true, said, score: said * 0.5 + Math.max(-10, Math.min(24, v)) * 0.5 });
+  }
 }
 
 // Everything competes for the same mana: spells to cast now, and instants worth more on somebody else's turn.

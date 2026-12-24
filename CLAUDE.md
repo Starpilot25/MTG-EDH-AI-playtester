@@ -22,6 +22,9 @@ node --no-warnings tools/dev/handlers.mjs "destroy target creature"   # which co
 node --no-warnings tools/dev/says-does.mjs 0/2         # compare what each card says with what it does (run 0/2 and 1/2, ~8 min), or give card names
 node --no-warnings tools/dev/dead-lines.mjs 0/2         # ongoing text that changes nothing in play (0/2 and 1/2, hours for the whole pool), or give a card name; a third number skips ahead: 0/2 13400
 node --no-warnings tools/dev/swallowed.mjs             # sentences "A and B" whose second half is dropped
+node --no-warnings tools/dev/offers.mjs "Cut Down"      # what a card lets you choose on a mixed board, and what it then does
+node --no-warnings tools/dev/ignored-words.mjs         # words in "target ..." that change nothing (30 seconds)
+node --no-warnings tools/dev/ignored-endings.mjs       # sentence endings nobody reads (about 8 minutes)
 node --no-warnings tests/games/soak.mjs 501 10 12 2    # random-deck AI games: seed, games, rounds, AI seats
 node --no-warnings tests/pool/play-all.mjs 0/2         # play every card (run 0/2 and 1/2 side by side)
 node --no-warnings tests/games/arena.mjs 77 12 casual  # AI vs AI on precons, to measure an AI change
@@ -55,6 +58,6 @@ Traps seen before: regexes without `^` and `$` matching half a condition; splitt
 ## To do
 - Small starter bug: some log lines show a raw `~` instead of the card's name (Supernatural Stamina: `gains +2/+0, "when ~ dies, …"`).
 - Providence can't be revealed from the opening hand.
-- "Coverage" says 98.3%, not counting ongoing text; keep checking popular cards for wrong behaviour, not just missing text.
+- "Coverage" says 98.4%, not counting ongoing text; keep checking popular cards for wrong behaviour, not just missing text.
 - Cards from outside the game find nothing; sticker sheets and Attraction lights are random.
 - Bigger ideas, none started: 60-card 1v1, accounts and shared decks with online multiplayer, website hosting, a full code review, a new installer with the `server.js` security change.

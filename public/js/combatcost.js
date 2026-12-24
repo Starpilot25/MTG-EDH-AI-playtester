@@ -8,6 +8,7 @@ import { countPhrase } from './statics.js';
 import { inGroup } from './blockrules.js';
 import { rules } from './bans.js';
 import { thing } from './replace.js';
+import { fogStops } from './effects.js';
 
 const wearsAura = (c, ctl) => seats().some((p) => cardsIn(p, 'battlefield').some((a) => a.attachedTo === c.iid && isType(a, 'Enchantment') && (!ctl || a.controller === ctl)));
 // is this creature one the sentence talks about?
@@ -135,3 +136,4 @@ G.attackHaste = attackHaste;
 G.thing = thing; // (rules.js asks which permanents a mana sentence is about)
 G.mustAttackBy = mustAttackBy;
 export const banName = (x) => (x && x.iid ? cardName(x) : 'An effect');
+G.fogStops = (a, b) => fogStops(a, b); // "prevent all combat damage … by non-Spider creatures" (rules.js)

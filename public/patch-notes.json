@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.3.451",
+    "title": "Cards now read their whole text",
+    "notes": [
+      "Targets follow the full rules on Cut Down, Frodo, Éowyn, Auron, Coveted Falcon and many more.",
+      "Maelstrom Pulse, Echoing Truth, Bile Blight, Declaration in Stone and Detention Sphere now hit every copy.",
+      "Eerie Ultimatum and Seasons Past return everything they should. Carmen, Alesha and Riveteers Ascendancy respect their size limits.",
+      "Sink into Stupor, Aether Gust, Sword of Sinew and Steel, Ajani Unyielding and Rubinia Soulsinger now do what they say.",
+      "\"Unless\" now works on Chart a Course, Tainted Indulgence, Thirst for Discovery, Crystal Shard and others.",
+      "The Scarab God and The Locust God wait until the end step to return to your hand.",
+      "Culling Ritual makes mana for every permanent destroyed, Arachnogenesis lets your Spiders deal damage, and Veil of Summer checks before drawing.",
+      "Fixed two ways the game could lock up: melding Gisela with Bruna, and two copy spells copying each other.",
+      "The Smarter AI thinks its big plays through before choosing."
+    ]
+  },
+  {
     "version": "1.3.450",
     "title": "Dozens more cards do what they say",
     "notes": [

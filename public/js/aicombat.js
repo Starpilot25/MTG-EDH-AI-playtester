@@ -281,6 +281,16 @@ export function planBlocks(defender, attackerIds, opts = {}) {
 }
 
 // ------------------------------------------------------------ attacking
+// what a hit is worth beyond its damage: "whenever ~ deals combat damage to a player", "whenever ~ attacks", the Swords it wears, lifelink
+const TRIG = new Map();
+const trigsIn = (t) => { let v = TRIG.get(t); if (!v) TRIG.set(t, (v = { hit: /deals combat damage to (?:a player|an opponent|one of your opponents)|combat damage to a player/i.test(t), swing: /Whenever (?:~|this creature|[A-Z][^.\n]*?|equipped creature|enchanted creature) attacks/.test(t) })); return v; };
+function hitWorth(a, r, me) {
+  let v = 0;
+  const texts = [oracle(a), ...Object.values(G.s.cards).filter((x) => x.zone === 'battlefield' && x.attachedTo === a.iid).map((x) => oracle(x))];
+  for (const t of texts) { const q = trigsIn(t); if (q.hit && r.through) v += 2.5; if (q.swing) v += 1.2; }
+  if (r.through && hasKw(a, 'lifelink')) v += r.through * lifeWeight(me.life) * 0.7;
+  return v;
+}
 // Score an attack: damage and trades now, minus what the counter-attack costs.
 export function scoreAttack(attacker, ids, def = opp(attacker)) {
   const s = G.s;
@@ -303,6 +313,7 @@ export function scoreAttack(attacker, ids, def = opp(attacker)) {
     if (r.aDies) score -= (threat(a) + 1);
     for (const d of r.dead) score += threat(card(d)) + 0.5;
     if (r.through && a.isCommander) score += r.through * 0.3;
+    if (idea(attacker, 'hits')) score += hitWorth(a, r, me);
   }
   const lethal = dmg >= dpl.life || dpl.poison + poison >= 10 || cmdHit;
   if (lethal) return { score: 1000 + dmg, lethal: true, blocks };

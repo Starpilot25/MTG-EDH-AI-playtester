@@ -586,6 +586,7 @@ async function endStepThings(pid) {
       continue;
     }
     if (d.kind === 'destroyIfIdle') { const c = card(d.iid); if (c && c.zone === 'battlefield' && c.attackedTurn !== s.turn) { log(d.pid, `${nameTag(c)} didn't attack and is destroyed.`); destroy(d.iid); } continue; }
+    if (d.kind === 'laterText' && d.zone && (!card(d.iid) || card(d.iid).zone !== d.zone)) continue; // it has moved on since
     if (d.kind === 'laterText') { const { resolveEffects } = await import('./effects.js'); const src = card(d.iid) || { iid: null, controller: d.pid, def: null }; const did = await resolveEffects(d.text, src, { me: d.pid, choosers: T.choosers, forced: true }); log(d.pid, `${src.def ? nameTag(src) + ': ' : ''}${did.join('; ')}.`); continue; }
     if (d.kind === 'unattach') { const e = card(d.iid); if (e && e.zone === 'battlefield' && e.attachedTo) { delete e.attachedTo; log(d.pid, `${nameTag(e)} is unattached.`); } continue; }
     if (d.kind === 'flickerAuras') { // Flickerform: the creature, then its Auras attached to it
@@ -1501,6 +1502,7 @@ async function endCombat(pid) {
   for (const d of (s.delayed || []).filter((x) => x.at === 'endCombat')) { // Tahngarth goes home
     s.delayed.splice(s.delayed.indexOf(d), 1);
     const c = card(d.iid);
+    if (d.kind === 'text' && d.zone && (!c || c.zone !== d.zone)) continue;
     if (d.kind === 'text') { queueEvent({ type: 'runText', iid: d.iid, pid: d.pid, text: d.text, why: 'end of combat' }); continue; }
     if (d.kind === 'destroyTok') { if (c && c.zone === 'battlefield') { log(d.pid, `${nameTag(c)} is destroyed.`); destroy(d.iid); } continue; }
     if (d.kind === 'exileTok') { if (c && c.zone === 'battlefield') { log(d.pid, `${nameTag(c)} is exiled.`); move(d.iid, 'exile'); } continue; }

@@ -2743,6 +2743,7 @@ export function combatDamage(cards, attackers, blocks, defender, ownerOf, target
       if (ev.type === 'player' && !noPrevent && cards === G.s.cards) { const mp = (G.s.mitePrevent || []).findIndex((x) => x.turn === G.s.turn && x.iid === ev.from); if (mp >= 0) { const [x] = G.s.mitePrevent.splice(mp, 1); G.s.miteMake = [...(G.s.miteMake || []), { pid: x.pid, n: ev.amount }]; continue; } } // Ria Ivor
       if (fog && !noPrevent) continue;
       if (fogEx && !noPrevent && !fogEx.some((t) => hasSubtype(src, t))) continue;
+      if (!noPrevent && G.s.fogs && G.fogStops && G.fogStops(src, ev.type === 'player' ? null : cards[ev.to])) continue; // Arachnogenesis, Fog of War
       if (ev.type === 'player' && !noPrevent && playerProtectedFrom(ev.to || defender, src)) continue;
       if (ev.type === 'creature') {
         const t = cards[ev.to];

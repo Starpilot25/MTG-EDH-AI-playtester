@@ -750,7 +750,7 @@ function castOptionsRaw(pid, c) {
 }
 
 // Can the non-mana part of an alternative cost be paid right now? (only checks what's easy to check)
-function altPayable(pid, c, text) {
+export function altPayable(pid, c, text) {
   const t = String(text || '').toLowerCase();
   const W = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
   let m;
@@ -1643,7 +1643,7 @@ async function castSpellInner(pid, iid, opt, env) {
   s.players[pid].castGame = (s.players[pid].castGame || 0) + 1; // Once Upon a Time
   { const g = s.players[pid].castNamesGame || (s.players[pid].castNamesGame = {}), nm = cardName(c); g[nm] = (g[nm] || 0) + 1; } // Approach of the Second Sun
   if (info.kicked) ts.kickedTurn = (ts.kickedTurn || 0) + 1; // Vine Gecko
-  ts.castSpells = [...(ts.castSpells || []), { mv: d.cmc || 0, tl: (d.faces[fIdx] || d.faces[0]).typeLine || d.typeLine || '' }]; // Rootha: "greatest mana value among instant and sorcery spells you've cast this turn"
+  ts.castSpells = [...(ts.castSpells || []), { mv: d.cmc || 0, colors: colorsOf(c), tl: (d.faces[fIdx] || d.faces[0]).typeLine || d.typeLine || '' }]; // Rootha: "greatest mana value among instant and sorcery spells you've cast this turn"
   ts.castIids = [...(ts.castIids || []), iid]; // "your first instant or sorcery spell each turn"
   if (fromZone === 'hand') ts.spellsFromHand = (ts.spellsFromHand || 0) + 1; // Jem Lightfoote
   else if (!opt.copy) ts.spellsNotHand = (ts.spellsNotHand || 0) + 1; // The Twelfth Doctor: "the first spell you cast from anywhere other than your hand"

@@ -316,9 +316,6 @@
  "Cosmos Elixir": [
   "trigger: draw a card if your life total is greater than your starting life total. Otherwise, you gain 2 life."
  ],
- "Court of Ambition": [
-  "trigger: each opponent loses 3 life unless they discard a card. If you're the monarch, instead each opponent loses 6 life unless they discard two cards."
- ],
  "Court of Ardenvale": [
   "trigger: return target permanent card with mana value 3 or less from your graveyard to your hand. If you're the monarch, return that permanent card to the battlefield in"
  ],
@@ -355,9 +352,6 @@
  "Dai Li Agents": [
   "trigger: earthbend 1, then earthbend 1."
  ],
- "Dazzling Denial": [
-  "spell: Counter target spell unless its controller pays {2}. If you control a Bird, counter that spell unless its controller pays {4} instead."
- ],
  "Deadly Complication": [
   "spell-mode: Put a +1/+1 counter on target suspected creature you control. You may have it become no longer suspected."
  ],
@@ -384,9 +378,6 @@
  ],
  "Dire Fleet Daredevil": [
   "trigger: exile target instant or sorcery card from an opponent's graveyard. You may cast it this turn, and mana of any type can be spent to cast that spell. If that spel"
- ],
- "Dispelling Exhale": [
-  "spell: Counter target spell unless its controller pays {2}. If a Dragon was beheld, counter that spell unless its controller pays {4} instead."
  ],
  "Djinn of Wishes": [
   "ability: Reveal the top card of your library. You may play that card without paying its mana cost. If you don't, exile it."
@@ -838,9 +829,6 @@
   "trigger: you may sacrifice it. If you do, you may cast the exiled card without paying its mana cost.",
   "trigger: you may sacrifice it. If you do, you may cast the exiled card without paying its mana cost."
  ],
- "Lofty Denial": [
-  "spell: Counter target spell unless its controller pays {1}. If you control a creature with flying, counter that spell unless its controller pays {4} instead."
- ],
  "Long River's Pull": [
   "spell: Counter target creature spell. If the gift was promised, instead counter target spell."
  ],
@@ -1229,9 +1217,6 @@
  "Sins of the Father": [
   "trigger: For each opponent, you create a 2/1 red Klingon Warrior creature token with haste."
  ],
- "Sivriss, Nightmare Speaker": [
-  "ability: For each opponent, you mill a card, then return that card from your graveyard to your hand unless that player pays 3 life."
- ],
  "Six-Sided Die": [
   "spell: Choose target creature. Roll a six-sided die.\n1 — It has base toughness 1 until end of turn.\n2 — Put two -1/-1 counters on it.\n3 — ~ deals 3 damage to it and yo"
  ],
@@ -1484,9 +1469,6 @@
  ],
  "Trelasarra, Moon Dancer": [
   "trigger: put a +1/+1 counter on ~ and scry 1."
- ],
- "Tresserhorn's Lord, Returned": [
-  "trigger: sacrifice him unless you sacrifice three creatures, pay 3 life, and have target opponent draw three cards."
  ],
  "Treva, the Renewer": [
   "trigger: you may pay {2}{W}. If you do, choose a color, then you gain 1 life for each permanent of that color."

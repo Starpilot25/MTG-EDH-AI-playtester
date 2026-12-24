@@ -2324,6 +2324,7 @@ function keywordTriggersRaw(c) {
     const [pick] = await ctx.choosers[c.controller].pickCards({ forced: true, prompt: 'Exploit: choose a creature to sacrifice', cards: cands.map((x) => x.iid), min: 1, max: 1, purpose: 'sacrifice', src: c, aiScore: (x) => -cardValue(x) + (x.iid === c.iid ? -3 : 0) });
     if (!pick) return [];
     const nm = nameTag(card(pick));
+    if (card(c.iid)) card(c.iid).exploitedIid = pick;
     sacrifice(pick);
     queueEvent({ type: 'exploited', iid: c.iid, controller: c.controller });
     return [`exploits ${nm}`];

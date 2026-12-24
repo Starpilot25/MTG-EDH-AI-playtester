@@ -1,0 +1,26 @@
+// What a card lets you choose: every target it offers on a mixed board, and what it then does
+//   node --no-warnings tools/dev/offers.mjs "Cut Down" "Carmen, Cruel Skymarcher"
+import * as T from '../../tests/lib.mjs';
+T.loadPool(); console.error=()=>{}; console.warn=()=>{};
+const { S, E, R, TR, put } = T;
+const only = process.argv.slice(2);
+export async function offered(name) {
+  T.fresh({ active: 'ai' }); const G=S.G;
+  const N=['Hill Giant','Serra Angel','Grizzly Bears','Goblin Guide','Colossal Dreadmaw','Wall of Omens','Niv-Mizzet, Parun','Isamaru, Hound of Konda','Universal Automaton','Bitterblossom','Forest','Wastes','Command Tower','Maze of Ith','Sol Ring','Smuggler\'s Copter','Bonesplitter','Colossus Hammer','Jace Beleren','Curse of Exhaustion','Omen of the Sea','Willbender','Typhoid Rats','Darksteel Colossus','Delver of Secrets','Icehide Golem','History of Benalia','Bident of Thassa','Golgari Signet'];
+  for (const p of ['ai','p']) { for (const n of N) { const c=put(n,p); c.enteredTurn=0; } for (const n of ['Hill Giant','Serra Angel','Opt','Sol Ring','Forest','Divination','Niv-Mizzet, Parun','Goblin Guide']) { put(n,p,'graveyard'); put(n,p,'hand'); put(n,p,'library'); }
+    const f=(n)=>S.cardsIn(p,'battlefield').find(c=>S.cardName(c)===n); const t=(n,x)=>{ const c=put(n,p); c.tag=x; return c; };
+    t('Hill Giant','ctr').counters['+1/+1']=1; t('Hill Giant','tap').tapped=true; t('Serra Angel','tap').tapped=true; const k=t('Hill Giant','tok'); k.token=true; const cm=t('Hill Giant','cmdr'); cm.isCommander=true; const d=t('Hill Giant','dmg'); d.damage=1; d.damagedTurn=G.s.turn; const w=t('Hill Giant','ench'); E.attachTo(t('Rancor'),w); const q=t('Hill Giant','equip'); E.attachTo(f('Bonesplitter'),q); const o=t('Hill Giant','stolen'); o.owner=p==='ai'?'p':'ai'; const nw=t('Hill Giant','new'); nw.enteredTurn=G.s.turn; const cr=t('Hill Giant','crew'); cr.crewedTurn=G.s.turn; t('Hill Giant','stun').counters.stun=1; }
+  // combat: one attacker each way is not possible; ai attacks
+  G.s.step='combat'; const at=put('Hill Giant','ai'); at.tag='atk'; at.attacking=true; const at2=put('Serra Angel','ai'); at2.tag='atk-blocked'; at2.attacking=true; const bl=put('Hill Giant','p'); bl.tag='blk'; bl.blocking=true;
+  G.s.combat={attackers:[at.iid,at2.iid],blocks:{[at2.iid]:[bl.iid]},targets:{[at.iid]:'p',[at2.iid]:'p'},by:'ai'}; G.s.bfv=(G.s.bfv||0)+1;
+  const inst=/Instant|Sorcery/.test(T.raw?'':(T.pool.find(c=>c.name===name||c.name.split(' // ')[0]===name)||{type_line:''}).type_line.split(' // ')[0]);
+  const src=put(name,'ai',inst?'graveyard':'battlefield'); src.tag='SRC';
+  if (/Aura/.test(R.typeLine(src))) E.attachTo(src,S.cardsIn('p','battlefield')[0]);
+  const texts=[]; if (inst) texts.push(R.oracle(src)); else { for (const t of TR.triggersOf(src)) if (t.text) texts.push(t.text); for (const a of E.activatedAbilities(src)) if (a.text) texts.push(a.text); }
+  const show=(ids)=>{ const m=new Map(); for (const i of ids) { const c=S.card(i); if (!c) continue; const l=(c.controller==='ai'?'':'opp ')+S.cardName(c)+(c.tag?`(${c.tag})`:'')+(c.zone==='battlefield'?'':`[${c.zone}]`); m.set(l,(m.get(l)||0)+1);} const A={'Colossal Dreadmaw':'Dreadmaw','Isamaru, Hound of Konda':'Isamaru','Niv-Mizzet, Parun':'Niv','Universal Automaton':'Automaton'}; const sh=(x)=>x.replace('Hill Giant','Giant').replace(/Colossal Dreadmaw|Isamaru, Hound of Konda|Niv-Mizzet, Parun|Universal Automaton/,(y)=>A[y]); const K=[...m.keys()].map(sh), mine=K.filter(x=>!x.startsWith('opp ')).sort(), th=K.filter(x=>x.startsWith('opp ')).map(x=>x.slice(4)).sort(); const cr=['Giant','Dreadmaw','Grizzly Bears','Isamaru','Automaton','Typhoid Rats','Darksteel Colossus','Delver of Secrets','Icehide Golem','Goblin Guide','Niv','Serra Angel','Wall of Omens','Willbender','Giant(ctr)','Giant(tap)','Serra Angel(tap)','Giant(tok)','Giant(cmdr)','Giant(dmg)','Giant(ench)','Giant(equip)','Giant(stolen)','Giant(new)','Giant(crew)','Giant(stun)']; const pk=(l)=>cr.filter(x=>!l.includes(x)).length<=5&&l.length>15?'ALLCREAT minus['+cr.filter(x=>!l.includes(x)).join(',')+'] plus['+l.filter(x=>!cr.includes(x)).join(',')+']':l.join(', '); return 'ME '+pk(mine)+'\n        OPP '+pk(th); };
+  for (const text of texts) { console.log('\n##',name,'|',text.replace(/\n/g,' / ').slice(0,230)); const dead=put('Serra Angel','ai','graveyard'); dead.tag='IT'; const e=T.env('ai',{thatPlayer:'p',defender:'p',x:3,...(process.env.IT?{it:{iid:dead.iid}}:{})}); const orig=e.choosers.ai; const seen=new Set();
+    e.choosers={...e.choosers, ai:new Proxy(orig,{get(o,k){ const v=o[k]; if (typeof v!=='function') return v; return (...a)=>{ for (const x of a) { const c=[x,...(x&&typeof x==='object'?Object.values(x):[])].filter(Array.isArray).map(l=>l.map(y=>y&&y.iid?y.iid:y).filter(y=>typeof y==='string'&&S.card(y))).sort((p,q)=>q.length-p.length)[0]; if (c&&c.length) { const s=show(c); if (!seen.has(s)) { seen.add(s); console.log('  offers',k,':',s.slice(0,900)); } } } return v.apply(o,a); }; }})};
+    try { const r=await T.withTimeout(E.resolveEffects(text,src,e)); console.log('  =>',(r||[]).map(x=>String(x).replace(/<[^>]+>/g,'')).join('; ').slice(0,300)); } catch (x) { console.log('  ERR',x.message.slice(0,120)); } }
+}
+for (const n of only) try { await offered(n); } catch (e) { console.log('SKIP', n, e.message.slice(0,80)); }
+process.exit(0);
