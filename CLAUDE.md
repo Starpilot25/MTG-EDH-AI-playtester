@@ -65,7 +65,7 @@ Traps seen before: the tests don't load `ui.js`, which hangs its own things on t
 - Small starter bug: some log lines show a raw `~` instead of the card's name (Supernatural Stamina: `gains +2/+0, "when ~ dies, …"`).
 - `dead-lines.mjs` has been run over the whole pool once. Most of what it still flags is harmless (it can't see choices, attack costs or cast conditions), so test a card before changing code. Run it on new sets.
 - Every keyword has been played from start to finish once (`tests/cards/mechanics.test.mjs`, `ongoing.test.mjs`). Known gaps: banding and "bands with other", dice rerolls (Monitor Monitor, Xenosquirrels), Illusionary Mask, Bludgeon Brawl, Land Equilibrium, Trove of Temptation, draft-only text (Cogwork Librarian and friends).
-- The 500 most played cards and the 425 most played commanders have been played and read against their text once (`trace.mjs`, `tests/cards/top500.test.mjs`, `counterspells.test.mjs`).
+- The 835 most played cards and the 745 most played commanders have been played and read against their text once (`trace.mjs`, `tests/cards/top500.test.mjs`, `counterspells.test.mjs`).
 - Counterspells: `counterAims`, `counterIf` and `counterPaid` in `effects.js` read which spells they can hit; the AI's are in `counterWays` in `ai.js` (it resolves the real card, but nobody can respond to it).
 - "Coverage" says 98.4%, not counting ongoing text; keep checking popular cards for wrong behaviour, not just missing text.
 - Cards from outside the game find nothing; sticker sheets and Attraction lights are random.

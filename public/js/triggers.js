@@ -291,7 +291,11 @@ function parseTriggerLines(text, speed) {
       .replace(/^Whenever another creature is put into your graveyard from the battlefield, /, 'Whenever another creature you own dies, ');
     if (/^"/.test(line)) continue;
     let m;
-    const add = (event, effect, extra = {}) => { out.push(mkTrig(line, event, effect, extra)); };
+    const add = (event, effect, extra = {}) => {
+      // "one or more other creatures you control": other than this card
+      if (typeof extra.kind === 'string' && /^other /.test(extra.kind)) extra = { ...extra, kind: extra.kind.slice(6), other: true };
+      out.push(mkTrig(line, event, effect, extra));
+    };
     // Keranos, Rowen, Primitive Etchings, Kefnet, Eisenhorn: "Reveal the first card you draw each turn. Whenever you reveal a <kind> card this way, …"
     if ((m = line.match(/^(?:You may r|R)eveal the first card you draw (?:each turn|(on each of your turns))(?: as you draw it)?\. (?=Whenever you reveal)/i))) {
       const mine = !!m[1];
@@ -615,7 +619,7 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
       if ((q = line.match(/^When you proliferate, (return ~ from your graveyard to your hand\.)$/i))) { add('p:proliferated', q[1], { pred: (c, ev) => ev.pid === c.controller }); continue; }
       // Anje, Maid of Dishonor; Saradoc
       // Satoru, the Infiltrator: "Whenever ~ and/or one or more other nontoken creatures you control enter, if none of them were cast or no mana was spent to cast them, …" (checked per creature)
-      if ((q = line.match(/^Whenever ~ and\/or one or more other nontoken creatures you control enter, if none of them were cast or no mana was spent to cast them, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && !t.token && isCreature(t) && (t.enteredFrom !== 'stack' || t.manaSpent === 0) && onceKey(c, 'satoru'); } }); continue; }
+      if ((q = line.match(/^Whenever ~ and\/or one or more other nontoken creatures you control enter, if none of them were cast or no mana was spent to cast them, (.+)$/i))) { add('p:enters', q[1], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && !t.token && isCreature(t) && (!(t.castTurn === G.s.turn && t.castFrom) || t.manaSpent === 0) && onceKey(c, 'satoru'); } }); continue; }
       if ((q = line.match(/^Whenever ~ and\/or one or more other ([A-Z]\w+?)s you control enter, (.+)$/i))) { const k = q[1]; add('p:enters', q[2], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && (t.iid === c.iid || hasSubtype(t, k)) && onceKey(c, 'anje'); } }); continue; }
       if ((q = line.match(/^Whenever ~ or another nontoken creature you control with power (\d+) or less enters, (.+)$/i))) { const v = +q[1]; add('p:enters', q[2], { pred: (c, ev) => { const t = card(ev.iid); return !!t && t.controller === c.controller && isCreature(t) && (t.iid === c.iid || (!t.token && power(t) <= v)); } }); continue; }
       // The Ghoul, Gunslinger
@@ -1120,7 +1124,7 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
     } else if ((m = line.match(/^When(?:ever)? ~ or another (nontoken )?(creature|artifact|enchantment|permanent|[A-Z]\w+) (?:you control )?enters(?: the battlefield)?(?: under your control)?, (.+)$/i))) {
       add('enters', m[3], { self: true });
       add('enters', m[3], { other: true, kind: m[2].toLowerCase(), mine: true, nontoken: !!m[1] });
-    } else if ((m = line.match(/^When(?:ever)? (another|a|an|one or more|one or more other) (nontoken )?([A-Z][\w-]+s?, (?:[A-Z][\w-]+s?, )*(?:or|and\/or) )([A-Z][\w-]+)s? you control enters?(?: the battlefield)?, (.+)$/))) {
+    } else if ((m = line.match(/^When(?:ever)? (another|a|an|one or more other|one or more) (nontoken )?([A-Z][\w-]+s?, (?:[A-Z][\w-]+s?, )*(?:or|and\/or) )([A-Z][\w-]+)s? you control enters?(?: the battlefield)?, (.+)$/))) {
       add('enters', m[5], { other: /another|other/.test(m[1]), kind: kindWords(m[3] + m[4]), mine: true, nontoken: !!m[2], once: /one or more/.test(m[1]) });
     } else if ((m = line.match(/^Whenever (another|a|an) (nontoken )?((?:[\w-]+ ){0,2}?)(creature|[A-Z][\w-]+) you control enters or dies, (.+)$/i))) {
       // Daxos, Blessed by the Sun: "Whenever another creature you control enters or dies, you gain 1 life."
@@ -1128,7 +1132,7 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
       const sub = m[4].toLowerCase() === 'creature' ? '' : m[4].toLowerCase();
       add('enters', m[5], { other, kind: (m[3] + m[4]).toLowerCase().trim(), mine: true, nontoken: !!m[2] });
       add('dies', m[5], { other, mine: true, nontoken: !!m[2], kind: m[3].trim().toLowerCase() + sub });
-    } else if ((m = line.match(/^When(?:ever)? (another|a|an|one or more|one or more other) (nontoken )?((?:[\w-]+ ){0,3}?)(creature|artifact|enchantment|land|permanent|planeswalker|token|[A-Z][\w-]+)s? (?:you control )?(with [^,]+? )?enters?(?: the battlefield)?( under your control| under an opponent's control)?, (.+)$/i))) {
+    } else if ((m = line.match(/^When(?:ever)? (another|a|an|one or more other|one or more) (nontoken )?((?:[\w-]+ ){0,3}?)(creature|artifact|enchantment|land|permanent|planeswalker|token|[A-Z][\w-]+)s? (?:you control )?(with [^,]+? )?enters?(?: the battlefield)?( under your control| under an opponent's control)?, (.+)$/i))) {
       const theirs = /opponent/.test(m[6] || '');
       const mine = /under your control/.test(m[6] || '') || /you control/i.test(line.split(',')[0]);
       add('enters', m[7], { other: /another|other/.test(m[1]), kind: ((m[3] + m[4]).toLowerCase().trim() + (m[5] ? ' ' + m[5].trim() : '')).trim(), mine, theirs, nontoken: !!m[2], once: /one or more/.test(m[1]) });
@@ -1159,7 +1163,7 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
       add('dies', m[4], { self: true });
       add('dies', m[4], { other: true, nontoken: !!m[1], mine: !!m[3], kind: m[2] === 'creature' ? '' : m[2].toLowerCase() });
     } else if ((m = line.match(/^Whenever (another|an|a|one or more) (nontoken )?((?:[\w-]+ ){0,2}?)(creature|creatures|[A-Z]\w+s?) (you control )?dies?, (.+)$/i)))
-      add('dies', m[6], { mine: !!m[5], other: m[1] === 'another', nontoken: !!m[2], kind: m[3].trim().toLowerCase() + (/^[A-Z]/.test(m[4]) ? m[4].replace(/s$/, '').toLowerCase() : '') });
+      add('dies', m[6], { mine: !!m[5], other: m[1] === 'another' || /^other /i.test(m[3]), nontoken: !!m[2], kind: [m[3].replace(/^other /i, '').trim().toLowerCase(), /^creatures?$/i.test(m[4]) ? '' : m[4].replace(/s$/, '').toLowerCase()].filter(Boolean).join(' '), noncreatureToo: /^(?:other )?creature or /i.test(m[3]) });
     else if ((m = line.match(/^Whenever (another|a|one or more) (nontoken )?creatures? (?:an opponent controls|your opponents control) dies?, (.+)$/i)))
       add('dies', m[3], { theirs: true, nontoken: !!m[2] });
     else if ((m = line.match(/^When(?:ever)? ~ leaves the battlefield, (.+)$/i)))
@@ -1469,7 +1473,7 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
       add('sacrificed', m[1], { kind: 'permanent', who: 'an opponent', nontoken: true });
       add('p:discard', m[1], { pred: (c, ev) => opponents(c.controller).includes(ev.pid) && !!card(ev.iid) && !/Instant|Sorcery/.test(tlOf(card(ev.iid).def)) && { it: { iid: ev.iid }, thatPlayer: ev.pid } });
     }
-    else if ((m = line.match(/^Whenever (you|a player|an opponent) sacrifices? (a|an|another|one or more|one or more other) ([^,]+?)( during your turn)?, (.+)$/i)))
+    else if ((m = line.match(/^Whenever (you|a player|an opponent) sacrifices? (a|an|another|one or more other|one or more) ([^,]+?)( during your turn)?, (.+)$/i)))
       add('sacrificed', m[5], { kind: m[3].toLowerCase().replace(/^nontoken /, ''), who: m[1].toLowerCase(), other: /another|other/i.test(m[2]), nontoken: /nontoken/i.test(m[3]), yourTurn: !!m[4] });
     else if ((m = line.match(/^Whenever you create (?:a|one or more) (?:creature )?tokens?, (.+)$/i)))
       add('tokensCreated', m[1], /creature tokens?, /i.test(line.split(m[1])[0]) ? { creatureTokens: true } : {});
@@ -1505,6 +1509,11 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
     else if ((m = line.match(/^Whenever ~ transforms into (?:~|[^,]+(?:, [^,]+?)?) and at the beginning of your first main phase, (.+)$/i))) {
       add('transformed', m[1], { self: true });
       add('mainPhase', m[1], { whose: 'your' });
+    }
+    // Blightsower Thallid: "When this creature transforms into Blightsower Thallid or dies, …"
+    else if ((m = line.match(/^When(?:ever)? ~ transforms into [^,]+? or dies, (.+)$/i))) {
+      add('transformed', m[1], { self: true });
+      add('dies', m[1], { self: true });
     }
     // ("becomes untapped", "becomes the target of …", "becomes renowned" are other events: they're read further down)
     else if ((m = line.match(/^When(?:ever)? ~ (?:transforms into|becomes (?=~|[A-Z])) ?[^,]+, (.+)$/) || line.match(/^When(?:ever)? ~ transforms into [^,]+, (.+)$/i)))
@@ -2717,7 +2726,7 @@ function matchesAnyTurn(ev) {
   // the permanent itself just left the battlefield (Ordeal of Nylea: "When you sacrifice ~", Psychomancer)
   if (ev.iid && (ev.type === 'leaves' || ev.type === 'sacrificed' || ev.type === 'dies' || ev.type === 'cycle' || ev.type === 'discard' || ev.type === 'gyToHand' || ev.type === 'plotted')) {
     const g = card(ev.iid);
-    if (g && g.zone !== 'battlefield') for (const trig of triggersOf({ ...g, zone: 'battlefield', controller: ev.controller || g.controller }, ev.def)) if (trig.event === 'p:' + ev.type && trig.pred && trig.selfGone) pushPred({ ...g, controller: ev.controller || g.controller }, trig, { controller: ev.controller || g.controller });
+    if (g && g.zone !== 'battlefield') for (const trig of triggersOf({ ...g, ...(ev.face !== undefined ? { face: ev.face } : {}), zone: 'battlefield', controller: ev.controller || g.controller }, ev.def)) if (trig.event === 'p:' + ev.type && trig.pred && trig.selfGone) pushPred({ ...g, controller: ev.controller || g.controller }, trig, { controller: ev.controller || g.controller });
   }
   // a card in exile (Dinosaurs on a Spaceship: "Whenever a time counter is removed from this card while it's exiled")
   if (ev.type === 'timeRemoved' && ev.exiled) {
@@ -2781,7 +2790,8 @@ function matchesAnyTurn(ev) {
     case 'dies': {
       const dead = card(ev.iid) || { iid: ev.iid, def: ev.def, face: ev.face, controller: ev.controller, owner: ev.owner, zone: 'graveyard', counters: ev.counters || {}, token: ev.token, grants: [] };
       // (a dying crewed Vehicle or stationed Spacecraft was a creature: keep it one for "creature" filters)
-      const ghost = { ...dead, zone: 'battlefield', counters: ev.counters || {}, controller: ev.controller, ...(ev.granted ? { extraText: ev.granted } : {}), ...(ev.type === 'dies' ? { crewedTurn: G.s.turn } : {}) };
+      // (the face it had in play: Galian Beast's own "when this dies", not Vincent's)
+      const ghost = { ...dead, ...(ev.face !== undefined ? { face: ev.face } : {}), zone: 'battlefield', counters: ev.counters || {}, controller: ev.controller, ...(ev.granted ? { extraText: ev.granted } : {}), ...(ev.type === 'dies' ? { crewedTurn: G.s.turn } : {}) };
       for (const trig of triggersOf(ghost, ev.def)) if (trig.event === 'dies' && trig.self && !(trig.minPower && !(ev.power >= trig.minPower))) out.push({ src: dead, trig, controller: ev.controller });
       if (ev.wasBlitzed) out.push({ src: dead, trig: { event: 'dies', text: 'draw a card', raw: 'Blitz' }, controller: ev.controller });
       // delayed "When that creature dies this turn, …" bound to this creature
@@ -2849,7 +2859,7 @@ function matchesAnyTurn(ev) {
       const gone = card(ev.iid) || { iid: ev.iid, def: ev.def, face: ev.face, controller: ev.controller, owner: ev.owner, zone: ev.to, counters: {}, grants: [] };
       // Kaya's Ghostform: "When enchanted permanent dies or is put into exile"
       if (ev.to === 'exile') for (const aid of ev.attached || []) { const a = card(aid); if (!a) continue; for (const trig of triggersOf({ ...a, zone: 'battlefield' })) if (trig.event === 'dies' && trig.attachedTo && trig.orExile) out.push({ src: a, trig, controller: a.controller, it: { iid: ev.iid } }); }
-      for (const trig of triggersOf({ ...gone, zone: 'battlefield', controller: ev.controller }, ev.def)) if (trig.event === 'leaves' && trig.self && (!trig.toZone || trig.toZone === ev.to) && !(trig.minPower && !(ev.power >= trig.minPower))) out.push({ src: gone, trig, controller: ev.controller });
+      for (const trig of triggersOf({ ...gone, ...(ev.face !== undefined ? { face: ev.face } : {}), zone: 'battlefield', controller: ev.controller }, ev.def)) if (trig.event === 'leaves' && trig.self && (!trig.toZone || trig.toZone === ev.to) && !(trig.minPower && !(ev.power >= trig.minPower))) out.push({ src: gone, trig, controller: ev.controller });
       const goneDef = DB[ev.def];
       // Zenos yae Galvus: "When the chosen creature leaves the battlefield"
       each((c, trig) => { if (trig.event === 'leaves' && trig.chosenOf && c.zenosChosen === ev.iid) out.push({ src: c, trig }); });

@@ -421,10 +421,11 @@ function staticGoaders(c) {
       if (!x || x.phasedOut || abilitiesGone(x)) continue;
       const m = oracle(x).match(/(?:^|\n)All ([A-Z][\w-]+?)s get [+-]\d+\/[+-]\d+ and are goaded/);
       if (m) list.push({ type: m[1], by: x.controller });
+      if (/other creatures with the same name as (?:~|this creature) are goaded/i.test(oracle(x))) list.push({ name: cardName(x), not: x.iid, by: x.controller }); // Mocking Doppelganger
     }
     goadSrcCache = { bfv: G.s.bfv, s: G.s, list };
   }
-  return goadSrcCache.list.filter((g) => hasSubtype(c, g.type)).map((g) => g.by);
+  return goadSrcCache.list.filter((g) => (g.name ? c.iid !== g.not && cardName(c) === g.name : hasSubtype(c, g.type))).map((g) => g.by);
 }
 // is it goaded right now?
 export function isGoaded(c) {

@@ -161,6 +161,8 @@ function typeFxOf(inst, base) {
     fx.push({ ts: inst.addTypesTs, ty: { legendary: sup, subAdd: rest } });
   }
   for (const e of inst.layerFx || []) if (e.types) fx.push({ ts: e.ts, ty: e.types });
+  // Imposter Mech (a copy of a creature that is only a Vehicle artifact): crewing makes it a creature again
+  if (inst.zone === 'battlefield' && G.s && inst.crewedTurn === G.s.turn && (inst.layerFx || []).some((e) => e.types && e.types.set)) fx.push({ ts: 1e15, ty: { add: 'Creature' }, when: (t) => /\bVehicle\b/.test(t) && !/\bCreature\b/.test(t.split('—')[0]) });
   if (inst.typeWhileCounter && ((inst.counters || {})[inst.typeWhileCounter.counter] || 0) > 0) fx.push({ ts: 0, ty: { subAdd: inst.typeWhileCounter.type } }); // Xolatoyac
   // Metallic Mimic, Adaptive Automaton, Roaming Throne: "~ is the chosen type in addition to its other types."
   if (inst.chosenType && /(?:^|\n)(?:[^\n]*?) is the chosen type in addition to its other types/i.test(DB[inst.def].faces[inst.face || 0].oracle || ''))

@@ -1126,7 +1126,7 @@ function countPhraseRaw(pid, phrase, helpers, srcIid) {
   // Anzrag's Rampage: "artifacts that were put into graveyards from the battlefield this turn"
   if (/^artifacts? (?:that were )?put into graveyards from the battlefield this turn$/.test(p) && G.s) return G.s.artToGy && G.s.artToGy.turn === G.s.turn ? G.s.artToGy.n : 0;
   // Battlefront (Star Trek): "the number of opponents you attacked this turn"
-  if (/^opponents? you attacked this turn$/.test(p)) {
+  if (/^opponents? you attacked(?: this turn)?$/.test(p)) {
     const al = G.s && (G.s.attackLog || {})[pid];
     return al && al.turn === G.s.turn ? al.targets.filter((t) => t && t !== pid && G.s.players[t]).length : 0;
   }

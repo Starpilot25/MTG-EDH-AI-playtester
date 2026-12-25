@@ -1737,6 +1737,7 @@ function applyCombat(attackers, blocks, defender, targets = {}) {
         if (card(ev.from)) (G.s.ts[victim].combatDmgFromTypes = G.s.ts[victim].combatDmgFromTypes || []).push(typeLine(card(ev.from)));
       }
       if (card(ev.from)) card(ev.from).dmgPlayerTurn = G.s.turn;
+      if (card(ev.from)) { const x = card(ev.from), was = x.hitPids && x.hitPids.turn === G.s.turn ? x.hitPids.pids : []; x.hitPids = { turn: G.s.turn, pids: [...new Set([...was, victim])] }; } // Hope of Ghirapur
       // Gollum, Obsessed Stalker: "each opponent dealt combat damage this game by a creature named …"
       if (card(ev.from)) { const nm = DB[card(ev.from).def].name; s.hitByName = s.hitByName || {}; s.hitByName[nm] = [...new Set([...(s.hitByName[nm] || []), victim])]; }
       if (s.rebuke && s.rebuke.some((x) => x.turn === s.turn && x.pid === victim)) import('./effects.js').then((m) => m.rebukeCheck(card(ev.from), victim));

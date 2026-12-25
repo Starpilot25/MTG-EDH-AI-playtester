@@ -70,3 +70,53 @@ test('more commanders: Emiel, Zack Fair, Mari, Kogla and Yidaro, Yenna, Wilhelt'
   main('4G'); const y = put('Yenna, Redtooth Regent'); await act(y); assert.deepEqual(names(), ['Yenna, Redtooth Regent'], 'not an enchantment');
   main(); lib('Opt'); put('Wilhelt, the Rotcleaver'); S.queueEvent({ type: 'endStep', active: 'ai' }); await T.settle(); assert.ok(names().includes('Wilhelt, the Rotcleaver'), 'the AI keeps its commander');
 });
+test('Avacyn comes back, and a transformed card uses its other side when it dies', async () => {
+  main(); const av = put('Avacyn, Angel of Horror'); S.sacrifice(put('Grizzly Bears').iid); await T.settle(); S.move(av.iid, 'graveyard'); await T.settle();
+  G().step = 'end'; S.queueEvent({ type: 'endStep', active: 'ai' }); await T.GM.endStepThings('ai'); await T.settle(); b(); assert.ok(names().includes('Avacyn, Angel of Horror')); assert.ok(names().includes('Grizzly Bears'));
+  main('4G'); const th = put('Blightreaper Thallid'), toks = () => S.cardsIn('ai', 'battlefield').filter((c) => c.token).length;
+  await act(th); assert.equal(toks(), 1); S.move(th.iid, 'graveyard'); await T.settle(); assert.equal(toks(), 2);
+});
+test('an "if" at the end of a sentence is checked first', async () => {
+  const text = 'destroy all other creatures if its power is exactly 20.';
+  main(); const a = put('Amalia Benavides Aguirre'), g = put('Hill Giant', 'p');
+  await T.resolve(text, a, 'ai', { it: { iid: a.iid } }); assert.equal(g.zone, 'battlefield');
+  S.addCounters(a, '+1/+1', 18); b(); await T.resolve(text, a, 'ai', { it: { iid: a.iid } }); assert.equal(g.zone, 'graveyard');
+  main('5G'); const bear = put('Grizzly Bears'); await cast('Burrog Barrage'); b(); assert.equal(R.power(bear), 2); await cast('Burrog Barrage'); b(); assert.equal(R.power(bear), 3);
+});
+test('Hope of Ghirapur, Satoru, Pippin and Talon Gates', async () => {
+  main(); let h = put('Hope of Ghirapur'); await act(h); assert.ok(T.logs().some((l) => /no player was dealt combat damage by it/.test(l)));
+  main(); h = put('Hope of Ghirapur'); h.hitPids = { turn: G().turn, pids: ['p'] }; await act(h); assert.ok(T.logs().some((l) => /can't cast noncreature spells/.test(l)));
+  main('4G'); lib('Opt', 'Opt', 'Opt'); put('Satoru, the Infiltrator'); await T.settle(); const n = T.count('ai', 'hand'); await cast('Grizzly Bears'); assert.equal(T.count('ai', 'hand'), n, 'a creature you paid for draws nothing');
+  main(); const w = put('Wind Drake'), s = put('Serra Angel', 'p'), l = put('Talon Gates of Madara', 'ai', 'hand'); S.toBattlefield(l.iid, 'ai'); await T.settle(); assert.ok(!w.phasedOut && s.phasedOut);
+});
+test('every kind of clone enters as a copy', async () => {
+  const go = async (n) => { main('9U9B'); for (const l of ['Mountain', 'Forest', 'Plains']) for (let i = 0; i < 5; i++) put(l); const theirs = put('Shivan Dragon', 'p'); theirs.enteredTurn = G().turn; const dead = put('Hill Giant', 'p'); S.move(dead.iid, 'graveyard'); put('Baneslayer Angel', 'p', 'exile').counters = { takeover: 1 }; b(); const c = await cast(n); return { c, theirs, name: S.cardName(c) }; };
+  let r = await go('Mockingbird'); assert.equal(r.name, 'Shivan Dragon'); assert.match(R.typeLine(r.c), /Bird/);
+  r = await go('Malleable Impostor'); assert.equal(r.name, 'Shivan Dragon'); assert.match(R.typeLine(r.c), /Faerie/);
+  r = await go("Sakashima's Protege"); assert.equal(r.name, 'Shivan Dragon');
+  r = await go('Mocking Doppelganger'); assert.equal(r.name, 'Shivan Dragon'); assert.ok(S.isGoaded(r.theirs) && !S.isGoaded(r.c));
+  r = await go('Imposter Mech'); assert.equal(r.name, 'Shivan Dragon'); assert.ok(!R.isCreature(r.c)); r.c.crewedTurn = G().turn; b(); assert.ok(R.isCreature(r.c));
+  assert.equal((await go('Activated Sleeper')).name, 'Hill Giant'); assert.equal((await go('The Master, Formed Anew')).name, 'Baneslayer Angel');
+  main('2U'); put('Shivan Dragon', 'p'); put('Grizzly Bears', 'p'); assert.equal(S.cardName(await cast('Mockingbird')), 'Grizzly Bears', 'only what the mana allows');
+  main('4U'); put('Krenko, Mob Boss'); await cast('Sakashima of a Thousand Faces'); assert.equal(names().filter((n) => n === 'Krenko, Mob Boss').length, 2, 'no legend rule');
+});
+test('Valley Floodcaller untaps the creatures it pumped', async () => {
+  main('4U'); lib('Opt', 'Opt'); const v = put('Valley Floodcaller'), g = put('Grizzly Bears'); v.tapped = g.tapped = true; await cast('Opt'); assert.ok(!v.tapped && g.tapped);
+});
+test('"One or more other creatures" leaves the card itself out; Narset\'s Reversal', async () => {
+  main('4W'); lib('Opt', 'Opt', 'Opt'); await cast('Enduring Innocence'); assert.equal(T.count('ai', 'hand'), 0); await cast('Savannah Lions'); assert.equal(T.count('ai', 'hand'), 1);
+  main('', 'p'); lib('Opt', 'Opt', 'Opt'); const o = put('Divination', 'p', 'hand'), nr = put("Narset's Reversal", 'ai', 'hand'); G().stack = { iid: o.iid, by: 'p' };
+  await T.resolve("Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy.", nr, 'ai', { stackTarget: o.iid }); assert.equal(T.count('ai', 'hand'), 3); assert.ok(G().stack.bounced);
+});
+test('"Whenever one or more other Cats / another Elf or Berserker / creature or artifact you control dies"', async () => {
+  const die = async (n, x) => { main(); lib('Opt', 'Opt'); const a = put(n), y = put(x); S.move(y.iid, 'graveyard'); await T.settle(); b(); return a; };
+  assert.equal(S.cardName(await die('Ajani, Nacatl Pariah', 'Grizzly Bears')), 'Ajani, Nacatl Pariah', 'a Bear is not a Cat');
+  assert.equal(S.cardName(await die('Ajani, Nacatl Pariah', 'Savannah Lions')), 'Ajani, Nacatl Avenger');
+  await die('Skemfar Avenger', 'Elvish Mystic'); assert.equal(T.count('ai', 'hand'), 1); await die('Skemfar Avenger', 'Grizzly Bears'); assert.equal(T.count('ai', 'hand'), 0);
+  assert.equal((await die('Judge Magister Gabranth', 'Sol Ring')).counters['+1/+1'], 1); assert.ok(!(await die('Judge Magister Gabranth', 'Pacifism')).counters['+1/+1']);
+});
+test('Double Major and Dominaria\'s Judgment', async () => {
+  const say = async (n, o = {}) => { const c = put(n, 'ai', 'hand'); return (await T.resolve(T.E.spellText(c), c, 'ai', o)).byHand; };
+  main(); const k = put('Krenko, Mob Boss', 'ai', 'hand'); G().stack = { iid: k.iid, by: 'ai' }; assert.deepEqual(await say('Double Major', { stackTarget: k.iid }), []); S.move(k.iid, 'battlefield'); await T.settle(); assert.equal(names().filter((n) => n === 'Krenko, Mob Boss').length, 2);
+  main('1W1U'); const g = put('Grizzly Bears'); assert.deepEqual(await say("Dominaria's Judgment"), []); assert.deepEqual(g.eotGrants, ['protection from white', 'protection from blue']);
+});

@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.3.457",
+    "title": "Clones and more card fixes",
+    "notes": [
+      "Clone cards that never copied anything now work: Mockingbird, Sakashima of a Thousand Faces, Malleable Impostor, Mocking Doppelganger, Imposter Mech, Sakashima's Protege, Activated Sleeper and The Master, Formed Anew.",
+      "Cards that care about \"one or more other creatures\" no longer count themselves. Enduring Innocence and Welcoming Vampire don't draw off their own arrival.",
+      "Death triggers look at the right creatures: Ajani, Nacatl Pariah only flips when another Cat dies, Skemfar Avenger sees Berserkers, and Judge Magister Gabranth sees artifacts.",
+      "Amalia Benavides Aguirre only destroys everything else when her power is exactly 20.",
+      "Transformed cards use the right side's ability when they die, and Avacyn, Angel of Horror brings herself back.",
+      "Also fixed: Satoru, the Infiltrator, Valley Floodcaller, Narset's Reversal, Hope of Ghirapur, Burrog Barrage, Pippin, Guard of the Citadel, Double Major, Dominaria's Judgment and Rose, Cutthroat Raider.",
+      "The AI no longer phases out its own creature with Talon Gates of Madara."
+    ]
+  },
+  {
     "version": "1.3.456",
     "title": "Counterspells and commander fixes",
     "notes": [

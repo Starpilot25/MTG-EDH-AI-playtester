@@ -45,7 +45,7 @@ function* findLines() {
   for (const p of seats()) {
     for (const i of G.s.players[p].zones.battlefield) {
       const x = G.s.cards[i];
-      if (!x || x.phasedOut || x.faceDown || !mayBan(x.def) || abilitiesGone(x)) continue;
+      if (!x || x.phasedOut || x.faceDown || !(mayBan(x.def) || (x.extraText && HINT.test(x.extraText))) || abilitiesGone(x)) continue;
       for (const line of linesOf(stripName(oracle(x), x))) yield { x, ctl: x.controller, line };
     }
     for (const e of G.s.players[p].emblems || []) if (HINT.test(e)) for (const line of linesOf(e)) yield { x: null, ctl: p, line };
