@@ -18,6 +18,7 @@ npm run test:cards              # card tests, under a minute: run after every ch
 npm test                        # everything, about 4 minutes: run before shipping
 npm run coverage -- --write     # refresh tests/pool/baseline.json before shipping (about 3 minutes)
 npm run card "Mirage Mirror"    # print a card's text
+node --no-warnings tools/dev/trace.mjs 0 50            # play the most popular cards and print what each did next to its text (start, count), or give card names
 node --no-warnings tools/dev/handlers.mjs "destroy target creature"   # which code reads this sentence
 node --no-warnings tools/dev/says-does.mjs 0/2         # compare what each card says with what it does (run 0/2 and 1/2, ~8 min), or give card names
 node --no-warnings tools/dev/dead-lines.mjs 0/2         # ongoing text that changes nothing in play (0/2 and 1/2, hours for the whole pool), or give a card name; a third number skips ahead: 0/2 13400
@@ -64,6 +65,8 @@ Traps seen before: the tests don't load `ui.js`, which hangs its own things on t
 - Small starter bug: some log lines show a raw `~` instead of the card's name (Supernatural Stamina: `gains +2/+0, "when ~ dies, …"`).
 - `dead-lines.mjs` has been run over the whole pool once. Most of what it still flags is harmless (it can't see choices, attack costs or cast conditions), so test a card before changing code. Run it on new sets.
 - Every keyword has been played from start to finish once (`tests/cards/mechanics.test.mjs`, `ongoing.test.mjs`). Known gaps: banding and "bands with other", dice rerolls (Monitor Monitor, Xenosquirrels), Illusionary Mask, Bludgeon Brawl, Land Equilibrium, Trove of Temptation, draft-only text (Cogwork Librarian and friends).
+- The 500 most played cards and the 425 most played commanders have been played and read against their text once (`trace.mjs`, `tests/cards/top500.test.mjs`, `counterspells.test.mjs`).
+- Counterspells: `counterAims`, `counterIf` and `counterPaid` in `effects.js` read which spells they can hit; the AI's are in `counterWays` in `ai.js` (it resolves the real card, but nobody can respond to it).
 - "Coverage" says 98.4%, not counting ongoing text; keep checking popular cards for wrong behaviour, not just missing text.
 - Cards from outside the game find nothing; sticker sheets and Attraction lights are random.
 - Bigger ideas, none started: 60-card 1v1, accounts and shared decks with online multiplayer, website hosting, a full code review, a new installer with the `server.js` security change.

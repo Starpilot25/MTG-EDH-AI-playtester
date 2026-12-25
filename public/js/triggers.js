@@ -2659,7 +2659,7 @@ function gyTriggerCards() {
         const txt = (DB[c.def].faces || []).map((f) => f.oracle || '').join('\n');
         const nm = String(DB[c.def].name || '').split(' // ')[0];
         const names = [nm, nm.split(',')[0]].filter(Boolean).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-        k = new RegExp(`(?:^|\\n)(?:[^\\n]* — )?(?:When|Whenever|At)\\b[^\\n]*\\b(?:(?:return|put|exile) (?:this card|${names}) from your graveyard|is in your graveyard|(?:this card|${names}) is put into (?:your|a) graveyard from your library)`, 'i').test(txt);
+        k = new RegExp(`(?:^|\\n)(?:[^\\n]* — )?(?:When|Whenever|At)\\b[^\\n]*\\b(?:(?:return|put|exile) (?:this card|${names}) from your graveyard|is in your graveyard|(?:this card|${names}) is put into (?:your|a) graveyard from (?:your library|anywhere))`, 'i').test(txt);
         gyTrigCache.set(c.def, k);
       }
       if (k) out.push(c);
@@ -2924,7 +2924,7 @@ function matchesAnyTurn(ev) {
           if (w === 'card') return true;
           return new RegExp('\\b' + w.replace(/s$/, ''), 'i').test(tl) || (/^[a-z]+$/.test(w) && hasSubtype({ ...gc, zone: 'battlefield' }, w));
         });
-        if (ok) out.push({ src: c, trig, it: { iid: ev.iid } });
+        if (ok) out.push({ src: c, trig, it: { iid: ev.iid }, ...(/\bthat many\b/i.test(trig.text) ? { amount: 1 } : {}) });
       });
       break;
     }
@@ -3834,6 +3834,7 @@ export async function settle() {
       processed += batch.length;
       const pending = [];
       const after = [];
+      const oneOrMore = new Map();
       for (const ev of batch) {
       if (!ev) continue;
       if (G.s !== s0) break;
@@ -3890,14 +3891,26 @@ export async function settle() {
       if (hits.length) hits = hits.concat(hits.filter((h) => { const iid = h.src && h.src.iid; return iid && seats().flatMap((p) => cardsIn(p, 'battlefield')).some((x) => x.doublesTriggersOf === iid && (x.tapped || (delete x.doublesTriggersOf, false))); }));
       // Panharmonicon, Isshin, Teysa Karlov, Roaming Throne, Harmonic Prodigy …: "that ability triggers an additional time" (twice.js)
       if (hits.length) hits = withReadCache(() => hits.flatMap((h) => { const n = extraTriggers(h, ev); return n ? Array.from({ length: n + 1 }, () => h) : [h]; }));
-      for (const hit of hits) {
+      for (const hit0 of hits) {
+        let hit = hit0, hitEv = ev;
+        // "Whenever one or more creatures die / land cards are put into your graveyard": once for everything that went at the same time
+        if ((ev.type === 'dies' || ev.type === 'toGraveyard') && hit.trig && /^(?:[^,.]{2,30} — )?Whenever one or more\b/i.test(hit.trig.raw || '')) {
+          const key = `${hit.src && hit.src.iid}|${hit.controller || ''}|${hit.trig.raw}`, first = oneOrMore.get(key);
+          if (first && first.ev !== ev) {
+            for (const q of first.all) { q.hit.amount = (q.hit.amount || 1) + 1; q.ev.iids.push(ev.iid); }
+            continue;
+          }
+          const at = first || { ev, all: [] };
+          oneOrMore.set(key, at);
+          at.all.push({ hit: (hit = { ...hit, amount: 1 }), ev: (hitEv = { ...ev, iids: [ev.iid] }) });
+        }
         // "This ability triggers only once each turn" / "for the first time each turn": once it has triggered,
         // it doesn't trigger again this turn (so it never shows up on the stack)
         if (onceDone(hit)) continue;
         if (interveningIfFails(hit, ev)) continue;
         if (hit.trig && hit.trig.oncePerTurn && !hit.trig.doOnce) markOnce(hit);
         if (hit.src && hit.src.iid && card(hit.src.iid)) hit.flips = card(hit.src.iid).flips || 0;
-        pending.push({ hit, ev });
+        pending.push({ hit, ev: hitEv });
       }
       if (ev.type === 'chapter') after.push(ev);
       }
@@ -3918,7 +3931,7 @@ export async function settle() {
       const batchKey = (q) => {
         const h = q.hit;
         const txt = String(h.trig.text || h.trig.raw || '');
-        if (!/\bcreate\b/i.test(txt) || /\btarget\b|\byou may\b|\bchoose\b|\bsacrifice\b|\bexile\b|\breturn\b|\bdestroy\b|\bdamage\b|\bdraw\b|\bdiscard\b|\bpay\b|\bcounter\b|\bvote\b|\bthat many\b|\bthat much\b|\bx\b/i.test(txt)) return null;
+        if (!/\bcreate\b/i.test(txt) || /\btarget\b|\byou may\b|\bchoose\b|\bsacrifice\b|\bexile\b|\breturn\b|\bdestroy\b|\bdamage\b|\bdraw\b|\bdiscard\b|\bpay\b|\bcounter\b|\bvote\b|\bthat many\b|\bthat much\b|\bx\b|\bunless\b/i.test(txt)) return null;
         return [h.controller || h.src.controller, h.src.def, h.src.face || 0, h.trig.raw, q.ev && q.ev.type, h.text || ''].join('|');
       };
       const passedAnn = new Set();
@@ -4150,6 +4163,13 @@ function readAheadPick(c) {
   const dies = (pid) => cardsIn(pid, 'battlefield').filter((x) => isCreature(x) && toughness(x) - (x.damage || 0) <= k && !hasKw(x, 'indestructible')).length;
   return dies(c.controller) > opponents(c.controller).reduce((a, o) => a + dies(o), 0) ? 1 : 0;
 }
+// "you may sacrifice a Zombie. If you do, draw a card": the AI doesn't give up its commander, the card itself or its best creature for that
+function badTrade(text, src, pid) {
+  const m = text.match(/^sacrifice (?:an?|another) ([a-z][a-z ,]*?)\. If you do, (?:you )?(?:draw a card|scry \d+|gain \d+ life|create an? [^.]*token)\b/i);
+  if (!m) return false;
+  const pool = cardsIn(pid, 'battlefield').filter((c) => c.iid !== src.iid && !c.isCommander && matchesFilter(c, m[1].toLowerCase()));
+  return !pool.some((c) => c.token || cardValue(c) <= 4);
+}
 async function resolveTriggerRaw(hit, controller, ev) {
   const { src, trig } = hit;
   // a graveyard ability whose card has left the graveyard since it triggered (Endless Ranks of HYDRA already returned)
@@ -4164,7 +4184,7 @@ async function resolveTriggerRaw(hit, controller, ev) {
     me: controller, choosers: T.choosers, forced: true, thatPlayer: hit.thatPlayer, it: hit.it || null, wasAttacking: hit.wasAttacking, castFree: T.castFree, deadCounters: ev && ev.counters,
     kicked: src.kicked, bargained: src.bargained, x: hit.x !== undefined ? hit.x : (ev && ev.type === 'cast' && /\bX\b/.test(trig.text || '') && !/where X is/i.test(trig.text || '') && card(ev.iid) && card(ev.iid).xPaid) || src.xPaid || 0, // Nev: "put X +1/+1 counters" from the spell's X castMode: src.castMode, castFrom: src.castFrom, event: ev,
     // a spell waiting on the other side of the stack (Transcendent Dragon: "counter target spell")
-    stackTarget: controller === 'p' && G.s.stack && !G.s.stack.ability ? G.s.stack.iid : isAI(controller) && G.s.pstack ? G.s.pstack.iid : null,
+    stackTarget: controller === 'p' && G.s.stack && !G.s.stack.ability ? G.s.stack.iid : isAI(controller) && G.s.pstack ? G.s.pstack.iid : isAI(controller) && G.s.stack && !G.s.stack.ability && G.s.stack.by !== controller ? G.s.stack.iid : null,
   };
   if (hit.amount !== undefined) {
     ctx.lastAmount = hit.amount;
@@ -4186,7 +4206,7 @@ async function resolveTriggerRaw(hit, controller, ev) {
   if (trig.optional) {
     text = text.replace(/^you may /i, '');
     // the AI takes optional triggers unless they cost it something
-    const yes = isAI(controller) ? /^pay that much life\. if you do, draw that many cards/i.test(text) /* Niv-Mizzet, Ghost Counsel: the effect decides */ || /^sacrifice one of them\. If you do, reveal cards/i.test(text) /* Descendants' Fury */ || /^sacrifice up to (?:one|two|three) [A-Za-z]+\. When you sacrifice/i.test(text) /* Ravenous Rotbelly: the handler decides */ || /^draw cards equal to the number of opponents dealt damage this way/i.test(text) /* Hordewing Skaab: looting */ || /^discard (?:any number of|one or more) land cards\./i.test(text) /* Nantuko Cultivator, Loamcrafter Faun: the handler decides */ || /^remove a counter from a creature or planeswalker you control\. If you do, draw/i.test(text) /* Sanctuary Warden */ || /^sacrifice an artifact, creature, enchantment, land, or planeswalker\. If you do, each opponent/i.test(text) /* Braids */ || (/^pay life equal to its mana value\. If you do, put it onto the battlefield/i.test(text) && G.s.players[controller].life >= 20) /* Lorcan */ || /^pay (?:\{[^}]+\})+\. (?:If|When) you do, (?!sacrifice|discard|exile [^.]*you control)/i.test(text) || /^pay any amount of \{[WUBRGC]\}\. (?:If|When) you do, /i.test(text) || /^pay (?:\{[^}]+\})+ (?:any number of|up to \w+) times\./i.test(text) /* the Adversaries */ || knownEffect(text) || !/sacrifice|discard|(?:^|\byou )lose \d+ life|\bpay\b|exile [^.]*you control|return [^.]*you control to/i.test(text) : await T.confirm(cardName(src), `${trig.raw.replace(/~/g, cardName(src))}${ctx.thatMuch && /\bthat (?:much|many)\b/i.test(text) ? `\n\n(That's ${ctx.thatMuch}: ${text.replace(/\bthat much\b|\bthat many\b/gi, String(ctx.thatMuch)).replace(/^./, (x) => x.toUpperCase())})` : ''}\n\nDo it?`);
+    const yes = isAI(controller) && badTrade(text, src, controller) ? false : isAI(controller) ? /^pay that much life\. if you do, draw that many cards/i.test(text) /* Niv-Mizzet, Ghost Counsel: the effect decides */ || /^sacrifice one of them\. If you do, reveal cards/i.test(text) /* Descendants' Fury */ || /^sacrifice up to (?:one|two|three) [A-Za-z]+\. When you sacrifice/i.test(text) /* Ravenous Rotbelly: the handler decides */ || /^draw cards equal to the number of opponents dealt damage this way/i.test(text) /* Hordewing Skaab: looting */ || /^discard (?:any number of|one or more) land cards\./i.test(text) /* Nantuko Cultivator, Loamcrafter Faun: the handler decides */ || /^remove a counter from a creature or planeswalker you control\. If you do, draw/i.test(text) /* Sanctuary Warden */ || /^sacrifice an artifact, creature, enchantment, land, or planeswalker\. If you do, each opponent/i.test(text) /* Braids */ || (/^pay life equal to its mana value\. If you do, put it onto the battlefield/i.test(text) && G.s.players[controller].life >= 20) /* Lorcan */ || /^pay (?:\{[^}]+\})+\. (?:If|When) you do, (?!sacrifice|discard|exile [^.]*you control)/i.test(text) || /^pay any amount of \{[WUBRGC]\}\. (?:If|When) you do, /i.test(text) || /^pay (?:\{[^}]+\})+ (?:any number of|up to \w+) times\./i.test(text) /* the Adversaries */ || knownEffect(text) || !/sacrifice|discard|(?:^|\byou )lose \d+ life|\bpay\b|exile [^.]*you control|return [^.]*you control to/i.test(text) : await T.confirm(cardName(src), `${trig.raw.replace(/~/g, cardName(src))}${ctx.thatMuch && /\bthat (?:much|many)\b/i.test(text) ? `\n\n(That's ${ctx.thatMuch}: ${text.replace(/\bthat much\b|\bthat many\b/gi, String(ctx.thatMuch)).replace(/^./, (x) => x.toUpperCase())})` : ''}\n\nDo it?`);
     if (!yes) return;
     ctx.lastMay = true; // "you may discard a card. If you do, draw two cards."
   }

@@ -8,11 +8,11 @@ import {
 } from './rules.js';
 import {
   G, card, cardsIn, zoneOf, move, log, nameTag, libTop, opp, cardName, checkLoss, discard as discardCard, restoreInPlace, eventQueue, entersTapped,
- casualAI, withReadCache, handControl, idea, freshRead } from './state.js';
+ toBattlefield, casualAI, withReadCache, handControl, idea, freshRead } from './state.js';
 import {
   spellFilterOk, hostileAura, analyze, etbText, spellText, costOf, legalTargets, activatedAbilities, usedUp, aiHelpers, knownEffect, zoneAbilities, understood, matchesFilter,
   Cancelled, _wardCost, _wardPayableNow, activationConds, activationTiming, evalCond,
-  aimedX,
+  aimedX, counterAims, counterIf, modeValue,
 } from './effects.js';
 import { fire, settle, unstick, T as TRG } from './triggers.js';
 import { entryPayable } from './asenters.js';
@@ -21,8 +21,9 @@ import { threat, planBlocks, planAttack, scoreAttack, fight, pumpOf, evasive, li
 import {
   manaSources, castOptions, castSpell as castThrough, effectiveCost, landOptions, playLand as playLandThrough, landsAllowed,
   activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk, landsFrom, linkedOk, reducedAbilityCost, freeFirstEquip,
-  xPays, castFree as castFreeThrough,
+  xPays, castFree as castFreeThrough, payOtherCost, altPayable,
 } from './cast.js';
+import { castBan } from './bans.js';
 import { seats, opponents, isAI, multiplayer, inGame, seatName, seatHooks } from './state.js';
 import { nextSeat } from './state.js';
 
@@ -501,44 +502,108 @@ async function maybeCounterOne(spell, h, caster) {
   let bar = zoneOf(caster, 'hand').length >= 3 && G.s.turn > 6 ? 6 : 4;
   if (casualAI()) bar += 4; // casual: let most spells resolve
   if (worth < bar) return false;
-  const src = sources(AI);
+  const ways = counterWays(spell, caster, worth >= bar + 2);
+  for (const w of ways) if (await tryCounter(w, spell, caster, h)) return true;
+  return false;
+}
+// Every way this seat has to counter that spell: instants in hand (their real cost, or a free one), creatures with flash that
+// counter as they enter (Mystic Snake), and abilities of permanents (Cursecatcher). `dear`: worth giving up cards for.
+const COUNTER_LINE = /^(?:[•\s]*)(?:\+(?:\{[^}]+\})+ — )?(?:[a-z' ]+ — )?counter target [^.]*\bspell\b/i;
+function counterWays(spell, caster, dear) {
+  const out = [], src = sources(AI), can = (line, c, x) => {
+    const env = { me: AI, src: c, x, text: line };
+    const aims = counterAims(line, spell, env);
+    return aims !== false && !(aims === null && !spellFilterOk((line.match(/counter target ([^.]*?)spell/i) || ['', ''])[1].toLowerCase(), spell)) && counterIf(line, spell, env);
+  };
+  // "unless its controller pays {N}" does nothing when they simply pay
+  const spare = totalMana(sources(caster));
+  const soft = (line, x) => { const t = line.match(/unless [^.]*?pays? \{(\d+|X)\}(.*)/i); return t && !/for each|plus/.test(t[2]) && spare >= (/x/i.test(t[1]) ? x : +t[1]) ? 1 : 0; };
   for (const c of cardsIn(AI, 'hand')) {
-    const m = oracle(c).match(/Counter target ([^.]*?)spell(?:[^.]*?unless its controller pays \{(\d+)\})?/i);
-    if (!m) continue;
-    if (!spellFilterOk(m[1].toLowerCase(), spell)) continue;
-    const pay = payCost(costOf(c), src);
-    if (!pay) continue;
-    applyPayment(AI, pay);
-    log(AI, `${aiName(AI)} responds with ${nameTag(c)}, targeting ${yourOr(caster)} ${nameTag(spell)}.`);
-    move(c.iid, 'graveyard');
-    G.s.ts[AI].spells++;
-    G.s.ts[AI].castSpells = [...(G.s.ts[AI].castSpells || []), { mv: (DB[c.def] && DB[c.def].cmc) || 0, tl: (DB[c.def] && DB[c.def].faces[0].typeLine) || '' }];
-    G.s.ts[AI].castIids = [...(G.s.ts[AI].castIids || []), c.iid];
+    const f = DB[c.def].faces[0], isInstant = /\bInstant\b/.test(f.typeLine || '');
+    const text = isInstant ? spellText({ ...c, face: 0 }) : etbText({ ...c, face: 0 }), lines = text.split('\n').map((l) => l.trim());
+    const line = lines.find((l) => COUNTER_LINE.test(l) || (!isInstant && /\bcounter target [^.]*\bspell\b/i.test(l)));
+    if (!line || (!isInstant && !hasKw(c, 'flash'))) continue;
+    // "lose the game" at the next upkeep (Pact of Negation): only when that bill can be paid
+    if (/you lose the game/i.test(text) && cardsIn(AI, 'battlefield').filter(isLand).length < 5) continue;
+    for (const o of castOptions(AI, c)) {
+      if (o.face || !/^(?:normal|altcost|freecast)$/.test(o.mode) || !timingOk(AI, c, o) || castBan(AI, c, o, false)) continue;
+      if (o.mode === 'altcost' && (!dear || !altPayable(AI, c, o.other))) continue;
+      const eff = effectiveCost(AI, c, o), extra = (line.match(/^[•\s]*\+((?:\{[^}]+\})+) — /) || ['', ''])[1];
+      let cost = `${o.cost || ''}${o.free ? '' : extra}`, x = 0, pay = null;
+      if (/\{X\}/.test(cost)) { for (let k = 12; k > 0 && !pay; k--) if ((pay = payCost(cost.replace(/\{X\}/g, `{${k}}`), src, { extraGeneric: eff.generic }))) x = k; } else pay = payCost(cost, src, { extraGeneric: o.mode === 'normal' ? eff.generic : 0 });
+      if (!pay || !can(line, c, x)) continue;
+      out.push({ kind: isInstant ? 'spell' : 'flash', c, o, pay, x, line, text, bad: soft(line, x) * 10 + (o.mode === 'altcost' ? 5 : o.mode === 'freecast' ? -5 : 0) + (DB[c.def].cmc || 0) / 10 });
+    }
+  }
+  for (const c of cardsIn(AI, 'battlefield')) {
+    if (c.phasedOut || !/counter target/i.test(oracle(c))) continue;
+    for (const ab of activatedAbilities(c)) {
+      if (ab.kind !== 'ability' || !COUNTER_LINE.test(ab.text || '') || (ab.tap && (c.tapped || tapSick(c))) || !can(ab.text, c, 0)) continue;
+      if (ab.mana && !payCost(reducedAbilityCost(AI, c, ab, ab.mana) || '', src)) continue;
+      if (/discard|exile|sacrifice (?!~)/i.test(ab.costText || '') && !dear) continue;
+      out.push({ kind: 'ability', c, ab, x: 0, line: ab.text, bad: soft(ab.text, 0) * 10 + (ab.sac ? threat(c) / 2 : 0) });
+    }
+  }
+  return out.filter((w) => w.bad < 10).sort((a, b) => a.bad - b.bad); // (a tax they can simply pay isn't worth a card)
+}
+async function tryCounter(w, spell, caster, h) {
+  const { c } = w, s = G.s;
+  const env = { ...aiEnv(h), respond: undefined, aiCounter: undefined };
+  const slotNow = () => [s.stack, s.pstack].find((q) => q && q.iid === spell.iid);
+  const hit = () => !!(slotNow() || {}).countered || (s.counteredIids || []).includes(spell.iid);
+  const mine = slotNow() ? null : caster === 'p' ? 'pstack' : 'stack';
+  if (mine) s[mine] = { iid: spell.iid, by: caster, face: spell.face || 0 };
+  // the same entry in both slots, so every card that reads "the spell on the stack" finds it (Remand, Mana Drain …)
+  const twin = !s.stack && s.pstack && s.pstack.iid === spell.iid;
+  if (twin) s.stack = s.pstack;
+  try {
+    if (w.kind === 'ability') {
+      log(AI, `${aiName(AI)} responds with ${nameTag(c)}, targeting ${yourOr(caster)} ${nameTag(spell)}.`);
+      try { await activateAbility(AI, c, w.ab, env); } catch (e) { if (!(e instanceof Cancelled)) throw e; }
+      return hit();
+    }
+    if (w.o.mode === 'altcost' && !(await payOtherCost(AI, w.o.other, c, env))) return false;
+    applyPayment(AI, w.pay);
+    log(AI, `${aiName(AI)} responds with ${nameTag(c)}${w.x ? ` (X = ${w.x})` : ''}, targeting ${yourOr(caster)} ${nameTag(spell)}.`);
+    const ts = s.ts[AI];
+    ts.spells++;
+    ts.castSpells = [...(ts.castSpells || []), { mv: (DB[c.def] && DB[c.def].cmc) || 0, tl: (DB[c.def] && DB[c.def].faces[0].typeLine) || '' }];
+    ts.castIids = [...(ts.castIids || []), c.iid];
+    if (!/Creature/.test(DB[c.def].faces[0].typeLine || '')) ts.noncreatureSpells = (ts.noncreatureSpells || 0) + 1;
+    Object.assign(c, { xPaid: w.x, castFrom: 'hand', castMode: w.o.mode === 'normal' ? null : w.o.mode });
     fire({ type: 'cast', iid: c.iid, def: c.def, controller: AI, from: 'hand' });
     h.render();
     await h.wait(G.settings.aiSpeed);
-    const payer = caster === 'p' ? h.playerChooser : chooserFor(caster);
-    if (m[2] && (await payer.payUnless(+m[2], cardName(c)))) {
-      log(caster, caster === 'p' ? `You pay {${m[2]}}; ${nameTag(spell)} isn't countered.` : `${seatName(caster)} pays {${m[2]}}; ${nameTag(spell)} isn't countered.`);
-      return false;
+    if (w.kind === 'flash') {
+      await toBattlefieldAI(c);
+      return hit();
     }
-    log(AI, `${nameTag(c)} counters ${yourOr(caster)} ${nameTag(spell)}.`);
-    // the rest of the counterspell still happens (Swan Song's Bird, Arcane Denial's draws, Dovin's Veto…)
-    {
-      const rest = spellText(c).replace(/(?:^|\n)[^\n]*?Counter target [^.]*\.\s*/i, '\n').trim();
-      if (rest && !/^(?:This spell can't be countered\.?)$/i.test(rest)) {
-        try {
-          const { resolveEffects } = await import('./effects.js');
-          const did = await resolveEffects(rest, c, { ...aiEnv(h), me: AI, stackTarget: spell.iid, it: { iid: spell.iid }, thatPlayer: caster, forced: true });
-          if (did.length) log(AI, `${nameTag(c)}: ${did.join('; ')}.`);
-        } catch (e) {
-          /* the counter already happened */
-        }
-      }
+    // modal: the counter, plus as many others as the card allows (Cryptic Command: two in all)
+    let modes = null;
+    const mm = w.text.match(/Choose (one or both|one or more|one|two|three|four|up to (?:two|three|four))[^—]*—/i);
+    if (mm && /•/.test(w.text)) {
+      const list = w.text.slice(mm.index + mm[0].length).split('•').map((q) => q.trim()).filter(Boolean);
+      const k0 = list.findIndex((q) => COUNTER_LINE.test(q)), want = { one: 1, 'one or both': 2, 'one or more': list.length, two: 2, three: 3, four: 4, 'up to two': 2, 'up to three': 3, 'up to four': 4 }[mm[1].toLowerCase()] || 1;
+      const free = !/(?:^|\n)(?:Spree|Escalate)\b/.test(oracle(c)); // the others cost mana there
+      const rest = list.map((q, k) => ({ k, v: k === k0 || !free ? -99 : modeValue(q, { ...env, me: AI, src: c, x: w.x }) })).sort((a, b) => b.v - a.v);
+      const must = /^(?:two|three|four)$/i.test(mm[1]);
+      modes = [k0, ...rest.filter((q) => q.v > (must ? -99 : 0)).slice(0, want - 1).map((q) => q.k)].sort((a, b) => a - b);
     }
-    return true;
+    const zs = s.players[c.owner].zones;
+    zs.hand = zs.hand.filter((i) => i !== c.iid); // on the stack while it resolves: in no zone's list, like any spell being cast
+    const { resolveEffects } = await import('./effects.js');
+    const did = await resolveEffects(w.text, c, { ...env, me: AI, stackTarget: spell.iid, it: { iid: spell.iid }, thatPlayer: caster, x: w.x, modes: modes || undefined, forced: true });
+    if (did.length) log(AI, `${nameTag(c)} resolves: ${did.join('; ')}.`);
+    if (card(c.iid) && c.zone === 'hand' && !zs.hand.includes(c.iid)) move(c.iid, 'graveyard', { fromStack: true });
+    return hit();
+  } finally {
+    if (twin && s.stack && s.stack.iid === spell.iid) s.stack = null;
+    if (mine && s[mine] && s[mine].iid === spell.iid) s[mine] = null;
   }
-  return false;
+}
+async function toBattlefieldAI(c) {
+  toBattlefield(c.iid, AI);
+  await settle();
 }
 
 // Someone's triggered ability is on the stack: the AI seats opposing them may Stifle it (Stifle, Tale's End,

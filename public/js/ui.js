@@ -41,7 +41,7 @@ import {
 import { T, fire, settle, triggersOf } from './triggers.js';
 import { DUNGEONS, venture, takeInitiative } from './dungeon.js';
 import {
-  Cancelled, activatedAbilities, usedUp, zoneAbilities, predictTargets,
+  Cancelled, activatedAbilities, usedUp, zoneAbilities, predictTargets, counterHasTarget,
 } from './effects.js';
 import { payCost, totalMana, sculptors, SECTORS, SECTOR_SIGN, manaAbility, tapFodder } from './rules.js';
 import { seats, isAI } from './state.js';
@@ -2253,7 +2253,7 @@ async function castByPlayer(iid, opts = {}) {
 function respondable(c) {
   if (!G.settings.arenaMode || !G.s || c.owner !== 'p' || !['hand', 'command', 'graveyard', 'exile'].includes(c.zone)) return false;
   if (!(pendingRespond || pendingBlocks || pendingCombat)) return false;
-  return castOptions('p', c).some((o) => timingOk('p', c, o) && affordable(c, o));
+  return castOptions('p', c).some((o) => timingOk('p', c, o) && affordable(c, o) && (o.face || counterHasTarget({ ...c, castMode: o.mode }, 'p')));
 }
 function affordable(c, o) {
   const eff = effectiveCost('p', c, o);

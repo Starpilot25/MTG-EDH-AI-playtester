@@ -300,6 +300,9 @@ export function activatedAbilities(c) {
     const cost = m[1];
     if (/^(Level|STATION|LEVEL|Max speed|Companion|Chapter|[IVX]+(?:, [IVX]+)*) /.test(cost) || /—/.test(cost)) continue;
     if (!/\{|Sacrifice|Discard|Pay|Remove|Exile|Tap|Return|Put|Collect evidence|Forage|Exert/i.test(cost)) continue;
+    // "Return this card from your graveyard …" works only from the graveyard (Reassembling Skeleton in play used to offer it, for nothing)
+    if (c.zone === 'battlefield' && /^(?:Return|Put|Exile) (?:~|this card) from your graveyard\b/i.test(m[2])) continue;
+    if (c.zone === 'battlefield' && /\bExile (?:~|this card) from your graveyard\b/i.test(cost)) continue;
     // Strionic Resonator & co. are used from the prompt that appears while your ability is on the stack
     if (/^Copy target (?:activated or )?triggered ability you control/i.test(m[2])) continue;
     if (/^Add\b/.test(m[2]) && !/\bfor each\b|\bX\b/.test(m[2])) {
@@ -997,6 +1000,168 @@ export function spellFilterOk(filter, c) {
   return true;
 }
 
+// ------------------------------------------------------------ "counter target … spell …"
+// One reader for every counterspell: which spells it can target (colour, type, mana value, "that targets …"), the "if" it asks for
+// as it resolves, and what the spell's controller may pay instead.
+const SPELL_COLORS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+const stackSlotOf = (iid) => (G.s ? [G.s.stack, G.s.pstack].find((x) => x && x.iid === iid) || null : null);
+const spellFace = (c) => { const sl = stackSlotOf(c.iid), f = DB[c.def].faces; return f[(sl && (sl.copyFace || sl.face)) || c.face || 0] || f[0]; };
+const spellColors = (c) => { const f = spellFace(c); return f === DB[c.def].faces[0] ? colorsOf(c) : f.colors || colorsOf(c); };
+// a spell's mana value on the stack: its X counts
+export function spellMV(c) {
+  const f = spellFace(c), cost = f.manaCost || '';
+  if (!cost) return f === DB[c.def].faces[0] ? DB[c.def].cmc || 0 : 0;
+  return (cost.match(/\{[^}]+\}/g) || []).reduce((a, q) => { const w = q.slice(1, -1).toUpperCase(); return a + (w === 'X' ? c.xPaid || 0 : /^\d+$/.test(w) ? +w : /^2\//.test(w) ? 2 : 1); }, 0);
+}
+function readCounter(sentence) {
+  let t = String(sentence || '').toLowerCase().trim().replace(/\.$/, '').replace(/[[\]]/g, '');
+  const at = t.search(/counter target /);
+  if (at < 0) return null;
+  t = t.slice(at + 15).split('. ')[0];
+  const out = { tax: null, cond: null };
+  let m;
+  if ((m = t.match(/^(.*?) unless (?:its controller|that spell's controller|they|that player) (.+)$/))) { t = m[1]; out.tax = m[2]; }
+  if ((m = t.match(/^(.*?\bspell),? (?:then|and) (?!\/)(?:~|you|proliferate|draw|create|that|it|its).*$/))) t = m[1];
+  if ((m = t.match(/^(.*?) if (.+)$/))) { t = m[1]; out.cond = m[2]; }
+  if (!(m = t.match(/^((?:[a-z][a-z-]*,? )*?(?:spell|ability)(?:(?:, or |, | or )(?:[a-z][a-z-]* )*?(?:spell|ability))*)(.*)$/))) return null;
+  out.kinds = m[1].split(/, or |, | or /).map((w) => w.trim()).filter(Boolean);
+  out.ability = out.kinds.some((w) => /\bability$/.test(w));
+  out.kinds = out.kinds.filter((w) => !/\bability$/.test(w)).map((w) => w.replace(/ ?\bspell$/, '').trim());
+  if (!out.kinds.length) return null;
+  // "red instant or sorcery spell": the colour goes with both
+  const lead = out.kinds[0].match(/^(non)?(white|blue|black|red|green|colorless|multicolored) ([a-z]+)$/);
+  if (lead) out.kinds = out.kinds.map((w, k) => (k && /^(?:instant|sorcery|creature|artifact|enchantment|planeswalker)$/.test(w) ? `${lead[1] || ''}${lead[2]} ${w}` : w));
+  out.tail = m[2].trim();
+  return out;
+}
+function spellIs(w, c) {
+  const tl = spellFace(c).typeLine || '';
+  return w.split(' ').filter(Boolean).every((q) => {
+    const non = q.match(/^non-?(.+)$/);
+    if (non) return !spellIs(non[1], c);
+    const cols = spellColors(c);
+    if (SPELL_COLORS[q]) return cols.includes(SPELL_COLORS[q]);
+    if (q === 'colorless') return !cols.length;
+    if (q === 'multicolored') return cols.length > 1;
+    if (q === 'monocolored') return cols.length === 1;
+    if (q === 'historic') return /Legendary|Artifact|Saga/.test(tl);
+    return new RegExp(`\\b${q.replace(/[^a-z' -]/g, '')}\\b`, 'i').test(tl);
+  });
+}
+// "that targets a creature you control": the targets announced for the spell; when there are none to see, what its text could aim at
+function spellAims(c, what, me, src) {
+  const sl = stackSlotOf(c.iid), kinds = what.replace(/^(?:an? |the )/, '').split(/ or /).map((w) => w.replace(/^(?:an? |the )/, '').trim());
+  const mineAll = / you control$/.test(what);
+  const known = sl && Array.isArray(sl.targets) && sl.targets.length ? sl.targets : c.attachedTo ? [{ iid: c.attachedTo }] : null;
+  const one = (w, tg) => {
+    if (w === 'you') return tg.player === me;
+    if (w === 'player') return !!tg.player;
+    const x = card(tg.iid || (typeof tg === 'string' ? tg : null));
+    if (!x) return false;
+    if (/^(?:~|this (?:creature|permanent|enchantment|artifact))$/.test(w)) return !!src && x.iid === src.iid;
+    if ((mineAll || / you control$/.test(w)) && x.controller !== me) return false;
+    return matchesFilter(x, w.replace(/ you control$/, ''));
+  };
+  if (known) return known.some((tg) => kinds.some((w) => one(w, tg)));
+  const txt = `${spellFace(c).oracle || ''}`.toLowerCase().replace(/\nenchant /g, '\ntarget ').replace(/^enchant /, 'target ');
+  if (!/\btarget\b/.test(txt)) return false;
+  return kinds.some((w) => (w === 'you' || w === 'player' ? /target (?:player|opponent)|any target/.test(txt) : new RegExp(`target [^.\\n]*(?:${w.replace(/ you control$/, '').split(' ').pop().replace(/[^a-z]/g, '')}|permanent)${/creature|~/.test(w) ? '|any target' : ''}`).test(txt)));
+}
+const cmpMV = (v, k, how) => (/less/.test(how || '') ? v <= k : /greater|more/.test(how || '') ? v >= k : v === k);
+// can this "counter target …" aim at that spell? (null: words it can't read)
+export function counterAims(sentence, tgt, env) {
+  const r = readCounter(sentence);
+  if (!r || !tgt) return null;
+  const c = tgt, me = env.me, src = env.src;
+  if (!r.kinds.some((w) => spellIs(w, c))) return false;
+  const t = r.tail;
+  let m;
+  if (!t) return true;
+  if (/^(?:you don't control|an opponent controls)$/.test(t)) return (c.controller || c.owner) !== me;
+  if ((m = t.match(/^an opponent controls that targets (.+)$/))) return (c.controller || c.owner) !== me && spellAims(c, m[1], me, src);
+  if ((m = t.match(/^that targets (.+)$/))) return spellAims(c, m[1], me, src);
+  if (/^with mana value less than or equal to the number of cards in its controller's graveyard$/.test(t)) return spellMV(c) <= cardsIn(c.controller || c.owner, 'graveyard').length;
+  if ((m = t.match(/^with mana value (\d+|x)( or less| or greater)?(?:, where x is (.+))?$/))) return cmpMV(spellMV(c), m[1] !== 'x' ? +m[1] : m[3] ? amountOf(m[3], env) : env.x || 0, m[2]);
+  if ((m = t.match(/^with power or toughness (\d+) or (less|greater)$/))) { const f = spellFace(c); return [f.power, f.toughness].some((v) => cmpMV(/^\d+$/.test(v) ? +v : 0, +m[1], m[2])); }
+  if ((m = t.match(/^with (power|toughness) (\d+) or (less|greater)$/))) { const v = spellFace(c)[m[1]]; return cmpMV(/^\d+$/.test(v) ? +v : 0, +m[2], m[3]); }
+  if (/^with \{x\} in its mana cost$/.test(t)) return /\{X\}/i.test(spellFace(c).manaCost || '');
+  if (/^cast from a graveyard$/.test(t)) return c.castFrom === 'graveyard';
+  if (/^that wasn't cast from its owner's hand$/.test(t)) return (c.castFrom || 'hand') !== 'hand' || !!(c.controller && c.controller !== c.owner);
+  if (/^that's the second spell cast this turn$/.test(t)) return seats().reduce((a, p) => a + (((G.s.ts || {})[p] || {}).spells || 0), 0) - (src && ((G.s.ts[me] || {}).castIids || []).includes(src.iid) ? 1 : 0) === 2;
+  return null;
+}
+// the "if …" of "counter target spell if it's blue", checked as it resolves
+export function counterIf(sentence, c, env) {
+  const r = readCounter(sentence), q = r && r.cond;
+  if (!q) return true;
+  let m;
+  if ((m = q.match(/^it's (?:an? )?([a-z]+)$/))) return spellIs(m[1], c);
+  if (/^its mana value is x$/.test(q)) return spellMV(c) === (env.x || 0);
+  if ((m = q.match(/^its mana value is (\d+)(?: or (less|greater))?$/))) return cmpMV(spellMV(c), +m[1], m[2]);
+  if (/^its mana value is less than or equal to the greatest mana value among permanents you control$/.test(q)) return spellMV(c) <= Math.max(0, ...cardsIn(env.me, 'battlefield').map((x) => (x.token ? 0 : DB[x.def].cmc || 0)));
+  if (/^its controller is poisoned$/.test(q)) return ((G.s.players[c.controller || c.owner].counters || {}).poison || 0) > 0;
+  if (/^you control more creatures than that spell's controller$/.test(q)) return cardsIn(env.me, 'battlefield').filter(isCreature).length > cardsIn(c.controller || c.owner, 'battlefield').filter(isCreature).length;
+  if (/^it was kicked$/.test(q)) return !!c.kicked;
+  if (/^no mana was spent to cast it$/.test(q)) return c.manaSpent === 0;
+  if (/^it shares a color with a creature you control$/.test(q)) { const cols = spellColors(c); return cardsIn(env.me, 'battlefield').some((x) => isCreature(x) && colorsOf(x).some((k) => cols.includes(k))); }
+  if (/^it would destroy a land you control$/.test(q)) return /destroy (?:all lands|target (?:nonbasic )?land|each (?:nonbasic )?land|target permanent)|destroy all permanents/i.test(spellFace(c).oracle || '') && cardsIn(env.me, 'battlefield').some(isLand);
+  return true;
+}
+// "unless its controller pays …": true when they paid (or gave up what it asks for)
+async function counterPaid(sentence, c, env) {
+  const r = readCounter(sentence), q = r && r.tax;
+  if (!q) return false;
+  const who_ = c.controller || c.owner, ch = env.choosers[who_], nm = cardName(env.src);
+  const ask = (text, ai) => (isAI(who_) ? ai() : ch.confirm(nm, `${text} If you don't, ${cardName(c)} is countered.`, {}));
+  let m, amt = null, life = 0;
+  if (/^discards? their hand$/.test(q)) {
+    const h = cardsIn(who_, 'hand').filter((x) => x.iid !== c.iid);
+    if (!(await ask(`Discard your hand (${h.length} card${h.length === 1 ? '' : 's'})?`, () => h.length * 2 <= spellMV(c)))) return false;
+    for (const x of h) discardCard(x.iid);
+    env.did.push(`${who(who_)} ${s_(who_, 'discard')} ${h.length}, so ${nameTag(c)} isn't countered`);
+    return true;
+  }
+  if (/^exiles? all cards from their graveyard$/.test(q)) {
+    if (!(await ask('Exile your graveyard?', () => true))) return false;
+    for (const x of cardsIn(who_, 'graveyard').slice()) move(x.iid, 'exile');
+    env.did.push(`${who(who_)} ${s_(who_, 'exile')} ${who_ === 'p' ? 'your' : 'their'} graveyard, so ${nameTag(c)} isn't countered`);
+    return true;
+  }
+  if ((m = q.match(/^has ~ deal (\d+) damage to them$/))) {
+    if (!(await ask(`Take ${m[1]} damage from ${nm}?`, () => G.s.players[who_].life > +m[1] + 6))) return false;
+    await damagePlayer(env, env.src, who_, +m[1]);
+    env.did.push(`${nameTag(c)} isn't countered`);
+    return true;
+  }
+  if ((m = q.match(/^pays? (twice )?\{(\d+|x)\}(.*)$/))) {
+    const base = m[2] === 'x' ? null : +m[2], rest = m[3].trim(), cnt = (p) => Math.max(0, countPhrase(env.me, p, helpers, env.src && env.src.iid) || 0);
+    let k;
+    // (an "X is its mana value" has already been worked out without knowing which spell it is)
+    if (!rest) amt = base === null ? (/pays \{x\}, where x is its mana value/i.test(env.text || '') ? spellMV(c) : env.x || 0) : base;
+    else if ((k = rest.match(/^plus an additional \{(\d+)\} for each (.+)$/))) amt = base + +k[1] * eachOf(k[2], env, cnt);
+    else if ((k = rest.match(/^for each (.+)$/))) amt = (base || 0) * eachOf(k[1], env, cnt);
+    else if (/^, where x is its mana value$/.test(rest)) amt = spellMV(c);
+    else if ((k = rest.match(/^,? ?where x is (.+)$/))) amt = Math.max(0, amountOf(k[1].replace(/this enchantment|this creature|this artifact/, '~'), env) || 0);
+    else if ((k = rest.match(/^and (\d+) life$/))) { amt = base; life = +k[1]; }
+    else if ((k = rest.match(/^or \{(\d+)\}$/))) amt = Math.min(base, +k[1]);
+    else return false;
+    if (m[1]) amt *= 2;
+  } else if ((m = q.match(/^pays? \{[wubrg]\} or \{(\d+)\}$/))) amt = +m[1];
+  if (amt === null || (life && G.s.players[who_].life < life)) return false;
+  if (amt > 0 && !(await ch.payUnless(amt, nm))) return false;
+  if (life) changeLife(who_, -life);
+  env.did.push(`${who(who_)} ${s_(who_, 'pay')} {${amt}}${life ? ` and ${life} life` : ''}, so ${nameTag(c)} isn't countered`);
+  return true;
+}
+const eachOf = (p, env, cnt) => (/^cards? discarded this way$/.test(p) ? (env.discarded || []).length : /^cards? revealed this way$/.test(p) ? (env.revealed || env.thisWay || env.them_ || []).length : cnt(p));
+// a counterspell in hand whose only text is "counter target …": is there a spell it can aim at right now?
+export function counterHasTarget(c, me) {
+  const o = spellText(c).toLowerCase().trim();
+  const line = o.split('\n').find((l) => /^(?:[a-z ]+ — )?counter target [^.]*\bspell\b/.test(l));
+  if (!line || /•/.test(o) || /\bability\b/.test(line.split('.')[0])) return true;
+  return [G.s.stack, G.s.pstack].some((x) => x && !x.ability && card(x.iid) && x.iid !== c.iid && counterAims(line, card(x.iid), { me, src: c, x: 99 }) !== false);
+}
+
 // ------------------------------------------------------------ conditions
 function permsOf(pid) {
   return cardsIn(pid, 'battlefield');
@@ -1270,7 +1435,10 @@ function standCond(lc, env) {
   const SUBJ = "(~|it|he|she|this (?:creature|artifact|enchantment|land|permanent|vehicle|aura|equipment|spacecraft)|(?:enchanted|equipped) (?:creature|permanent|land|artifact))";
   const who = (w) => (/^(?:enchanted|equipped)/.test(w) || (w === 'it' && gear && host) ? host : src);
   if (src && (q = lc.match(new RegExp(`^${SUBJ}(?:'s| is| (?=isn't))\\s*(.+)$`)))) {
-    const c = who(q[1]), p = q[2].replace(/^isn't /, 'not ');
+    const p = q[2].replace(/^isn't /, 'not ');
+    // "If it's a Unicorn": the creature this is about (Emiel, Aunt May), not the card saying so
+    const other = /^(?:it|he|she)$/.test(q[1]) && /^(?:not )?an? /.test(p) && env.it && env.it.iid && env.it.iid !== src.iid ? card(env.it.iid) : null;
+    const c = other || who(q[1]);
     if (c) { const v = statusOf(c, p, src); if (v !== null) return v; } else if (/^(?:enchanted|equipped)/.test(q[1])) return false;
   }
   if (src && (q = lc.match(new RegExp(`^${SUBJ} has (one|two|three|four|five) or fewer (?:(\\S+) )?counters? on (?:it|him|her)$`)))) { const c = who(q[1]); if (!c) return false; return (q[3] ? (c.counters || {})[q[3]] || 0 : Object.values(c.counters || {}).reduce((a, v) => a + (v > 0 ? v : 0), 0)) <= n(q[2]); }
@@ -1623,6 +1791,7 @@ function evalCond0(cond, env) {
   // Avengers Assemble!
   { const am = c.match(/^you attacked with an? ([a-z]+) this turn or an? ([a-z]+) entered the battlefield under your control this turn$/); if (am) return cardsIn(env.me, 'battlefield').some((x) => (x.attackedTurn === G.s.turn && hasSubtype(x, capWords(am[1]))) || (x.enteredTurn === G.s.turn && hasSubtype(x, capWords(am[2])))); }
   // Boromir: "if no mana was spent to cast it"
+  if (/^it's the first end step of the turn$/.test(c)) return (G.s.endStepNo || 1) === 1;
   if (/^no mana was spent to cast it$/.test(c)) { const x = env.it && env.it.iid && card(env.it.iid); return !!x && x.manaSpent === 0; }
   // Leonardo: "if his sneak cost was paid"
   if (/^(?:his|her|its) sneak cost was paid$/.test(c)) { const x = env.src && card(env.src.iid); return env.castMode === 'sneak' || (!!x && x.castMode === 'sneak'); }
@@ -2964,16 +3133,17 @@ on(/^counter (target [^.]*?spell(?:,? activated ability, or triggered ability| o
   }
   // "counter target instant spell, sorcery spell, or triggered ability" (Spider-Sense)
   const filt = /instant spell, sorcery spell/.test(env.sentence || '') ? 'instant or sorcery' : filter;
-  if (!spellFilterOk(filt, tgt)) return env.did.push(`can't counter ${nameTag(tgt)} (wrong kind of spell)`);
+  const words = /^counter target /.test(env.sentence || '') ? env.sentence : m.input || m[0];
+  const aims = counterAims(words, tgt, env);
+  if (aims === false || (aims === null && !spellFilterOk(filt, tgt))) return env.did.push(`can't counter ${nameTag(tgt)} (wrong kind of spell)`);
   if (cantBeCountered(tgt)) return env.did.push(`${nameTag(tgt)} can't be countered`);
-  if (m[2]) {
-    const amt = m[2] === 'x' ? env.x : +m[2];
-    const paid = await env.choosers[tgt.owner].payUnless(amt, cardName(env.src));
-    if (paid) return env.did.push(`${who(tgt.owner)} ${s_(tgt.owner, 'pay')} {${amt}}, so ${nameTag(tgt)} isn't countered`);
-  }
-  G.s.stack.countered = true;
-  if (/exile it instead|if that spell is countered this way, exile it/.test(env.text)) G.s.stack.exileCountered = true;
-  if (/put it on top of its owner's library instead/.test(env.text)) G.s.stack.topLibCountered = true;
+  if (!counterIf(words, tgt, env)) return env.did.push(`doesn't counter ${nameTag(tgt)} (${readCounter(words).cond.replace(/^it's/, "it isn't").replace(/^it isn't (?!an? )/, "it isn't ")}${/^it's/.test(readCounter(words).cond) ? '' : ': no'})`);
+  if (await counterPaid(words, tgt, env)) return;
+  const st = slot || G.s.stack || G.s.pstack;
+  if (!st) return;
+  st.countered = true;
+  if (/exile it instead|if that spell is countered this way, exile it/.test(env.text)) st.exileCountered = true;
+  if (/put it on top of its owner's library instead/.test(env.text)) st.topLibCountered = true;
   env.it = { iid: tgt.iid };
   env.did.push(`counters ${whose(tgt)} ${nameTag(tgt)}`);
 });
@@ -5130,7 +5300,7 @@ on(/^return it to your hand unless target opponent pays (\d+) life$/, async (m, 
   const [o] = await playerTarget(env, 'target opponent', true);
   const k = +m[1];
   const pays = o && G.s.players[o].life > k + 5 && (isAI(o) ? cardValue(c) >= 4 : await env.choosers[o].confirm(cardName(env.src), `Pay ${k} life to stop ${cardName(c)} returning to ${seatPoss(env.me)} hand?`));
-  if (pays) { changeLife(o, -k); env.did.push(`${seatName(o)} pays ${k} life`); }
+  if (pays) { changeLife(o, -k); env.did.push(`${who(o)} ${s_(o, 'pay')} ${k} life`); }
   else { move(c.iid, 'hand'); env.did.push(`returns ${nameTag(c)} to ${possOf(env.me)} hand`); }
 }, { first: true });
 // Xantcha, Sleeper Agent
@@ -5138,7 +5308,7 @@ on(/^~'s controller loses (\d+) life and you draw a card$/, async (m, env) => {
   const me = env.src && card(env.src.iid);
   if (me) changeLife(me.controller, -+m[1]);
   draw(env.me, 1);
-  env.did.push(`${me ? seatName(me.controller) : 'its controller'} loses ${m[1]} life; ${who(env.me)} ${s_(env.me, 'draw')} a card`);
+  env.did.push(`${me ? `${who(me.controller)} ${s_(me.controller, 'lose')}` : 'its controller loses'} ${m[1]} life; ${who(env.me)} ${s_(env.me, 'draw')} a card`);
 }, { first: true });
 on(/^any player may activate this ability$/, async () => {}, { first: true });
 // Zimone, Paradox Sculptor
@@ -6334,7 +6504,7 @@ export function endTheTurn(env) {
 }
 on(/^end the turn$/, async (m, env) => endTheTurn(env), { first: true });
 // Y'shtola Rhul
-on(/^(?:then )?if it's the first end step of the turn, there is an additional end step after this step$/, async (m, env) => {
+on(/^(?:(?:then )?if it's the first end step of the turn, )?there is an additional end step after this step$/, async (m, env) => {
   if ((G.s.endStepNo || 1) !== 1) return;
   G.s.extraEnd = { pid: G.s.active, turn: G.s.turn };
   env.did.push('there is an additional end step after this one');
@@ -6563,6 +6733,13 @@ on(/^target opponent reveals the top x cards of their library\. you may put a no
   env.did.push(`reveals ${ids.length} from ${seatPoss(o)} library${p ? ` and takes ${nameTag(card(p))}` : ''}`);
 }, { first: true, multi: true });
 // Enhanced Surveillance
+// Kozilek, Ulamog: "When ~ is put into a graveyard from anywhere, its owner shuffles their graveyard into their library."
+on(/^its owner shuffles their graveyard into their library$/, async (m, env) => {
+  const o = (env.src && (card(env.src.iid) || env.src).owner) || env.me, ids = cardsIn(o, 'graveyard').map((c) => c.iid);
+  ids.forEach((i) => move(i, 'library'));
+  shuffle(o);
+  env.did.push(`shuffles ${ids.length} card${ids.length === 1 ? '' : 's'} from ${seatPoss(o)} graveyard into the library`);
+});
 on(/^shuffle your graveyard into your library$/, async (m, env) => {
   const g = cardsIn(env.me, 'graveyard');
   for (const c of g) move(c.iid, 'library');
@@ -6872,7 +7049,9 @@ function addTempTrigger(env, text, o = {}) {
   const P = G.s.players[env.me];
   G.s.tempTrigN = (G.s.tempTrigN || 0) + 1;
   const name = (env.src && cardName(env.src)) || 'Delayed trigger';
-  P.tempTrig = [...(P.tempTrig || []), { id: G.s.tempTrigN, text, until: o.until ?? G.s.turn, once: !!o.once, bind: o.bind || null, name }];
+  // "each creature other than ~" (Massacre Girl): the permanent that made it is still the one it speaks of
+  const from = env.src && card(env.src.iid), self = from && from.zone === 'battlefield' && /, [^"]*~/.test(text) ? from.iid : null;
+  P.tempTrig = [...(P.tempTrig || []), { id: G.s.tempTrigN, text, until: o.until ?? G.s.turn, once: !!o.once, bind: o.bind || self, name }];
   G.s.bfv = (G.s.bfv || 0) + 1;
 }
 const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -8489,7 +8668,10 @@ on(/^(?!.*\bother targets$)(~|it|this planeswalker) deals (\d+|x) damage to ([^.
 // Way of the Healer, Hexhaven Battalion: "create a 2/2 colorless Wizard Soldier creature token named Cadet"
 on(/^create (.+?) tokens? named ([a-z~][a-z~' -]*?)(?: with (.+))?$/, async (m, env) => {
   const at = env.sentence.toLowerCase().indexOf(' named ');
-  const nm = env.sentence.slice(at + 7, at + 7 + m[2].length).replace(/~/g, env.src ? cardName(env.src) : '').replace(/\b(?!of\b)\w/g, (x) => x.toUpperCase());
+  const said = env.sentence.slice(at + 7, at + 7 + m[2].length), full = env.src ? cardName(env.src) : '';
+  // the name as the card writes it (Koma's Coil, Ajani's Pridemate, Wolves of the Hunt)
+  const printed = [...(env.src ? oracle(env.src) : '').matchAll(/ named ([A-Z][^."\n]*)/g)].map((x) => x[1].slice(0, said.replace(/~/g, full.split(',')[0]).length)).find((x) => [full, full.split(',')[0], full.split(' ')[0]].some((w) => said.toLowerCase().replace(/~/g, w.toLowerCase()) === x.toLowerCase()));
+  const nm = printed || said.replace(/~/g, full.split(',')[0]).replace(/(^|[ -])(?!(?:of|the)\b)([a-z])/g, (x, a, w) => a + w.toUpperCase());
   env.them_ = null;
   await makeTokens(env, `${m[1]}${m[3] ? ' with ' + m[3] : ''}`, null);
   for (const i of env.them_ || []) {
@@ -9299,7 +9481,7 @@ async function makeTokens(env, desc, attachPhrase) {
   let mm;
   if (!defId && !/(\d+|x)\/(\d+|x)\s+[a-z ]*?creature/.test(d) && (mm = d.match(/\b(treasure|clue|food|blood|map|powerstone|gold|junk|shard|lander|mutagen)\b/))) defId = genericTokenDef(0, 0, mm[1][0].toUpperCase() + mm[1].slice(1));
   if (!defId && (mm = d.match(/\b(monster|royal|sorcerer|virtuous|wicked|young hero|cursed) role\b/))) {
-    defId = genericTokenDef(0, 0, mm[1].replace(/\b\w/g, (x) => x.toUpperCase()));
+    defId = genericTokenDef(0, 0, mm[1].replace(/(^|[ -])\w/g, (x) => x.toUpperCase()));
   }
   if (!defId && (mm = d.match(/(\d+|x)\/(\d+|x)\s+((?:[a-z]+ )*?)((?:artifact |enchantment |legendary |snow )*)creature/))) {
     const pw = mm[1] === 'x' ? env.x || 0 : +mm[1];
@@ -10043,7 +10225,7 @@ on(/^(.+?) gains? ([a-z, ]+?|protection from (?:the color of your choice|[a-z]+)
     c.eotGrants = [...(c.eotGrants || []), ...grants];
     if (nextTurn) c.ntTurn = G.s.turn + 1;
   }
-  if (objs.length) env.did.push(`${objs.length > 2 ? objs.length + ' creatures gain' : objs.map(nameTag).join(', ') + ' gain' + (objs.length === 1 ? 's' : '')} ${grants.join(', ')} until ${nextTurn ? 'your next turn' : 'end of turn'}`);
+  if (objs.length) env.did.push(`${objs.length > 2 ? `${objs.length} ${objs.every(isCreature) ? 'creatures' : 'permanents'} gain` : objs.map(nameTag).join(', ') + ' gain' + (objs.length === 1 ? 's' : '')} ${grants.join(', ')} until ${nextTurn ? 'your next turn' : 'end of turn'}`);
 });
 // Metamorphic Blast: "Until end of turn, target creature becomes a white Rabbit with base power and toughness 0/1."
 on(/^(?:until end of turn, )?(target creature|it|that creature|~) becomes an? ([a-z ]+?) with base power and toughness (\d+)\/(\d+)(?: until end of turn)?(?: and gains ([a-z, ]+?))?$/, async (m, env) => {
@@ -10890,7 +11072,8 @@ on(/^(?:you )?(?:may )?(?:choose|look at it and choose) (?:a|an|one|up to one|up
 on(/^(?:that player|target player|target opponent|its owner) (?:discards|discard) (?:that|the chosen) cards?$|^(?:exile|that player exiles) (?:that|the chosen) cards?$/, async (m, env) => {
   for (const i of env.them_ || (env.it && env.it.iid ? [env.it.iid] : [])) {
     const c = card(i);
-    if (!c || c.zone !== 'hand') continue;
+    // (Planar Void: the card that was just put into a graveyard)
+    if (!c || (c.zone !== 'hand' && !(c.zone === 'graveyard' && env.triggered && !env.them_ && /^exile that card$/.test(env.sentence)))) continue;
     if (/exile/.test(env.sentence)) move(i, 'exile');
     else discardCard(i);
     env.did.push(`${/exile/.test(env.sentence) ? 'exiles' : 'discards'} ${nameTag(c)}`);
@@ -11261,6 +11444,8 @@ on(/^choose (target [^.]+)$/, async (m, env) => {
   const [c] = await objects(env, m[1], { harm: !/you control/.test(m[1]) });
   if (c) env.chosenObj = c;
   if (c) env.did.push(`chooses ${nameTag(c)}`);
+  // nothing to choose: the rest is about that target, so nothing else happens (Yenna used to copy herself)
+  else if (!/\btarget\b[\s\S]*\btarget\b/i.test(env.text || '')) { env.stopHere = true; env.did.push('has no legal target'); }
 });
 on(/^choose (?:a|one) (color|creature type|card type|basic land type|nonland card name|card name|land type)(?: other than [a-z]+)?$/, async (m, env) => {
   let pick = '';
@@ -11708,22 +11893,52 @@ on(/^put (?:an?|up to (\w+)) ((?:[a-z]+ )?(?:land|creature|permanent|[a-z]+)|[a-
 });
 
 // --- looking at the library
+// "with mana value 3 or less", "with power 5 or greater", "with total mana value 4 or less", "that shares a creature type with …" after "a … card"
+function digQuality(qual, env) {
+  const q = String(qual || '').replace(/,? and put (?:it|them|that card)$/, '').trim();
+  let m;
+  if (!q) return { ok: () => true, cap: null };
+  if ((m = q.match(/^with total mana value (\d+|x) or less$/))) return { ok: () => true, cap: m[1] === 'x' ? env.x || 0 : +m[1] };
+  if ((m = q.match(/^with (?:a )?mana value (?:that's )?(less than or equal to|less than|equal to) (.+)$/))) { const v = amountOf(/^\d+$/.test(m[2]) ? m[2] : `equal to ${m[2]}`, env); return { ok: (c) => { const k = DB[c.def].cmc || 0; return m[1] === 'less than' ? k < v : m[1] === 'equal to' ? k === v : k <= v; }, cap: null }; }
+  if (/^that shares? a creature type with (?:enchanted creature|~|it|that creature)$/.test(q)) { const h = /enchanted/.test(q) ? env.src && card(env.src.attachedTo) : /~/.test(q) ? env.src : env.it && card(env.it.iid); return { ok: (c) => !!h && sharesCreatureType(c, h), cap: null }; }
+  if (/^with (?:an? )?kicker(?: ability)?$/.test(q)) return { ok: (c) => /(?:^|\n)(?:Multik|K)icker\b/.test(DB[c.def].faces.map((f) => f.oracle || '').join('\n')), cap: null }; // Coralhelm Chronicler
+  if (/^with \{x\} in (?:its|their) mana costs?$/.test(q)) return { ok: (c) => /\{X\}/.test(DB[c.def].faces[0].manaCost || ''), cap: null };
+  const w = q.replace(/\bx\b/g, String(env.x || 0));
+  return { ok: (c) => matchesFilter(c, `card ${w}`), cap: null };
+}
 on(/^look at the top (\w+) cards? of (?:your|target player's) library(?:\. put (\w+|up to \w+) of them into your hand and the rest (?:on the bottom of your library|into your graveyard)(?: in (?:any|a random) order)?)?/, async (m, env) => {
   const k = n(m[1], env.x);
   const ids = libTop(env.me, k);
   const rest = (env.digText || env.text).toLowerCase();
-  // Ureni of the Unwritten, Selvala's Stampede & co.: "You may put a Dragon creature card from among them onto the battlefield"
-  const bf = rest.match(/(?:you may )?put (a|an|one|two|up to (?:one|two|three)|any number of) ([^.]*?)cards? from among them onto the battlefield( tapped(?: and attacking)?)?/);
-  let mm = bf || rest.match(/(?:you may reveal|put) (a|an|one|two|up to (?:one|two|three)) ([^.]*?)cards? (?:from among them|of them)? ?(?:and put (?:it|them) )?into your hand/) || rest.match(/put (\w+) of them into your hand/);
-  const take = /put (?:each|all) of (?:them|those cards) into your hand/.test(rest) ? k : mm ? (/any number/.test(mm[1]) ? k : n(mm[1].replace(/up to /, ''))) : 1;
+  // Ureni of the Unwritten, Collected Company & co.: "You may put a Dragon creature card [with mana value 3 or less] from among them onto the battlefield"
+  const COUNT = '(a|an|one|two|three|x|up to (?:one|two|three|four|five|x)|any number of)';
+  const bfm = rest.match(new RegExp(`(?:you may )?(?:put|reveal) ${COUNT} ([^.]*?)\\bcards? ?([^.]*?) ?from among them (?:and put (?:it|them) )?onto the battlefield( tapped(?: and attacking)?)?(?: [^.]*?\\bwith (an?|two|three) ([a-z]+|[+-]\\d/[+-]\\d) counters? on (?:it|them))?`));
+  const bf = bfm && [bfm[0], bfm[1], bfm[2], bfm[4], bfm[5], bfm[6]];
+  const mm = bfm || rest.match(new RegExp(`(?:you may reveal|put) ${COUNT} ([^.]*?)\\bcards? ?((?:with|that) [^.]*?)? ?(?:from among them|of them)? ?(?:and put (?:it|them) )?into your hand`)) || rest.match(/put (\w+) of them into your hand/);
+  const take = /put (?:each|all) of (?:them|those cards) into your hand/.test(rest) ? k : mm ? (/any number/.test(mm[1]) ? k : n(mm[1].replace(/up to /, ''), env.x)) : 1;
   const filter = mm && mm[2] && !/^of (?:those|them|these)\b/.test(mm[2].trim()) ? mm[2].trim() : '';
   // Acclaimed Contender: "a Knight, Aura, Equipment, or legendary artifact card" — any of the listed kinds
-  const fparts = filter.replace(/^(?:a|an) /, '').split(/,\s*(?:or\s+)?|\s+or\s+/).map((x) => x.trim()).filter(Boolean);
-  const pool = ids.filter((i) => !filter || (fparts.length > 1 ? fparts.some((f) => matchesFilter(card(i), f)) : matchesFilter(card(i), filter.replace(/^(?:a|an) /, ''))));
-  const picks = pool.length ? await env.choosers[env.me].pickCards({
-    prompt: `Look at the top ${k}: choose ${take > 1 ? 'up to ' + take : 'one'}${filter ? ' ' + filter : ''} to put ${bf ? 'onto the battlefield' : 'into your hand'}`, cards: pool, min: 0, max: Math.min(take, pool.length), purpose: bf ? 'cheat' : 'dig', src: env.src,
+  const fkind = filter.replace(/^(?:a|an) /, ''), fparts = / or |and\/or/.test(filter) ? fkind.split(/,\s*(?:(?:and\/)?or\s+)?|\s+(?:and\/)?or\s+/).map((x) => x.trim()).filter(Boolean) : [fkind];
+  const qual = mm && mm[3] ? mm[3].trim() : '';
+  const { ok: qualOk, cap } = digQuality(qual, env);
+  // Paradox Surveyor: "a land card or a card with {X} in its mana cost" — the condition belongs to the second one
+  const two = filter.match(/^(.+?) cards? or(?: an?)?(?: (.+))?$/);
+  const pool = two ? ids.filter((i) => matchesFilter(card(i), two[1]) || ((!two[2] || matchesFilter(card(i), two[2])) && qualOk(card(i))))
+    : ids.filter((i) => (!filter || (fparts.length > 1 ? fparts.some((f) => matchesFilter(card(i), f)) : matchesFilter(card(i), fkind))) && qualOk(card(i)));
+  const ask = (cards, max, note = '') => env.choosers[env.me].pickCards({
+    prompt: `Look at the top ${k}: choose ${max > 1 ? 'up to ' + max : 'one'}${filter ? ' ' + filter : ''}${qual ? ` ${qual.replace(/~/g, cardName(env.src))}` : ''} to put ${bf ? 'onto the battlefield' : 'into your hand'}${note}`, cards, min: 0, max: Math.min(max, cards.length), purpose: bf ? 'cheat' : 'dig', src: env.src,
     aiScore: (c) => (bf ? DB[c.def].cmc + 1 : isLand(c) ? (cardsIn(env.me, 'battlefield').filter(isLand).length < 5 ? 3 : 0) : DB[c.def].cmc + 1),
-  }) : [];
+  });
+  let picks = [];
+  if (cap !== null) { // "with total mana value 6 or less": one at a time, each choice narrows the next
+    let left = cap;
+    while (picks.length < take) {
+      const can = pool.filter((i) => !picks.includes(i) && (DB[card(i).def].cmc || 0) <= left);
+      const [p] = can.length ? await ask(can, 1, ` (mana value ${left} left)`) : [];
+      if (!p) break;
+      picks.push(p); left -= DB[card(p).def].cmc || 0;
+    }
+  } else if (pool.length) picks = await ask(pool, take);
   for (const i of picks) {
     if (bf) {
       toBattlefield(i, env.me, { tapped: !!bf[3] });
@@ -11738,6 +11953,7 @@ on(/^look at the top (\w+) cards? of (?:your|target player's) library(?:\. put (
         pc.attacking = true;
       }
       if (pc && /return that creature to its owner's hand at end of combat/.test(rest)) pc.endOfCombat = 'hand';
+      if (pc && bf[4]) addCounters(pc, bf[5], n(bf[4])); // Elspeth Resplendent: "with a shield counter on it"
     } else move(i, 'hand');
   }
   const toGy = /rest into your graveyard/.test(rest);
@@ -13039,7 +13255,7 @@ on(/^each player exiles a card from their graveyard\. when one or more nonland c
 // Aunt May: "If it's a Spider, put a +1/+1 counter on it."
 on(/^if it's an? ([A-Za-z]+), put an? ([+\-\d\/a-z]+) counter on it$/, async (m, env) => {
   const c = env.it && env.it.iid && card(env.it.iid);
-  if (!c || c.zone !== 'battlefield' || !hasSubtype(c, capWords(m[1]))) return;
+  if (!c || c.zone !== 'battlefield' || !(hasSubtype(c, capWords(m[1])) || matchesFilter(c, m[1].toLowerCase()))) return; // ("if it's a creature" too: Shields Up!)
   addCounters(c, m[2], 1);
   env.did.push(`puts a ${m[2]} counter on ${nameTag(c)}`);
 }, { first: true });
@@ -16190,7 +16406,8 @@ on(/^if it's on the battlefield, it becomes an aura with "enchant creature put o
 }, { first: true });
 on(/^that creature's controller sacrifices it$/, async (m, env) => {
   const me = env.src && card(env.src.iid);
-  const link = (me && me.necromancyOf) || (G.s.necroLink || {})[env.src && env.src.iid];
+  // Animate Dead and Dance of the Dead remember their creature in `reanimated`, Necromancy in `necroLink`
+  const link = (me && me.necromancyOf) || (G.s.necroLink || {})[env.src && env.src.iid] || (env.src && env.src.reanimated) || (me && me.reanimated);
   const t = (link && card(link)) || (env.it && env.it.iid && card(env.it.iid));
   if (t && t.zone === 'battlefield') { sacrifice(t.iid); env.did.push(`${nameTag(t)} is sacrificed`); }
 }, { first: true });
@@ -19391,6 +19608,7 @@ async function runText(text, env) {
       t = t.replace(/^\+((?:\{[^}]+\})+) — /, ''); // spree costs are paid when casting
       const modeName = (t.match(/^([A-Z][A-Za-z' ,!-]{2,40}) — (?=[A-Z~])/) || [])[1];
       t = t.replace(/^(?:[A-Z][A-Za-z' ,!-]{2,40}|~) — (?=[A-Z~])/, ''); // mode names ("Sell Contraband — Create a Treasure token.")
+      if (!(env.it && env.it.iid) && env.src) t = t.replace(/^It (?=(?:gains?|gets?|fights?|deals?) )/, '~ '); // Kogla and Yidaro: "• It gains trample and haste"
       if (atRandom) env.did.push(`randomly chose ${modeName ? `<b>${modeName}</b>: ` : ''}${t.replace(/\.$/, '')}`);
       await runText(t, env);
     }
@@ -20330,7 +20548,7 @@ async function runSentence1(sentence, env) {
     // the pattern stopped before the end ("you draw two cards, lose 2 life, and get {E}{E}"): the rest is another instruction
     if (mm.index === 0 && !h.first && !h.consumesRest && !env.wardCountered) await runLeftover((/,? and $/.test(mm[0]) ? ' and ' : /, ?$/.test(mm[0]) ? ', ' : '') + low.slice(mm[0].length), low, s, h, env); // (some patterns end with the " and ")
     if (/\bcounter\b/.test(low) && ([G.s.stack, G.s.pstack].some((x, i) => x && x.countered && !x.ability && !cBefore[i]) || (G.s.counteredIids || []).length > cIids)) queueEvent({ type: 'counteredSpell', pid: env.me });
-    if (h.consumesRest) return 'rest';
+    if (h.consumesRest || env.stopHere) { env.stopHere = false; return 'rest'; }
     void before;
     break;
   }
@@ -21410,7 +21628,7 @@ export function modeValue(t, env) {
     if (a.wipe) v -= 2 * (creatures(them) - creatures(me));
   }
   // Quandrix Command: countering needs a spell of an opponent's on the stack
-  if (/^[•\s]*counter target [^.]*spell/.test(low) && ![G.s.stack, G.s.pstack].some((x) => x && x.iid && x.iid !== (env.src && env.src.iid) && x.by !== me && !x.ability)) v -= 12;
+  if (/^[•\s]*(?:counter|return|exile) target (?!nonland permanent)[^.]*\bspell\b/.test(low) && !/spell or (?:nonland |target )?permanent/.test(low) && ![G.s.stack, G.s.pstack].some((x) => x && x.iid && x.iid !== (env.src && env.src.iid) && x.by !== me && !x.ability && (!/counter target/.test(low) || !card(x.iid) || counterAims(low, card(x.iid), { ...env, me }) !== false))) v -= 12;
   // Aetheric Amplifier, Deepglow Skate: doubling counters is worth what's there to double
   if (/double the number of each kind of counter on target permanent/.test(low)) {
     const mine = cardsIn(me, 'battlefield').map((c) => Object.entries(c.counters || {}).filter(([k]) => k !== '-1/-1' && k !== 'stun').reduce((a, [, v]) => a + v, 0));
@@ -23859,8 +24077,15 @@ on(/^if this is the (second|third|fourth) time this ability has resolved this tu
   if (env.resolveCounted !== src.iid) { src.resolveCount.n++; env.resolveCounted = src.iid; }
   const want = { second: 2, third: 3, fourth: 4 }[m[1]];
   if (src.resolveCount.n !== want) { env.condFalse = true; return; }
-  await runSentence(m[2], env);
+  await (/\. /.test(m[2]) ? runText(m[2], env) : runSentence(m[2], env));
 }, { first: true });
+// Nissa, Resurgent Animist: "Then if this is the second time …, reveal cards … until …. Put that card into your hand and the rest on the bottom …" is one instruction
+on(/^(?:then )?(if this is the (?:second|third|fourth) time this ability has resolved this turn), (reveal cards from the top of your library until [^.]+)\. (put that card into your hand and the rest on the bottom of your library in (?:a random|any) order)$/, async (m, env) => {
+  const src = env.src && card(env.src.iid), key = 'res:' + G.s.turn;
+  if (!src) return;
+  await runSentence(`${m[1]}, ${m[2]}`, env);
+  if (src.resolveCount && src.resolveCount.key === key && src.resolveCount.n === { second: 2, third: 3, fourth: 4 }[m[1].match(/second|third|fourth/)[0]]) await runSentence(m[3], env);
+}, { first: true, multi: true });
 // Jaxis
 on(/^create a token that's a copy of another target creature you control\. it gains haste and "when this token dies, draw a card\." sacrifice it at the beginning of the next end step$/, async (m, env) => {
   const [t] = await objects(env, 'another target creature you control', { harm: false, aiScore: (c) => cardValue(c) + power(c) });
@@ -25489,9 +25714,10 @@ on(/^put ~'s counters on that creature and attach an equipment that was attached
   const t = env.it && card(env.it.iid);
   const me = env.src && card(env.src.iid);
   if (!t || t.zone !== 'battlefield') return;
-  const ctr = (me && (me.lkiCounters || me.counters)) || env.src.counters || {};
+  const gone = me && me.zone !== 'battlefield' && G.s.lki && G.s.lki[me.iid]; // sacrificed for the cost: the counters it had
+  const ctr = (gone && gone.counters) || (me && me.counters) || env.src.counters || {};
   for (const [k, v] of Object.entries(ctr)) if (v > 0 && k !== 'lore') addCounters(t, k, v);
-  const eqs = cardsIn(env.me, 'battlefield').filter((e) => hasSubtype(e, 'Equipment') && (e.attachedTo === env.src.iid || e.lastAttachedTo === env.src.iid) && !(e.attachedTo && card(e.attachedTo) && card(e.attachedTo).zone === 'battlefield'));
+  const eqs = cardsIn(env.me, 'battlefield').filter((e) => hasSubtype(e, 'Equipment') && (e.attachedTo === env.src.iid || e.lastAttachedTo === env.src.iid || ((gone && gone.wornIds) || []).includes(e.iid)) && !(e.attachedTo && card(e.attachedTo) && card(e.attachedTo).zone === 'battlefield'));
   if (eqs[0]) eqs[0].attachedTo = t.iid;
   env.did.push(`puts ${Object.values(ctr).reduce((a, b) => a + b, 0)} counters on ${nameTag(t)}${eqs[0] ? ` and attaches ${nameTag(eqs[0])}` : ''}`);
 }, { first: true });
@@ -29854,7 +30080,7 @@ on(/^flip a coin\. if you win the flip, each blocking creature is sacrificed by 
 on(/^put that card onto the battlefield under your control unless that (?:player|opponent) pays (\d+) life$/, async (m, env) => {
   const c = lastThing(env), p = env.thatPlayer || (c && c.owner); if (!c || c.zone !== 'graveyard') return env.did.push('the card is gone');
   const yes = G.s.players[p].life > +m[1] && (isAI(p) ? cardValue(c) >= 4 && G.s.players[p].life > +m[1] + 6 : await env.choosers[p].confirm(cardName(env.src), `Pay ${m[1]} life to keep ${cardName(c)} in your graveyard?`, {}));
-  if (yes) { payLife(p, +m[1]); return env.did.push(`${seatName(p)} pays ${m[1]} life`); }
+  if (yes) { payLife(p, +m[1]); return env.did.push(`${who(p)} ${s_(p, 'pay')} ${m[1]} life`); }
   toBattlefield(c.iid, env.me); env.did.push(`takes ${nameTag(c)}`);
 }, { first: true });
 on(/^tap that creature\. that creature doesn't untap during its controller's untap step for as long as ~ remains on the battlefield$/, async (m, env) => {
@@ -31492,7 +31718,7 @@ fx(/^(?:you may )?exile an? ([a-z ]+?) card from your hand or graveyard and put 
 fx(/^~ deals damage to (target creature|any target) equal to the amount of mana spent to cast ~$/, async (m, env) => { const c = card(env.src.iid) || env.src; await runSentence(`~ deals ${c.manaSpent ?? (mvOf(c) + (env.x || 0))} damage to ${m[1]}`, env); });
 fx(/^it deals damage to each nonblue creature without flying equal to half the number of islands you control, rounded down$/, async (m, env) => { const k = Math.floor(cardsIn(env.me, 'battlefield').filter((c) => isLand(c) && hasSubtype(c, 'Island')).length / 2); const cs = allBf().filter((c) => isCreature(c) && !colorsOf(c).includes('U') && !hasKw(c, 'flying')); if (k) for (const c of cs) await hurtCreature(env, env.src, c, k); env.did.push(`deals ${k} damage to each`); });
 fx(/^target opponent reveals their hand\. you may choose a nonland card from it\. if you do, they discard it\. otherwise, you may put a face-up exiled card they own into their graveyard$/, async (m, env) => { const [p] = await playerTarget(env, 'target opponent'); if (!p) return; const c = await pickOne(env, cardsIn(p, 'hand').filter((x) => !isLandFace_(x)), `${seatName(p)}'s hand: choose a nonland card`, { may: true }); if (c) { discardCard(c.iid); return env.did.push(`${who(p)} ${s_(p, 'discard')} ${nameTag(c)}`); } const x = await pickOne(env, cardsIn(p, 'exile').filter((y) => !y.faceDown), 'Put an exiled card into their graveyard?', { may: true, aiScore: (y) => (y.mayPlay || y.suspended ? 5 : -1) }); if (x) { move(x.iid, 'graveyard'); env.did.push(`puts ${nameTag(x)} into the graveyard`); } else env.did.push('chooses nothing'); });
-fx(/^reveal any number of (white|blue|black|red|green) cards in your hand\. (target creature gets \+x\/\+x until end of turn|return an? ([a-z]+) card from your graveyard to your hand for each card revealed this way|.+?)(?:, where x is the number of cards revealed this way)?$/, async (m, env) => { const cs = cardsIn(env.me, 'hand').filter((c) => c.iid !== env.src.iid && (DB[c.def].colors || []).includes(COLOR_W[m[1]])); env.x = cs.length; env.did.push(`reveals ${listTags(cs)}`); if (m[3]) { for (let i = 0; i < cs.length; i++) await runSentence(`return ${/^[aeiou]/.test(m[3]) ? 'an' : 'a'} ${m[3]} card from your graveyard to your hand`, env); return; } if (cs.length) await runSentence(m[2].replace(/\bx\b/g, String(cs.length)), env); });
+fx(/^reveal any number of (white|blue|black|red|green) cards in your hand\. (target creature gets \+x\/\+x until end of turn|return an? ([a-z]+) card from your graveyard to your hand for each card revealed this way|.+?)(?:, where x is the number of cards revealed this way)?$/, async (m, env) => { const cs = cardsIn(env.me, 'hand').filter((c) => c.iid !== env.src.iid && (DB[c.def].colors || []).includes(COLOR_W[m[1]])); env.x = cs.length; env.revealed = cs.map((c) => c.iid); env.did.push(`reveals ${listTags(cs)}`); if (m[3]) { for (let i = 0; i < cs.length; i++) await runSentence(`return ${/^[aeiou]/.test(m[3]) ? 'an' : 'a'} ${m[3]} card from your graveyard to your hand`, env); return; } if (cs.length) await runSentence(m[2].replace(/\bx\b/g, String(cs.length)), env); });
 fx(/^choose target opponent and up to one target creature they control\. they reveal their hand\. you may exile a nonland card from their hand or the chosen creature until ~ leaves? the battlefield$/, async (m, env) => { const [p] = await playerTarget(env, 'target opponent'); if (!p) return; const c = await pickOne(env, [...cardsIn(p, 'hand').filter((x) => !isLandFace_(x)), ...cardsIn(p, 'battlefield').filter((x) => isCreature(x) && canTarget(x, env.me, env.src))], `Exile a card from ${seatPoss(p)} hand or a creature`, { may: true, aiScore: (x) => cardValue(x) + (x.zone === 'battlefield' ? 2 : 0) }); if (!c) return env.did.push('exiles nothing'); const back = c.zone; env.did.push(`exiles ${nameTag(c)}`); move(c.iid, 'exile'); if (back === 'battlefield') c.exiledBy = env.src.iid; else { c.exiledWithSrc = env.src.iid; const me = card(env.src.iid); if (me) giveText(me, `When ~ leaves the battlefield, put each card exiled with it into its owner's hand.`); } });
 fx(/^if two or more players are tied for (?:the )?highest life total, the game is a draw$/, async (m, env) => { const ls = seats().filter(inGame).map((p) => G.s.players[p].life), hi = Math.max(...ls); if (ls.filter((x) => x === hi).length > 1) { G.s.winner = 'draw'; env.did.push('the game is a draw'); } });
 fx(/^the game is a draw$/, async (m, env) => { G.s.winner = 'draw'; env.did.push('the game is a draw'); });
@@ -34920,4 +35146,14 @@ fx(/^recover ~$/, async (m, env) => {
   const paid = want && (q[1] ? T.payMana && (await T.payMana(env.me, q[1], `Recover ${cardName(c)}`)) : (changeLife(env.me, -half), true));
   move(c.iid, paid ? 'hand' : 'exile');
   env.did.push(paid ? `returns ${nameTag(c)} to hand` : `exiles ${nameTag(c)}`);
+});
+// Mari, the Killing Quill: "you may remove a hit counter from a card that player owns in exile. If you do, …"
+fx(/^remove an? ([a-z]+) counter from a card (that player owns|you own) in exile$/, async (m, env) => {
+  const p = m[2] === 'you own' ? env.me : env.thatPlayer || opp(env.me);
+  const pool = Object.values(G.s.cards).filter((c) => c.zone === 'exile' && c.owner === p && (c.counters || {})[m[1]] > 0);
+  env.lastMay = pool.length > 0;
+  if (!pool.length) return env.did.push(`finds no exiled card with a ${m[1]} counter`);
+  const [i] = pool.length > 1 ? await env.choosers[env.me].pickCards({ prompt: `Remove a ${m[1]} counter from which card?`, cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'counter', src: env.src }) : [pool[0].iid];
+  addCounters(card(i), m[1], -1);
+  env.did.push(`removes a ${m[1]} counter from ${nameTag(card(i))}`);
 });

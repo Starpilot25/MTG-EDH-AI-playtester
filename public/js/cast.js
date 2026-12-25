@@ -17,7 +17,7 @@ import {
 import { tapPerm } from './state.js';
 import {
   activationConds, activationTiming, usedUp, resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
-  matchesFilter, matchesAny, analyze, modeValue, stripName, spellFilterOk,
+  matchesFilter, matchesAny, analyze, modeValue, stripName, spellFilterOk, counterHasTarget,
   isModified, legalTargets, aimFits, predictTargets, enterAsCopy, attachLooseAuras, evalCond, canTarget,
 } from './effects.js';
 import { costDelta, costPips, costWord, countPhrase, repl } from './statics.js';
@@ -509,6 +509,8 @@ export function castOnlyWhy(pid, c) {
   for (const q of activationConds(stripName(text[0], c))) if (evalCond(q, { me: pid, src: c, did: [], unknown: [] }) === false) return `Cast only if ${q}.`;
   return null;
 }
+// the spell waiting on the stack that this player could be answering (for an AI in a pod: yours, or another AI's)
+export const spellAcross = (pid) => { const s = G.s; if (pid === 'p') return s.stack ? s.stack.iid : null; const x = s.pstack || (s.stack && !s.stack.ability && s.stack.by !== pid ? s.stack : null); return x ? x.iid : null; };
 export const sorceryTime = (pid) => G.s.active === pid && (G.s.step === 'main1' || G.s.step === 'main2') && !G.s.stack && !(G.s.combat && G.s.combat.stage && G.s.combat.stage !== 'declare');
 // "Aura and Equipment spells", "colorless spells and artifact spells", "creature spells with mana value 3 or less"
 function spellPhraseFits(phrase, c, f) {
@@ -1282,6 +1284,8 @@ async function castSpellInner(pid, iid, opt, env) {
     const why = castBan(pid, c, opt, sorceryTime(pid)); // Rule of Law, Drannith Magistrate …
     if (why) { log(pid, `${who_(pid)} can't cast ${nameTag(c)}. ${esc(why)}`); return false; }
   }
+  // a counterspell needs a spell it can aim at (Mental Misstep: mana value 1)
+  if (!opt.copy && opt.mode !== 'faceDown' && !fIdx && /counter target/i.test(o) && !isPermanentCard({ faces: [f] }) && !counterHasTarget({ ...c, castMode: opt.mode }, pid)) return env.say ? env.say(`${f.name} has no spell it can counter.`) : false;
   if (c.faceDown && fromZone === 'exile' && opt.mode !== 'faceDown') c.faceDown = false; // foretold / hidden cards are revealed as they're cast
   const offTime = !opt.copy && !sorceryTime(pid) && /If you cast it any time a sorcery couldn't have been cast/i.test(o);
   const info = { kicked: 0, x: 0, modes: null, gift: false, bargained: false, additionalPaid: false, entwined: false, buyback: false, replicate: 0, squad: 0, offspring: false, casualty: null, extraGeneric: 0, spreeCost: '' };
@@ -2100,7 +2104,7 @@ export async function castFree(pid, iid, env, extra = {}) {
 
 function ctxFor(pid, env, extra = {}) {
   return {
-    me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && G.s.stack ? G.s.stack.iid : isAI(pid) && G.s.pstack ? G.s.pstack.iid : null,
+    me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: spellAcross(pid),
     ...extra,
   };
 }
@@ -2574,7 +2578,7 @@ export async function payOtherCost(pid, text, src, env) {
       const opts = [m[1], m[2]];
       const can = (o) => {
         let q;
-        if ((q = o.match(/^sacrifice (?:a|an|one|another) (.+)$/))) return cardsIn(pid, 'battlefield').some((x) => x.iid !== src.iid && matchesFilter(x, q[1]));
+        if ((q = o.match(/^sacrifice (a|an|one|another) (.+)$/))) return cardsIn(pid, 'battlefield').some((x) => (q[1] !== 'another' || x.iid !== src.iid) && matchesFilter(x, q[2]));
         if ((q = o.match(/^discard (?:a|an|one) ?(.*?)\s*cards?$/))) return cardsIn(pid, 'hand').some((x) => x.iid !== src.iid && (!q[1] || matchesFilter(x, q[1])));
         return true;
       };
@@ -2610,9 +2614,11 @@ export async function payOtherCost(pid, text, src, env) {
     }
     if ((m = p.match(/^sacrifice (a|an|one|two|three|another|\d+|x) (.+)$/))) {
       const k = { a: 1, an: 1, one: 1, two: 2, three: 3, another: 1 }[m[1]] || +m[1] || 1;
-      const pool = cardsIn(pid, 'battlefield').filter((x) => x.iid !== src.iid && matchesFilter(x, m[2].replace(/s$/, '')));
+      // "sacrifice a creature" can be the card itself (Viscera Seer); "another" or "two other creatures" can't
+      const notSelf = m[1] === 'another' || /^other /.test(m[2]), what = m[2].replace(/^other /, '').replace(/s$/, '');
+      const pool = cardsIn(pid, 'battlefield').filter((x) => (!notSelf || x.iid !== src.iid) && matchesFilter(x, what));
       if (pool.length < k) return false;
-      const picks = await ch.pickCards({ prompt: `Sacrifice ${k === 1 ? 'a' : k} ${m[2]}`, cards: pool.map((x) => x.iid), min: k, max: k, purpose: 'sacrifice', src, aiScore: (x) => -cardValue(x) + (x.token ? 3 : 0) });
+      const picks = await ch.pickCards({ prompt: `Sacrifice ${k === 1 ? (notSelf ? 'another' : 'a') : k} ${m[2]}`, cards: pool.map((x) => x.iid), min: k, max: k, purpose: 'sacrifice', src, aiScore: (x) => -cardValue(x) + (x.token ? 3 : 0) - (x.iid === src.iid ? 50 : 0) });
       if (picks.length < k) return false;
       // remember what was sacrificed for the cost (Altar of Dementia: "the sacrificed creature's power")
       G.s.lastSacCost = { pid, turn: G.s.turn, iids: picks.slice(), power: picks.map((i) => (card(i) && isCreature(card(i)) ? power(card(i)) : 0)), mv: picks.map((i) => (card(i) ? DB[card(i).def].cmc || 0 : 0)), modified: picks.some((i) => card(i) && isModified(card(i))) };
@@ -2732,16 +2738,16 @@ export async function payOtherCost(pid, text, src, env) {
     }
     if ((m = p.match(/^return (two|three|four|five|x) ([a-z ]+?)s you control to their owner's hand$/))) {
       const k = { two: 2, three: 3, four: 4, five: 5 }[m[1]] || (env && env.x) || 0;
-      const pool = cardsIn(pid, 'battlefield').filter((x) => x.iid !== src.iid && matchesFilter(x, m[2]));
+      const pool = cardsIn(pid, 'battlefield').filter((x) => (!/^other /.test(m[2]) || x.iid !== src.iid) && matchesFilter(x, m[2].replace(/^other /, '')));
       if (pool.length < k) return false;
-      const picks = await ch.pickCards({ prompt: `Return ${m[1]} ${m[2]}s you control to hand`, cards: pool.map((x) => x.iid), min: k, max: k, purpose: 'bounce', src, aiScore: (x) => -cardValue(x) });
+      const picks = await ch.pickCards({ prompt: `Return ${m[1]} ${m[2]}s you control to hand`, cards: pool.map((x) => x.iid), min: k, max: k, purpose: 'bounce', src, aiScore: (x) => -cardValue(x) - (x.iid === src.iid ? 50 : 0) });
       for (const i of picks) move(i, 'hand');
       continue;
     }
     if ((m = p.match(/^return (a|an) ([a-z ]+?) you control(?: other than (\S+))? to its owner's hand$/))) {
-      const pool = cardsIn(pid, 'battlefield').filter((x) => x.iid !== src.iid && matchesFilter(x, m[2]) && !(m[3] && cardName(x).toLowerCase().startsWith(m[3])));
+      const pool = cardsIn(pid, 'battlefield').filter((x) => (!m[3] || x.iid !== src.iid) && matchesFilter(x, m[2]) && !(m[3] && cardName(x).toLowerCase().startsWith(m[3])));
       if (!pool.length) return false;
-      const [pick] = await ch.pickCards({ prompt: `Return a ${m[2]} you control to its owner's hand`, cards: pool.map((x) => x.iid), min: 1, max: 1, purpose: 'bounce', src, aiScore: (x) => -cardValue(x) });
+      const [pick] = await ch.pickCards({ prompt: `Return a ${m[2]} you control to its owner's hand`, cards: pool.map((x) => x.iid), min: 1, max: 1, purpose: 'bounce', src, aiScore: (x) => -cardValue(x) - (x.iid === src.iid ? 50 : 0) });
       move(pick, 'hand');
       continue;
     }
@@ -3118,7 +3124,7 @@ export async function activateAbility(pid, c, ab, env) {
   const exiledCard = / exiled card\b/i.test(ab.text || '') && /\bexile\b/i.test(ab.costText || ab.raw || '') ? new Set(Object.values(s.cards).filter((x) => x.zone === 'exile').map((x) => x.iid)) : null;
   const exiledNow = () => { const x = exiledCard && Object.values(s.cards).find((y) => y.zone === 'exile' && !exiledCard.has(y.iid) && y.iid !== (c && c.iid)); return x ? { it: { iid: x.iid }, them_: [x.iid] } : {}; };
   let tappedForCost = null; // Cryptic Gateway: "each creature tapped this way"
-  const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: pid === 'p' && s.stack ? s.stack.iid : null, ...(tappedForCost ? { tappedThisWay: tappedForCost } : {}), ...exiledNow(), ...extra });
+  const ctx = (extra = {}) => ({ me: pid, choosers: env.choosers, castFree: (p, i) => castFree(p, i, env), stackTarget: spellAcross(pid), ...(tappedForCost ? { tappedThisWay: tappedForCost } : {}), ...exiledNow(), ...extra });
   if (c && c.noAbilitiesTurn === s.turn && ab.kind !== 'mana') return env.say("That permanent's activated abilities can't be activated this turn.");
   if (c && G.s.noAbilTurn && G.s.noAbilTurn[c.controller] === G.s.turn && ab.kind !== 'mana') return env.say("You can't activate abilities this turn."); // Abeyance
   if (c && c.noActUntil > G.s.turn && ab.kind !== 'mana') return env.say(`${cardName(c)}'s abilities can't be activated right now.`);
@@ -3449,9 +3455,15 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
     if (!(await payOtherCost(pid, `tap ${tapK} untapped ${/^another$/i.test(ab.tapOther[1]) ? 'other ' : ''}${ab.tapOther[2].toLowerCase().replace(/ you control$/, '')} you control`, c, env))) throw new Cancelled();
     tappedForCost = before.filter((i) => card(i) && card(i).tapped);
   }
+  // tapped before anything is sacrificed: the card may sacrifice itself (Scavenger Grounds: "{T}, Sacrifice a Desert")
+  if (ab.tap) {
+    tapPerm(c);
+    tappedHook(c);
+  }
+  if (ab.untap) c.tapped = false;
   if (ab.sacOther) {
     const k = { a: 1, an: 1, another: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }[ab.sacOther[1].toLowerCase()] || +ab.sacOther[1] || 1;
-    if (!(await payOtherCost(pid, `sacrifice ${k === 1 ? 'a' : k} ${ab.sacOther[2]}`, c, env))) throw new Cancelled();
+    if (!(await payOtherCost(pid, `sacrifice ${k === 1 ? (/^another$/i.test(ab.sacOther[1]) ? 'another' : 'a') : k} ${ab.sacOther[2]}`, c, env))) throw new Cancelled();
   }
   if (ab.discardN && !(await payOtherCost(pid, `discard ${ab.discardN} card`, c, env))) throw new Cancelled();
   if (ab.exileFromGy && !(await payOtherCost(pid, ab.exileFromGy[0].toLowerCase(), c, env))) throw new Cancelled();
@@ -3463,11 +3475,6 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
     if (own === false || !(await payOtherCost(pid, oc.toLowerCase(), c, env))) { env.say && env.say(`Can't pay: ${oc.replace(/~/g, name)}.`); throw new Cancelled(); }
     if (s.costInfo && s.costInfo.iid === c.iid && s.costInfo.x) x = s.costInfo.x; // "Sacrifice X Treasures", "Remove any number of storage counters"
   }
-  if (ab.tap) {
-    tapPerm(c);
-    tappedHook(c);
-  }
-  if (ab.untap) c.tapped = false;
   if (ab.payLife && lifeCost) payLife(pid, lifeCost);
   if (ab.payEnergy) { s.players[pid].counters.energy -= ab.payEnergy; if (s.ts && s.ts[pid]) s.ts[pid].energyPaid = (s.ts[pid].energyPaid || 0) + ab.payEnergy; }
   if (ab.removeAmong) {
@@ -3719,7 +3726,7 @@ async function abilityCost(pid, text, src, env, x = 0) {
   const worth = (c) => (DB[c.def].cmc || 0) + (c.zone === 'battlefield' && isCreature(c) ? power(c) : 0);
   const pick = async (pool, min, max, prompt, purpose = 'cost') => {
     if (pool.length < min) return null;
-    const ids = await ch.pickCards({ prompt: `${nm}: ${prompt}`, cards: pool.map((c) => c.iid), min, max: Math.min(max, pool.length), forced: min > 0, purpose, src, aiScore: (c) => -worth(c) });
+    const ids = await ch.pickCards({ prompt: `${nm}: ${prompt}`, cards: pool.map((c) => c.iid), min, max: Math.min(max, pool.length), forced: min > 0, purpose, src, aiScore: (c) => -worth(c) - (c.iid === src.iid ? 50 : 0) });
     return ids.length < min ? null : ids;
   };
   const singular = (w) => w.replace(/\bmerfolk\b/, 'merfolk').replace(/ies\b/, 'y').replace(/\belves\b/, 'elf').replace(/\bhalves\b/, 'half').replace(/([a-z])s$/, '$1');
@@ -3774,8 +3781,9 @@ async function abilityCost(pid, text, src, env, x = 0) {
   // sacrifice several different things
   if ((m = t.match(/^sacrifice all lands you control$/))) { for (const c of bf().filter(isLand)) sacrifice(c.iid); return true; }
   if ((m = t.match(/^sacrifice (?:up to (\w+) permanents|~ and any number of (other .+|creatures you control)|one or more (.+))$/))) {
+    const selfToo = m[1] || (m[3] && !/^other /.test(m[3]));
     const what = m[1] ? 'permanent' : (m[2] || m[3]).replace(/^other /, '').replace(/ you control$/, '');
-    const ids = await pick(bf().filter((c) => c.iid !== src.iid && fits(c, what)), m[3] ? 1 : 0, m[1] ? N(m[1]) : 99, `sacrifice ${m[1] ? 'up to ' + m[1] : 'any number of'} ${what}s`, 'sacrifice');
+    const ids = await pick(bf().filter((c) => (selfToo || c.iid !== src.iid) && fits(c, what)), m[3] ? 1 : 0, m[1] ? N(m[1]) : 99, `sacrifice ${m[1] ? 'up to ' + m[1] : 'any number of'} ${what}s`, 'sacrifice');
     if (!ids) return false;
     s.lastSacCost = { pid, turn: s.turn, iids: ids.slice() };
     note({ count: ids.length, x: ids.length }); for (const i of ids) sacrifice(i);
@@ -3790,7 +3798,7 @@ async function abilityCost(pid, text, src, env, x = 0) {
       if (q === '~') { take.push(src.iid); continue; }
       const z = q.match(/^(an?|another|two|three|four|six|thirteen) (?:other )?(.+?)(?: you control)?$/) || [null, 'a', q.replace(/ you control$/, '')];
       if (/^artifacts you control named eye of vecna and hand of vecna$/.test(q)) return undefined;
-      const k = N(z[1]) || 1, ids = await pick(bf().filter((c) => c.iid !== src.iid && !take.includes(c.iid) && fits(c, z[2])), k, k, `${m[1]} ${q}`, m[1]);
+      const k = N(z[1]) || 1, ids = await pick(bf().filter((c) => (c.iid !== src.iid || !(parts.includes('~') || /^another |^\w+ other /.test(q))) && !take.includes(c.iid) && fits(c, z[2])), k, k, `${m[1]} ${q}`, m[1]);
       if (!ids) return false;
       take.push(...ids);
     }
@@ -3800,7 +3808,7 @@ async function abilityCost(pid, text, src, env, x = 0) {
   }
   if ((m = t.match(/^sacrifice (\w+) creatures named ~$/))) { const k = N(m[1]), ids = await pick(bf().filter((c) => fits(c, 'creature named ~')), k, k, `sacrifice ${m[1]}`, 'sacrifice'); if (!ids) return false; for (const i of ids) sacrifice(i); return true; }
   // tapping and untapping
-  if ((m = t.match(/^tap (\w+) (other )?untapped (.+?) you control$/)) || (m = t.match(/^tap (\w+) (other )?untapped (.+)$/))) { const k = N(m[1]), ids = await pick(bf().filter((c) => !c.tapped && c.iid !== src.iid && fits(c, m[3])), k, k, `tap ${m[1]} ${m[3]}`, 'tapCost'); if (!ids) return false; for (const i of ids) tapPerm(card(i)); return true; }
+  if ((m = t.match(/^tap (\w+) (other )?untapped (.+?) you control$/)) || (m = t.match(/^tap (\w+) (other )?untapped (.+)$/))) { const k = N(m[1]), ids = await pick(bf().filter((c) => !c.tapped && (c.iid !== src.iid || !(m[2] || m[1] === 'another')) && fits(c, m[3])), k, k, `tap ${m[1]} ${m[3]}`, 'tapCost'); if (!ids) return false; for (const i of ids) tapPerm(card(i)); return true; }
   if ((m = t.match(/^untap (an?|\w+) tapped (.+?) you control$/))) { const k = N(m[1]), ids = await pick(bf().filter((c) => c.tapped && fits(c, m[2])), k, k, `untap ${m[1]} ${m[2]}`, 'untap'); if (!ids) return false; for (const i of ids) card(i).tapped = false; queueEvent({ type: 'untapped', ids, pid }); return true; }
   if ((m = t.match(/^tap any number of untapped creatures you control other than ~ with total power (\d+) or greater$/))) { const pool = bf().filter((c) => isCreature(c) && !c.tapped && c.iid !== src.iid); if (pool.reduce((a, c) => a + Math.max(0, power(c)), 0) < +m[1]) return false; let ids = await pick(pool, 1, 99, `tap creatures with total power ${m[1]} or more`, 'tapCost') || []; if (ids.reduce((a, i) => a + power(card(i)), 0) < +m[1]) { ids = []; let a = 0; for (const c of pool.sort((q, r) => power(r) - power(q))) { if (a >= +m[1]) break; ids.push(c.iid); a += power(c); } } for (const i of ids) tapPerm(card(i)); return true; }
   if (/^unattach ~$/.test(t)) { if (!src.attachedTo) return false; const h = card(src.attachedTo); if (h && h.auraBuffs) delete h.auraBuffs[src.iid]; src.attachedTo = null; s.bfv = (s.bfv || 0) + 1; return true; }

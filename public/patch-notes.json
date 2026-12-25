@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.3.456",
+    "title": "Counterspells and commander fixes",
+    "notes": [
+      "Counterspells now only hit the spells they're allowed to, and \"unless they pay\" asks for the right amount",
+      "AIs play their counterspells fairly, and can use free ones like Force of Will",
+      "\"Sacrifice a creature\" can now sacrifice the card itself (Viscera Seer, Scavenger Grounds and many more)",
+      "Collected Company and similar cards put creatures onto the battlefield again",
+      "Kozilek, Ulamog and friends shuffle back into your library",
+      "The Gitrog Monster and other \"one or more\" cards trigger once, not once per card",
+      "Fixes for Nissa, Massacre Girl, Emiel, Y'shtola Rhul, Yenna, Loot, Animate Dead and more"
+    ]
+  },
+  {
     "version": "1.3.455",
     "title": "Match my deck",
     "notes": [
