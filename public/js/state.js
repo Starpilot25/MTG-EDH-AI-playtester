@@ -1445,8 +1445,9 @@ export function cacheTwin(inst) {
 }
 // The arena (tests/games/arena.mjs) plays the AI against itself with some ideas switched on or off for one seat.
 // In the app: the "AI thinking" setting. Normal has the quick ideas; Smarter adds the ones that take time.
-const READY = ['fetch', 'abilities', 'gear', 'firebreath', 'finisher', 'costs'];
+const READY = ['fetch', 'abilities', 'gear', 'firebreath', 'finisher', 'costs', 'politics'];
 const SMART = [...READY, 'imagine', 'mana', 'attack', 'engine', 'lands', 'trial', 'hits'];
+export const BASE_IDEAS = () => (G.settings.aiThinking === 'smart' ? SMART : READY); // (for tests/games)
 export const idea = (pid, k) => ((G.aiBrain && G.aiBrain[pid]) || (G.settings.aiThinking === 'smart' ? SMART : READY)).includes(k);
 // Read the board as it is this instant, even while a plan is cached ("what if my creatures had +3/+3?")
 export function freshRead(fn) {

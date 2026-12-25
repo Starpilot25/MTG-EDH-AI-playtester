@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.454",
+    "title": "Smarter table politics",
+    "notes": [
+      "In games with three or more players, the AI now goes after whoever is running away with the game. Its removal and counterspells lean toward the leader too.",
+      "It stops picking on a player who's already far behind, unless it can land a big hit or knock them out.",
+      "The game log tells you when an AI turns on the leader."
+    ]
+  },
+  {
     "version": "1.3.453",
     "title": "Gentler decks, and hundreds of card fixes",
     "notes": [

@@ -327,7 +327,7 @@ export function scoreAttack(attacker, ids, def = opp(attacker)) {
   const back = crackBack(attacker, atk.filter((a) => !hasKw(a, 'vigilance')).map((a) => a.iid));
   if (back >= me.life) score -= 500;
   else score -= back * lifeWeight(me.life) * 0.35;
-  return { score, lethal: false, blocks };
+  return { score, lethal: false, blocks, dmg };
 }
 
 // How much damage the opponent could swing back with next turn if `tappedIds` stay tapped. In a pod each

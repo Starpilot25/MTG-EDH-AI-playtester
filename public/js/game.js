@@ -15,13 +15,13 @@ import { maxHandSize } from './statics.js';
 import { fire, settle, T } from './triggers.js';
 import { stripName, resolveEffects as resolveText } from './effects.js';
 import {
-  aiMainPhase, aiChooseAttackers, aiChooseBlocks, aiCleanup, aiKeepHand, aiBottom, aiAttackTargets, aiPrepareCombat, aiPay, aiEnv,
+  lead, aiMainPhase, aiChooseAttackers, aiChooseBlocks, aiCleanup, aiKeepHand, aiBottom, aiAttackTargets, aiPrepareCombat, aiPay, aiEnv,
   aiInstantWindow, asSeat,
 } from './ai.js';
 import { emptyPools, castFree, applyPayment, payOtherCost } from './cast.js';
 import { combatDmgOf, cardValue, mustBeBlockedNow, hitBy } from './rules.js';
 import { tooMany, capAttackers, illegalAttackers, legalizeBlocks, attackUnless, mustBlockEach, extraBlockTargets, drawnTo, blockCapacity, plansFor } from './blockrules.js';
-import { seats, opponents, isAI, isPlayer, multiplayer, nextSeat, inGame, seatName } from './state.js';
+import { seats, opponents, isAI, isPlayer, multiplayer, nextSeat, inGame, seatName, idea } from './state.js';
 import { isGoaded, goadersOf, expireGoads, goadOk, leftOf, rightOf } from './state.js';
 import { extraTurnSkipped, loyaltyAfter } from './replace.js';
 import { rules, untapCaps, staysTapped, transformBan, stepSkipped } from './bans.js';
@@ -1888,6 +1888,13 @@ async function aiCombat(pid = 'ai') {
     }
   }
   declareAttack(s.combat, pid);
+  // table talk: an AI says so when it goes for the player who's running away with the game (once, until it turns on someone else)
+  if (multiplayer() && !slaved && idea(pid, 'politics')) {
+    const d = playerOfTarget(s.combat.targets[attackers[0]], pid);
+    s.wentFor = s.wentFor || {};
+    if (d && s.wentFor[pid] !== d && lead(pid, d) > 1.5) log(pid, `${aiName(pid)} goes after ${d === 'p' ? 'you: you have' : `${aiName(d)}, who has`} the strongest board.`);
+    s.wentFor[pid] = d && lead(pid, d) > 1.5 ? d : null;
+  }
   hooks.render();
   fireAttacks(attackers, pid, opp(pid));
   await settle();

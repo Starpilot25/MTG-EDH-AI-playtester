@@ -71,8 +71,15 @@ export function threatOf(pid, foe) {
   // our commander damage on them / poison: they're closer to dying, which makes them a good target too
   const cmd = Math.max(0, ...cardsIn(pid, 'battlefield').filter((c) => c.isCommander).map((c) => pl.cmdDmg[c.iid] || 0));
   v += cmd * 0.25 + pl.poison * 0.6;
-  if (pl.life <= 10) v += (11 - pl.life) * 0.6;
+  if (pl.life <= 10) v += (11 - pl.life) * (idea(pid, 'politics') ? 0.2 : 0.6);
+  // table politics: whoever is running away with the game is everyone's problem
+  if (idea(pid, 'politics') && multiplayer()) v += Math.max(0, lead(pid, foe) - 1.3) * 12;
   return v;
+}
+// How far ahead (above 1) or behind (below 1) an opponent's board is, next to the other players' boards. Small early boards count as even.
+export function lead(pid, foe) {
+  const rest = seats().filter((k) => k !== foe && inGame(k)), size = (k) => threatLevel(k) + 10;
+  return rest.length < 2 ? 1 : Math.min(3, size(foe) / (rest.reduce((a, k) => a + size(k), 0) / rest.length));
 }
 export function focusOf(pid) {
   const opps = opponents(pid);
@@ -186,7 +193,8 @@ function bestTarget(pid, phrase, pred = () => true) {
 // removal for the commander until it is a real problem: close to lethal commander damage, a big engine, or late
 // in the game when the tax has piled up.
 function removalWorth(t) {
-  return removalWorthRaw(t) + (t && casualAI() ? casualAdjust(t) : 0);
+  const pol = t && t.controller !== AI && idea(AI, 'politics') && FOES().length > 1 ? Math.max(-1.5, Math.min(3, (lead(AI, t.controller) - 1) * 2.5)) : 0; // removal goes to the player who's ahead
+  return removalWorthRaw(t) + (t && casualAI() ? casualAdjust(t) : 0) + pol;
 }
 // Casual Commander table manners: removal goes where it matters to this seat, not wherever there's a target.
 // - spread it around: a player who just lost permanents to AI removal is a worse target for a while
@@ -483,6 +491,7 @@ async function maybeCounterOne(spell, h, caster) {
   // casual: don't counter a commander on sight (it just goes back to the command zone, and it's the deck's whole point)
   let worth = d.cmc + (spell.isCommander ? (casualAI() ? -3 : 3) : 0) + (a.edict ? 3 : 0);
   if (isCreature(spell)) worth += threat({ ...spell, zone: 'battlefield', controller: caster }) / 2;
+  if (idea(AI, 'politics') && FOES().length > 1) worth += Math.max(-2, Math.min(3, (lead(AI, caster) - 1) * 3)); // stop the leader first
   if (a.wipe) worth += threatLevel(AI) > threatLevel(caster) ? 10 : -4; // only fight wipes that hurt us
   if (a.removal || a.bounce) worth += cardsIn(AI, 'battlefield').some((c) => !isLand(c) && threat(c) >= 6) ? 4 : 0;
   if (a.extraTurn || a.steal) worth += 6;
@@ -1843,6 +1852,12 @@ export function aiChooseAttackers() {
 // In a pod: plan an attack against each opponent and go after the one where it's worth the most
 // (a lethal swing first, then the best trade, leaning toward the biggest threat).
 let plannedDefender = null;
+// Poking a player who is far behind while somebody else runs away with the game helps nobody but the leader:
+// the attackers stay home as blockers instead, unless it's a real hit (a quarter of that player's life).
+export function picksOn(pid, d, dmg) {
+  if (!idea(pid, 'politics') || opponents(pid).length < 2) return false;
+  return lead(pid, d) < 0.65 && (dmg || 0) < G.s.players[d].life * 0.25 && opponents(pid).some((o) => o !== d && lead(pid, o) > 1.5);
+}
 function aiChooseAttackersRaw() {
   plannedDefender = null;
   if (!multiplayer()) return planAttack(AI);
@@ -1851,7 +1866,13 @@ function aiChooseAttackersRaw() {
     const ids = planAttack(AI, d);
     if (!ids.length) continue;
     const sc = scoreAttack(AI, ids, d);
-    const v = (sc.lethal ? 2000 : sc.score) + threatOf(AI, d) * 0.5;
+    if (!sc.lethal && picksOn(AI, d, sc.dmg)) continue;
+    let v = (sc.lethal ? 2000 : sc.score) + threatOf(AI, d) * 0.5;
+    if (!sc.lethal && idea(AI, 'politics') && FOES().length > 1) {
+      // a point of damage isn't worth more just because that player is nearly dead: that's how the weakest player gets picked on
+      const l = G.s.players[d].life, even = FOES().reduce((a, o) => a + G.s.players[o].life, 0) / FOES().length;
+      v += (sc.dmg || 0) * ((lifeWeight(Math.max(1, even)) - lifeWeight(Math.max(1, l - (sc.dmg || 0)))) * 0.7 + (lead(AI, d) - 1) * 0.8);
+    }
     if (!best || v > best.v) best = { ids, d, v };
   }
   plannedDefender = best ? best.d : null;

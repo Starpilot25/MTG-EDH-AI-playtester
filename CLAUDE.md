@@ -28,6 +28,7 @@ node --no-warnings tools/dev/ignored-endings.mjs       # sentence endings nobody
 node --no-warnings tests/games/soak.mjs 501 10 12 2    # random-deck AI games: seed, games, rounds, AI seats
 node --no-warnings tests/pool/play-all.mjs 0/2         # play every card (run 0/2 and 1/2 side by side)
 node --no-warnings tests/games/arena.mjs 77 12 casual  # AI vs AI on precons, to measure an AI change
+node --no-warnings tests/games/politics.mjs 1000 40    # four-player AI games: who attacks whom (about 15 minutes)
 node tests/games/in-app.cjs http://localhost:5173 4 smart 100 1 3   # whole games in the real app (needs playwright): run before shipping an AI or screen change
 npm run ship "Title" "note 1" "note 2"                 # version bump, patch notes, manifest, commit, push
 ```
