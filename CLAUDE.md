@@ -29,6 +29,8 @@ node --no-warnings tests/games/soak.mjs 501 10 12 2    # random-deck AI games: s
 node --no-warnings tests/pool/play-all.mjs 0/2         # play every card (run 0/2 and 1/2 side by side)
 node --no-warnings tests/games/arena.mjs 77 12 casual  # AI vs AI on precons, to measure an AI change
 node --no-warnings tests/games/politics.mjs 1000 40    # four-player AI games: who attacks whom (about 15 minutes)
+node --no-warnings tests/games/rate-decks.mjs 1 20 casual "" "" 0/2 > r0.txt   # score every deck for "Match my deck" (0/2 and 1/2, about 2 hours), then:
+node --no-warnings tools/dev/fit-strength.mjs r0.txt r1.txt --pull=120 --write   # writes public/js/ratings.js; do this after adding decks
 node tests/games/in-app.cjs http://localhost:5173 4 smart 100 1 3   # whole games in the real app (needs playwright): run before shipping an AI or screen change
 npm run ship "Title" "note 1" "note 2"                 # version bump, patch notes, manifest, commit, push
 ```
@@ -46,6 +48,7 @@ npm run ship "Title" "note 1" "note 2"                 # version bump, patch not
   - `permits.js`: playing cards from other zones or at other times. `asenters.js`: "As ~ enters, …". `twice.js`: "triggers an additional time".
   - These import each other in circles: keep them last in import lists, and don't use an import while a file is loading. `rules.js` reaches later files through hooks on `G` (set in `combatcost.js`).
 - `ai.js`, `aicombat.js`: the AI. Settings: Normal, and Smarter (slower).
+- `strength.js`: deck scores ("Match my deck"). `ratings.js` is generated: don't edit it by hand.
 - `ui.js`, `main.js`, `builder.js`, `library.js`: screens. `data.js`: cards and precons.
 - `tests/lib.mjs`: test helpers (`fresh`, `put`, `resolve`, `card`, `settle`). Copy a recent file in `tests/cards/` as a starting point.
 

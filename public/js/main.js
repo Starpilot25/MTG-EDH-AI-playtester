@@ -9,6 +9,8 @@ import { loadDungeons } from './dungeon.js';
 import { voiceSupported, speak, stopSpeaking } from './voice.js';
 import { run, aiMulligans, mulligan, bottomCount, startPlay } from './game.js';
 import { currentTheme } from './theme.js';
+import { strengthOf, winChance, pickOpponents } from './strength.js';
+import { recordFor } from './report.js';
 import { initLibrary, renderLibrary, libraryHidden } from './library.js';
 import { render, bindEvents, setTheme, openDialog, closeDialog, cancelPending, toast, teardownTable } from './ui.js';
 
@@ -147,6 +149,7 @@ async function loadSlot(pid) {
       if (!slots.p.deck) throw new Error('Load your deck first.');
       slots[pid].deck = JSON.parse(JSON.stringify(slots.p.deck));
       slots[pid].deck.name = slots.p.deck.name + ' (mirror)';
+      slots[pid].source = slots.p.source;
       showSummary(pid);
       return;
     }
@@ -275,6 +278,11 @@ function showSummary(pid) {
         <select class="sel-cmd2"><option value="">(none)</option>${secondOpts.map((d) => opt(d, d.id === second)).join('')}</select>
         ${!secondOpts.length ? '<span class="tip">No legal partner or Background found in this list.</span>' : ''}</label>` : ''}
     </div>` : ''}`;
+  { const st = strengthIn(pid), row = document.createElement('div'), why = st.known ? 'Measured in test games between AIs.' : 'An estimate from the list.';
+    row.className = 'strength';
+    row.title = `${why}${st.tuned ? ' Moved by your own results with this deck.' : ''} 50 is an average precon.`;
+    row.innerHTML = `<span>Strength</span><i><b style="width:${st.score}%"></b></i><span>${st.known && !st.tuned ? '' : 'about '}${st.score}</span>`;
+    sum.prepend(row); }
   sum.hidden = false;
   $('.save-row', sum).addEventListener('submit', (e) => {
     e.preventDefault();
@@ -301,6 +309,35 @@ function showSummary(pid) {
   updateStart();
 }
 
+// how strong the deck in this seat is (your own seat: moved by your results with it)
+const strengthIn = (pid) => strengthOf(slots[pid].deck, slots[pid].source, pid === 'p' ? recordFor(slots.p.deck.name).adj : 0, pid === 'p');
+function matchHint() {
+  const el = $('.match-hint'), how = store.get('matchHow', 'even');
+  if (!el) return;
+  $$('.match-seg button').forEach((b) => { b.classList.toggle('on', b.dataset.how === how); b.setAttribute('aria-pressed', b.dataset.how === how); });
+  const seats = aiSlots();
+  if (!slots.p.deck) el.textContent = 'Load your deck first';
+  else if (seats.every((k) => slots[k].deck)) el.textContent = `Your chance to win this one: about ${Math.round(100 * winChance(strengthIn('p').score, seats.map((k) => strengthIn(k).score)))}%`;
+  else el.textContent = { easier: 'Picks AI decks a bit weaker than yours', even: 'Picks AI decks about as strong as yours', harder: 'Picks AI decks a bit stronger than yours' }[how];
+  $('.match-go').disabled = !slots.p.deck || $('.match-go').classList.contains('busy');
+}
+async function matchMyDeck() {
+  const btn = $('.match-go'), seats = aiSlots();
+  if (!slots.p.deck || btn.classList.contains('busy')) return;
+  const picks = pickOpponents(strengthIn('p').score, store.get('matchHow', 'even'), seats.length, { not: [slots.p.source] });
+  btn.classList.add('busy'); btn.disabled = true;
+  try {
+    for (const [i, pid] of seats.entries()) {
+      const [kind, key] = [picks[i].slice(0, picks[i].indexOf(':')), picks[i].slice(picks[i].indexOf(':') + 1)];
+      setMode(pid, kind);
+      const sel = $(kind === 'sample' ? '.in-sample' : '.in-precon', slotEl(pid)), box = sel.parentNode.querySelector('.deck-search');
+      if (kind === 'precon' && box && box.value) { box.value = ''; box.dispatchEvent(new Event('input')); } // a search would hide the pick
+      sel.value = key;
+      await loadSlot(pid);
+    }
+  } finally { btn.classList.remove('busy'); matchHint(); }
+}
+
 function mix(deck) {
   const types = { Creature: 0, Land: 0, Instant: 0, Sorcery: 0, Artifact: 0, Enchantment: 0, Planeswalker: 0 };
   for (const id of deck.cards) {
@@ -317,6 +354,7 @@ function mix(deck) {
 }
 
 function updateStart() {
+  matchHint();
   const list = activeSlots();
   const ok = list.every((k) => slots[k].deck);
   $('#start').disabled = !ok;
@@ -398,6 +436,8 @@ function readSettings() {
 
 function initSetup() {
   buildExtraSlots();
+  $$('.match-seg button').forEach((b) => b.addEventListener('click', () => { store.set('matchHow', b.dataset.how); matchHint(); }));
+  $('.match-go').addEventListener('click', matchMyDeck);
   // Random precons for every AI seat (all different, and not the one you're playing if it's a precon)
   { const btn = $('.rand-all-precons');
     if (btn) {
@@ -574,7 +614,7 @@ function initSetup() {
   $('#set-life').value = st.startingLife ?? 40;
   $('#start').addEventListener('click', () => {
     readSettings();
-    lastDecks = { p: slots.p.deck, ai: slots.ai.deck, extra: aiSlots().slice(1).map((k) => slots[k].deck) };
+    lastDecks = { p: slots.p.deck, ai: slots.ai.deck, extra: aiSlots().slice(1).map((k) => slots[k].deck), sources: activeSlots().map((k) => slots[k].source) };
     beginGame();
   });
   updateStart();
@@ -593,6 +633,7 @@ function showSetup() {
   run.aiBusy = false;
   $('#table').hidden = true;
   $('#setup').hidden = false;
+  if (slots.p.deck) showSummary('p'); // its strength may have moved
 }
 
 async function beginGame() {
@@ -602,6 +643,8 @@ async function beginGame() {
   run.aiBusy = false;
   // pods: the extra AI decks sit in seats 'ai2' and 'ai3'
   newGame(lastDecks.p, lastDecks.ai, ...(lastDecks.extra || []));
+  { const src = lastDecks.sources || []; // the odds before the game: your result against them tunes "Match my deck" (report.js)
+    G.s.odds = winChance(strengthOf(lastDecks.p, src[0], recordFor(lastDecks.p.name).adj, true).score, [lastDecks.ai, ...(lastDecks.extra || [])].map((d, i) => strengthOf(d, src[i + 1]).score)); }
   showTable();
   render();
   const g = G.s;

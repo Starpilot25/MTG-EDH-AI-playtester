@@ -29,12 +29,12 @@ test('a result is recorded once, and undoing to another ending corrects it', () 
   s.winner = 'p';
   assert.equal(R.recordResult(s), true);
   assert.equal(R.recordResult(s), false);
-  assert.deepEqual(R.recordFor('goblins'), { w: 1, l: 0, aw: 0, al: 0 });
-  assert.deepEqual(R.recordFor('Elves'), { w: 0, l: 0, aw: 0, al: 1 });
+  assert.deepEqual(R.recordFor('goblins'), { w: 1, l: 0, aw: 0, al: 0, adj: 0 });
+  assert.deepEqual(R.recordFor('Elves'), { w: 0, l: 0, aw: 0, al: 1, adj: 0 });
   s.winner = 'ai'; s.players.p.lost = 'x';
   R.recordResult(s);
-  assert.deepEqual(R.recordFor('Goblins'), { w: 0, l: 1, aw: 0, al: 0 });
-  assert.deepEqual(R.recordFor('Elves'), { w: 0, l: 0, aw: 1, al: 0 });
+  assert.deepEqual(R.recordFor('Goblins'), { w: 0, l: 1, aw: 0, al: 0, adj: 0 });
+  assert.deepEqual(R.recordFor('Elves'), { w: 0, l: 0, aw: 1, al: 0, adj: 0 });
   R.renameRecord('Goblins', 'Red deck');
   assert.equal(R.recordLabel('Red deck'), '0–1 (0%)');
   assert.equal(R.recordLabel('Goblins'), '');

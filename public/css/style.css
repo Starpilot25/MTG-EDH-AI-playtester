@@ -953,6 +953,12 @@ body.banner-on .field.opp.organized { padding-bottom: 30px; }
 .pod-lbl { font: 700 14px var(--f-display); color: var(--brass); letter-spacing: 0.06em; text-transform: uppercase; }
 .pod-seg button { min-width: 38px; }
 .rand-all-precons { margin-left: auto; }
+.match-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--line, rgba(255, 255, 255, 0.14)); border-radius: 12px; background: var(--felt-2, rgba(255, 255, 255, 0.04)); }
+.match-row[hidden] { display: none; }
+.match-hint { flex: 1; min-width: 180px; }
+.strength { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; font-size: 13px; }
+.strength i { flex: 1; height: 6px; border-radius: 3px; background: rgba(128, 128, 140, 0.35); overflow: hidden; }
+.strength i b { display: block; height: 100%; border-radius: 3px; background: var(--brass); }
 .precon-row { flex-wrap: wrap; }
 .precon-row select { min-width: 180px; }
 .opp-slots { --opps: 1; display: grid; grid-template-columns: repeat(var(--opps), minmax(0, 1fr)); gap: 14px; align-items: start; min-width: 0; }

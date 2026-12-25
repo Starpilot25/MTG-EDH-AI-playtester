@@ -161,7 +161,7 @@ const save = (r) => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catc
 const keyOf = (name) => String(name || '').trim().toLowerCase();
 export function recordFor(name) {
   const r = load()[keyOf(name)];
-  return r ? { w: r.w || 0, l: r.l || 0, aw: r.aw || 0, al: r.al || 0 } : { w: 0, l: 0, aw: 0, al: 0 };
+  return r ? { w: r.w || 0, l: r.l || 0, aw: r.aw || 0, al: r.al || 0, adj: r.adj || 0 } : { w: 0, l: 0, aw: 0, al: 0, adj: 0 };
 }
 export function renameRecord(from, to) {
   const r = load(), a = keyOf(from), b = keyOf(to);
@@ -184,9 +184,13 @@ export function recordResult(s = G.s) {
     const w = m.slice(1);
     if (m[0] === 'p' || w) for (const o of opponents('p').concat((s.seats || []).filter((x) => x !== 'p')).filter((x, i, a) => a.indexOf(x) === i)) bump(o, o === w, d);
   };
-  if (done.id === s.stats.id && done.mark) apply(done.mark, -1); // the same game, ended another way
+  const mine = keyOf((s.decks.p || {}).name), nudge = (d) => { if (!mine || !d) return; const r = (all[mine] = all[mine] || {}); r.adj = Math.max(-30, Math.min(30, (r.adj || 0) + d)); };
+  if (done.id === s.stats.id && done.mark) { apply(done.mark, -1); nudge(-(done.d || 0)); } // the same game, ended another way
   apply(mark, 1);
-  all[' last'] = { id: s.stats.id, mark };
+  // "Match my deck": beating the odds moves your deck's score up, losing against them moves it down (more so in the first games)
+  const g = mine ? all[mine] || {} : {}, d = s.odds > 0 ? (mark[0] === 'p' ? 1 - s.odds : -s.odds) * ((g.w || 0) + (g.l || 0) < 8 ? 9 : 5) : 0;
+  nudge(d);
+  all[' last'] = { id: s.stats.id, mark, d };
   s.stats.rec = mark;
   save(all);
   return true;

@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.455",
+    "title": "Match my deck",
+    "notes": [
+      "New on the setup screen: load your deck, pick Easier, Even or Harder, and press Find opponents. The AIs get decks to match how strong yours is.",
+      "Every deck now shows a strength score. 50 is an average precon. The built-in decks and nearly all precons were scored from about 1,900 test games between AIs.",
+      "Your own lists get an estimate. It improves as you play: winning games you weren't expected to win moves your deck's score up, and losing moves it down.",
+      "You also see roughly how likely you are to win before you start."
+    ]
+  },
+  {
     "version": "1.3.454",
     "title": "Smarter table politics",
     "notes": [
