@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.462",
+    "title": "Ninjas, at last",
+    "notes": [
+      "Commander ninjutsu works: bring Yuriko in straight from the command zone after blocks.",
+      "Sneak works on all the Ninja Turtles cards that have it.",
+      "After blocks, a button shows which Ninjas you can swap in.",
+      "The AI now uses ninjutsu and sneak too, so think twice before letting an attacker through.",
+      "Satoru Umezawa, Ninja Teen and Kaito, Bane of Nightmares do what they say."
+    ]
+  },
+  {
     "version": "1.3.461",
     "title": "Dragonstorm repairs",
     "notes": [

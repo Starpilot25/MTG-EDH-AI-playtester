@@ -46,7 +46,7 @@ const abil = (l) => l.replace(/\([^)]*\)/g, '').trim().replace(/\.$/, '').replac
 // One line → { subj, cond, add, subAdd, subSet, colors, base, kws, loseAll, … } or null
 export function readTypeLine(line0) {
   if (/^(?:Solved|Max speed) — /.test(line0)) return null;
-  let line = abil(line0), m;
+  let line = abil(line0).replace(/^During your turn, as long as ([^,]+), /, "As long as $1 and it's your turn, "), m; // Kaito, Bane of Nightmares
   if (/^(?:When|Whenever|At |If |•|Until|You |Target|\{|[+−-]?\d+:)|\btarget\b|this turn|until end of turn|\bcopy\b|\bcopies\b|\bwould\b|\btoken that|\benters?\b/i.test(line.replace(/"[^"]*"/g, '').replace(/^As long as [^,]+, /, '')) || /^[^"]*: /.test(line)) return null;
   if (!/\b(?:is|are|isn't|aren't|have base|has base|loses? all)\b|^As long as [^,]+, (?:it|he|she)'s an? /.test(line)) return null;
   const same = /\. The same is true for (.+)$/.exec(line);

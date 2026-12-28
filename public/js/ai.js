@@ -21,7 +21,7 @@ import { threat, planBlocks, planAttack, scoreAttack, fight, pumpOf, evasive, li
 import {
   manaSources, castOptions, castSpell as castThrough, effectiveCost, landOptions, playLand as playLandThrough, landsAllowed,
   activateAbility, useZoneAbility, turnFaceUp, companionToHand, applyPayment, timingOk, loyaltyUsesLeft, topAccess, gyLandsOk, landsFrom, linkedOk, reducedAbilityCost, freeFirstEquip,
-  xPays, castFree as castFreeThrough, payOtherCost, altPayable,
+  unblockedAttackers, xPays, castFree as castFreeThrough, payOtherCost, altPayable,
 } from './cast.js';
 import { castBan } from './bans.js';
 import { seats, opponents, isAI, multiplayer, inGame, seatName, seatHooks } from './state.js';
@@ -999,10 +999,10 @@ function reserveMana(onlyEnd = false) {
 
 // Pick the best set of spells for the mana available (a small knapsack), and return the one to cast first.
 function planMain(post) {
-  const units = totalMana(sources(AI));
-  const all = options().filter((o) => o.score > 0);
+  let units = totalMana(sources(AI));
+  let all = options().filter((o) => o.score > 0);
   // hold instants for the opponent's turn unless they're worth casting now
-  const now = all.filter((o) => {
+  let now = all.filter((o) => {
     if (o.role === 'counter' || o.role === 'fog' || o.role === 'trick') return false;
     if (o.role === 'removal') {
       curWardSpare = o.spare;
@@ -1014,6 +1014,10 @@ function planMain(post) {
     return true;
   });
   if (idea(AI, 'finisher') && !post) { const f = now.find((o) => o.score >= 500); if (f) return f; }
+  if (!post) { // a Ninja waits for combat, with its mana, when an attacker is sure to get through
+    const wait = now.filter((o) => ninjaPlan(o.c)), cost = wait.length ? Math.min(...wait.map((o) => ninjaPlan(o.c))) : 0;
+    if (wait.length) { now = now.filter((o) => !wait.includes(o)); all = all.filter((o) => !wait.includes(o)); units = Math.max(0, units - cost); }
+  }
   if (idea(AI, 'mana')) return planWithHeld(now, all, units);
   if (!now.length) return null;
   const budget = Math.max(0, units - (G.s.turn <= 3 ? 0 : reserveMana()));
@@ -1688,6 +1692,51 @@ async function gyCastPermits(h) {
   }
 }
 
+// ------------------------------------------------------------ ninjutsu and sneak
+const HITS = /(?:deals?|dealt) combat damage to (?:a player|an opponent|one or more players)/i;
+const manaUnits = (cost) => (String(cost || '').match(/\{[^}]+\}/g) || []).reduce((n, x) => n + (/^\{\d+\}$/.test(x) ? +x.slice(1, -1) : 1), 0);
+// before combat: how much mana to keep for this card's ninjutsu or sneak, or 0 to just cast it
+function ninjaPlan(c) {
+  if (!['hand', 'command'].includes(c.zone)) return 0;
+  const ab = zoneAbilities(c).find((x) => x.kind === 'ninjutsu'), cost = ab ? ab.mana : (oracle(c).match(/(?:^|\n)Sneak ((?:\{[^}]+\})+)/) || [])[1];
+  if (!cost || !isCreature({ ...c, zone: 'battlefield', controller: AI }) || !payCost(cost, sources(AI))) return 0;
+  const safe = cardsIn(AI, 'battlefield').some((a) => a.iid !== c.iid && canAttack(a) && power(a) > 0 && (a.token || (DB[a.def].cmc || 0) <= 3) && !HITS.test(oracle(a)) && FOES().some((o) => !G.s.players[o].lost && !cardsIn(o, 'battlefield').some((b) => isCreature(b) && !b.tapped && canBlock(b, a))));
+  return safe ? manaUnits(cost) : 0;
+}
+// after blocks: swap an unblocked attacker for something better
+async function ninjaStrike(h) {
+  const s = G.s, tried = new Set();
+  for (let guard = 0; guard < 4 && G.s === s && s.combat && !s.winner; guard++) {
+    const pool = unblockedAttackers(AI).map(card);
+    if (!pool.length) return;
+    const cb = s.combat, hit = (x) => Math.max(0, power(x)) * (hasKw(x, 'double strike') ? 2 : 1);
+    const aim = (x) => (cb.targets || {})[x.iid] || P;
+    let best = null;
+    for (const c of [...cardsIn(AI, 'hand'), ...cardsIn(AI, 'command'), ...cardsIn(AI, 'graveyard')]) {
+      if (tried.has(c.iid) || c.aiSkip === s.turn || !isCreature({ ...c, zone: 'battlefield', controller: AI })) continue;
+      const ab = zoneAbilities(c).find((x) => x.kind === 'ninjutsu' && payCost(x.mana, sources(AI)));
+      const opt = !ab && castOptions(AI, c).find((o) => o.mode === 'sneak' && timingOk(AI, c, o) && payCost(o.cost || '', sources(AI, { self: c.iid }), { extraGeneric: effectiveCost(AI, c, o).generic }));
+      if (!ab && !opt) continue;
+      const me = { ...c, zone: 'battlefield', controller: AI }, gets = threat(me) + (HITS.test(oracle(c)) ? 5 : 0);
+      for (const x of pool) {
+        const t = aim(x), foe = s.players[t], total = pool.filter((y) => aim(y) === t).reduce((n, y) => n + hit(y), 0);
+        if (foe && total >= foe.life && total - hit(x) + hit(me) < foe.life) continue; // it was about to win
+        // a card goes back to hand (time lost, but its "enters" ability works again); a token is gone
+        const costs = x.token ? threat(x) : (DB[x.def].cmc || 0) * 0.7 + 0.5 - (/\benters\b/i.test(oracle(x)) ? 1.5 : 0) + (HITS.test(oracle(x)) ? 4 : 0) + (x.isCommander ? 3 : 0) + (cardsIn(AI, 'battlefield').some((a) => a.attachedTo === x.iid) ? 4 : 0);
+        const gain = gets - costs + (hit(me) - hit(x)) * 0.5;
+        if (gain > 1.5 && (!best || gain > best.gain)) best = { c, ab, opt, x, gain };
+      }
+    }
+    if (!best) return;
+    const { c, ab, opt, x } = best;
+    tried.add(c.iid);
+    await safely(h, () => (ab ? useZoneAbility(AI, c.iid, { ...ab, aiPick: x.iid }, aiEnv(h)) : castThrough(AI, c.iid, { ...opt, aiPick: x.iid }, aiEnv(h))));
+    if (G.s !== s) return;
+    h.render();
+    await h.wait(G.settings.aiSpeed);
+  }
+}
+
 // Cycling, unearth, plot, foretell, encore… when there's nothing better to do with the mana.
 async function zoneActions(h, post) {
   const s = G.s;
@@ -1768,6 +1817,7 @@ export async function aiInstantWindow(h, kind) {
     h.render();
     await h.wait(Math.min(600, G.settings.aiSpeed));
   }
+  if (kind === 'ownBlocked' && G.s === s0) await ninjaStrike(h);
   if (kind === 'ownBlocked' && G.s === s0 && idea(AI, 'firebreath')) await firebreathe(h);
   if (kind === 'endStep') heldMana = 0;
   if (kind === 'endStep' && G.s === s0 && idea(AI, 'abilities')) await bestAbilities(h);

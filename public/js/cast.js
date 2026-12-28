@@ -27,7 +27,7 @@ import { seats, opponents, isAI, multiplayer, allBattlefields, seatName, inGame 
 import { oldSetOf } from './oldsets.js';
 import { nameLockedAbility, nameSpellTax, nameSpellBanned, nameLandBanned } from './rules.js';
 import { nextTurnNumber, noteBend, noteExert } from './state.js';
-import { goad } from './state.js';
+import { goad, joinAttack } from './state.js';
 import { seatNameCap } from './state.js';
 import { spellFloor } from './replace.js';
 import { cardLines, anyCardGiver } from './grants.js';
@@ -698,7 +698,7 @@ function castOptionsRaw(pid, c) {
       if (mode === 'prowl' && !(ts.hitBy || []).some((h) => h.all || types.some((w) => h.types.split(/\s+/).includes(w)))) continue;
       if (mode === 'freerunning' && !(ts.hitBy || []).some((h) => h.all || h.cmd || /\bAssassin\b/.test(h.types))) continue;
       if (mode === 'webslinging' && !cardsIn(pid, 'battlefield').some((x) => isCreature(x) && x.tapped)) continue;
-      if (mode === 'sneak' && !(s.combat && s.combat.attackers.some((a) => card(a) && card(a).controller === pid))) continue;
+      if (mode === 'sneak' && !(s.active === pid && unblockedAttackers(pid).length)) continue;
       add({ mode, label: `${kw} ${[price.mana, price.other].filter(Boolean).join(', ')}`, cost, ...(price.other ? { other: price.other } : {}) });
     }
     // "You may pay {W} and tap four untapped creatures you control with flying rather than pay this spell's mana cost." (Sephara, Force of Will…)
@@ -765,6 +765,11 @@ function castOptionsRaw(pid, c) {
     if (((c.mayCastFromGy === pid && c.mayCastFromGyTurn === s.turn) || (c.owner === pid && (s.yawgWill || []).some((x) => x.turn === s.turn && x.pid === pid))) && !isLandFace(f0)) add({ mode: 'impulse', label: 'Cast from graveyard (this turn)', cost: f0.manaCost || d.manaCost });
     // Hildibrand Manderville: "you may cast it from your graveyard as an Adventure until the end of your next turn"
     if (c.advFromGyUntil >= s.turn && c.advFromGyBy === pid && d.layout === 'adventure' && d.faces[1]) add({ mode: 'adventure', face: 1, label: `Cast ${d.faces[1].name} (Adventure, from graveyard)`, cost: d.faces[1].manaCost });
+    // Ninja Teen: "Creature cards in your graveyard have sneak {3}{B}."
+    if (s.active === pid && c.owner === pid && /\bCreature\b/.test(f0.typeLine || '') && unblockedAttackers(pid).length) for (const x of cardsIn(pid, 'battlefield')) {
+      const q = !x.phasedOut && !abilitiesGone(x) && oracle(x).match(/(?:^|\n)Creature cards in your graveyard have sneak ((?:\{[^}]+\})+)/i);
+      if (q) { add({ mode: 'sneak', label: `Sneak ${q[1]} (${cardName(x)})`, cost: q[1] }); break; }
+    }
     if ((a = altCostAny(o0, 'Flashback'))) add({ mode: 'flashback', label: `Flashback ${a.mana}${a.other ? ' — ' + a.other : ''}`, cost: a.mana, other: a.other });
     else if (c.grantedFlashback && c.grantedFlashbackTurn === s.turn) add({ mode: 'flashback', label: `Flashback ${c.grantedFlashback}`, cost: c.grantedFlashback });
     else if (c.tempFlashback === s.turn && !isLandFace(f0)) add({ mode: 'flashback', label: `Flashback ${c.tempFlashCost || f0.manaCost}`, cost: c.tempFlashCost || f0.manaCost });
@@ -1078,6 +1083,7 @@ export function effectiveCost(pid, c, opt) {
 // Can this card be cast right now (timing only)?
 export function timingOk(pid, c, opt) {
   const s = G.s;
+  if (opt.mode === 'sneak') opt = { ...opt, quick: true }; // cast during your declare blockers step
   { const sk = (s.skipPart || {})[pid]; if (sk && sk.turn === s.turn && sk.part === 'main' && s.active === pid && !instantFace(DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]) && !hasKw(c, 'flash')) return false; } // Fatespinner: no main phase this turn
   if (s.noCreatureTurn && s.noCreatureTurn[pid] === s.turn && /\bCreature\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return false; // Cease-Fire
   if (s.noNoncreature && s.noNoncreature[pid] > s.turn && !/\bCreature\b/.test((DB[c.def].faces[opt.face || 0] || DB[c.def].faces[0]).typeLine || '')) return false; // Hope of Ghirapur
@@ -1596,6 +1602,12 @@ async function castSpellInner(pid, iid, opt, env) {
     if (!pick) throw new Cancelled();
     info.extraGeneric -= DB[card(pick).def].cmc;
     sacrifice(pick);
+  }
+  if (opt.mode === 'sneak') {
+    const pick = await returnAttacker(pid, ch, c, 'Sneak', opt.aiPick);
+    if (!pick) throw new Cancelled();
+    info.strikes = attackedBy(pick);
+    move(pick, 'hand');
   }
   if (opt.mode === 'webslinging') {
     const pool = cardsIn(pid, 'battlefield').filter((x) => isCreature(x) && x.tapped);
@@ -2225,6 +2237,7 @@ async function resolveSpell(pid, c, opt, info, env) {
       log(pid, `${nameTag(c)} enchants ${seatName(c.enchantedPlayer)}.`);
     }
     if (opt.mode === 'impending') addCounters(c, 'time', opt.impending, { silent: true });
+    if (opt.mode === 'sneak' && card(c.iid) && card(c.iid).zone === 'battlefield') { card(c.iid).tapped = true; joinStrike(c.iid, info.strikes); }
     if (opt.mode === 'dash') {
       c.grants = [...(c.grants || []), 'haste'];
       c.endOfTurn = 'hand';
@@ -2919,6 +2932,29 @@ export function loyaltyUsesLeft(c) {
   return Math.max(0, loyaltyAllowed(c.controller) + (c.loyaltyTwiceTurn === s.turn ? 1 : 0) - used); // Kaito, Dancing Shadow
 }
 
+// Ninjutsu and sneak: your attackers nobody blocked, once blocks are in and before damage
+export function unblockedAttackers(pid) {
+  const cb = G.s.combat;
+  if (!cb || !cb.blocksDone) return [];
+  return cb.attackers.filter((a) => card(a) && card(a).zone === 'battlefield' && card(a).controller === pid && !card(a).phasedOut && !((cb.blocks || {})[a] || []).length && !(cb.wasBlocked || {})[a]);
+}
+async function returnAttacker(pid, ch, src, word, aiPick) {
+  const pool = unblockedAttackers(pid);
+  if (aiPick && pool.includes(aiPick)) return aiPick;
+  const [pick] = pool.length ? await ch.pickCards({ prompt: `${word}: return an unblocked attacker to your hand`, cards: pool, min: 1, max: 1, purpose: 'ninjutsu', src, aiScore: (x) => -cardValue(x) }) : [];
+  return pick;
+}
+const attackedBy = (iid) => ((G.s.combat || {}).targets || {})[iid] || null;
+// … and the newcomer attacks whoever the returned creature was attacking
+function joinStrike(iid, target) {
+  const cb = G.s.combat, c = card(iid);
+  if (!cb || !c || c.zone !== 'battlefield' || !isCreature(c)) return;
+  if (!cb.attackers.includes(iid)) cb.attackers.push(iid);
+  c.attacking = true;
+  cb.targets = cb.targets || {};
+  if (target) cb.targets[iid] = target; else joinAttack(iid);
+}
+
 export async function useZoneAbility(pid, iid, ab, env) {
   const c = card(iid);
   const ch = env.choosers[pid];
@@ -2988,19 +3024,14 @@ export async function useZoneAbility(pid, iid, ab, env) {
       return true;
     }
     case 'ninjutsu': {
-      const cb = s.combat;
-      if (!cb || !cb.attackers.length) return false;
-      const unblocked = cb.attackers.filter((a) => card(a) && card(a).controller === pid && !(cb.blocks[a] || []).length && !(cb.wasBlocked || {})[a]);
-      if (!unblocked.length) return false;
-      const [pick] = await ch.pickCards({ prompt: 'Ninjutsu: return an unblocked attacker to your hand', cards: unblocked, min: 1, max: 1, purpose: 'ninjutsu', src: c, aiScore: (x) => -cardValue(x) });
+      if (!unblockedAttackers(pid).length) return env.say ? env.say('Ninjutsu needs one of your attackers to be unblocked: use it after blocks, before damage.') : false;
+      const pick = await returnAttacker(pid, ch, c, 'Ninjutsu', ab.aiPick);
       if (!pick || !(await payM(ab.mana))) return false;
-      const target = (cb.targets || {})[pick];
+      const target = attackedBy(pick), was = nameTag(card(pick)), from = c.zone;
       move(pick, 'hand');
       toBattlefield(iid, pid, { tapped: true });
-      cb.attackers.push(iid);
-      card(iid).attacking = true;
-      if (target) cb.targets[iid] = target;
-      log(pid, `Ninjutsu: ${nameTag(card(iid))} replaces an unblocked attacker.`);
+      joinStrike(iid, target);
+      log(pid, `Ninjutsu: ${nameTag(card(iid))} ${from === 'command' ? 'comes from the command zone and ' : ''}takes the place of ${was}, which goes back to hand.`);
       queueEvent({ type: 'ninjutsu', controller: pid, iid }); // Satoru Umezawa
       return true;
     }

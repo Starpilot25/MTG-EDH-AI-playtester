@@ -68,6 +68,7 @@ Traps seen before: the tests don't load `ui.js`, which hangs its own things on t
 - `dead-lines.mjs` has been run over the whole pool once. Most of what it still flags is harmless (it can't see choices, attack costs or cast conditions), so test a card before changing code. Run it on new sets.
 - Every keyword has been played from start to finish once (`tests/cards/mechanics.test.mjs`, `ongoing.test.mjs`). Known gaps: banding and "bands with other", dice rerolls (Monitor Monitor, Xenosquirrels), Illusionary Mask, Bludgeon Brawl, Land Equilibrium, Trove of Temptation, draft-only text (Cogwork Librarian and friends).
 - The 835 most played cards and the 745 most played commanders have been played and read against their text once (`trace.mjs`, `tests/cards/top500.test.mjs`, `counterspells.test.mjs`).
+- Ninjutsu and sneak: `unblockedAttackers`, `returnAttacker` and `joinStrike` in `cast.js`, the buttons after blocks in `strikeWays` (`ui.js`), the AI in `ninjaPlan` and `ninjaStrike` (`ai.js`), tests in `tests/cards/ninjutsu.test.mjs`. The AI only sneaks creatures, not sorceries and instants.
 - Counterspells: `counterAims`, `counterIf` and `counterPaid` in `effects.js` read which spells they can hit; the AI's are in `counterWays` in `ai.js` (it resolves the real card, but nobody can respond to it).
 - "Coverage" says 98.4%, not counting ongoing text; keep checking popular cards for wrong behaviour, not just missing text.
 - Cards from outside the game find nothing; sticker sheets and Attraction lights are random.

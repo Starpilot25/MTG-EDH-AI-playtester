@@ -972,7 +972,7 @@ function entering(c, opts) {
   }
   const o = enterText(c, oracle(c).replace(/\([^)]*\)/g, '').replace(/(^|\n)[^\n]*?You may cast this (?:card|creature) from your graveyard[^\n]*/g, '$1')); // (its "if you do, it enters with …" is for that: cast.js)
   const f = face(c);
-  if (isType(c, 'Planeswalker') && c.counters.loyalty === undefined) c.counters.loyalty = /^x$/i.test(f.loyalty || '') ? c.xPaid || 0 : parseInt(f.loyalty, 10) || 0; // Nissa, Steward of Elements: X
+  if (isType(c, 'Planeswalker') && c.counters.loyalty === undefined) { c.counters.loyalty = /^x$/i.test(f.loyalty || '') ? c.xPaid || 0 : parseInt(f.loyalty, 10) || 0; G.s.bfv = (G.s.bfv || 0) + 1; } // Nissa, Steward of Elements: X
   if (isType(c, 'Battle') && c.counters.defense === undefined) c.counters.defense = parseInt(f.defense, 10) || 0;
   if (hasSubtype(c, 'Siege')) c.protector = opp(c.controller); // (in a pod its controller picks who protects it: triggers.js)
   let m;

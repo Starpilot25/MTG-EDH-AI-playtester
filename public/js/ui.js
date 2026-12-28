@@ -37,7 +37,7 @@ import {
 import { aiChooser, aiMaybeCounter, aiMaybeCounterTrigger, aiPay, aiEnv, seatChoosers, chooserFor } from './ai.js';
 import {
   manaSources, castOptions, castSpell, castFree, timingOk, effectiveCost, displayCost, manaLifeGain, topAccess, gyLandsOk, isLibraryTop, landOptions, landsFrom, linkedOk, playLand, landsAllowed, applyPayment, poolSym, tagPoolSym,
-  castOnlyWhy, sorceryTime, activateAbility, useZoneAbility, turnFaceUp, companionToHand, loyaltyUsesLeft, instantLoyalty,
+  castOnlyWhy, sorceryTime, activateAbility, useZoneAbility, unblockedAttackers, turnFaceUp, companionToHand, loyaltyUsesLeft, instantLoyalty,
   xPays,
 } from './cast.js';
 import { T, fire, settle, triggersOf } from './triggers.js';
@@ -1392,10 +1392,10 @@ function renderBanner() {
         <button data-act="all-attack">Select all</button><button data-act="skip-combat">Skip combat</button></div>
         ${multiplayer() ? `<div class="btns all-at"><span class="all-at-lbl">All attack:</span>${opponents('p').filter((o) => !G.s.players[o].lost).map((o) => `<button data-act="all-at" data-pid="${o}" title="Every creature that can attack goes at ${esc(seatName(o))}">${esc(seatName(o))}</button>`).join('')}</div>` : ''}</div>`;
     } else if (cb.stage === 'damage') {
-      const bl = Object.keys(cb.blocks).length;
+      const bl = Object.keys(cb.blocks).length, ninjas = strikers().slice(0, 6);
       html = `<div class="combat-bar"><span class="eyebrow">Blocks declared</span>
-        <p>${bl ? `${multiplayer() ? 'They' : 'The AI'} blocked ${bl} attacker${bl > 1 ? 's' : ''}. Numbered tags show who blocks whom.` : multiplayer() ? 'No one blocked.' : 'The AI did not block.'} Use tricks now by hand, then deal damage.</p>
-        <div class="btns"><button class="primary" data-act="damage">Deal damage <kbd>Enter</kbd></button></div></div>`;
+        <p>${bl ? `${multiplayer() ? 'They' : 'The AI'} blocked ${bl} attacker${bl > 1 ? 's' : ''}. Numbered tags show who blocks whom.` : multiplayer() ? 'No one blocked.' : 'The AI did not block.'} Use tricks now by hand, then deal damage.${ninjas.length ? ' Or swap an unblocked attacker for one of these:' : ''}</p>
+        <div class="btns">${ninjas.map(({ c, w, k }) => `<button data-act="strike" data-iid="${c.iid}" data-k="${k}">${esc(cardName(c))}: ${manaSymbols(w.label)}</button>`).join('')}<button class="primary" data-act="damage">Deal damage <kbd>Enter</kbd></button></div></div>`;
     }
   } else if (s.combat && isAI(s.combat.by) && pendingBlocks) {
     const cb = s.combat;
@@ -2255,8 +2255,19 @@ async function castByPlayer(iid, opts = {}) {
   settle();
 }
 
+// Ninjutsu and sneak: what this card can do right now, with your attack's blocks in and damage still to come
+function strikeWays(c) {
+  const cb = G.s && G.s.combat;
+  if (!cb || cb.by !== 'p' || cb.stage !== 'damage' || !G.settings.arenaMode || c.owner !== 'p' || !['hand', 'command', 'graveyard'].includes(c.zone) || !unblockedAttackers('p').length) return [];
+  return [
+    ...zoneAbilities(c).filter((ab) => ab.kind === 'ninjutsu' && payCost(ab.mana, manaSources('p', { ability: true }))).map((ab) => ({ label: ab.label, run: () => zoneAbility(c, ab) })),
+    ...castOptions('p', c).filter((o) => o.mode === 'sneak' && timingOk('p', c, o) && affordable(c, o)).map((o) => ({ label: `Sneak ${displayCost('p', c, o)}`, run: () => castByPlayer(c.iid, { option: o }) })),
+  ];
+}
+const strikers = () => ['hand', 'command', 'graveyard'].flatMap((z) => cardsIn('p', z)).flatMap((c) => strikeWays(c).map((w, k) => ({ c, w, k })));
 // Cards that glow while the AI waits on you: things you can cast right now and afford.
 function respondable(c) {
+  if (strikeWays(c).length) return true;
   if (!G.settings.arenaMode || !G.s || c.owner !== 'p' || !['hand', 'command', 'graveyard', 'exile'].includes(c.zone)) return false;
   if (!(pendingRespond || pendingBlocks || pendingCombat)) return false;
   return castOptions('p', c).some((o) => timingOk('p', c, o) && affordable(c, o) && (o.face || counterHasTarget({ ...c, castMode: o.mode }, 'p')));
@@ -2297,6 +2308,9 @@ async function castInner(iid, opts = {}) {
     ...lands.map((l) => ({ ...l, land: true, label: l.label })),
     ...casts,
   ];
+  // after blocks, a Ninja sneaks in unless it could also just be cast now
+  const ways = opts.option ? [] : strikeWays(c);
+  if (ways.length === 1 && !casts.some((o) => o.mode !== 'sneak' && timingOk('p', c, o))) return ways[0].run();
   if (!options.length) { const why = castOnlyWhy('p', c) || castBan('p', c, {}, sorceryTime('p')) || landBan('p', c); if (why) return toast(why); }
   if (!options.length) return toast(`There's no way to cast ${name} from here — use the right-click menu to move it by hand.`);
   const opt = opts.option || (await chooseOption(c, options));
@@ -3514,6 +3528,7 @@ export function bindEvents() {
       G.s.step = 'main2';
       return render();
     }
+    if (a === 'strike') { const c = card(b.dataset.iid), w = c && strikeWays(c)[+b.dataset.k]; return w ? w.run() : render(); }
     if (a === 'damage') return act(() => resolvePlayerCombat());
     if (a === 'blocks') return confirmBlocks();
     if (a === 'combat-go') return endCombatWindow();

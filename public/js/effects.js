@@ -501,10 +501,16 @@ function zoneAbilitiesRaw(c) {
   }
   for (const raw of t.split('\n')) {
     const line = raw.trim();
+    if (c.zone === 'command' && c.isCommander && (m = line.match(/^Commander ninjutsu ((?:\{[^}]+\})+)/i))) out.push({ kind: 'ninjutsu', mana: m[1], label: `Commander ninjutsu ${m[1]}` });
     if (c.zone === 'hand') {
       if ((m = line.match(/^((?:basic )?\w*)cycling ((?:\{[^}]+\})+)/i))) out.push({ kind: 'cycling', type: m[1].toLowerCase().trim(), mana: m[2], label: `${m[1] ? m[1] + 'cycling' : 'Cycling'} ${m[2]}` });
       else if ((m = line.match(/^Cycling—(.+)$/i))) out.push({ kind: 'cycling', type: '', mana: '', other: m[1], label: `Cycling—${m[1]}` });
       if ((m = line.match(/^(Commander )?Ninjutsu ((?:\{[^}]+\})+)/i))) out.push({ kind: 'ninjutsu', mana: m[2], label: `Ninjutsu ${m[2]}` });
+      // Satoru Umezawa: "Each creature card in your hand has ninjutsu {2}{U}{B}."
+      if (raw === t.split('\n')[0] && /\bCreature\b/.test(DB[c.def].faces[0].typeLine || '')) for (const x of cardsIn(c.owner, 'battlefield')) {
+        const q = !x.phasedOut && !abilitiesGone(x) && oracle(x).match(/(?:^|\n)Each creature card in your hand has ninjutsu ((?:\{[^}]+\})+)/i);
+        if (q) { out.push({ kind: 'ninjutsu', mana: q[1], label: `Ninjutsu ${q[1]}` }); break; }
+      }
       if ((m = line.match(/^Channel — ((?:\{[^}]+\})*),? ?Discard ~: (.+)$/i))) out.push({ kind: 'channel', mana: m[1], text: m[2], label: `Channel ${m[1]}` });
       if ((m = line.match(/^Bloodrush — ((?:\{[^}]+\})+), Discard ~: (.+)$/i))) out.push({ kind: 'channel', mana: m[1], text: m[2], label: `Bloodrush ${m[1]}` });
       // Magma Opus: "{U/R}{U/R}, Discard ~: Create a Treasure token."
