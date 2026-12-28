@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.463",
+    "title": "Facing dilemmas",
+    "notes": [
+      "The game now knows exactly what a dilemma is: choosing modes counts once per spell or ability, even if it gets countered. Votes, Sieges and copies don't count.",
+      "Captain Benjamin Sisko and The Caretaker now count your dilemmas, and Seven of Nine draws before the spell resolves.",
+      "You now choose modes as you cast a spell, like in paper Magic.",
+      "Hawkeye, Master Marksman's trick arrows work."
+    ]
+  },
+  {
     "version": "1.3.462",
     "title": "Ninjas, at last",
     "notes": [

@@ -819,7 +819,7 @@ if ((q = line.match(/^Whenever you discard one or more cards for the first time 
         const caster = ev.controller;
         const others = cardsIn(caster, 'battlefield').filter((c) => isCreature(c) && c.iid !== hit.src.iid);
         const did = [];
-        for (const o of others) { const d = await resolveEffects(spellText(sp), { ...sp, controller: caster }, { me: caster, choosers: T.choosers, castFree: T.castFree, forcePick: o.iid, x: sp.xPaid || 0, forced: true }); did.push(`copy at ${nameTag(o)}${d.length ? ': ' + d.join('; ') : ''}`); }
+        for (const o of others) { const d = await resolveEffects(spellText(sp), { ...sp, controller: caster }, { me: caster, choosers: T.choosers, castFree: T.castFree, forcePick: o.iid, x: sp.xPaid || 0, forced: true, modes: sp.modesPicked || undefined, noDilemma: true }); did.push(`copy at ${nameTag(o)}${d.length ? ': ' + d.join('; ') : ''}`); }
         return did;
       } }); continue; }
       // Giggling Skitterspike
@@ -3820,8 +3820,33 @@ export async function resolveCastSelfNow(iid) {
   for (let i = eventQueue.length - 1; i >= 0; i--) if (mine.includes(eventQueue[i])) eventQueue.splice(i, 1);
   for (const ev of mine) {
     const hits = withReadCache(() => matches(ev));
-    for (const h of hits) await resolveTrigger(h, h.controller, ev);
+    for (const h of hits) await resolveTrigger(h, h.controller || h.src.controller, ev);
   }
+}
+// A dilemma faced while something else is going on: what it triggers resolves before the spell or ability that caused it.
+// Only this event is looked at; whatever else is waiting keeps its place.
+async function settleOnly(evs) {
+  const held = eventQueue.splice(0), was = running, s = G.s, tq = s.trigQueue;
+  eventQueue.push(...evs);
+  running = false;
+  try { await settle(); } finally {
+    running = was;
+    if (G.s === s) { s.trigQueue = tq; eventQueue.unshift(...held); }
+  }
+}
+export async function dilemmaNow(pid, n) {
+  const k = eventQueue.length;
+  queueEvent({ type: 'dilemma', pid, n });
+  if (T.choosers && eventQueue.length > k) await settleOnly(eventQueue.splice(k));
+}
+T.dilemmaNow = dilemmaNow;
+// a modal spell cast while another effect resolves: its dilemma's triggers still go first
+export async function resolveDilemmasNow() {
+  if (!running || !T.choosers) return;
+  const mine = eventQueue.filter((ev) => ev && ev.type === 'dilemma');
+  if (!mine.length) return;
+  for (let i = eventQueue.length - 1; i >= 0; i--) if (mine.includes(eventQueue[i])) eventQueue.splice(i, 1);
+  await settleOnly(mine);
 }
 export async function settle() {
   if (running || !T.choosers) return;

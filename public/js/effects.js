@@ -2316,7 +2316,7 @@ async function pickTargets(env, phrase, opts = {}) {
         const others = notMine ? [] : cardsIn(me, 'battlefield').filter((c) => isCreature(c) && c.iid !== t.iid && canTarget(c, me, sp));
         const did = [];
         for (const c of others) {
-          const d = await resolveEffects(spellText(sp), { ...sp, controller: me }, { me, choosers: env.choosers, castFree: env.castFree, forcePick: c.iid, earlyCopied: true, x: env.x || 0, kicked: env.kicked, forced: true });
+          const d = await resolveEffects(spellText(sp), { ...sp, controller: me }, { me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), forcePick: c.iid, earlyCopied: true, x: env.x || 0, kicked: env.kicked, forced: true });
           did.push(`copy at ${nameTag(c)}${d.length ? ': ' + d.join('; ') : ''}`);
         }
         if (did.length) log(me, `${nameTag(t)}: ${nameTag(sp)} is copied for each other creature — ${did.join('; ')}.`);
@@ -2338,7 +2338,7 @@ async function pickTargets(env, phrase, opts = {}) {
       const did = [];
       for (const i of picks) {
         if (!(await T.payMana(me, '{2}', `${cardName(t)}: copy onto ${cardName(card(i))}`))) break;
-        const d = await resolveEffects(spellText(sp), { ...sp, controller: me }, { me, choosers: env.choosers, castFree: env.castFree, forcePick: i, earlyCopied: true, x: env.x || 0, kicked: env.kicked, forced: true });
+        const d = await resolveEffects(spellText(sp), { ...sp, controller: me }, { me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), forcePick: i, earlyCopied: true, x: env.x || 0, kicked: env.kicked, forced: true });
         did.push(`copy at ${nameTag(card(i))}${d.length ? ': ' + d.join('; ') : ''}`);
       }
       if (did.length) log(me, `${nameTag(t)}: ${nameTag(sp)} is copied — ${did.join('; ')}.`);
@@ -3172,7 +3172,7 @@ function cantBeCountered(c) { return uncounterable(c, G.curEnv && G.curEnv.src &
 on(/^copy (target [^.]*?spell)(?: you control)?(?:\. you may choose new targets for the copy)?/, async (m, env) => {
   const tgt = env.stackTarget && card(env.stackTarget);
   if (!tgt) return env.did.push('has no spell to copy');
-  const sub = await resolveEffects(spellText(tgt), tgt, { ...env, me: env.me, stackTarget: null });
+  const sub = await resolveEffects(spellText(tgt), tgt, { ...env, me: env.me, stackTarget: null, ...asCopy(tgt) });
   env.did.push(`copies ${nameTag(tgt)}${sub.length ? ': ' + sub.join('; ') : ''}`);
 });
 
@@ -11632,7 +11632,7 @@ on(/^copy (it|~|this spell|that spell|target (?:instant or sorcery |instant |sor
   queueEvent({ type: 'copySpell', controller: env.me, iid: target.iid });
   for (let k = 0; k < times; k++) {
     copyDepth++;
-    let did; try { did = await resolveEffects(spellText({ ...target, face: target.castFace || 0 }), { ...target, face: target.castFace || 0, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, x: target.xPaid || 0, kicked: target.kicked }); } finally { copyDepth--; }
+    let did; try { did = await resolveEffects(spellText({ ...target, face: target.castFace || 0 }), { ...target, face: target.castFace || 0, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, ...asCopy(target), x: target.xPaid || 0, kicked: target.kicked }); } finally { copyDepth--; }
     env.did.push(`copies ${nameTag(target)}${did.length ? ': ' + did.join('; ') : ''}`);
   }
 });
@@ -16586,12 +16586,12 @@ async function copyForEachOther(env, sp, kindRe, ctl, exclude, players = []) {
   const others = kindRe ? allBf().filter((c) => c.iid !== exclude && kindRe(c) && (ctl ? c.controller === ctl : true)) : [];
   let k = 0;
   for (const p of players) {
-    const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, face: sp.castFace || 0, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, forcePickPlayer: p, x: sp.xPaid || 0 });
+    const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, face: sp.castFace || 0, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), forcePickPlayer: p, x: sp.xPaid || 0 });
     k++;
     env.did.push(`copy at ${p === 'p' ? 'you' : seatName(p)}${did.length ? ': ' + did.join('; ') : ''}`);
   }
   for (const o of others) {
-    const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, face: sp.castFace || 0, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, forcePick: o.iid, x: sp.xPaid || 0 });
+    const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, face: sp.castFace || 0, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), forcePick: o.iid, x: sp.xPaid || 0 });
     k++;
     env.did.push(`copy at ${nameTag(o)}${did.length ? ': ' + did.join('; ') : ''}`);
   }
@@ -18197,7 +18197,7 @@ on(/^up to one target opponent may also copy that spell(?:\. they may choose new
   const o = os[k] || os[0];
   const yes = isAI(o) ? true : await env.choosers[o].confirm(cardName(sp), `Copy ${cardName(sp)}?`, {});
   if (!yes) return;
-  const did = await resolveEffects(spellText(sp), { ...sp, controller: o }, { me: o, choosers: env.choosers, castFree: env.castFree, x: sp.xPaid || 0 });
+  const did = await resolveEffects(spellText(sp), { ...sp, controller: o }, { me: o, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), x: sp.xPaid || 0 });
   env.did.push(`${who(o)} ${s_(o, 'copy')} ${nameTag(sp)}${did.length ? ': ' + did.join('; ') : ''}`);
 }, { first: true, multi: true });
 on(/^they may choose new targets for that copy$/, async () => {}, { first: true });
@@ -19471,8 +19471,37 @@ function insteadOf(prev0, next0) {
   if (!/^search/i.test(out) && (m = out.match(/^([^,]+), ([^,]+), (?:then|and) (.+)$/i)) && [m[1], m[2], m[3]].every((x) => handled(x.toLowerCase())) && !H.some((h) => h.first && !h.never && ((out.toLowerCase().match(h.re) || [''])[0].length >= out.length - 1))) return { now: [m[1], m[2], m[3]] };
   return one(out);
 }
+// "You face a dilemma as you choose one or more modes for a spell or ability." (rule 700.17) One dilemma however many modes; none for
+// choosing no modes, for a copy (it keeps the modes of the original), for modes picked at random, or for votes and "choose Khans or Dragons".
+async function faceDilemma(env, pid, n) {
+  if (env.noDilemma || !(n > 0)) return;
+  if (T.dilemmaNow) await T.dilemmaNow(pid, n); else queueEvent({ type: 'dilemma', pid, n });
+}
+// what a copy of this spell takes over: its modes, already chosen
+const asCopy = (sp) => ({ modes: (sp && sp.modesPicked) || undefined, noDilemma: true });
+// can this mode be chosen? Not when it needs a target on the battlefield and there is none
+function modeLegal(t, env) {
+  const m = String(t).toLowerCase().match(/^(?:[^."]*?\b(?:to|on|exile|destroy|tap|untap|return|sacrifice|of|control of)\s+|\s*)?((?:another )?target (?:(?:non)?[a-z]+ )*?(?:creature|artifact|enchantment|land|planeswalker|permanent)(?: (?:you control|an opponent controls|you don't control))?)(?= (?:gets?|gains?|loses?|has|deals?|fights?|can't|to|until|and gains?|and gets?)\b|[.,]|$)/);
+  if (!m || /\bup to\b|\bany number\b/.test(m[0])) return true;
+  const list = legalTargets(m[1].replace(/^another target /, 'target '), env.me, env.src);
+  return list.some((c) => !/^another/.test(m[1]) || c.iid !== (env.src || {}).iid);
+}
+// Modes are chosen as the spell is cast or the ability is activated, long before it resolves.
+// Returns the picks, or null when this text isn't modal (or a card's own code asks for its modes later).
+export async function pickModes(text, src, ctx) {
+  if (!text || !/•/.test(text)) return null;
+  const env = { ...ctx, src, did: [], unknown: [], it: ctx.it || null, x: ctx.x || 0, fullText: prep(text, src), modesOnly: true, modes: undefined };
+  env.text = env.fullText.toLowerCase();
+  const was = [G.curEnv, G.curActor];
+  G.curEnv = env; G.curActor = env.me;
+  try { await runText(env.fullText, env); } finally { [G.curEnv, G.curActor] = was; }
+  return env.modesChosen || null;
+}
+// a modal text whose modes are always chosen, even when its own code asks for them only as it resolves
+export const mustChooseMode = (text) => /(?:^|\n|— )\s*choose (?:one|two|three|four|five|both|one or both|one or more)\b[^•]*•/i.test(String(text || '')) && !/at random|opponent chooses/i.test(String(text).split('•')[0]);
 async function runText(text, env) {
-  { const cf = env.src && env.src.def && DB[env.src.def] && CARD_FX[DB[env.src.def].faces[0].name]; if (cf) for (const [re, fn] of cf) if (re.test(String(text))) return fn(env, String(text)); }
+  { const cf = env.src && env.src.def && DB[env.src.def] && CARD_FX[DB[env.src.def].faces[0].name]; if (cf) for (const [re, fn] of cf) if (re.test(String(text))) return env.modesOnly ? undefined : fn(env, String(text)); }
+  if (env.modesOnly && ((env.src && env.src.def && DB[env.src.def] && WHOLE[DB[env.src.def].faces[0].name]) || /^haunt /i.test(String(text).trim()))) return;
   { const w = env.src && env.src.def && DB[env.src.def] && WHOLE[DB[env.src.def].faces[0].name]; if (w && !env.wholeDone) { const t2 = w(String(text), env); if (t2 !== undefined && t2 !== null) { env.wholeDone = true; text = t2; if (!text) return; } } }
   { // Orzhov Pontiff: a modal ability that haunts
     const h = /^haunt target creature: (choose one[\s\S]+)$/i.exec(String(text).trim());
@@ -19481,7 +19510,9 @@ async function runText(text, env) {
   // Doomsday Confluence: "Choose X. You may choose the same mode more than once." followed by "•" modes
   {
     const cx = String(text).match(/^Choose X\. You may choose the same mode more than once\.\s*\n((?:\s*•[^\n]+\n?)+)$/i);
+    if (cx && env.modesOnly) return;
     if (cx) {
+      if (env.x > 0) await faceDilemma(env, env.me, env.x);
       const modes = cx[1].split('\n').map((l) => l.replace(/^\s*•\s*/, '').trim()).filter(Boolean);
       const x = env.x || 0;
       for (let i = 0; i < x; i++) {
@@ -19523,6 +19554,7 @@ async function runText(text, env) {
   {
     const dm = text.match(/^([\s\S]*?)Roll a (?:d\d+|six-sided die)(?: and add ([^.\n]+))?\.\s*\n((?:\d+(?:—\d+|\+)? (?:\||—) [^\n]+\n?)+)([\s\S]*)$/i);
     if (dm && !/^roll a d20\. each opponent/i.test(text)) {
+      if (env.modesOnly) return;
       if (dm[1].trim()) await runText(dm[1], env);
       const roll_ = rollD(+((text.match(/Roll a d(\d+)/i) || [])[1] || 6), env.me);
       if (env.chosenObj && !env.it) env.it = { iid: env.chosenObj.iid }; // Six-Sided Die: "Choose target creature … It gets"
@@ -19548,10 +19580,11 @@ async function runText(text, env) {
   {
     const low0 = stripName(text, env.src || {}).toLowerCase().trim();
     const h0 = H.find((h) => h.preModal && h.re.test(low0));
-    if (h0) { await h0.run(low0.match(h0.re), env); return; }
+    if (h0) { if (!env.modesOnly) await h0.run(low0.match(h0.re), env); return; }
   }
   // modal spells: "Choose one —" with bullet modes
   const mm = text.match(/^([\s\S]*?)Choose (one or both|one or more|one that hasn't been chosen(?: this turn)?|one|two|three|four|five|any number|up to (?:one|two|three|four|five))(?: or more)?(?:\. You may choose the same mode more than once)?(?: at random(?:\. If you discarded a card this turn, you choose one instead)?)?(?: ?(?:—|-)|\.)\s*\n?((?:\s*•[^\n]*\n?)+)([\s\S]*)$/i);
+  if (env.modesOnly && (!mm || mm[1].trim())) return; // nothing to pick yet, or something else happens first
   if (mm) {
     // "Whenever a player casts a spell, if it isn't that player's turn, choose one —" (an intervening if before the modes)
     const ifm = mm[1].match(/(^|[.\n]\s*)if ([^,.]+),\s*$/i);
@@ -19610,13 +19643,16 @@ async function runText(text, env) {
     const min = /any number|up to/.test(want) ? 0 : /one or (?:both|more)/.test(want) ? 1 : Math.min(max, modes.length);
     // Typhoid Mary: "Choose one at random. If you discarded a card this turn, you choose one instead."
     const atRandom = / at random/i.test(mm[0].slice(mm[1].length, mm[0].length - mm[3].length - mm[4].length)) && !(/If you discarded a card this turn, you choose one instead/i.test(mm[0]) && (G.s.ts[env.me].discarded || []).length);
+    if (env.modesOnly && atRandom) return;
+    if (!env.modes && !modes.some((t) => modeLegal(t, env))) { env.did.push('has no mode with a legal target'); if (env.modesOnly) env.noMode = true; else if (mm[4].trim()) await runText(mm[4], env); return; }
     const picks = env.modes || (atRandom ? [Math.floor(Math.random() * modes.length)] : null) || (await env.choosers[env.me].chooseModes({
       prompt: `${cardName(env.src)}: choose ${want}`, modes: modes.map((t) => t.replace(/\s+$/, '')), min, max: Math.min(max, modes.length), src: env.src,
       escalate: kwCostText(env.src, 'Escalate'), spree: /Spree/i.test(oracle(env.src)),
       aiScore: (t) => modeValue(t, env),
     }));
     env.modesChosen = picks;
-    if (picks.length && !atRandom) queueEvent({ type: 'dilemma', pid: env.me, n: picks.length }); // "you face a dilemma as you choose one or more modes"
+    if (env.modesOnly) return;
+    if (picks.length && !atRandom && !env.modes) await faceDilemma(env, env.me, picks.length);
     // Summon: Magus Sisters & co.: show which mode the dice picked
     if (atRandom && T && T.showRandomMode) await T.showRandomMode({ src: env.src, pid: env.me, modes: modes.map((t) => t.replace(/\s+$/, '')), picks });
     if (fresh && fresh.holder) fresh.holder.modesUsed = [...(fresh.holder.modesUsed || []), ...picks.map((k) => modes[k])];
@@ -24518,6 +24554,7 @@ on(/^choose up to (\w+) \{p\} worth of modes/, async (m, env) => {
   }
   // modes resolve in the printed order
   picks.sort((a, b) => modes.indexOf(a) - modes.indexOf(b));
+  await faceDilemma(env, env.me, picks.length);
   for (const md of picks) await runText(md.text, env);
   if (!picks.length) env.did.push('chooses no modes');
   return 'rest';
@@ -25120,7 +25157,7 @@ on(/^(?:tempting offer — )?choose target instant or sorcery spell\. each oppon
   if (!slot) return env.did.push('there is no instant or sorcery spell to copy');
   const target = card(slot.iid);
   const copyAs = async (pid) => {
-    const did = await resolveEffects(spellText({ ...target, face: target.castFace || 0 }), { ...target, face: target.castFace || 0, controller: pid }, { me: pid, choosers: env.choosers, castFree: env.castFree, x: target.xPaid || 0, kicked: target.kicked });
+    const did = await resolveEffects(spellText({ ...target, face: target.castFace || 0 }), { ...target, face: target.castFace || 0, controller: pid }, { me: pid, choosers: env.choosers, castFree: env.castFree, ...asCopy(target), x: target.xPaid || 0, kicked: target.kicked });
     env.did.push(`${who(pid)} ${s_(pid, 'copy')} ${nameTag(target)}${did.length ? ': ' + did.join('; ') : ''}`);
   };
   // the AI takes the offer when the spell does something it can aim (damage, removal, cards)
@@ -25147,7 +25184,7 @@ on(/^if another opponent controls one or more nonland permanents that spell coul
   if (!sp || !pool.length) return env.did.push('no other opponent has a permanent to target');
   const [p] = await env.choosers[env.me].pickCards({ prompt: `Copy ${cardName(sp)}: choose another opponent's nonland permanent for the copy`, cards: pool.map((c) => c.iid), min: 1, max: 1, forced: true, purpose: 'target', src: env.src, aiScore: (c) => cardValue(c) });
   queueEvent({ type: 'copySpell', controller: env.me, iid: sp.iid });
-  const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, face: sp.castFace || 0, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, x: sp.xPaid || 0, kicked: sp.kicked, forcePick: p });
+  const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, face: sp.castFace || 0, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), x: sp.xPaid || 0, kicked: sp.kicked, forcePick: p });
   env.did.push(`copies ${nameTag(sp)} at ${nameTag(card(p))}${did.length ? ': ' + did.join('; ') : ''}`);
 }, { first: true, multi: true });
 // Boltbender: "you may choose new targets for any number of other spells and/or abilities"
@@ -29351,10 +29388,11 @@ on(/^(?:you may )?pay ((?:\{[^}]+\})+) (any number of|up to (\w+)) times$/, asyn
   env.did.push(`pays ${k} time${k === 1 ? '' : 's'}`);
   env.thatMuch = env.lastAmount = k; env.x = k;
   const word = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][k], dbl = String(2 * k);
-  const raw = String(env.text || '');
-  const at = raw.search(/when you pay this cost one or more times, /i);
-  const rest = (at >= 0 ? raw.slice(at).replace(/^when you pay this cost one or more times, /i, '') : '')
-    .replace(/choose up to that many —/i, `Choose up to ${word} —`).replace(/up to that many/gi, `up to ${word}`).replace(/twice that many/gi, dbl).replace(/that many ([a-z+\/0-9]+) counters?/gi, k === 1 ? 'one $1 counter' : `${word} $1 counters`).replace(/, then /i, '. ');
+  const raw = String(env.fullText || env.text || ''); // as printed: a mode's name ("Net — …") starts with a capital
+  const at = raw.search(/when you (?:do|pay this cost one or more times), /i);
+  const rest = (at >= 0 ? raw.slice(at).replace(/^when you (?:do|pay this cost one or more times), /i, '') : '')
+    .replace(/choose up to that many —/i, `Choose up to ${word} —`).replace(/up to that many/gi, `up to ${word}`).replace(/twice that many/gi, dbl).replace(/that many ([a-z+\/0-9]+) counters?/gi, k === 1 ? 'one $1 counter' : `${word} $1 counters`)
+    .replace(/•/.test(raw) ? /$^/ : /, then /i, '. ');
   if (rest) await runText(rest[0].toUpperCase() + rest.slice(1), env);
 }, { first: true, consumesRest: true });
 
@@ -29970,7 +30008,7 @@ on(/^that player exiles it, then exiles cards from the top of their library unti
 on(/^each other player copies that spell\. each of those players may choose new targets for their copy$/, async (m, env) => {
   const sp = lastThing(env); if (!sp) return;
   for (const p of seats().filter((x) => x !== (env.thatPlayer || sp.controller) && inGame(x))) {
-    const d = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: p }, { me: p, choosers: env.choosers, castFree: env.castFree, x: sp.xPaid || 0, kicked: sp.kicked, forced: true });
+    const d = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: p }, { me: p, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), x: sp.xPaid || 0, kicked: sp.kicked, forced: true });
     env.did.push(`${seatName(p)}'s copy: ${d.join('; ') || 'nothing'}`);
   }
 }, FM);
@@ -29982,7 +30020,7 @@ on(/^(?:you may )?(create a 1\/1 red soldier creature token with haste, then )?c
   // Ivy: "you may copy that spell" — an AI doesn't copy removal onto its own creature
   { const tx = spellText({ ...sp, face: sp.castFace || 0 }), a = analyze(tx); if (isAI(env.me) && t.controller === env.me && (a.removal || a.burn || a.bounce || /\bgets? -\d|loses all abilities|can't (?:attack|block)/i.test(tx + ' ' + oracle(sp)))) return env.did.push(`leaves ${nameTag(sp)} alone`); }
   if (/\bAura\b/.test(frontTL(sp))) { const [k] = createToken(sp.def, env.me, 1) || []; const a = card(k && k.iid ? k.iid : k); if (a) attachTo(a, t); return env.did.push(`makes a copy of ${nameTag(sp)} attached to ${nameTag(t)}`); }
-  const d = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, forcePick: t.iid, earlyCopied: true, x: sp.xPaid || 0, kicked: sp.kicked, forced: true });
+  const d = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), forcePick: t.iid, earlyCopied: true, x: sp.xPaid || 0, kicked: sp.kicked, forced: true });
   env.did.push(`copies ${nameTag(sp)} onto ${nameTag(t)}${d.length ? ': ' + d.join('; ') : ''}`);
 }, FM);
 // Feather, Goliath Daydreamer, Lilah: the spell goes to exile as it resolves
@@ -30334,7 +30372,7 @@ on(/^(?:if ~ is untapped, )?any opponent may tap an untapped creature they contr
 on(/^choose up to two\. return those cards from your graveyard to your hand\./, async (m, env) => {
   const got = [];
   for (const ty of ['Artifact', 'Creature', 'Enchantment', 'Land']) { if (got.length >= 2) break; const c = await pickOne(env, cardsIn(env.me, 'graveyard').filter((x) => !got.includes(x.iid) && frontTL(x).split('—')[0].includes(ty)), `Return a${/^[AE]/.test(ty) ? 'n' : ''} ${ty.toLowerCase()} card? (${2 - got.length} left)`, { may: true, purpose: 'hand' }); if (c) got.push(c.iid); }
-  got.forEach((i) => move(i, 'hand')); env.did.push(`returns ${listTags(got)}`);
+  await faceDilemma(env, env.me, got.length); got.forEach((i) => move(i, 'hand')); env.did.push(`returns ${listTags(got)}`);
 }, { preModal: true, first: true });
 on(/^put a number of ember counters on ~ equal to the amount of mana spent to cast that spell\. then if ~ has seven or more ember counters on it, remove them and transform ~$/, async (m, env) => {
   const sp = lastThing(env), c = card(env.src.iid); if (!c || !sp) return;
@@ -30507,16 +30545,16 @@ on(/^add an amount of \{([wubrgc])\} equal to the sacrificed artifact's mana val
 on(/^that player copies that spell for each other golem that spell could target\. each copy targets a different one of those golems$/, async (m, env) => {
   const sp = lastThing(env) && /Instant|Sorcery/.test(frontTL(lastThing(env))) ? lastThing(env) : null; if (!sp) return; const p = env.thatPlayer || sp.controller;
   const hit = (G.s.targetedBy && G.s.targetedBy.src === sp.iid && G.s.targetedBy.iid) || 0;
-  for (const c of allBf().filter((x) => hasSubtype(x, 'Golem') && x.iid !== hit && canTarget(x, p, sp))) { const d = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: p }, { me: p, choosers: env.choosers, castFree: env.castFree, forcePick: c.iid, earlyCopied: true, x: sp.xPaid || 0, forced: true }); env.did.push(`copy at ${nameTag(c)}: ${d.join('; ')}`); }
+  for (const c of allBf().filter((x) => hasSubtype(x, 'Golem') && x.iid !== hit && canTarget(x, p, sp))) { const d = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: p }, { me: p, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), forcePick: c.iid, earlyCopied: true, x: sp.xPaid || 0, forced: true }); env.did.push(`copy at ${nameTag(c)}: ${d.join('; ')}`); }
 }, FM);
 on(/^choose one that hasn't been chosen this turn\. create a creature token with those characteristics/, async (m, env) => {
   const me = card(env.src.iid); if (!me) return; if (me.genkuTurn !== G.s.turn) { me.genkuTurn = G.s.turn; me.genku = []; }
   const opts = [['2/2 white Fox with vigilance', () => genericTokenDef(2, 2, 'Fox', ['W'], { keywords: ['vigilance'] })], ['1/2 blue Moonfolk with flying', () => genericTokenDef(1, 2, 'Moonfolk', ['U'], { keywords: ['flying'] })], ['1/1 black Rat with lifelink', () => genericTokenDef(1, 1, 'Rat', ['B'], { keywords: ['lifelink'] })]].filter(([l]) => !me.genku.includes(l));
-  if (!opts.length) return env.did.push('every token was already chosen this turn'); const k = await env.choosers[env.me].choose({ prompt: 'Create which token?', options: opts.map(([label]) => ({ label })), aiPick: () => 0 }); const o = opts[k] || opts[0]; me.genku.push(o[0]); createToken(o[1](), env.me, 1); env.did.push(`creates a ${o[0]}`);
+  if (!opts.length) return env.did.push('every token was already chosen this turn'); const k = await env.choosers[env.me].choose({ prompt: 'Create which token?', options: opts.map(([label]) => ({ label })), aiPick: () => 0 }); const o = opts[k] || opts[0]; me.genku.push(o[0]); await faceDilemma(env, env.me, 1); createToken(o[1](), env.me, 1); env.did.push(`creates a ${o[0]}`);
 }, { preModal: true, first: true });
 on(/^choose one\. if you descended this turn, you may choose both instead\.\s*•\s*([^•]+?)\s*•\s*([^•]+)$/, async (m, env) => {
   const both = evalCond('you descended this turn', env) === true, raw = String(env.text || '').split('•').slice(1).map((x) => x.trim()); const ms = raw.length === 2 ? raw : [m[1], m[2]];
-  const picks = await env.choosers[env.me].chooseModes({ prompt: `${cardName(env.src)}: choose ${both ? 'one or both' : 'one'}`, modes: ms, min: 1, max: both ? 2 : 1, src: env.src, aiScore: (t) => modeValue(t, env) }); for (const k of picks) await runText(ms[k], env);
+  const picks = await env.choosers[env.me].chooseModes({ prompt: `${cardName(env.src)}: choose ${both ? 'one or both' : 'one'}`, modes: ms, min: 1, max: both ? 2 : 1, src: env.src, aiScore: (t) => modeValue(t, env) }); await faceDilemma(env, env.me, picks.length); for (const k of picks) await runText(ms[k], env);
 }, { preModal: true, first: true });
 on(/^(?:you may )?choose any number of target lands you control and put an awakening counter on each of them\. each of those lands is an 8\/8 green elemental creature for as long as it has an awakening counter on it$/, async (m, env) => {
   const pool = cardsIn(env.me, 'battlefield').filter((c) => isLand(c) && !((c.counters || {}).awakening > 0)); const picks = pool.length ? await env.choosers[env.me].pickCards({ prompt: 'Turn which lands into 8/8 Elementals?', cards: pool.map((c) => c.iid), min: 0, max: pool.length, purpose: 'animate', src: env.src, aiScore: (c) => (pool.indexOf(c) < 3 ? 5 : -1) }) : [];
@@ -31171,7 +31209,7 @@ async function copySpellFor(env, target, pid = env.me, o = {}) {
   queueEvent({ type: 'copySpell', controller: pid, iid: target.iid });
   const face = target.castFace || 0;
   if (isPermanentCard({ faces: [DB[target.def].faces[face] || DB[target.def].faces[0]] })) { const made = createToken(target.def, pid, 1, { extra: { kicked: target.kicked, xPaid: target.xPaid, face } }); for (const i of made) if (card(i)) card(i).face = face; env.did.push(`copies ${nameTag(target)} (a token)`); return made; }
-  const did = await resolveEffects(spellText({ ...target, face }), { ...target, face, controller: pid, ...(o.src || {}) }, { me: pid, choosers: env.choosers, castFree: env.castFree, x: target.xPaid || 0, kicked: target.kicked, ...(o.ctx || {}) });
+  const did = await resolveEffects(spellText({ ...target, face }), { ...target, face, controller: pid, ...(o.src || {}) }, { me: pid, choosers: env.choosers, castFree: env.castFree, ...asCopy(target), x: target.xPaid || 0, kicked: target.kicked, ...(o.ctx || {}) });
   env.did.push(`${pid === env.me ? 'copies' : `${who(pid)} ${s_(pid, 'copy')}`} ${nameTag(target)}${did.length ? ': ' + did.join('; ') : ''}`);
   return [];
 }
@@ -31192,7 +31230,7 @@ fx(/^gain control of target spell that targets only a single permanent or player
   for (const label of ['the spell', 'the copy']) {
     const pool = (() => { try { return /any target|player/.test(ph) ? [...seats().filter((p) => p !== env.me && inGame(p)).map((p) => ({ player: p })), ...allBf().filter((c) => isCreature(c) && c.controller !== env.me).map((c) => ({ iid: c.iid }))] : legalTargets(ph.replace(/^target /, ''), env.me, sp).filter((c) => c.controller !== env.me).map((c) => ({ iid: c.iid })); } catch { return []; } })();
     if (!pool.length) { env.did.push(`${label} finds no new target`); continue; } const t = pool[Math.floor(Math.random() * pool.length)];
-    const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, x: sp.xPaid || 0, ...(t.iid ? { forcePick: t.iid } : { forcePickPlayer: t.player }) }); env.did.push(`${label} hits ${t.iid ? nameTag(card(t.iid)) : seatName(t.player)}: ${did.join('; ')}`);
+    const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), x: sp.xPaid || 0, ...(t.iid ? { forcePick: t.iid } : { forcePickPlayer: t.player }) }); env.did.push(`${label} hits ${t.iid ? nameTag(card(t.iid)) : seatName(t.player)}: ${did.join('; ')}`);
   }
 });
 // Welcome to . . .
@@ -31200,7 +31238,7 @@ fx(/^for each opponent, up to one target noncreature artifact they control becom
 // Emrakul, the Exigent Doom
 fx(/^target land gains "\{t\}: add \{c\}\{c\}" until ~ is cast from exile\. you may cast ~ for as long as it remains exiled$/, async (m, env) => { const [t] = await objects(env, 'target land', { harm: false }); if (t) { giveText(t, '{T}: Add {C}{C}.'); env.did.push(`${nameTag(t)} can tap for {C}{C}`); } const c = card(env.src.iid); if (c && c.zone === 'exile') { grantPlay([c.iid], env.me, { castOnly: true }); env.did.push(`${nameTag(c)} can be cast from exile`); } });
 // Sudden Substitution
-fx(/^exchange control of target noncreature spell and target creature\. then the spell's controller may choose new targets for it$/, async (m, env) => { const st = spellInAir(env, (c) => !/Creature/.test(typeLine(c))); if (!st) return env.did.push('there is no noncreature spell'); const sp = card(st.iid), from = st.by || sp.controller; const [t] = await pickTargets(env, 'target creature', { harm: false, filter: (c) => c.controller === env.me, aiScore: (c) => -cardValue(c) }); if (!t || !t.iid) return env.did.push('has no creature to trade'); const c = card(t.iid); st.countered = true; st.quietCounter = true; move(c.iid, 'battlefield', { controller: from, keep: true }); c.controller = from; c.sick = true; env.did.push(`${who(from)} ${s_(from, 'get')} ${nameTag(c)} and ${who(env.me)} ${s_(env.me, 'get')} ${nameTag(sp)}`); const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, x: sp.xPaid || 0, kicked: sp.kicked }); env.did.push(...did); });
+fx(/^exchange control of target noncreature spell and target creature\. then the spell's controller may choose new targets for it$/, async (m, env) => { const st = spellInAir(env, (c) => !/Creature/.test(typeLine(c))); if (!st) return env.did.push('there is no noncreature spell'); const sp = card(st.iid), from = st.by || sp.controller; const [t] = await pickTargets(env, 'target creature', { harm: false, filter: (c) => c.controller === env.me, aiScore: (c) => -cardValue(c) }); if (!t || !t.iid) return env.did.push('has no creature to trade'); const c = card(t.iid); st.countered = true; st.quietCounter = true; move(c.iid, 'battlefield', { controller: from, keep: true }); c.controller = from; c.sick = true; env.did.push(`${who(from)} ${s_(from, 'get')} ${nameTag(c)} and ${who(env.me)} ${s_(env.me, 'get')} ${nameTag(sp)}`); const did = await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), x: sp.xPaid || 0, kicked: sp.kicked }); env.did.push(...did); });
 // Fatespinner
 fx(/^that player chooses draw step, main phase, or combat phase\. the player skips each instance of the chosen step or phase this turn$/, async (m, env) => { const p = env.thatPlayer || G.s.active; const att = cardsIn(p, 'battlefield').filter((c) => isCreature(c) && !c.sick && power(c) > 1).length, h = cardsIn(p, 'hand').length; const k = await pickFrom(env, ['Draw step', 'Main phases', 'Combat phase'], 'Skip which one this turn?', () => (att === 0 ? 2 : h === 0 ? 1 : 0), p); G.s.skipPart = { ...(G.s.skipPart || {}), [p]: { turn: G.s.turn, part: ['draw', 'main', 'combat'][k] } }; env.did.push(`${who(p)} ${s_(p, 'skip')} ${p === 'p' ? 'your' : 'their'} ${['draw step', 'main phases', 'combat phase'][k]} this turn`); });
 // Illithid Harvester
@@ -31411,7 +31449,7 @@ fx(/^(?:you may )?attach an equipment you control to (?:that creature|it)\. if y
 // every creature type
 fx(/^(up to one target creature|target creature|enchanted creature|~|it|that creature|creatures you control) gains? all creature types( until end of turn)?$/, async (m, env) => { const cs = await objects(env, m[1], { harm: false }); for (const c of cs) { if (m[2]) c.eotGrants = [...(c.eotGrants || []), 'changeling']; else c.grants = [...(c.grants || []), 'changeling']; } G.s.bfv = (G.s.bfv || 0) + 1; env.did.push(cs.length ? `${listTags(cs)} ${cs.length === 1 ? 'is' : 'are'} every creature type` : 'has no target'); });
 // Agrus Kos, Eternal Soldier
-fx(/^(?:you may )?pay (\{[^ .]+\})\. if you do, copy that ability for each other creature you control that ability could target\. each copy targets a different one of those creatures$/, async (m, env) => { const la = G.s.lastAbility; const cs = cardsIn(env.me, 'battlefield').filter((c) => isCreature(c) && c.iid !== env.src.iid); if (!la || !cs.length) return env.did.push('has nothing to copy'); if (!(await yes(env, `Pay ${m[1].toUpperCase()} to copy that ability for ${cs.length} creature${cs.length === 1 ? '' : 's'}?`, cs.length > 1)) || !(await T.payMana(env.me, m[1].toUpperCase(), 'copy the ability'))) return env.did.push("doesn't pay"); for (const c of cs) { const did = await resolveEffects(la.text, la.src, { me: la.pid, choosers: env.choosers, castFree: env.castFree, x: la.x || 0, forcePick: c.iid }); env.did.push(`copy on ${nameTag(c)}: ${did.join('; ')}`); } });
+fx(/^(?:you may )?pay (\{[^ .]+\})\. if you do, copy that ability for each other creature you control that ability could target\. each copy targets a different one of those creatures$/, async (m, env) => { const la = G.s.lastAbility; const cs = cardsIn(env.me, 'battlefield').filter((c) => isCreature(c) && c.iid !== env.src.iid); if (!la || !cs.length) return env.did.push('has nothing to copy'); if (!(await yes(env, `Pay ${m[1].toUpperCase()} to copy that ability for ${cs.length} creature${cs.length === 1 ? '' : 's'}?`, cs.length > 1)) || !(await T.payMana(env.me, m[1].toUpperCase(), 'copy the ability'))) return env.did.push("doesn't pay"); for (const c of cs) { const did = await resolveEffects(la.text, la.src, { me: la.pid, choosers: env.choosers, castFree: env.castFree, x: la.x || 0, forcePick: c.iid, modes: la.modes || undefined, noDilemma: true }); env.did.push(`copy on ${nameTag(c)}: ${did.join('; ')}`); } });
 fx(/^target creature deals (\d+|x) damage to itself$/, async (m, env) => { const [t] = await objects(env, 'target creature', { harm: true }); if (!t) return env.did.push('has no target'); await hurtCreature(env, t, t, n(m[1], env.x)); });
 // Leatherhead: remove any counter from this
 fx(/^(?:you may )?remove a counter from (?:her|him|it|~)(?=$|\. (?:when|if) you do, )(?:\. (?:when|if) you do, (.+))?$/, async (m, env) => { const c = card(env.src.iid), ks = Object.entries((c && c.counters) || {}).filter(([, v]) => v > 0).map(([k]) => k); if (!ks.length) return env.did.push('has no counter to remove'); const good = !isAI(env.me) || ks.some((k) => /-1|stun|shield|age|finality/.test(k)) || (m[1] && /destroy|exile|draw|damage/.test(m[1])); if (!good || (!isAI(env.me) && !(await yes(env, 'Remove a counter?')))) return env.did.push('keeps its counters'); const k = await pickFrom(env, ks, 'Remove which counter?', () => Math.max(0, ks.findIndex((x) => /-1|stun|finality/.test(x)))); addCounters(c, ks[k], -1); env.did.push(`removes a ${ks[k]} counter`); if (m[1]) await runSentence(env.sentence.slice(env.sentence.toLowerCase().lastIndexOf(m[1])), env); });
@@ -31445,7 +31483,7 @@ fx(/^put a petrification counter on target creature\. it gains defender and beco
 fx(/^each player hides at least one item, then all players reveal them simultaneously\. each player loses life equal to the number of items they revealed\. the player who revealed the fewest items then loses half their life, rounded up\. if two or more players are tied for fewest, each loses half their life, rounded up$/, async (m, env) => { const ps = seats().filter(inGame), n_ = {}; for (const p of ps) n_[p] = isAI(p) ? 1 + Math.floor(Math.random() * Math.min(6, Math.max(1, Math.floor(G.s.players[p].life / 5)))) : await env.choosers[p].chooseNumber({ prompt: 'Goblin Game: how many items do you hide? (You lose that much life; the fewest loses half their life.)', min: 1, max: 40, ai: 3 }); for (const p of ps) changeLife(p, -n_[p], false); const lo = Math.min(...ps.map((p) => n_[p])); for (const p of ps.filter((x) => n_[x] === lo)) changeLife(p, -Math.ceil(Math.max(0, G.s.players[p].life) / 2), false); env.did.push(ps.map((p) => `${seatName(p)} hid ${n_[p]}`).join(', ')); });
 fx(/^if \{s\} of any of that spell's colors was spent to cast it, that creature enters with an additional \+1\/\+1 counter on it$/, async (m, env) => { const c = lastThing(env); if (!c) return; if (((c.manaBy || {}).snow || 0) > 0) { c.enterPlus = (c.enterPlus || 0) + 1; G.s.enterPlusIds = { ...(G.s.enterPlusIds || {}), [c.iid]: ((G.s.enterPlusIds || {})[c.iid] || 0) + 1 }; env.did.push(`${nameTag(c)} will enter with an additional +1/+1 counter`); } else env.did.push('no snow mana was spent on it'); });
 // "copy that ability": the ability that was just activated or is waiting
-fx(/^(?:you may )?copy that ability(?:\. you may choose new targets for the copy)?$/, async (m, env) => { const la = G.s.lastAbility; if (!la) return env.did.push('has no ability to copy'); const did = await resolveEffects(la.text, card(la.src.iid) || la.src, { me: la.pid, choosers: env.choosers, castFree: env.castFree, x: la.x || 0 }); env.did.push(`copies ${nameTag(la.src)}'s ability: ${did.join('; ')}`); });
+fx(/^(?:you may )?copy that ability(?:\. you may choose new targets for the copy)?$/, async (m, env) => { const la = G.s.lastAbility; if (!la) return env.did.push('has no ability to copy'); const did = await resolveEffects(la.text, card(la.src.iid) || la.src, { me: la.pid, choosers: env.choosers, castFree: env.castFree, x: la.x || 0, modes: la.modes || undefined, noDilemma: true }); env.did.push(`copies ${nameTag(la.src)}'s ability: ${did.join('; ')}`); });
 // Tolarian Contempt
 fx(/^for each opponent, choose up to one target creature they control with a ([a-z]+) counter on it\. that creature's owner puts it on their choice of the top or bottom of their library$/, async (m, env) => { let k = 0; for (const o of opponents(env.me)) { const c = await pickOne(env, cardsIn(o, 'battlefield').filter((x) => isCreature(x) && ((x.counters || {})[m[1]] || 0) > 0 && canTarget(x, env.me, env.src)), `Choose a creature ${seatName(o)} controls`, { may: true }); if (!c) continue; const b = await pickFrom(env, ['Top of library', 'Bottom of library'], `Put ${cardName(c)}…`, () => (cardValue(c) > 3 ? 0 : 1), c.owner); const nm = nameTag(c); move(c.iid, 'library', b ? { to: 'bottom' } : {}); env.did.push(`${nm} goes to the ${b ? 'bottom' : 'top'} of the library`); k++; } if (!k) env.did.push('chooses no creature'); });
 fx(/^put two \+1\/\+1 counters on ~, then look at the top seven cards of your library\. you may put a hero, equipment, or vehicle card from among them onto the battlefield\. if it's a double-faced card, you may transform it\. put the rest on the bottom of your library in a random order$/, async (m, env) => { addCounters(card(env.src.iid), '+1/+1', 2); const ids = libTop(env.me, 7).slice(); const c = await pickOne(env, ids.map((i) => card(i)).filter((x) => /\b(?:Hero|Equipment|Vehicle)\b/.test(frontTL(x))), 'Put a Hero, Equipment or Vehicle onto the battlefield', { may: true }); if (c) { toBattlefield(c.iid, env.me); if ((DB[c.def].faces || []).length > 1 && /transform|modal_dfc/.test(DB[c.def].layout || 'transform') && !isAI(env.me) && (await yes(env, `Transform ${cardName(c)}?`))) { c.face = 1; G.s.bfv = (G.s.bfv || 0) + 1; } } toBottom(ids.filter((i) => !c || i !== c.iid)); env.did.push(`gets two +1/+1 counters${c ? ` and puts ${nameTag(c)} onto the battlefield` : ''}`); });
@@ -31465,7 +31503,7 @@ fx(/^choose a color, then that player reveals their hand and discards all cards 
 fx(/^flip two coins\. if both coins come up heads, ~ gains double strike until end of turn\. if both coins come up tails, ~ gains menace until end of turn$/, async (m, env) => { const a = flipC(env.me), b = flipC(env.me), c = card(env.src.iid); if (c && a === b) c.eotGrants = [...(c.eotGrants || []), a ? 'double strike' : 'menace']; env.did.push(a && b ? 'two heads: double strike' : !a && !b ? 'two tails: menace' : 'one of each: nothing'); });
 fx(/^for each opponent, choose up to one target creature that player controls, then return that creature to its owner's hand unless its controller has you draw a card$/, async (m, env) => { for (const o of opponents(env.me)) { const c = await pickOne(env, cardsIn(o, 'battlefield').filter((x) => isCreature(x) && canTarget(x, env.me, env.src)), `Choose a creature ${seatName(o)} controls`, { may: true }); if (!c) continue; if (await yes(env, `Have ${seatName(env.me)} draw a card to keep ${cardName(c)}?`, () => cardValue(c) >= 3, o)) { draw(env.me, 1, true); env.did.push(`${who(env.me)} ${s_(env.me, 'draw')} a card and ${nameTag(c)} stays`); } else { env.did.push(`${nameTag(c)} returns to hand`); move(c.iid, 'hand'); } } });
 fx(/^starting with you, each player separates all permanents they control into three piles\. then each player chooses one of their piles at random and sacrifices those permanents$/, async (m, env) => { for (const p of turnOrderFrom(env.me).filter(inGame)) { const all = cardsIn(p, 'battlefield').map((c) => c.iid), piles = [[], [], []]; if (isAI(p)) all.sort((a, b) => cardValue(card(b)) - cardValue(card(a))).forEach((i) => { const v = (x) => x.reduce((s, y) => s + cardValue(card(y)) + 1, 0); piles.sort((x, y) => v(x) - v(y))[0].push(i); }); else { let left = all.slice(); for (let k = 0; k < 2 && left.length; k++) { piles[k] = await env.choosers[p].pickCards({ prompt: `Choose the permanents for pile ${k + 1} of 3`, cards: left, min: 0, max: left.length, purpose: 'pile', src: env.src, forced: true }); left = left.filter((i) => !piles[k].includes(i)); } piles[2] = left; } const pick = piles[Math.floor(Math.random() * 3)]; env.did.push(`${who(p)} ${s_(p, 'sacrifice')} ${listTags(pick)}`); for (const i of pick) sacrifice(i); } });
-fx(/^gain control of target spell\. you may choose new targets for it$/, async (m, env) => { const st = spellInAir(env, (c) => slotOf(c.iid) && slotOf(c.iid).by !== env.me) || spellInAir(env); if (!st) return env.did.push('there is no spell'); const sp = card(st.iid); st.countered = true; st.quietCounter = true; if (isPermanentCard({ faces: [DB[sp.def].faces[sp.castFace || 0]] })) { st.exileCountered = true; const i = sp.iid; G.s.stealSpell = { iid: i, pid: env.me }; env.did.push(`takes ${nameTag(sp)}`); return; } env.did.push(`takes ${nameTag(sp)}`); env.did.push(...(await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, x: sp.xPaid || 0, kicked: sp.kicked }))); });
+fx(/^gain control of target spell\. you may choose new targets for it$/, async (m, env) => { const st = spellInAir(env, (c) => slotOf(c.iid) && slotOf(c.iid).by !== env.me) || spellInAir(env); if (!st) return env.did.push('there is no spell'); const sp = card(st.iid); st.countered = true; st.quietCounter = true; if (isPermanentCard({ faces: [DB[sp.def].faces[sp.castFace || 0]] })) { st.exileCountered = true; const i = sp.iid; G.s.stealSpell = { iid: i, pid: env.me }; env.did.push(`takes ${nameTag(sp)}`); return; } env.did.push(`takes ${nameTag(sp)}`); env.did.push(...(await resolveEffects(spellText({ ...sp, face: sp.castFace || 0 }), { ...sp, controller: env.me }, { me: env.me, choosers: env.choosers, castFree: env.castFree, ...asCopy(sp), x: sp.xPaid || 0, kicked: sp.kicked }))); });
 // piles
 fx(/^(reveal the top (?:\w+) cards of your library(?:, where x is [^.]+)?)\. an opponent separates those cards into two piles\. put one pile into your hand and the other into your graveyard$/, async (m, env) => { const wm = m[1].match(/top (\w+) cards/), w = m[1].match(/where x is (.+)$/); const k = wm[1] === 'x' ? (w ? amountOf('equal to ' + w[1], env) : env.x) || 0 : n(wm[1]); const ids = libTop(env.me, k).slice(); if (!ids.length) return env.did.push('reveals nothing'); const o = await chooseOpponent(env), me = env.me; env.me = o; let piles; try { piles = await splitTwoPiles(env, ids, 'Separate the cards into two piles'); } finally { env.me = me; } const v = (p) => p.reduce((a, i) => a + cardValue(card(i)) + 1, 0); const q = await pickFrom(env, piles.map((p) => p.map((i) => cardName(card(i))).join(', ') || '(empty)'), 'Which pile goes to your hand?', () => (v(piles[0]) >= v(piles[1]) ? 0 : 1)); for (const i of piles[q]) move(i, 'hand'); for (const i of piles[1 - q]) move(i, 'graveyard'); env.did.push(`reveals ${listTags(ids)}; ${piles[q].length} to hand, ${piles[1 - q].length} to the graveyard`); });
 fx(/^separate all creatures (target player|that player) controls into two piles\. (destroy all creatures in the pile of that player's choice\. they can't be regenerated|only creatures in the pile of their choice can attack this turn)$/, async (m, env) => { const p = m[1] === 'that player' ? env.thatPlayer || G.s.active : (await playerTarget(env, 'target player'))[0]; if (!p) return; const cs = cardsIn(p, 'battlefield').filter(isCreature).map((c) => c.iid); if (!cs.length) return env.did.push('there are no creatures'); const piles = await splitTwoPiles(env, cs, 'Separate the creatures into two piles'); const v = (x) => x.reduce((a, i) => a + cardValue(card(i)), 0), des = /^destroy/.test(m[2]); const k = await pickFrom(env, piles.map((x) => x.map((i) => cardName(card(i))).join(', ') || '(none)'), des ? 'Which pile is destroyed?' : 'Which pile may attack?', () => ((v(piles[0]) <= v(piles[1])) === des ? 0 : 1), p); if (des) { for (const i of piles[k]) destroy(i); env.did.push(`destroys ${listTags(piles[k])}`); } else { for (const i of piles[1 - k]) card(i).cantAttackTurn = G.s.turn; env.did.push(`only ${listTags(piles[k])} can attack`); } });
@@ -31548,7 +31586,7 @@ fx(/^the next time a source of your choice would deal damage to target creature 
 fx(/^the next time a source of your choice would deal damage this turn, that damage is dealt to ~ instead$/, async (m, env) => { G.s.redirect = { pid: env.me, iid: env.src.iid, turn: G.s.turn, once: true }; env.did.push(`the next damage to ${who(env.me)} or ${possOf(env.me)} permanents is dealt to ${cardName(env.src)}`); });
 fx(/^the creature you control deals damage equal to its power to the creature an opponent controls$/, async (m, env) => { const ps = (env.pickedSoFar || []).map(card).filter((c) => c && c.zone === 'battlefield'); const a = ps.find((c) => c.controller === env.me), b = ps.find((c) => c.controller !== env.me); if (a && b) await hurtCreature(env, a, b, power(a)); else env.did.push('needs both creatures'); });
 fx(/^put two \+1\/\+1 counters on the creature you control$/, async (m, env) => { const a = (env.pickedSoFar || []).map(card).find((c) => c && c.controller === env.me && c.zone === 'battlefield'); if (a) { addCounters(a, '+1/+1', 2); env.did.push(`puts two +1/+1 counters on ${nameTag(a)}`); } });
-on(/^choose one\. until end of turn, target creature you control has that base power and toughness, becomes that creature type, and gains that ability\.\s*((?:•[^•]+)+)$/, async (m, env) => { const opts = [...m[1].matchAll(/(\d+)\/(\d+) ([a-z]+) with ([a-z ]+)/g)]; const k = await pickFrom(env, opts.map((o) => o[0]), 'Choose a shape', () => 2); const [t] = await objects(env, 'target creature you control', { harm: false }); if (!t) return env.did.push('has no target'); const [, p, q, ty, kw] = opts[k]; addLayerFx(t, { until: 'eot', base: { p: +p, t: +q }, types: { subSet: capWords(ty) } }); t.eotGrants = [...(t.eotGrants || []), kw.trim()]; env.did.push(`${nameTag(t)} becomes a ${p}/${q} ${capWords(ty)} with ${kw.trim()}`); }, { first: true, preModal: true });
+on(/^choose one\. until end of turn, target creature you control has that base power and toughness, becomes that creature type, and gains that ability\.\s*((?:•[^•]+)+)$/, async (m, env) => { const opts = [...m[1].matchAll(/(\d+)\/(\d+) ([a-z]+) with ([a-z ]+)/g)]; const k = await pickFrom(env, opts.map((o) => o[0]), 'Choose a shape', () => 2); await faceDilemma(env, env.me, 1); const [t] = await objects(env, 'target creature you control', { harm: false }); if (!t) return env.did.push('has no target'); const [, p, q, ty, kw] = opts[k]; addLayerFx(t, { until: 'eot', base: { p: +p, t: +q }, types: { subSet: capWords(ty) } }); t.eotGrants = [...(t.eotGrants || []), kw.trim()]; env.did.push(`${nameTag(t)} becomes a ${p}/${q} ${capWords(ty)} with ${kw.trim()}`); }, { first: true, preModal: true });
 fx(/^(?:shuffle your library, then )?mill four cards\. put each creature card milled this way onto the battlefield\. they gain haste\. at the beginning of the next end step, return those creatures to their owner's hand$/, async (m, env) => { if (/^shuffle/.test(m[0])) shuffle(env.me); const before = new Set(cardsIn(env.me, 'graveyard').map((c) => c.iid)); await runSentence('mill four cards', env); const cs = cardsIn(env.me, 'graveyard').filter((c) => !before.has(c.iid) && isKind(c, /Creature/)); for (const c of cs) { toBattlefield(c.iid, env.me); c.grants = [...(c.grants || []), 'haste']; G.s.delayed.push({ at: 'endStep', kind: 'toHandEnd', iid: c.iid, pid: env.me }); } env.did.push(`puts ${listTags(cs)} onto the battlefield until end of turn`); });
 fx(/^target creature's controller sacrifices it, then creates x 1\/1 green and white elf warrior creature tokens(?:, where x is that creature's power)?$/, async (m, env) => { const [t] = await pickTargets(env, 'target creature', { harm: true, aiScore: (c) => cardValue(c) - power(c) * 0.7 }); if (!t || !t.iid) return env.did.push('has no target'); const c = card(t.iid), p = c.controller, k = Math.max(0, power(c)); env.did.push(`${who(p)} ${s_(p, 'sacrifice')} ${nameTag(c)} and ${s_(p, 'create')} ${k} Elf Warriors`); sacrifice(c.iid); if (k) createToken(genericTokenDef(1, 1, 'Elf Warrior', ['G', 'W']), p, k); });
 fx(/^exile ~\. return ~ to the battlefield under its owner's control at the beginning of the next end step$/, async (m, env) => { const c = card(env.src.iid); if (!c || c.zone !== 'battlefield') return; const tok = c.token; move(c.iid, 'exile'); if (!tok) G.s.delayed.push({ at: 'endStep', kind: 'returnFromExile', iid: c.iid, pid: c.owner }); env.did.push('is exiled until the next end step'); });
@@ -31763,7 +31801,7 @@ fx(/^any player may have ~ deal (\d+) damage to them\. if no one does, destroy a
 fx(/^exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards$/, async (m, env) => { const c = card(env.src.iid); if (!c || c.zone !== 'battlefield') return; const tok = c.token; move(c.iid, 'exile'); const ids = [...(tok ? [] : [c.iid]), ...exileTop(env.me, 1)].sort(() => Math.random() - 0.5); for (const i of ids) { toBattlefield(i, env.me, { faceDown: true }); card(i).manifested = true; } env.did.push(`manifests ${ids.length} cards`); });
 fx(/^(?:you may )?exile target creature card with lesser power from your graveyard\. if you do, create a token that's a copy of that card and that's tapped and attacking\. exile the token at end of combat$/, async (m, env) => { const me = card(env.src.iid) || env.src; const c = await pickOne(env, cardsIn(env.me, 'graveyard').filter((x) => isKind(x, /Creature/) && (+DB[x.def].faces[0].power || 0) < power(me)), 'Exile a creature card and attack with a copy', { may: true }); if (!c) return env.did.push('exiles nothing'); move(c.iid, 'exile'); const [t] = createToken(c.def, env.me, 1); if (t) { joinCombat(t, env.defender || ((G.s.combat || {}).targets || {})[me.iid]); card(t).endOfCombat = 'exile'; G.s.delayed.push({ at: 'endCombat', kind: 'exileTok', iid: t, pid: env.me }); } env.did.push(`attacks with a copy of ${nameTag(c)}`); });
 fx(/^distribute three \+1\/\+1 counters among one, two, or three target creatures\. for each \+1\/\+1 counter you put on a creature this way, remove a \+1\/\+1 counter from that creature at the beginning of the next cleanup step$/, async (m, env) => { const got = {}; for (let i = 0; i < 3; i++) { const c = await pickOne(env, allBf().filter((x) => isCreature(x) && canTarget(x, env.me, env.src)), `+1/+1 counter ${i + 1} of 3`, { aiScore: (x) => (x.controller === env.me ? 5 + (x.attacking || x.blocking ? 5 : 0) + power(x) / 9 : -5) }); if (!c) break; addCounters(c, '+1/+1', 1); got[c.iid] = (got[c.iid] || 0) + 1; } for (const [i, k] of Object.entries(got)) G.s.delayed.push({ at: 'endStep', kind: 'counters', iid: i, ctr: '+1/+1', n: -k, pid: env.me }); env.did.push(`puts counters on ${listTags(Object.keys(got))} until end of turn`); });
-fx(/^look at target opponent's hand and choose a card from it\. you control that player until ~ finishes resolving\. the player plays that card if able\. while doing so, .+$/, async (m, env) => { const [p] = await playerTarget(env, 'target opponent'); if (!p) return; const c = await pickOne(env, cardsIn(p, 'hand'), `${seatName(p)} plays which card?`, { aiScore: (x) => (isKind(x, /Instant|Sorcery/) ? 3 : isLandFace_(x) ? 0 : -cardValue(x)) }); if (!c) return env.did.push('that hand is empty'); if (isLandFace_(c)) { if (G.s.active === p && ((G.s.ts[p] || {}).landsPlayed || 0) < 1) { toBattlefield(c.iid, p); env.did.push(`${who(p)} ${s_(p, 'play')} ${nameTag(c)}`); } else env.did.push(`${nameTag(c)} can't be played now`); return; } const cost = DB[c.def].faces[0].manaCost || DB[c.def].manaCost || '{0}'; const ch = { ...env.choosers, [p]: env.choosers[env.me] }; if (!(await T.payMana(p, cost, cardName(c)))) return env.did.push(`${seatName(p)} can't pay for ${nameTag(c)}`); if (isPermanentCard(DB[c.def])) toBattlefield(c.iid, p); else { const did = await resolveEffects(spellText(c), { ...c, controller: p }, { me: p, choosers: ch, forced: true, castFree: env.castFree }); move(c.iid, 'graveyard'); env.did.push(...did); } env.did.push(`makes ${seatName(p)} play ${nameTag(c)}`); });
+fx(/^look at target opponent's hand and choose a card from it\. you control that player until ~ finishes resolving\. the player plays that card if able\. while doing so, .+$/, async (m, env) => { const [p] = await playerTarget(env, 'target opponent'); if (!p) return; const c = await pickOne(env, cardsIn(p, 'hand'), `${seatName(p)} plays which card?`, { aiScore: (x) => (isKind(x, /Instant|Sorcery/) ? 3 : isLandFace_(x) ? 0 : -cardValue(x)) }); if (!c) return env.did.push('that hand is empty'); if (isLandFace_(c)) { if (G.s.active === p && ((G.s.ts[p] || {}).landsPlayed || 0) < 1) { toBattlefield(c.iid, p); env.did.push(`${who(p)} ${s_(p, 'play')} ${nameTag(c)}`); } else env.did.push(`${nameTag(c)} can't be played now`); return; } const cost = DB[c.def].faces[0].manaCost || DB[c.def].manaCost || '{0}'; const ch = { ...env.choosers, [p]: env.choosers[env.me] }; if (!(await T.payMana(p, cost, cardName(c)))) return env.did.push(`${seatName(p)} can't pay for ${nameTag(c)}`); if (isPermanentCard(DB[c.def])) toBattlefield(c.iid, p); else { const did = await resolveEffects(spellText(c), { ...c, controller: p }, { me: p, choosers: ch, forced: true, castFree: env.castFree, ...asCopy(c) }); move(c.iid, 'graveyard'); env.did.push(...did); } env.did.push(`makes ${seatName(p)} play ${nameTag(c)}`); });
 fx(/^put up to (three|two|\w+) target cards from an opponent's graveyard on top of their library in any order$/, async (m, env) => { const os = opponents(env.me).filter((o) => cardsIn(o, 'graveyard').length); if (!os.length) return env.did.push('has no cards to choose'); const o = os[await pickFrom(env, os.map(seatName), 'Whose graveyard?')]; const ids = await env.choosers[env.me].pickCards({ prompt: `Put up to ${m[1]} cards on top of ${seatPoss(o)} library`, cards: cardsIn(o, 'graveyard').map((c) => c.iid), min: 0, max: n(m[1]), purpose: 'opp-top', src: env.src, aiScore: (c) => (isLandFace_(c) ? 3 : 2 - cardValue(c)) }); for (const i of ids) move(i, 'library'); env.did.push(`puts ${listTags(ids)} on top of ${seatPoss(o)} library`); });
 fx(/^(?:if it was kicked, )?reveal the top (\w+) cards of your library\. you may put a card that shares a creature type with it from among them into your hand\. put the rest on the bottom of your library in a random order$/, async (m, env) => { const me = card(env.src.iid) || env.src; if (/^if/.test(m[0]) && !(env.kicked || me.kicked)) return env.did.push("wasn't kicked"); const ids = libTop(env.me, n(m[1])).slice(), all = hasKw(me, 'changeling') || /every creature type|party creature types/i.test(oracle(me)); const mine = (typeLine(me).split('—')[1] || '').trim().split(/\s+/); const c = await pickOne(env, ids.map((i) => card(i)).filter((x) => { const t = (frontTL(x).split('—')[1] || '').trim().split(/\s+/); return /Creature|Kindred|Tribal/.test(frontTL(x)) && (all || t.some((q) => mine.includes(q)) || /Changeling/.test(DB[x.def].faces[0].oracle || '')); }), 'Take a card that shares a creature type', { may: true }); if (c) move(c.iid, 'hand'); toBottom(ids.filter((i) => !c || i !== c.iid)); env.did.push(c ? `takes ${nameTag(c)}` : 'takes nothing'); });
 fx(/^for each opponent, put an? ([a-z]+) counter on up to one target creature that player controls without an? \1 counter on it\. each of those creatures has "(.+?)"? for as long as it has an? \1 counter on it$/, async (m, env) => { const q = env.sentence.match(/has "(.+?)"? for as long/i)[1], got = []; for (const o of opponents(env.me).filter(inGame)) { const c = await pickOne(env, cardsIn(o, 'battlefield').filter((x) => isCreature(x) && !((x.counters || {})[m[1]] > 0) && canTarget(x, env.me, env.src)), `Put an ${m[1]} counter on a creature ${seatName(o)} controls`, { may: true }); if (c) { addCounters(c, m[1], 1); giveText(c, q); got.push(c); } } env.did.push(`marks ${listTags(got)}`); });
@@ -31946,7 +31984,7 @@ fx(/^any player may (sacrifice a land of their choice|discard three cards|exile 
 fx(/^put ~ on top of its owner's library$/, async (m, env) => { const c = card(env.src.iid); if (c && c.zone !== 'library') { move(c.iid, 'library'); env.did.push('goes on top of the library'); } });
 fx(/^~ assigns no combat damage this turn$/, async (m, env) => { const c = card(env.src.iid); if (c) c.noCombatDamageTurn = G.s.turn; env.did.push('assigns no combat damage this turn'); });
 fx(/^activate no more times each turn than .+$/, async (m, env) => { env.did.handled = true; });
-on(/^an opponent chooses one —\s*((?:•[^•]+)+)$/, async (m, env) => { const raw = env.fullText && /•/.test(env.fullText) ? env.fullText.slice(env.fullText.indexOf('•')) : m[1]; const modes = raw.split('•').map((x) => x.trim()).filter(Boolean); const o = await chooseOpponent(env); const k = await pickFrom(env, modes, `Choose one for ${seatName(env.me)}`, () => { const v = modes.map((x) => modeValue(x, env)); return v.indexOf(Math.min(...v)); }, o); env.did.push(`${seatName(o)} ${s_(o, 'choose')}: ${modes[k]}`); await runText(modes[k], env); }, { first: true, preModal: true });
+on(/^an opponent chooses one —\s*((?:•[^•]+)+)$/, async (m, env) => { const raw = env.fullText && /•/.test(env.fullText) ? env.fullText.slice(env.fullText.indexOf('•')) : m[1]; const modes = raw.split('•').map((x) => x.trim()).filter(Boolean); const o = await chooseOpponent(env); const k = await pickFrom(env, modes, `Choose one for ${seatName(env.me)}`, () => { const v = modes.map((x) => modeValue(x, env)); return v.indexOf(Math.min(...v)); }, o); await faceDilemma(env, o, 1); env.did.push(`${seatName(o)} ${s_(o, 'choose')}: ${modes[k]}`); await runText(modes[k], env); }, { first: true, preModal: true });
 fx(/^you draw (three|\w+) cards at the beginning of the next turn's upkeep$/, async (m, env) => { G.s.delayed.push({ at: 'nextUpkeep', after: G.s.turn, pid: env.me, n: n(m[1]), why: cardName(env.src) }); env.did.push(`will draw ${m[1]} at the next upkeep`); });
 fx(/^exile all cards from your hand face down(?:\. if you do, put all other cards you own exiled with ~ into your hand)?$/, async (m, env) => { const old = exiledWithMe(env).filter((c) => c.owner === env.me).map((c) => c.iid); const h = cardsIn(env.me, 'hand').map((c) => c.iid); if (/if you do/.test(m[0]) && isAI(env.me) && old.length <= h.length) return env.did.push('keeps its hand'); for (const i of h) { move(i, 'exile'); Object.assign(card(i), { faceDown: true, exiledWithSrc: env.src.iid, hiddenExile: env.me }); } if (/if you do/.test(m[0])) for (const i of old) { card(i).faceDown = false; move(i, 'hand'); } env.did.push(`exiles ${h.length} cards from hand face down${/if you do/.test(m[0]) ? ` and takes ${old.length} back` : ''}`); });
 fx(/^return all cards you own exiled with ~ to your hand(, then draw a card)?$/, async (m, env) => { const cs = exiledWithMe(env).filter((c) => c.owner === env.me); for (const c of cs) { c.faceDown = false; move(c.iid, 'hand'); } if (m[1]) draw(env.me, 1, true); env.did.push(`takes ${cs.length} card${cs.length === 1 ? '' : 's'} back${m[1] ? ' and draws one' : ''}`); });

@@ -98,6 +98,7 @@ export function queueEvent(ev) {
   if (ev.type === 'dieRolled' && G.s && G.s.ts && G.s.ts[ev.pid]) (G.s.ts[ev.pid].rolled = G.s.ts[ev.pid].rolled || []).push(ev.result);
   if (ev.type === 'dealsDamagePlayer') noteHurt(ev.iid, ev.player);
   if (ev.type === 'dealsDamage' && G.s && G.s.cards[ev.iid] && ev.amount > 0) G.s.cards[ev.iid].dealtDamage = true; // "as long as it hasn't dealt damage yet"
+  if (ev.type === 'dilemma' && G.s && G.s.ts && G.s.ts[ev.pid]) G.s.ts[ev.pid].dilemmas = (G.s.ts[ev.pid].dilemmas || 0) + 1; // Captain Benjamin Sisko, The Caretaker
   if (ev.type === 'crime' && G.s && G.s.ts && G.s.ts[ev.pid]) G.s.ts[ev.pid].crime = true; // "if you've committed a crime this turn"
   if (G.s && eventHooks.length) for (const f of eventHooks) f(ev);
   if (G.s && G.s.phase === 'play') eventQueue.push({ ...ev, turn: G.s.turn });

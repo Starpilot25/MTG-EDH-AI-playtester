@@ -18,11 +18,11 @@ import { tapPerm } from './state.js';
 import {
   activationConds, activationTiming, usedUp, resolveEffects, spellText, etbText, costOf, attachAura, attachTo, activatedAbilities, zoneAbilities, Cancelled,
   matchesFilter, matchesAny, analyze, modeValue, stripName, spellFilterOk, counterHasTarget,
-  isModified, legalTargets, aimFits, predictTargets, enterAsCopy, attachLooseAuras, evalCond, canTarget,
+  isModified, legalTargets, aimFits, predictTargets, pickModes, mustChooseMode, enterAsCopy, attachLooseAuras, evalCond, canTarget,
 } from './effects.js';
 import { costDelta, costPips, costWord, countPhrase, repl } from './statics.js';
 import { helpers } from './rules.js';
-import { fire, settle, resolveCastSelfNow, T } from './triggers.js';
+import { fire, settle, resolveCastSelfNow, resolveDilemmasNow, T } from './triggers.js';
 import { seats, opponents, isAI, multiplayer, allBattlefields, seatName, inGame } from './state.js';
 import { oldSetOf } from './oldsets.js';
 import { nameLockedAbility, nameSpellTax, nameSpellBanned, nameLandBanned } from './rules.js';
@@ -1819,6 +1819,13 @@ async function castSpellInner(pid, iid, opt, env) {
     const lz = s.players[c.owner].zones.library;
     if (lz.includes(iid)) s.players[c.owner].zones.library = lz.filter((i) => i !== iid);
   }
+  // modes are chosen as the spell is cast (escalate, spree and friends did it above, because they change the cost)
+  if (opt.mode !== 'faceDown' && !isPermanentCard({ faces: [f] })) {
+    const stext = spellText({ ...c, face: fIdx });
+    if (!info.modes) info.modes = await pickModes(stext, { ...c, face: fIdx }, ctxFor(pid, env, { kicked: info.kicked, x: info.x, gift: info.gift, bargained: info.bargained, teamwork: !!info.teamwork, additionalPaid: info.additionalPaid, castFrom: fromZone, castMode: opt.mode }));
+    info.dilemma = info.modes ? info.modes.length : mustChooseMode(stext) ? 1 : 0;
+  }
+  c.modesPicked = info.modes && info.modes.length ? info.modes : null;
   c.spentFrom = env.free || opt.free ? {} : G.s.lastPayFrom || {};
   c.spentColors = env.free || opt.free ? {} : spentByColor(f.manaCost || '', G.s.lastPayOptions || [], f.oracle);
   c.colorsSpent = env.free || opt.free ? 0 : colorsSpentBy(f.manaCost || '', G.s.lastPayOptions || []);
@@ -1828,11 +1835,13 @@ async function castSpellInner(pid, iid, opt, env) {
   // a spell cast while another is still waiting in this slot (Sunbird's Invocation casting a card while the spell that
   // triggered it is on the stack): put the outer one back when this one is done, or its response window loses track of it
   const outerSlot = s[stackSlot] && s[stackSlot].iid !== iid && !s[stackSlot].ability ? s[stackSlot] : null;
-  s[stackSlot] = { iid, by: pid, face: fIdx };
+  s[stackSlot] = { iid, by: pid, face: fIdx, ...(info.modes ? { modes: info.modes } : {}) };
+  if (info.dilemma) fire({ type: 'dilemma', pid, n: info.dilemma });
   fire({ type: 'castSelf', iid, controller: pid });
   fire({ type: 'cast', iid, def: c.def, controller: pid });
   env.render();
   await settle();
+  await resolveDilemmasNow();
   await resolveCastSelfNow(iid); // nested cast (inside a resolving trigger): its own cast triggers still go first
   if (G.s !== s) return false;
   // a cast trigger moved the spell off the stack (Lady Loki: "exile it")
@@ -2049,7 +2058,7 @@ async function resolveCopy(pid, c, fIdx, info, env) {
   }
   // a copy's "Exile ~." (Healing Technique, the Techniques) refers to the copy, which just ceases to exist — never the original card
   const ctext = spellText({ ...c, face: fIdx }).replace(/(^|\n|\. )Exile ~\.?(?=\n|$)/g, '$1').trim();
-  const did = await resolveEffects(ctext, { ...c, face: fIdx }, ctxFor(pid, env, { kicked: info.kicked, x: info.x, modes: info.modes }));
+  const did = await resolveEffects(ctext, { ...c, face: fIdx }, ctxFor(pid, env, { kicked: info.kicked, x: info.x, modes: info.modes, noDilemma: true }));
   log(pid, `Copy of ${nameTag(c)}: ${did.join('; ') || 'resolves'}.`);
 }
 
@@ -2128,7 +2137,7 @@ async function resolveSpell(pid, c, opt, info, env) {
   const f = d.faces[fIdx] || d.faces[0];
   const ch = env.choosers[pid];
   const ctx = ctxFor(pid, env, {
-    kicked: info.kicked, x: info.x, modes: info.modes, entwined: info.entwined, gift: info.gift, bargained: info.bargained, teamwork: !!info.teamwork,
+    kicked: info.kicked, x: info.x, modes: info.modes, noDilemma: !!info.dilemma, entwined: info.entwined, gift: info.gift, bargained: info.bargained, teamwork: !!info.teamwork,
     additionalPaid: info.additionalPaid, castFrom: c.castFrom, castMode: opt.mode,
   });
   // the gift goes to the opponent first
@@ -3264,15 +3273,17 @@ export async function activateAbility(pid, c, ab, env) {
       { const lo = (s.leori || {})[pid]; if (lo && lo.turn === s.turn && (typeLine(c).split('—')[1] || '').includes(lo.type)) copiers.push('Leori'); }
       // Repeated Reverberation: "…or activate a loyalty ability this turn, copy that spell or ability twice"
       { const k = (s.copyNext || []).findIndex((e) => e.pid === pid && e.turn === s.turn && e.loyalty); if (k >= 0) { for (let i = 0; i < (s.copyNext[k].n || 1); i++) copiers.push('Repeated Reverberation'); s.copyNext.splice(k, 1); } }
+      const modes = await pickModes(ab.text, c, ctx({ x })), picked = modes ? { modes, noDilemma: true } : {};
+      if (modes && modes.length) await T.dilemmaNow(pid, modes.length);
       if (await announceAbility(pid, c, ab.text, env)) return true;
       let did;
       try {
-        did = await resolveEffects(ab.text, c, ctx({ x }));
+        did = await resolveEffects(ab.text, c, ctx({ x, ...picked }));
       } finally {
         if (env.choosers[pid] && env.choosers[pid].plan) env.choosers[pid].plan = null;
       }
       log(pid, `${nameTag(c)}: ${did.join('; ') || (did.handled || did.skipped || /up to (?:one|two|three|x) /i.test(ab.text) ? 'nothing happens' : '<i>' + esc(ab.text.slice(0, 90)) + '</i> — apply by hand')}.`);
-      await copyAbility(pid, ab.text, c, ctx({ x }), copiers); // loyalty abilities aren't mana abilities either
+      await copyAbility(pid, ab.text, c, ctx({ x, ...picked, noDilemma: true }), copiers); // loyalty abilities aren't mana abilities either
       return true;
     }
     case 'equip':
@@ -3613,23 +3624,28 @@ for (const cond of activationConds(ab.raw || ab.text)) if (evalCond(cond.replace
   if (G.s !== s) return true;
   const copiers = abilityCopiers(pid, c);
   const abText = ab.text.replace(/Activate only (?:as a sorcery|once each turn|during your upkeep)[^.]*\.?/gi, '').trim();
-  s.lastAbility = { text: abText, src: srcSnap, pid, x };
+  // its modes are chosen now, before anyone can respond
+  const modes = await pickModes(abText, srcSnap, ctx({ x }));
+  if (modes && modes.length) await T.dilemmaNow(pid, modes.length);
+  if (G.s !== s) return true;
+  s.lastAbility = { text: abText, src: srcSnap, pid, x, modes };
+  const picked = modes ? { modes, noDilemma: true } : {};
   if (await announceAbility(pid, srcSnap, abText, env)) return true;
   if (env.render) env.render(); // show the costs as paid (the source tapped, mana spent) while the ability resolves
   // copies made while it's on the stack (Rings of Brighthearth, Kurkesh, Lithoform Engine…) resolve first
   const extra = await activationCopies(pid, srcSnap, ab, abText, lifeCost);
   for (let k = 0; k < extra; k++) {
-    const again = await resolveEffects(abText, srcSnap, ctx({ x }));
+    const again = await resolveEffects(abText, srcSnap, ctx({ x, ...picked, noDilemma: true }));
     log(pid, `Copy of ${nameTag(srcSnap)}'s ability: ${again.join('; ') || 'resolves'}.`);
   }
   let did;
   try {
-    did = await resolveEffects(abText, srcSnap, ctx({ x }));
+    did = await resolveEffects(abText, srcSnap, ctx({ x, ...picked }));
   } finally {
     if (env.choosers[pid] && env.choosers[pid].plan) env.choosers[pid].plan = null;
   }
   log(pid, did.length ? `${nameTag(srcSnap)}: ${did.join('; ')}.` : did.handled || did.skipped ? `${nameTag(srcSnap)}: nothing happens.` : `Apply “${esc(ab.text.slice(0, 90))}” by hand.`);
-  await copyAbility(pid, ab.text.replace(/Activate only (?:as a sorcery|once each turn|during your upkeep)[^.]*\.?/gi, '').trim(), srcSnap, ctx({ x }), copiers);
+  await copyAbility(pid, ab.text.replace(/Activate only (?:as a sorcery|once each turn|during your upkeep)[^.]*\.?/gi, '').trim(), srcSnap, ctx({ x, ...picked, noDilemma: true }), copiers);
   return true;
 }
 
