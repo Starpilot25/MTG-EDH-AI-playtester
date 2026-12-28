@@ -539,6 +539,16 @@ const RESET = ['plotSaid', 'copyWorn', 'crewSaidTurn', 'hitMarks', 'devoured', '
  * Move a card between zones (possibly across controllers' battlefields).
  * opts: {to:'top'|'bottom'|index, x, y, controller, tapped, faceDown, silent, cause}
  */
+// Creatures and planeswalkers that just left the table, and how: the screen shows a rare animation for some of them (moments.js).
+// Nothing in the rules reads this. `on` is only set by the app; `how` is set around the move by whatever caused it.
+export const farewell = { on: false, how: '', list: [] };
+const because = (how, fn) => { const was = farewell.how; farewell.how = was || how; try { return fn(); } finally { farewell.how = was; } };
+function sayFarewell(c, zone, ctl) {
+  const how = farewell.how || (zone === 'exile' ? 'exile' : '');
+  if (!how || c.faceDown || c.phasedOut || !(isCreature(c) || isType(c, 'Planeswalker'))) return;
+  // (a creature shrunk by -X/-X has lost its power as well: go by the size printed on the card)
+  if (farewell.list.length < 200) farewell.list.push({ how, iid: c.iid, def: c.def, face: c.face || 0, name: cardName(c), ctl, power: isCreature(c) ? Math.max(power(c), how === 'shrink' ? parseInt((face(c) || {}).power, 10) || 0 : 0) : 0, commander: !!c.isCommander, walker: isType(c, 'Planeswalker'), colors: colorsOf(c).join('') });
+}
 export function move(iid, zone, opts = {}) {
   const s = G.s;
   const c = s.cards[iid];
@@ -702,6 +712,7 @@ export function move(iid, zone, opts = {}) {
       delete x.playWhileCtl;
       x.mayPlay = null;
     }
+  if (farewell.on && fromZone === 'battlefield' && (requested === 'graveyard' || requested === 'exile')) sayFarewell(c, requested, fromCtl);
   // remove from old zone
   if (fromZone) {
     const arr = s.players[fromCtl].zones[fromZone];
@@ -1738,7 +1749,7 @@ export function cleanupDamage() {
 export function destroy(iid, opts = {}) {
   const c = card(iid);
   if (!c || c.zone !== 'battlefield') return false;
-  if (hasKw(c, 'indestructible') && !opts.ignoreIndestructible) return false;
+  if (hasKw(c, 'indestructible') && !opts.ignoreIndestructible) { if (farewell.on && !farewell.how) because('indestructible', () => sayFarewell(c, '', c.controller)); return false; }
   if ((c.counters || {}).shield) {
     c.counters.shield--;
     if (!c.counters.shield) delete c.counters.shield;
@@ -1768,7 +1779,7 @@ export function destroy(iid, opts = {}) {
     return false;
   }
   const was = { controller: c.controller, creature: isCreature(c), def: c.def };
-  move(iid, 'graveyard');
+  because('destroy', () => move(iid, 'graveyard'));
   // Karmic Justice: "Whenever a spell or ability an opponent controls destroys a noncreature permanent you control"
   if (G.s.effectCtl) queueEvent({ type: 'destroyed', iid, controller: was.controller, by: G.s.effectCtl, noncreature: !was.creature, def: was.def });
   return true;
@@ -1791,7 +1802,7 @@ export function sacrifice(iid) {
   G.s.sacDefs = G.s.sacDefs && G.s.sacDefs.turn === G.s.turn ? G.s.sacDefs : { turn: G.s.turn }; (G.s.sacDefs[c.controller] = G.s.sacDefs[c.controller] || []).push(c.def);
   if (G.s.ts && G.s.ts[c.controller]) G.s.ts[c.controller].sacrificed = (G.s.ts[c.controller].sacrificed || 0) + 1;
   if (G.s.ts && G.s.ts[c.controller] && !c.token) G.s.ts[c.controller].ntSac = true; // Evendo Brushrazer
-  move(iid, 'graveyard');
+  because('sacrifice', () => move(iid, 'graveyard'));
   return true;
 }
 
@@ -2002,10 +2013,10 @@ export function stateBased() {
         continue;
       }
       if (zero) {
-        move(c.iid, 'graveyard');
+        because(pw ? 'loyalty' : 'shrink', () => move(c.iid, 'graveyard'));
         log(c.controller, `${name} ${pw ? 'runs out of loyalty' : 'dies'}.`);
         changed = true;
-      } else if (destroy(c.iid)) {
+      } else if (because(c.deathtouched && (c.damage || 0) < toughness(c) ? 'deathtouch' : 'damage', () => destroy(c.iid))) {
         const gone = card(c.iid);
         log(c.controller, `${name} ${gone && gone.zone === 'exile' ? 'is exiled instead of dying' : 'dies'}${c.isCommander ? ' (to the command zone)' : ''}.`);
         changed = true;

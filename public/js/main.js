@@ -611,8 +611,8 @@ function initSetup() {
   $('#set-theme').value = currentTheme();
   $('#set-theme').addEventListener('change', (e) => setTheme(e.target.value));
   $('#set-cmdzone').value = st.commanderZone ?? 'ask';
-  // the knockout animation and its sound: the same two switches on the setup screen and in the game menu
-  for (const [key, ids] of [['on', ['#set-knockout', '#gm-knockout']], ['sound', ['#set-knocksound', '#gm-knocksound']]]) {
+  // the knockout and creature animations and their sound: the same switches on the setup screen and in the game menu
+  for (const [key, ids] of [['on', ['#set-knockout', '#gm-knockout']], ['creatures', ['#set-creaturefx', '#gm-creaturefx']], ['sound', ['#set-knocksound', '#gm-knocksound']]]) {
     for (const id of ids) {
       $(id).checked = knockoutSettings()[key];
       $(id).addEventListener('change', (e) => { setKnockout({ [key]: e.target.checked }); for (const o of ids) $(o).checked = e.target.checked; });

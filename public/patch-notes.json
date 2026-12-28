@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.459",
+    "title": "A rare treat",
+    "notes": [
+      "Something rare can happen when a big creature, a commander or a planeswalker leaves the table. Keep an eye out.",
+      "Don't want surprises? Turn off \"Creature animations (rare)\" on the setup screen or in the game menu.",
+      "\"Knockout sound\" is now called \"Animation sound\" and covers both. It still starts off."
+    ]
+  },
+  {
     "version": "1.3.458",
     "title": "Knockouts",
     "notes": [

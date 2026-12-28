@@ -4,6 +4,7 @@ import { reportHtml, reportText, wireChart, recordResult } from './report.js';
 import { openProblem, openFind, renderTodo, todoClick } from './tabletools.js';
 import { applyTheme, themeDoc, decorate } from './theme.js';
 import { watchKnockouts, knockoutDone } from './knockout.js';
+import { watchMoments } from './moments.js';
 import { blockCapacity, minBlockers, maxBlockers } from './blockrules.js';
 import { DB, searchTokens, imageHooks, forgetCachedCard } from './data.js';
 // A card picture that doesn't load (the saved address went stale, e.g. Scryfall replaced the scan): try once more through
@@ -323,6 +324,7 @@ export function render() {
   showRingNotes();
   renderStackView();
   watchKnockouts(G.s);
+  watchMoments(G.s);
 }
 
 // "your Grizzly Bears", "you", "a card in your graveyard" — what a spell or ability on the stack is aimed at
