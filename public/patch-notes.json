@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.458",
+    "title": "Knockouts",
+    "notes": [
+      "When a player is knocked out, a short 3D bowling scene now plays over the table. There are four, and which one you get depends on how they went: damage, commander damage, poison or an empty library.",
+      "It matches whichever look you use. Click it, or press Enter, Space or Esc, to skip it. The AI waits until it's over, so you don't miss any plays.",
+      "Don't want it? Turn off \"Knockout animation\" on the setup screen or in the game menu. Sound has its own switch and starts off.",
+      "Two new looks: Retro Alley, a 50s bowling alley, and Cosmic Bowling, the same alley under blacklight. Your life total is a bowling ball, poison is a rack of ten pins, and the turn steps are a score sheet."
+    ]
+  },
+  {
     "version": "1.3.457",
     "title": "Clones and more card fixes",
     "notes": [

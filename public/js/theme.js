@@ -5,7 +5,7 @@ import { G } from './state.js';
 import { DB } from './data.js';
 
 const KEY = 'edhpt:theme';
-export const THEMES = ['broadcast', 'spellbook', 'arcade', 'desk', 'pizza', 'meadow', 'refinery', 'glass', 'classic'];
+export const THEMES = ['broadcast', 'spellbook', 'arcade', 'desk', 'pizza', 'meadow', 'refinery', 'glass', 'bowling', 'cosmic', 'classic'];
 
 export function currentTheme() {
   try {

@@ -9,6 +9,7 @@ import { loadDungeons } from './dungeon.js';
 import { voiceSupported, speak, stopSpeaking } from './voice.js';
 import { run, aiMulligans, mulligan, bottomCount, startPlay } from './game.js';
 import { currentTheme } from './theme.js';
+import { knockoutSettings, setKnockout } from './knockout.js';
 import { strengthOf, winChance, pickOpponents } from './strength.js';
 import { recordFor } from './report.js';
 import { initLibrary, renderLibrary, libraryHidden } from './library.js';
@@ -610,6 +611,13 @@ function initSetup() {
   $('#set-theme').value = currentTheme();
   $('#set-theme').addEventListener('change', (e) => setTheme(e.target.value));
   $('#set-cmdzone').value = st.commanderZone ?? 'ask';
+  // the knockout animation and its sound: the same two switches on the setup screen and in the game menu
+  for (const [key, ids] of [['on', ['#set-knockout', '#gm-knockout']], ['sound', ['#set-knocksound', '#gm-knocksound']]]) {
+    for (const id of ids) {
+      $(id).checked = knockoutSettings()[key];
+      $(id).addEventListener('change', (e) => { setKnockout({ [key]: e.target.checked }); for (const o of ids) $(o).checked = e.target.checked; });
+    }
+  }
   $('#set-dorks').value = st.dorks ?? 'last';
   $('#set-life').value = st.startingLife ?? 40;
   $('#start').addEventListener('click', () => {

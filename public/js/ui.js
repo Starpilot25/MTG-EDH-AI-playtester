@@ -3,6 +3,7 @@ import { countHook } from './state.js';
 import { reportHtml, reportText, wireChart, recordResult } from './report.js';
 import { openProblem, openFind, renderTodo, todoClick } from './tabletools.js';
 import { applyTheme, themeDoc, decorate } from './theme.js';
+import { watchKnockouts, knockoutDone } from './knockout.js';
 import { blockCapacity, minBlockers, maxBlockers } from './blockrules.js';
 import { DB, searchTokens, imageHooks, forgetCachedCard } from './data.js';
 // A card picture that doesn't load (the saved address went stale, e.g. Scryfall replaced the scan): try once more through
@@ -321,6 +322,7 @@ export function render() {
   showStealNotes();
   showRingNotes();
   renderStackView();
+  watchKnockouts(G.s);
 }
 
 // "your Grizzly Bears", "you", "a card in your graveyard" — what a spell or ability on the stack is aimed at
@@ -1313,7 +1315,7 @@ function renderBanner() {
   const s = G.s;
   const el = $('#banner');
   let html = '';
-  if (recordResult(s) && s.winner) setTimeout(() => { if (G.s === s && !$('#dialog .dlg')) openReport(); }, 1600);
+  if (recordResult(s) && s.winner) setTimeout(async () => { await knockoutDone(); if (G.s === s && !$('#dialog .dlg')) openReport(); }, 1600);
   const over = s.winner && !s.continueAfterWin;
   if (over && multiplayer()) {
     // pods: you win, you're out (the AIs can play on), or an AI won the table
@@ -1487,7 +1489,7 @@ function setPreview(iid, defId, faceIdx = 0) {
 
 // ------------------------------------------------------------ hooks for the game loop
 hooks.render = render;
-hooks.wait = (ms) => new Promise((r) => setTimeout(r, ms));
+hooks.wait = (ms) => new Promise((r) => setTimeout(r, ms)).then(knockoutDone);
 hooks.respond = (iid) => {
   setPreview(iid, null);
   if (!G.settings.pauseOnAiSpells) return new Promise((r) => setTimeout(() => r('resolve'), Math.max(500, G.settings.aiSpeed)));
