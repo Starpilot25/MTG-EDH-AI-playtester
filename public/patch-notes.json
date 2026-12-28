@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.461",
+    "title": "Dragonstorm repairs",
+    "notes": [
+      "Breaching Dragonstorm works again: it digs for a spell to cast for free, and stays on the battlefield until a Dragon shows up.",
+      "Fasting gets its hunger counters, and Rayne, Academy Chancellor draws her card."
+    ]
+  },
+  {
     "version": "1.3.460",
     "title": "Big moments",
     "notes": [

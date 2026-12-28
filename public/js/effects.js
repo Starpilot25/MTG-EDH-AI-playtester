@@ -27065,7 +27065,7 @@ on(/^(?:until (?:the end of your next turn|end of turn|your next end step),? )?(
 // Nico Minoru, Q, Wanda's Vision, Sarevok's Tome, Breaching Dragonstorm, Plargg, Treasure Keeper, Territorial Bruntar:
 // "Exile/Reveal cards from the top of your library until you exile/reveal a [kind] card [with mana value N or less]. You may cast that card
 //  without paying its mana cost [if that spell's mana value is N or less] / this turn. [Put the rest on the bottom of your library in a random order.]"
-on(/^(exile|reveal) cards from the top of your library until you (?:exile|reveal) an? ([a-z, ]+?) card(?: with mana value (\d+) or less)?\. you may cast (?:that card|it) (without paying its mana cost(?: if (?:that|the) spell's mana value is (\d+) or less)?|this turn)(?:\. (?:then )?put (?:all|the) (?:other )?(?:cards )?(?:revealed|exiled)(?: cards)?(?: this way)?(?: that weren't cast(?: this way)?)? on the bottom of your library in a random order)?$/, async (m, env) => {
+on(/^(exile|reveal) cards from the top of your library until you (?:exile|reveal) an? ([a-z, ]+?) card(?: with mana value (\d+) or less)?\. you may cast (?:that card|it) (without paying its mana cost(?: if (?:that|the) spell's mana value is (\d+) or less)?|this turn)(?:\. (?:then )?put (?:all|the) (?:other )?(?:cards )?(?:revealed|exiled)(?: cards)?(?: this way)?(?: that weren't cast(?: this way)?)? on the bottom of your library in a random order|\. if you don't(?: cast (?:it|that card)(?: this way)?)?, put (?:it|that card) into your hand)?$/, async (m, env) => {
   const words = m[2].split(/,\s*/);
   const okKind = (c) => words.every((w) => (w.startsWith('non') ? !matchesAny(c, w.slice(3)) : matchesAny(c, w)));
   const lib = zoneOf(env.me, 'library');
@@ -27085,6 +27085,7 @@ on(/^(exile|reveal) cards from the top of your library until you (?:exile|reveal
       if (!m[5] || (DB[hc.def].cmc || 0) <= +m[5]) await castOneFree(env, [hit], { prompt: `Cast ${cardName(hc)} without paying its mana cost?` });
     } else grantPlay([hit], env.me, { until: G.s.turn, castOnly: true });
   }
+  if (/into your hand$/.test(m[0])) { if (hit && card(hit) && card(hit).zone === 'exile') { move(hit, 'hand'); env.did.push(`puts ${nameTag(card(hit))} into ${possOf(env.me)} hand`); } return; } // Breaching Dragonstorm: too big, or you'd rather keep it
   const bottom = /on the bottom/.test(m[0]) || m[1] === 'reveal';
   if (bottom) seen.filter((i) => card(i) && card(i).zone === 'exile' && !(i === hit && card(i).mayPlay === env.me)).sort(() => Math.random() - 0.5).forEach((i) => move(i, 'library', { to: 'bottom' }));
 }, { first: true, multi: true });
@@ -35181,6 +35182,8 @@ fx(/^(.+?) gains? protection from the card type of your choice until end of turn
 // "Then destroy all other creatures if its power is exactly 20" (Amalia): an "if" at the end that has nothing to do with a target
 // is checked before anything happens. Conditions about "it" on a sentence with a target (or an attached creature) are read there.
 on(/^(.+?) if ((?!able\b)[^,.]+)$/, async (m, env) => {
+  // one sentence only (the "if" says nothing about the ones before it), and not a question about a card that the sentence itself finds or casts
+  if (/\. /.test(m[1]) || /\b(?:that|the) (?:spell|card)(?:'s)?\b/.test(m[2]) || (/\b(?:cast|play) (?:it|that card|the exiled card|them)\b/.test(m[1]) && /^(?:it|its|it's)\b/.test(m[2]))) return 'pass';
   if (/\b(?:as|only|even|and|or) $/.test(m[1] + ' ') || /\b(?:if|except)\b/.test(m[1] + m[2]) || /^counter\b/.test(m[1])) return 'pass';
   if (/\b(?:target|equipped|enchanted|chosen|token|them|those|each)\b/.test(m[1]) && /^(?:it|its|it's|he|she|his|her|they|their|that)\b/.test(m[2])) return 'pass';
   const v = evalCond(m[2], env);

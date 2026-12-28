@@ -126,3 +126,24 @@ test('The Ur-Dragon and The Ur-Sphinx make other spells cheaper, never themselve
     assert.equal(T.ST.costDelta('p', u, zone), 0, `${boss} itself, ${zone}`); assert.equal(T.ST.costDelta('p', d, 'hand'), -1, `${other}, ${zone}`); assert.equal(T.ST.costDelta('p', bear, 'hand'), 0);
   }
 });
+test('Breaching Dragonstorm: cast what you find, or put that card (never the enchantment) into your hand', async () => {
+  const play = async (take, ...top) => {
+    T.fresh({ active: 'p' }); for (const n of ['Swamp', ...top.reverse()]) T.put(n, 'p', 'library'); T.put('Hill Giant', 'ai');
+    const ch = T.TR.T.choosers.p, was = ch.pickCards; ch.pickCards = async (r) => (r.purpose === 'castFree' && !take ? [] : r.cards.slice(0, 1));
+    try { await T.castFree('p', T.put('Breaching Dragonstorm', 'p', 'hand')); } finally { ch.pickCards = was; }
+    return ['battlefield', 'hand', 'exile'].map((z) => T.names('p', z).join('+')).join(' | ');
+  };
+  assert.equal(await play(true, 'Forest', 'Mountain', 'Grizzly Bears'), 'Breaching Dragonstorm+Grizzly Bears |  | Forest+Mountain');
+  assert.equal(await play(false, 'Forest', 'Grizzly Bears'), 'Breaching Dragonstorm | Grizzly Bears | Forest', 'you may keep it');
+  assert.equal(await play(true, 'Forest', 'Draco'), 'Breaching Dragonstorm | Draco | Forest', 'mana value 16 is too much');
+  assert.equal(await play(true, 'Counterspell'), 'Breaching Dragonstorm | Counterspell | ', 'nothing to counter');
+  assert.equal(await play(true), 'Breaching Dragonstorm |  | Swamp', 'only lands');
+  assert.equal(await play(true, 'Shivan Dragon'), 'Shivan Dragon | Breaching Dragonstorm | ', 'a Dragon sends it back to hand');
+});
+test('an "if" at the very end belongs to its own sentence only', async () => {
+  T.fresh({ active: 'p' }); const f = T.put('Fasting', 'p'), go = () => T.resolve('put a hunger counter on ~. then destroy ~ if it has five or more hunger counters on it', f);
+  await go(); assert.equal(T.card(f).counters.hunger, 1); for (let i = 0; i < 3; i++) await go(); assert.equal(T.card(f).zone, 'battlefield'); await go(); assert.deepEqual(T.names('p', 'graveyard'), ['Fasting']);
+  T.fresh({ active: 'p', library: 5 }); const r = T.put('Rayne, Academy Chancellor', 'p'), draw = () => T.resolve('draw a card. you may draw an additional card if ~ is enchanted', r);
+  await draw(); assert.equal(T.count('p', 'hand'), 1);
+  const a = T.put('Pacifism', 'p'); a.attachedTo = r.iid; T.G.s.bfv++; await draw(); assert.equal(T.count('p', 'hand'), 3);
+});
