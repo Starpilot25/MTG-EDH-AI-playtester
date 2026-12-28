@@ -803,7 +803,7 @@ export function parseSpellCost(line) {
   if (!c.alts.length) c.alts = [[]];
   if (c.alts.flat().some((w) => !/^[a-z][a-z'-]*$/.test(w) || /^(?:with|that|target|each|the|other|during|first|next|you|these|those|this|cast|from|of|if|a|an|face-down|it|which|instead)$/.test(w))) {
     if (!c.alts.flat().every((w) => /^[a-z][a-z'-]*$/.test(w) && (w === 'other' || !/^(?:with|that|target|each|the|during|first|next|you|these|those|this|cast|from|of|if|a|an|face-down|it|which|instead)$/.test(w)))) return null;
-    c.alts = c.alts.map((a) => a.filter((w) => w !== 'other'));
+    c.other = true; c.alts = c.alts.map((a) => a.filter((w) => w !== 'other'));
   }
   const syms = m[3].match(/\{[^}]+\}/g).map((x) => x.slice(1, -1));
   c.pips = syms.filter((x) => /^[wubrgc]$/i.test(x)).map((x) => x.toUpperCase());
@@ -834,6 +834,7 @@ export function costWord(w, d, c, tl) {
 }
 // does this cost change apply to this spell?
 function costApplies(cm, src, pid, c, fromZone, faceIdx) {
+  if (cm.other && src.iid === c.iid) return false;
   const d = DB[c.def], f = d.faces[faceIdx] || d.faces[0], tl = f.typeLine || d.faces[0].typeLine || '', from = fromZone || 'hand';
   if (cm.named) { const nm = String(src.chosenName || src.namedCard || '').toLowerCase(); if (!nm || !(d.name.toLowerCase() === nm || d.faces.some((x) => (x.name || '').toLowerCase() === nm))) return false; }
   if (cm.who === 'enchanted') { if ((src.enchantedPlayer || src.attachedPlayer) !== pid) return false; } else if (cm.who === 'mine' ? src.controller !== pid : cm.who === 'theirs' && !opponents(src.controller).includes(pid)) return false;
@@ -937,6 +938,7 @@ export function costDelta(pid, c, fromZone, faceIdx = 0) {
     // Myth Unbound: "Your commander costs {1} less to cast for each time it's been cast from the command zone this game."
     if (c.isCommander && c.owner === pid && src.controller === pid && /(?:^|\n)Your commander costs \{1\} less to cast for each time it's been cast from the command zone this game/.test((DB[src.def].faces[0] || {}).oracle || '')) delta -= (G.s.players[pid].tax || {})[c.iid] || 0;
     for (const cm of staticsOf(src).costs) {
+      if (src.iid === c.iid && (cm.other || /\bother\b/.test(cm.filter || ''))) continue; // The Ur-Dragon: "other Dragon spells", so never itself
       if (cm.alts) { if (cm.delta && costApplies(cm, src, pid, c, fromZone, faceIdx)) delta += cm.delta * costTimes(cm, src, pid, c, faceIdx); continue; }
       if (cm.who === 'mine' && src.controller !== pid) continue;
       if (cm.who === 'theirs' && src.controller === pid) continue;

@@ -370,11 +370,13 @@ export const canPlay=()=>!playing&&!noGL&&!matchMedia('(prefers-reduced-motion: 
 
 // ---------- called after every redraw: has someone just lost?
 let seen=null,was={};
+// How often a knockout gets its scene: a treat, not a routine
+export const KNOCKOUT_CHANCE=0.25;
 export function watchKnockouts(state){
  const now={};for(const pid of seats())now[pid]=!!state.players[pid].lost;
  const out=seen===state?Object.keys(now).filter(p=>now[p]&&!was[p]):[];
  seen=state;was=now;
- if(!out.length||playing||noGL||!knockoutSettings().on||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(!out.length||playing||noGL||!knockoutSettings().on||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.random()>=KNOCKOUT_CHANCE)return;
  const list=out.map((p,i)=>i?(p==='p'?'you':seatName(p)):seatNameCap(p)),why=state.players[out[0]].lost;
  const sub=(list.length>1?`${list.slice(0,-1).join(', ')} and ${list.at(-1)} are out`:`${list[0]} ${out[0]==='p'?'are':'is'} out`)+(list.length===1&&typeof why==='string'?`: ${why}`:'');
  // how they went decides the scene; two at once always share the plain strike

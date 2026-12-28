@@ -120,3 +120,9 @@ test('Double Major and Dominaria\'s Judgment', async () => {
   main(); const k = put('Krenko, Mob Boss', 'ai', 'hand'); G().stack = { iid: k.iid, by: 'ai' }; assert.deepEqual(await say('Double Major', { stackTarget: k.iid }), []); S.move(k.iid, 'battlefield'); await T.settle(); assert.equal(names().filter((n) => n === 'Krenko, Mob Boss').length, 2);
   main('1W1U'); const g = put('Grizzly Bears'); assert.deepEqual(await say("Dominaria's Judgment"), []); assert.deepEqual(g.eotGrants, ['protection from white', 'protection from blue']);
 });
+test('The Ur-Dragon and The Ur-Sphinx make other spells cheaper, never themselves', () => {
+  for (const [boss, other] of [['The Ur-Dragon', 'Shivan Dragon'], ['The Ur-Sphinx', 'Consecrated Sphinx']]) for (const zone of ['command', 'battlefield']) {
+    T.fresh({ active: 'p' }); const u = Object.assign(T.put(boss, 'p', zone), { isCommander: true }), d = T.put(other, 'p', 'hand'), bear = T.put('Grizzly Bears', 'p', 'hand');
+    assert.equal(T.ST.costDelta('p', u, zone), 0, `${boss} itself, ${zone}`); assert.equal(T.ST.costDelta('p', d, 'hand'), -1, `${other}, ${zone}`); assert.equal(T.ST.costDelta('p', bear, 'hand'), 0);
+  }
+});

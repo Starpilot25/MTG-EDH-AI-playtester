@@ -50,8 +50,8 @@ npm run ship "Title" "note 1" "note 2"                 # version bump, patch not
   - These import each other in circles: keep them last in import lists, and don't use an import while a file is loading. `rules.js` reaches later files through hooks on `G` (set in `combatcost.js`).
 - `ai.js`, `aicombat.js`: the AI. Settings: Normal, and Smarter (slower).
 - `strength.js`: deck scores ("Match my deck"). `ratings.js` is generated: don't edit it by hand.
-- `knockout.js`: the 3D bowling scene when a player loses (colours per look in `LOOKS`; needs `vendor/three.module.min.js`, loaded the first time it plays). The AI waits for it through `hooks.wait`. A new look needs an entry there, in `theme.js` and in both Look menus.
-- `moments.js`: the rare animations for big creatures, commanders, planeswalkers and board wipes. `RARE` sets how often; `farewell` in `state.js` notes how each one left. Keep them rare: at most one a game.
+- `knockout.js`: the 3D bowling scene when a player loses (one time in four: `KNOCKOUT_CHANCE`; colours per look in `LOOKS`; needs `vendor/three.module.min.js`, loaded the first time it plays). The AI waits for it through `hooks.wait`. A new look needs an entry there, in `theme.js` and in both Look menus.
+- `moments.js`: the rare animations for big creatures, commanders, planeswalkers and board wipes. `RARE` sets how often; `farewell` in `state.js` notes how each one left. Keep them rare: at most one a game. `MILESTONES` there (max speed, meld, the Ring, a dungeon, the city's blessing, the monarch) play once a game per player at most, with better odds the harder they are to reach.
 - `ui.js`, `main.js`, `builder.js`, `library.js`: screens. `data.js`: cards and precons.
 - `tests/lib.mjs`: test helpers (`fresh`, `put`, `resolve`, `card`, `settle`). Copy a recent file in `tests/cards/` as a starting point.
 

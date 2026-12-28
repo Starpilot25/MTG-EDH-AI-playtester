@@ -347,7 +347,7 @@ function renderStackView() {
   const items = [];
   const who_ = (pid) => (pid === 'p' ? 'You' : multiplayer() ? seatName(pid) : 'AI');
   const spellRow = (st, label) => {
-    const c = card(st.iid);
+    const c = onStack(st);
     if (!c) return;
     const shown = st.copyFace ? { ...c, face: st.copyFace } : c;
     const tw = targetWords(st.targets);
@@ -377,13 +377,15 @@ function canRespondNow() {
 T.aiRespondTrigger = async (hit, text) => {
   const s = G.s;
   if (aiSlaved() || s.stack || s.pstack || !card(hit.src.iid)) return false;
-  s.pstack = { iid: hit.src.iid, by: 'p', face: card(hit.src.iid).face || 0, ability: text, trigger: true };
+  s.pstack = { iid: hit.src.iid, by: 'p', face: card(hit.src.iid).face || 0, ability: text, trigger: true, src: { ...card(hit.src.iid) } };
   try {
     return await aiMaybeCounterTrigger(card(hit.src.iid), text, hooks);
   } finally {
     if (G.s === s) s.pstack = null;
   }
 };
+// what a spell or ability on the stack came from, even when that was a token that's gone by now
+const onStack = (slot) => card(slot.iid) || slot.src;
 // The AI's triggered ability goes on the stack: you get to respond (or counter it) when you have something to respond with
 T.announceTrigger = async (hit, text) => {
   const s = G.s;
@@ -400,7 +402,7 @@ T.announceTrigger = async (hit, text) => {
     tg = [];
   }
   if (tg.length) ch.plan = tg.slice();
-  s.stack = { iid: hit.src.iid, by, face: card(hit.src.iid).face || 0, ability: text, trigger: true, targets: tg };
+  s.stack = { iid: hit.src.iid, by, face: card(hit.src.iid).face || 0, ability: text, trigger: true, targets: tg, src: { ...card(hit.src.iid) } };
   render();
   let countered = false;
   try {
@@ -1342,11 +1344,11 @@ function renderBanner() {
         ${r.optional ? '<button data-act="tgt-skip">No target</button>' : ''}
         ${r.forced ? '' : '<button data-act="tgt-cancel">Cancel <kbd>Esc</kbd></button>'}
       </div></div>`;
-  } else if (s.pstack) {
-    html = `<div class="thinking"><span class="spinner"></span>Resolving ${s.pstack.copyFace ? 'a copy of ' : ''}${esc(cardName({ ...card(s.pstack.iid), face: s.pstack.copyFace || card(s.pstack.iid).face }))}…</div>`;
-  } else if (s.stack) {
+  } else if (s.pstack && onStack(s.pstack)) {
+    html = `<div class="thinking"><span class="spinner"></span>Resolving ${s.pstack.copyFace ? 'a copy of ' : ''}${esc(cardName({ ...onStack(s.pstack), face: s.pstack.copyFace || onStack(s.pstack).face }))}…</div>`;
+  } else if (s.stack && onStack(s.stack)) {
     // a prepared creature's spell copy shows as that spell
-    const c = s.stack.copyFace ? { ...card(s.stack.iid), face: s.stack.copyFace, zone: 'hand' } : card(s.stack.iid);
+    const c = s.stack.copyFace ? { ...onStack(s.stack), face: s.stack.copyFace, zone: 'hand' } : onStack(s.stack);
     const arena = G.settings.arenaMode;
     const responses = arena ? cardsIn('p', 'hand').concat(cardsIn('p', 'command')).filter(respondable).length : 0;
     html = `<div class="stack">

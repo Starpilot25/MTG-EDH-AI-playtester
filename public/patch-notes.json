@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.460",
+    "title": "Big moments",
+    "notes": [
+      "New rare animations for max speed, melding, the Ring, finishing a dungeon, the city's blessing, becoming the monarch and mass exile. The harder it is to do, the better your odds of seeing it.",
+      "Knockout animations are now an occasional treat instead of playing every time.",
+      "The Ur-Dragon and The Ur-Sphinx no longer make themselves cheaper.",
+      "Fixed an error when an AI used a token that was already gone, like a Food."
+    ]
+  },
+  {
     "version": "1.3.459",
     "title": "A rare treat",
     "notes": [

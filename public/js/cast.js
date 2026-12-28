@@ -2881,7 +2881,7 @@ async function announceAbility(pid, c, text, env) {
   if (ch0) ch0.plan = null;
   const tg = await predictTargets(pid, c, c.face || 0, { ...env.choosers, ...Object.fromEntries(seats().filter((k) => k !== pid).map((k) => [k, ch0])) }, 0, text).catch(() => []);
   if (ch0 && tg.length) ch0.plan = tg.slice();
-  s.stack = { iid: c.iid, by: pid, face: c.face || 0, ability: text, targets: tg };
+  s.stack = { iid: c.iid, by: pid, face: c.face || 0, ability: text, targets: tg, src: { ...c } }; // src: a Food token is gone the moment it's sacrificed
   env.render();
   let countered = false;
   try {

@@ -2,7 +2,7 @@
 // in the middle of the table. They use the alley, the players' colours and the helpers from knockout.js.
 import { THREE, V, G, W, SCENES, HOLE, HOLE_AT, clamp, ease, mix, back, rnd, canvas, star, mesh, puff, flow, tumble, pose, dust, noise, tone, boing, plop, makeCrown, playKnockout, canPlay, knockoutSettings } from './knockout.js';
 import { DB } from './data.js';
-import { farewell } from './state.js';
+import { farewell, seats, seatNameCap } from './state.js';
 
 const TAU = Math.PI * 2, AT = 8.8 - HOLE_AT; // the pin stands on the trapdoor
 const glossy = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 0.8, envMapIntensity: W.L.env, ...o });
@@ -301,7 +301,165 @@ function stepSweep(s, dt) {
 }
 const shotSweep = (s) => { const k = ease((s - 0.45) / 0.5), e = ease((s - 1.3) / 1); return { p: V(mix(-0.9, -2.3, k) + e * 1.6, mix(1.2, 1.7, k) + e * 0.5, mix(3.4, 4.4, k)), t: V(0, mix(1, 0.85, k) + e * 0.25, -1.2 - e * 0.6), f: 44, sh: 0.05 * Math.max(0, 1 - Math.abs(s - 0.83) / 0.12) }; };
 
+// ---------- milestones and other big moments, with more than one pin where the joke needs it (rack: ten to work with)
+const strip = (p) => { p.hat.removeFromParent(); p.b.children.filter((m) => m.geometry === G.beard).forEach((m) => { m.visible = false; }); if (p.wand) p.wand.visible = false; };
+const only = (n) => { W.ball.visible = false; W.pins.forEach((p, i) => { strip(p); p.root.visible = i < n; }); };
+const gloves = (p, x, y, z) => p.hands.forEach((q, i) => q.position.set((i ? 1 : -1) * x, y, z));
+function goggles(p) { const g = new THREE.Group(), rim = glossy('#b9322a'), lens = glossy('#9fe8ff', { roughness: 0.03, transparent: true, opacity: 0.45 }); for (const k of [-1, 1]) { mesh(new THREE.TorusGeometry(0.095, 0.022, 10, 26), rim, V(k * 0.095, 0, 0), g); mesh(new THREE.CircleGeometry(0.095, 24), lens, V(k * 0.095, 0, 0.004), g).castShadow = false; } g.position.set(0, 1.25, 0.285); mesh(new THREE.TorusGeometry(0.212, 0.018, 8, 36), rim, V(0, 1.25, 0), p.b).rotation.x = Math.PI / 2; p.b.add(g); return g; }
+
+// max speed: a rocket on a bowling ball
+const GEAR = [0.35, 0.75, 1.15, 1.6], gear = (s) => GEAR.filter((t) => s >= t).length;
+function setupSpeed() {
+  only(9); const p = W.pins[0]; dressPin(p, W.pictures[0] || W.picture, W.info.colors, W.info.commander); goggles(p); W.ball.visible = true;
+  W.pins.slice(1, 9).forEach((q, i) => { q.home.set((i % 2 ? 1 : -1) * 1.45, 0.75, -0.2 - Math.floor(i / 2) * 1.15); });
+  const r = W.rocket = new THREE.Group(), red = glossy(W.L.stars[1]), white = glossy('#fff6e6'), dark = glossy('#2a2430', { metalness: 0.6 });
+  for (const k of [-1, 1]) { const one = new THREE.Group(); one.position.set(k * 0.62, 0.62, 0.05); mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.85, 24), white, null, one).rotation.x = Math.PI / 2; const nose = mesh(new THREE.ConeGeometry(0.15, 0.34, 24), red, V(0, 0, -0.59), one); nose.rotation.x = -Math.PI / 2; mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.16, 20), dark, V(0, 0, 0.5), one).rotation.x = Math.PI / 2; for (let f = 0; f < 3; f++) { const fin = mesh(new THREE.BoxGeometry(0.03, 0.24, 0.26), red, null, one), a = f / 3 * TAU; fin.position.set(Math.sin(a) * 0.2, Math.cos(a) * 0.2, 0.32); fin.rotation.z = -a; } r.add(one); }
+  mesh(new THREE.TorusGeometry(0.54, 0.035, 10, 40), dark, V(0, 0.52, 0), r); W.s.add(r);
+}
+function stepSpeed(s, dt) {
+  const n = gear(s), go = Math.max(0, s - 1.98), z = 5 - 34 * go * go - 9 * go, p = W.pins[0], shake = n * 0.006 + (n === 4 ? 0.014 : 0), jx = Math.sin(s * 97) * shake, jy = Math.abs(Math.sin(s * 83)) * shake, kick = n ? Math.max(0, 1 - (s - GEAR[n - 1]) / 0.18) : 0;
+  W.ball.visible = W.rocket.visible = p.root.visible = z > -7; W.ball.position.set(jx, 0.52 + jy, z); W.ball.rotation.x = go ? z / 0.52 : -s * n * n * 1.4; W.rocket.position.set(jx, jy, z);
+  pose(p, s, 0, -9); p.root.position.set(jx, 1.79 + jy, z); p.b.rotation.set(-0.1 - 0.12 * kick + (go ? 0.35 : 0), s < 1.98 ? 0.5 : 0, 0); eyes(p, 0, 0, 1 + 0.05 * n, mix(0.044, 0.028, n / 4)); p.b.scale.set(1, 1, 1); gloves(p, 0.36, 0.5, 0.2); p.mouth.scale.set(0.05, 0.012 + 0.012 * n, 0.02);
+  if (n && z > -7) for (const k of [-1, 1]) for (let i = 0; i < 2 + n; i++) puff(W.fire, V(k * 0.62 + jx, 0.62, z + 0.62), V(rnd(-0.25, 0.25), rnd(-0.2, 0.3), rnd(1, 1.6) * (1 + n)), rnd(0.1, 0.2) + 0.03 * n, rnd(0.16, 0.26) + 0.05 * n, n === 4 ? ['#0c3cff', '#1f7bff', '#4fb4ff'][i % 3] : ['#ff5a0c', '#ffb52e', '#ff3408'][i % 3], { a: n === 4 ? 0.2 : 0.32, grow: 0.3 });
+  if (go && z > -4.7) for (const k of [-1, 1]) for (let i = 0; i < 9; i++) puff(W.fire, V(k * 0.35 + rnd(-0.05, 0.05), 0.05, z + rnd(0, 2.6)), V(0, rnd(0.2, 1), 0), rnd(0.9, 2), rnd(0.12, 0.26), ['#ff4a0c', '#ff8a1e', '#ff3408'][i % 3], { a: 0.38 });
+  W.fireL.color.set(n === 4 ? '#6fb8ff' : '#ff8a2a'); W.fireL.position.set(0, 0.9, z + 1.3); W.fireL.intensity = n * 6 * (z > -6 ? 1 : 0);
+  W.pins.slice(1, 9).forEach((q) => { // the ones he goes past
+    const past = z < q.home.z, t0 = past ? (q.t0 = q.t0 || s) : 0, k = past ? Math.exp(-(s - t0) * 1.5) : 0; pose(q, s, past ? 0.3 : ease((s - 1.7) / 0.2) * 0.8, -9); if (!past) { eyes(q, 0, 0, 1.15); return; } q.turn = (q.turn || 0) + k * 34 * dt * (q.home.x > 0 ? 1 : -1); q.b.rotation.set(Math.sin(s * 11) * 0.14 * k, q.turn, Math.cos(s * 11) * 0.14 * k); q.eyes.forEach((e, i) => { const a = s * 15 + i * 2; e.scale.setScalar(1.25); e.userData.p.position.set(Math.cos(a) * 0.034, Math.sin(a) * 0.034, 0.062); }); });
+  tick(dt);
+}
+const shotSpeed = (s) => { if (s < 1.98) { const k = ease(s / 1.9); return { p: V(mix(3.1, 2.3, k), mix(1.3, 1.15, k), mix(7.6, 7.3, k)), t: V(0, 1.2, 5), f: 40, sh: 0.012 * gear(s) }; } const k = ease((s - 2.0) / 0.3), e = ease((s - 2.4) / 1.2); return { p: V(mix(1.4, 0, k), mix(1.3, 1.9, k) + e * 0.3, mix(7.4, 6.4, k) - e * 1.4), t: V(0, mix(1.2, 1, k) + e * 0.45, mix(4, -1.4, k)), f: mix(48, 52, k), sh: 0.09 * Math.max(0, 1 - Math.abs(s - 2.1) / 0.3) }; };
+
+// meld: two pins become one big one
+function setupMeld() {
+  only(3); const [big, a, b] = W.pins, pic = W.pictures; dressPin(big, pic[2] || W.picture, W.info.colors, W.info.commander); dressPin(a, pic[0], (W.info.pair || [])[0]); dressPin(b, pic[1], (W.info.pair || [])[1]); big.home.set(0, 0.75, AT); big.root.visible = false;
+  big.more = big.eyes.map((e, i) => { const c = new THREE.Group(); e.children.forEach((m) => { const q = m.clone(); c.add(q); if (m === e.userData.p) c.pupil = q; }); c.position.set((i ? 1 : -1) * 0.105, 1.385, 0.17); big.b.add(c); return c; }); big.eyes.forEach((e, i) => e.position.set((i ? 1 : -1) * 0.115, 1.19, 0.19)); [...big.eyes, ...big.more].forEach((e) => mesh(new THREE.TorusGeometry(0.086, 0.011, 8, 30), glossy('#2a2430'), V(0, 0, 0.012), e)); big.mouth.position.y = 1.04; big.brows.forEach((q) => { q.visible = false; }); big.spare = big.hands.map((q, i) => { const m = q.clone(); m.position.set((i ? 1 : -1) * 0.5, 0.98, 0.08); big.b.add(m); return m; });
+}
+function stepMeld(s, dt) {
+  const [big, a, b] = W.pins, back2 = ease((s - 0.72) / 0.3), rush = clamp((s - 1.05) / 0.26), met = s > 1.31;
+  [a, b].forEach((p, i) => { const k = i ? 1 : -1; p.root.visible = !met; p.home.set(k * (0.95 + 0.4 * back2 - rush * rush * 1.33), 0.75, AT); pose(p, s, 0, -9); const look = ease((s - 0.25) / 0.15); p.b.rotation.y = -k * 1.0 * look; p.b.rotation.z = k * (-0.16 * back2 + 0.36 * rush); eyes(p, 0, 0, 1 + 0.12 * look); p.mouth.scale.set(0.055, 0.02 + 0.03 * rush, 0.02); const hop = s > 0.42 && s < 0.7 ? Math.abs(Math.sin((s - 0.42) * 22)) * 0.09 : 0; p.root.position.y += hop; if (back2 > 0) gloves(p, 0.3, 0.75, 0.3); });
+  W.fireL.color.set('#fff0c0'); W.fireL.position.set(0, 1.2, AT + 1); W.fireL.intensity = met ? 60 * Math.exp(-(s - 1.31) * 7) : 0;
+  if (met && !W.done) { W.done = true; dust(0, AT, 30); for (let i = 0; i < 90; i++) { const q = rnd(0, TAU); puff(W.fire, V(0, rnd(0.3, 1.4), AT), V(Math.cos(q) * rnd(1, 6), rnd(-1, 5), Math.sin(q) * rnd(1, 6)), rnd(0.3, 0.8), rnd(0.1, 0.4), ['#ffffff', '#ffd95a', '#8fe9ff'][i % 3], { g: 3 }); } }
+  big.root.visible = met; if (met) {
+    const t = s - 1.31, grow = back(t / 0.34), wob = Math.exp(-t * 3.4) * Math.sin(t * 24) * 0.22; pose(big, s, 0, -9); big.root.scale.setScalar(Math.max(0.05, 1.5 * grow)); big.root.position.set(0, 0.75 * 1.5 * grow, AT); big.b.scale.set(1 + wob, 1 - wob, 1 + wob);
+    const lost = 1 - ease((s - 2.0) / 0.15), dir = [[-1, 0.5], [1, -0.6], [0.6, 1], [-0.7, -1]]; [...big.eyes, ...big.more].forEach((e, i) => { const u = i < 2 ? e.userData.p : e.pupil, sw = Math.sin(s * 9 + i * 1.7) * 0.4; u.position.set((dir[i][0] * 0.03 + sw * 0.01) * lost + (i % 2 ? -0.022 : 0.022) * (1 - lost) * (s < 2.35 ? 1 : 0), dir[i][1] * 0.026 * lost, 0.062); });  const shut = Math.max(0, 1 - Math.abs(s - 2.38) / 0.06); [...big.eyes, ...big.more].forEach((e, i) => { e.scale.setScalar(i < 2 ? 1.2 : 1.05); e.scale.y *= 1 - 0.92 * shut; });
+    gloves(big, 0.46, 0.6 + 0.04 * Math.sin(s * 7), 0.12); big.spare.forEach((q, i) => { q.position.y = 0.98 + 0.05 * Math.sin(s * 8 + i * 2); });
+  }
+  tick(dt);
+}
+const shotMeld = (s) => { const k = ease((s - 1.28) / 0.35); return { p: V(0, mix(1.15, 1.35, k), mix(3.5, 4.4, k)), t: V(0, mix(0.95, 1.4, k), AT), f: 42, sh: 0.1 * Math.max(0, 1 - Math.abs(s - 1.34) / 0.16) }; };
+
+// the Ring: he has to have it, nobody else may touch it, and then it has him
+function setupRing() {
+  only(2); const [p, q] = W.pins; dressPin(p, W.pictures[0] || W.picture, W.info.colors); dressPin(q, W.pictures[1], (W.info.pair || [])[1]); p.home.set(-0.5, 0.75, AT); q.home.set(1.05, 0.75, AT);
+  const r = W.ring = new THREE.Group(); W.gold = glossy('#ffc43a', { metalness: 0.9, roughness: 0.12, envMapIntensity: W.L.env * 1.6, emissive: '#ff7a1a', emissiveIntensity: 0.12 }); mesh(new THREE.TorusGeometry(0.245, 0.045, 18, 60), W.gold, null, r).rotation.x = Math.PI / 2; W.s.add(r);
+  const own = (o) => o.traverse((m) => { if (m.material) { m.material = m.material.clone(); m.material.transparent = true; } });
+  W.fade = p.b.children.filter((m) => !p.eyes.includes(m) && !p.brows.includes(m) && !p.hands.includes(m) && m !== p.mouth && m.visible); W.fade.forEach(own);
+  W.greed = p.eyes.map((e) => { const g = mesh(new THREE.TorusGeometry(0.04, 0.012, 10, 28), new THREE.MeshBasicMaterial({ color: '#ffb52e' }), V(0, 0, 0.012), e.userData.p); g.castShadow = false; return g; });
+}
+function stepRing(s, dt) {
+  const [p, q] = W.pins, fall = ease(s / 0.55), snatch = ease((s - 0.8) / 0.14), guard = ease((s - 1.0) / 0.16), shove = clamp((s - 1.5) / 0.5), lust = ease((s - 1.72) / 0.25), on = ease((s - 2.95) / 0.2), gone = ease((s - 3.15) / 0.3), sneak = clamp((s - 4.0) / 1.0), want = ease((s - 0.3) / 0.15);
+  const x = -0.5 + 0.5 * lust, push = Math.max(0, 1 - Math.abs(s - 1.52) / 0.1), shiver = lust * (1 - on) * Math.sin(s * 70) * 0.008;
+  // him
+  pose(p, s, 0, -9); const hop = sneak > 0 && sneak < 1 ? Math.abs(Math.sin((s - 4) * 12)) * 0.07 : 0; p.root.position.set(x + 0.32 * snatch * (1 - guard) + 0.4 * push - sneak * 1.9 + shiver, 0.75 + hop, AT);
+  p.b.rotation.set(0.12 * guard * (1 - lust) + 0.07 * lust * (1 - on), 0.75 * want * (1 - guard) - 0.55 * guard * (1 - lust) - 0.85 * ease((s - 3.95) / 0.1), -0.22 * snatch * (1 - guard) - 0.25 * push);
+  const dart = Math.sin((s - 3.45) * 9) * ease((s - 3.45) / 0.1) * (1 - ease((s - 3.9) / 0.1)); eyes(p, 0.034 * guard * (1 - lust) + 0.034 * dart, 0.02 * want * (1 - snatch) - 0.03 * lust * (1 - on), 1 + 0.2 * want + 0.18 * lust * (1 - gone)); W.greed.forEach((g) => { g.scale.setScalar(Math.max(0.001, lust * (1 - 0.35 * gone) * (1 + 0.12 * Math.sin(s * 14)))); });
+  p.mouth.visible = gone < 0.5; p.mouth.scale.set(0.05 + 0.035 * lust, 0.03 + 0.014 * lust, 0.02); p.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * 0.45 * Math.max(guard * (1 - lust), lust * 0.7) * (1 - gone); });
+  // the ring: down from above, into his gloves, over his head
+  const held = p.b.localToWorld(V(0, 0.83, 0.42)), free = V(0.3, mix(4, 1.0, fall) + Math.sin(s * 5) * 0.03, AT + 0.35), body = p.b.localToWorld(V(0, 0.97, 0)), over = Math.sin(on * Math.PI) * 0.85; W.ring.position.lerpVectors(free, held, snatch).lerp(body, on); W.ring.position.y += over; W.ring.rotation.set(Math.PI / 2 * (1 - on) * (0.8 + 0.2 * snatch), 0, (1 - snatch) * s * 4 + 0.25 * Math.sin(s * 6) * lust * (1 - on));
+  if (snatch > 0 && on < 1) { const rub = Math.sin(s * 13) * 0.09 * lust; gloves(p, 0.25, 0.83, 0.42); p.hands[1].position.y += rub; p.hands[1].position.x -= 0.05 * lust; if (on > 0) gloves(p, 0.3, mix(0.83, 1.3, Math.sin(on * Math.PI)), 0.3); } else if (gone > 0) { const w = sneak > 0 ? Math.sin(s * 12) * 0.12 : 0.03 * Math.sin(s * 5); p.hands.forEach((h, i) => h.position.set((i ? 1 : -1) * 0.38, 0.72 + (i ? w : -w), 0.16)); } else gloves(p, 0.36, 0.7 + 0.25 * want, 0.3);
+  W.fade.forEach((o) => o.traverse((m) => { if (m.material) { m.material.opacity = 1 - gone; m.visible = gone < 1; } }));
+  // the other one, who only wanted a look
+  const back2 = ease((s - 3.55) / 0.35), reach = ease((s - 1.12) / 0.15) * (1 - ease((s - 1.5) / 0.05)), out = 1 - (1 - shove) * (1 - shove), qx = 1.05 - 0.35 * reach + out * 2.6 - 2.15 * back2; pose(q, s, 0, -9); q.root.visible = s < 2.2 || s > 3.5; q.root.position.set(qx, 0.75, AT - 0.35 * back2); q.b.rotation.set(0, -0.75 * want * (1 - out) + out * (1 - back2) * 14 - 0.5 * back2, 0.22 * reach - 0.3 * Math.sin(shove * Math.PI)); eyes(q, back2 ? Math.sin(s * 8) * 0.034 : 0, back2 ? 0 : 0.02 * want, 1.1 + 0.25 * (shove > 0 ? 1 : 0)); q.mouth.scale.set(0.045, shove > 0 ? 0.045 : 0.02, 0.02); if (reach > 0) { gloves(q, 0.3, 0.9, 0.35); q.hands[0].position.set(-0.5 * reach, 0.9, 0.5 * reach); }
+  W.gold.emissiveIntensity = 0.12 + 0.5 * lust * (1 - gone); W.fireL.color.set('#ff9a2a'); W.fireL.position.set(W.ring.position.x, W.ring.position.y - 0.1, AT + 0.95); W.fireL.intensity = 7 + 9 * lust * (1 - gone);
+  if (rnd() < 0.5) puff(W.fire, W.ring.position.clone().add(V(rnd(-0.3, 0.3), rnd(-0.2, 0.2), rnd(-0.1, 0.2))), V(0, rnd(0.1, 0.6), 0), rnd(0.3, 0.7), 0.05, '#ffd95a');
+  if (gone > 0 && gone < 1) for (let i = 0; i < 5; i++) puff(W.smoke, V(x + rnd(-0.3, 0.3), rnd(0.1, 1.5), AT + 0.1), V(rnd(-0.6, 0.6), rnd(0, 0.6), rnd(0, 0.5)), 0.5, 0.16, '#cfc6ff', { a: 0.4, grow: 2 }); tick(dt);
+}
+const shotRing = (s) => { const k = ease((s - 1.7) / 0.9), e = ease((s - 3.0) / 0.6); return { p: V(mix(0.25, 0, k), mix(1.25, 1.2, k) + e * 0.05, mix(3.5, 1.95, k) + e * 1.6), t: V(mix(0.2, 0, k), mix(1.0, 1.08, k) + e * 0.25, AT), f: 42, sh: 0.05 * Math.max(0, 1 - Math.abs(s - 1.54) / 0.1) }; };
+
+// the city's blessing: a golden city, and a wave from the balcony
+function setupCity() {
+  dress(); const win = canvas(128, 256, (g, w, h) => { g.fillStyle = '#ffd35a'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a3f12'; for (let y = 24; y < h - 20; y += 44) for (let x = 16; x < w - 20; x += 38) { g.beginPath(); g.arc(x + 9, y + 8, 9, Math.PI, 0); g.fill(); g.fillRect(x, y + 8, 18, 16); } }), wall = glossy('#ffffff', { map: win, metalness: 0.45, roughness: 0.35 }), gold = glossy('#ffc43a', { metalness: 0.8, roughness: 0.2 }), roof = glossy(W.cols[0]);
+  W.towers = [[-1.55, -1.5, 0.42, 2.5], [1.55, -1.5, 0.42, 2.7], [-0.85, -1.9, 0.5, 3.1], [0.85, -1.9, 0.5, 2.9], [0, -2.3, 0.6, 3.7], [-1.95, -0.7, 0.32, 1.5], [1.95, -0.7, 0.32, 1.6], [-1.2, -0.85, 0.3, 1.2], [1.2, -0.85, 0.3, 1.1]].map(([x, z, r, h], i) => { const t = new THREE.Group(); t.position.set(x, -5, z); if (i % 3 === 1) { mesh(new THREE.BoxGeometry(r * 1.7, h, r * 1.7), wall, V(0, h / 2, 0), t); mesh(G.ball, gold, V(0, h, 0), t).scale.setScalar(r * 0.85); } else { mesh(new THREE.CylinderGeometry(r, r * 1.06, h, 24), wall, V(0, h / 2, 0), t); mesh(new THREE.ConeGeometry(r * 1.25, r * 2, 24), roof, V(0, h + r, 0), t); } mesh(G.small, gold, V(0, h + r * 2.05, 0), t).scale.setScalar(0.06); W.s.add(t); return { t, h: h + r * 2.4, at: 0.45 + (i * 5 % 9) * 0.085 }; });
+  const b = W.balcony = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.62, 0.5, 1.05, 32), wall, V(0, -0.53, 0), b); mesh(new THREE.CylinderGeometry(0.72, 0.68, 0.09, 36), gold, V(0, 0, 0), b); mesh(new THREE.TorusGeometry(0.68, 0.03, 10, 48), gold, V(0, 0.34, 0), b).rotation.x = Math.PI / 2; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.32, 8), gold, V(Math.cos(a) * 0.68, 0.18, Math.sin(a) * 0.68), b); } b.position.set(0, -0.6, AT); W.s.add(b);
+}
+function stepCity(s, dt) {
+  const p = W.pins[0], up = ease((s - 0.95) / 0.55), rumble = s > 0.35 && s < 1.5 ? Math.sin(s * 90) * 0.012 : 0;
+  for (const { t, h, at } of W.towers) { const k = back((s - at) / 0.45); t.position.y = s < at ? -h - 1 : -h * (1 - k); t.scale.set(1, 1, 1); if (s > at && !t.userData.puffed) { t.userData.puffed = true; for (let i = 0; i < 8; i++) puff(W.smoke, V(t.position.x + rnd(-0.4, 0.4), 0.1, t.position.z + 0.4), V(rnd(-1, 1), rnd(0.2, 1), rnd(0, 1)), rnd(0.4, 0.8), 0.4, '#ffe9b0', { a: 0.45, grow: 2 }); } }
+  W.balcony.visible = s > 0.93; W.balcony.position.y = mix(-0.35, 1.05, up); const lift = s > 0.93 ? Math.max(0, W.balcony.position.y + 0.045) : 0, awe = ease((s - 0.5) / 0.15) * (1 - ease((s - 1.5) / 0.2)), wave = ease((s - 1.65) / 0.15); pose(p, s, 0, 0.5); p.root.position.y += lift; p.root.position.x += rumble; eyes(p, Math.sin(s * 5) * 0.03 * awe, 0.025 * awe, 1 + 0.25 * awe); if (awe > 0.5) p.mouth.scale.set(0.045, 0.045, 0.02);
+  if (wave > 0) { p.hands[1].position.set(0.42 + 0.09 * Math.sin(s * 15), mix(0.62, 1.3, wave), 0.2); p.hands[0].position.set(-0.3, 0.55, 0.3); p.b.rotation.z = 0.05 * Math.sin(s * 7); p.mouth.scale.set(0.06, 0.03, 0.02); }
+  if (s > 1.7 && s < 3.4) for (let i = 0; i < 3; i++) puff(W.smoke, V(rnd(-2.2, 2.2), 4.1, rnd(-1.6, 0.8)), V(rnd(-0.4, 0.4), rnd(-0.6, 0), 0), rnd(1, 1.8), rnd(0.07, 0.13), ['#ffd95a', '#ffffff', W.cols[0]][i], { g: 1.6 }); W.fireL.color.set('#ffdf8a'); W.fireL.position.set(0, 2.6, 1.4); W.fireL.intensity = 8 * up; tick(dt);
+}
+const shotCity = (s) => { const k = ease((s - 0.4) / 0.8), e = ease((s - 1.3) / 0.9); return { p: V(mix(-0.3, -0.9, k) + e * 0.9, mix(1.1, 1.0, k) + e * 0.75, mix(2.8, 4.9, k) - e * 0.1), t: V(0, mix(0.95, 1.4, k) + e * 0.55, AT - 0.3), f: mix(38, 44, k), sh: s > 0.4 && s < 1.5 ? 0.02 : 0 }; };
+
+// a dungeon finished: treasure at last
+function makeShoe(k) { const g = new THREE.Group(), red = glossy(['#d8402f', '#2f7fd0', '#3d9a55'][k % 3]), cream = glossy('#fff1d2'); mesh(G.ball, red, V(-0.05, 0.07, 0), g).scale.set(0.12, 0.085, 0.085); mesh(G.ball, cream, V(0.07, 0.05, 0), g).scale.set(0.13, 0.055, 0.08); mesh(G.ball, red, V(0.15, 0.045, 0), g).scale.set(0.07, 0.045, 0.072); mesh(new THREE.BoxGeometry(0.34, 0.022, 0.15), glossy('#4a2c1a'), V(0.03, 0.008, 0), g); return g; }
+function setupChest() {
+  const p = dress(); p.home.x = -0.85; const c = W.chest = new THREE.Group(), wood = glossy('#8a5226', { roughness: 0.6 }), gold = glossy('#ffc43a', { metalness: 0.8, roughness: 0.25 }); c.position.set(0.75, 0, AT - 0.1); c.rotation.y = -0.35; W.s.add(c);
+  for (const [x, y, z, w, h, d] of [[0, 0.04, 0, 1.3, 0.08, 0.8], [0, 0.32, 0.38, 1.3, 0.6, 0.06], [0, 0.32, -0.38, 1.3, 0.6, 0.06], [0.63, 0.32, 0, 0.06, 0.6, 0.8], [-0.63, 0.32, 0, 0.06, 0.6, 0.8]]) mesh(new THREE.BoxGeometry(w, h, d), wood, V(x, y, z), c); for (const x of [-0.45, 0.45]) mesh(new THREE.BoxGeometry(0.1, 0.62, 0.84), gold, V(x, 0.31, 0), c);
+  const lid = W.lid = new THREE.Group(), both = (m) => { const q = m.clone(); q.side = THREE.DoubleSide; return q; }; for (const x of [-0.62, 0.62]) { const e = mesh(new THREE.CircleGeometry(0.4, 28, 0, Math.PI), both(wood), V(x, 0, 0.41), lid); e.rotation.y = Math.PI / 2; } lid.position.set(0, 0.63, -0.41); const top = mesh(new THREE.CylinderGeometry(0.41, 0.41, 1.3, 32, 1, true, 0, Math.PI), both(wood), V(0, 0, 0.41), lid); top.rotation.set(0, 0, Math.PI / 2); for (const x of [-0.45, 0.45]) { const b = mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.1, 32, 1, true, 0, Math.PI), both(gold), V(x, 0, 0.41), lid); b.rotation.z = Math.PI / 2; } mesh(new THREE.BoxGeometry(0.2, 0.24, 0.07), gold, V(0, 0.02, 0.83), lid); c.add(lid);
+}
+function stepChest(s, dt) {
+  const p = W.pins[0], wind = ease((s - 0.6) / 0.2) * (1 - ease((s - 0.84) / 0.06)), hit = ease((s - 0.84) / 0.08) * (1 - ease((s - 1.0) / 0.2)), open = s > 0.92, t = Math.max(0, s - 0.92), eager = 1 - ease((s - 1.75) / 0.12);
+  pose(p, s, 0, 0.35); p.b.rotation.y = 0.75; p.b.rotation.z = 0.28 * wind - 0.42 * hit; p.root.position.x += -0.12 * wind + 0.42 * hit; eyes(p, 0.01, -0.012, 1.15); p.mouth.scale.set(0.06, 0.03 * eager + 0.01, 0.02); gloves(p, 0.36, 0.7, 0.25);
+  W.lid.rotation.x = open ? -1.95 * (1 - Math.exp(-t * 9) * Math.cos(t * 17)) : Math.sin(s * 50) * 0.01 * wind; W.fireL.color.set('#ffd25a'); W.fireL.position.set(0.75, 1, AT); W.fireL.intensity = open ? 9 + 26 * Math.exp(-t * 5) : 0;
+  if (open && t < 0.7) for (let i = 0; i < 5; i++) puff(W.fire, V(0.75 + rnd(-0.5, 0.5), 0.6, AT - 0.1 + rnd(-0.3, 0.3)), V(rnd(-0.5, 0.5), rnd(1, 4), rnd(-0.3, 0.5)), rnd(0.4, 0.9), rnd(0.06, 0.2), '#ffe28a');
+  const n = open ? Math.min(14, Math.floor(t / 0.055)) : 0; W.shoes = W.shoes || 0; while (W.shoes < n) { const r = makeShoe(W.shoes); r.scale.setScalar(1.35); r.position.set(0.75 + rnd(-0.3, 0.3), 0.8, AT - 0.1); W.s.add(r); W.hats.push({ root: r, v: V(rnd(-2.6, 1.5), rnd(3.2, 5.2), rnd(0.2, 2.6)), w: V(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8)), r: 0.12, h: 0.03, hat2: true }); W.shoes++; }
+  if (s > 1.78) { const f = ease((s - 1.78) / 0.15), tw = ease((s - 2.15) / 0.15); eyes(p, 0.02 * (1 - tw), -0.034 * f * (1 - tw), 1.05); p.eyes.forEach((e) => { e.scale.y = 1.05 - 0.45 * f; }); p.b.rotation.y = 0.75 * (1 - tw); gloves(p, 0.44, 0.5, 0.1); blink(p, s, [2.5]); } tick(dt);
+}
+const shotChest = (s) => { const k = ease((s - 0.7) / 0.5), e = ease((s - 1.8) / 0.6); return { p: V(mix(-0.4, 0.05, k), mix(1.2, 1.45, k), mix(3.3, 3.9, k) + e * 0.3), t: V(mix(-0.2, 0, k), mix(0.85, 0.95, k) + e * 0.25, AT), f: 42, sh: 0.06 * Math.max(0, 1 - Math.abs(s - 0.94) / 0.12) }; };
+
+// the monarch: enjoy it while it lasts
+function setupMonarch() { only(2); const [p, q] = W.pins; dressPin(p, W.pictures[0] || W.picture, W.info.colors); dressPin(q, W.pictures[1], (W.info.pair || [])[1]); p.home.set(0, 0.75, AT); W.crown = makeCrown(); W.crown.scale.setScalar(0.66); W.s.add(W.crown); }
+function stepMonarch(s, dt) {
+  const [p, q] = W.pins, fall = clamp((s - 0.25) / 0.35), landed = s > 0.6, grab = s > 1.95, run = (s - 1.42) / 0.53; pose(p, s, 0, -9); const squash = Math.max(0, 1 - Math.abs(s - 0.64) / 0.07) * 0.14; p.b.scale.set(1 + squash, 1 - squash, 1 + squash); const proud = ease((s - 0.75) / 0.15) * (1 - ease((s - 1.98) / 0.05)), feel = ease((s - 2.15) / 0.12), oh = ease((s - 2.5) / 0.1);
+  eyes(p, 0, 0.03 * (landed ? 0 : 1), 1 + 0.25 * oh + 0.1 * (1 - fall), mix(0.044, 0.026, oh)); if (proud > 0) { p.eyes.forEach((e) => { e.scale.y = 1 - 0.75 * proud; }); p.mouth.scale.set(0.06, 0.018, 0.02); p.b.rotation.x = -0.12 * proud; gloves(p, 0.34, 0.5, 0.18); } if (feel > 0) { p.hands.forEach((h, i) => h.position.set((i ? 1 : -1) * mix(0.4, 0.17, feel), mix(0.6, 1.5 + 0.05 * Math.abs(Math.sin(s * 16)), feel), 0.1)); p.mouth.scale.set(0.045, 0.012 + 0.05 * oh, 0.02); eyes(p, -0.03 * oh * (s < 3 ? 1 : 0), 0.034 * (1 - oh), 1 + 0.25 * oh, mix(0.044, 0.026, oh)); }
+  // the thief hops in from the right and out to the left
+  const x = run < 0 ? 4 : run < 1 ? mix(3.4, 0.45, run) : 0.45 - (s - 1.95) * 5.4, hop = Math.abs(Math.sin(s * 15)) * 0.16, jump = Math.max(0, 1 - Math.abs(s - 1.97) / 0.2) * 0.75; q.root.visible = run > 0 && x > -4.4; q.home.set(x, 0.75, AT + 0.42); pose(q, s, 0, -9); q.root.position.set(x, 0.75 + hop + jump, AT + 0.42); q.b.rotation.set(0, -1.0, 0.2); eyes(q, grab ? 0 : -0.02, grab ? 0 : 0.02, 1.15); q.mouth.scale.set(0.06, 0.03, 0.02); gloves(q, 0.3, grab ? 1.45 : 0.95 + 0.4 * clamp(jump * 2), 0.12);
+  const own = p.b.localToWorld(V(0, 1.45, 0)), his = q.b.localToWorld(V(0, 1.46, 0)); if (!grab) W.crown.position.set(own.x, landed ? own.y : mix(5, own.y, fall * fall), own.z); else W.crown.position.lerpVectors(own, his, ease((s - 1.95) / 0.08)); W.crown.rotation.set(0, landed ? 0 : s * 6, grab ? 0.25 : 0); W.crown.visible = x > -4.4 || !grab;
+  if (landed && !W.shine) { W.shine = true; for (let i = 0; i < 30; i++) { const a = rnd(0, TAU); puff(W.fire, V(0, 1.6, AT), V(Math.cos(a) * rnd(0.5, 3), rnd(-0.4, 2.4), Math.sin(a) * rnd(0.5, 3)), rnd(0.3, 0.8), rnd(0.06, 0.18), '#ffe28a', { g: 2 }); } } W.fireL.color.set('#ffdf8a'); W.fireL.position.set(0, 2.3, AT + 1); W.fireL.intensity = 9 * proud; tick(dt);
+}
+const shotMonarch = (s) => { const k = ease((s - 0.3) / 0.8), e = ease((s - 1.35) / 0.3), z = ease((s - 2.35) / 0.4); return { p: V(0, mix(1.35, 1.2, k) + z * 0.1, mix(3.1, 2.7, k) + e * 1.1 - z * 0.3), t: V(0, mix(1.3, 1.1, k) + z * 0.25, AT), f: 40 }; };
+
+// a mass exile: a black hole at the end of the lane, and one who won't let go
+function setupHole() {
+  only(10); const cols = ['W', 'U', 'B', 'R', 'G']; W.pins.forEach((p, i) => dressPin(p, W.pictures.length ? W.pictures[i % W.pictures.length] : null, cols[i % 5]));
+  const g = W.hole = new THREE.Group(), tex = canvas(512, 512, (c) => { c.translate(256, 256); const q = c.createRadialGradient(0, 0, 60, 0, 0, 256); q.addColorStop(0, '#000'); q.addColorStop(0.3, '#12041f'); q.addColorStop(0.42, '#ffb14a'); q.addColorStop(0.6, 'rgba(200,60,255,.75)'); q.addColorStop(1, 'rgba(30,10,90,0)'); c.fillStyle = q; c.fillRect(-256, -256, 512, 512); c.lineCap = 'round'; for (let a = 0; a < 16; a++) { c.strokeStyle = a % 3 ? 'rgba(255,225,170,.5)' : 'rgba(120,200,255,.6)'; c.lineWidth = 3 + a % 4 * 2; c.beginPath(); for (let i = 0; i < 26; i++) { const t = a / 16 * TAU + i * 0.09, d = 105 + i * 5.4; c.lineTo(Math.cos(t) * d, Math.sin(t) * d); } c.stroke(); } });
+  W.swirls = [1, 1.35].map((k, i) => { const m = new THREE.Mesh(new THREE.CircleGeometry(2.1 * k, 64), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: i ? 0.45 : 1 })); m.position.z = -i * 0.05; g.add(m); return m; }); const core = new THREE.Mesh(new THREE.CircleGeometry(0.72, 48), new THREE.MeshBasicMaterial({ color: '#000' })); core.position.z = 0.03; g.add(core); g.position.set(0, 1.5, -4.3); W.s.add(g); W.pins[0].home.set(0, 0.75, -0.2);
+  const f = W.pins[0], turn = W.face = new THREE.Group(), inner = new THREE.Group(); turn.position.y = 1.25; inner.position.y = -1.25; turn.add(inner); f.b.add(turn); inner.add(...f.eyes, ...f.brows, f.mouth);
+}
+function stepHole(s, dt) {
+  const open = back((s - 0.35) / 0.5), shut = ease((s - 2.75) / 0.18), pull = ease((s - 0.7) / 0.6); W.hole.visible = s > 0.35; W.hole.scale.setScalar(Math.max(0.001, open * (1 - shut))); W.swirls.forEach((m, i) => { m.rotation.z = -s * (i ? 3 : 7); });
+  if (s > 0.6 && s < 2.75) for (let i = 0; i < 5; i++) { const a = rnd(0, TAU), r = rnd(1.5, 3.4), q = V(Math.cos(a) * r, 1.5 + Math.sin(a) * r * 0.6, rnd(-1, 2.6)); if (q.y > 0.05) puff(W.fire, q, V(-q.x, 1.5 - q.y, -4.3 - q.z).multiplyScalar(1.7), 0.55, rnd(0.04, 0.1), i % 2 ? '#ffd9a0' : '#b98aff', { a: 0.8 }); }
+  W.fireL.color.set('#c070ff'); W.fireL.position.set(0, 1.6, -3.4); W.fireL.intensity = 26 * clamp(open) * (1 - shut);
+  for (const p of W.pins) {
+    const h = p.home, last = p.n === 0, at = last ? 2.45 : 1.75 - 0.24 * Math.round(-h.z / 1.04) + p.ph * 0.03, u = clamp((s - at) / (last ? 0.28 : 0.42)); if (u >= 1) { p.root.visible = false; continue; }
+    if (!u && !last) { pose(p, s, ease((s - 0.45) / 0.15), 0.52); p.b.rotation.x = -0.34 * pull; p.root.position.z -= 0.25 * pull; p.root.position.x += Math.sin(s * 60 + p.ph) * 0.02 * pull; continue; }
+    if (last && !u) { // holds on to the lane with both gloves
+      const fly = ease((s - 1.35) / 0.22), flap2 = Math.sin(s * 24) * 0.1 * fly; pose(p, s, ease((s - 0.45) / 0.15) * (1 - fly), 0.52); p.b.scale.set(1, 1, 1); p.b.rotation.set(-0.34 * pull * (1 - fly), 0, 0); W.face.rotation.x = -1.05 * fly; p.root.rotation.set(1.2 * fly + flap2, 0, flap2); p.root.position.set(Math.sin(s * 40) * 0.015, mix(0.75, 0.86, fly) + flap2 * 0.4, h.z - 0.25 * pull - 0.35 * fly); eyes(p, 0, 0, 1.35, 0.027); p.mouth.scale.set(0.05, 0.065, 0.02);
+      if (fly > 0) { const slip = clamp((s - 2.0) / 0.45); p.hands.forEach((q, i) => { p.b.updateWorldMatrix(true, false); q.position.copy(p.b.worldToLocal(V((i ? 1 : -1) * 0.2, 0.09, 0.5 - 0.3 * slip + (i ? 0.03 : -0.03) * Math.sin(s * 30)))); }); } p.from = p.root.position.clone(); continue;
+    }
+    const e = u * u, a = u * 5 + p.ph; p.from = p.from || p.root.position.clone(); p.root.position.set(mix(p.from.x, 0, e) + Math.sin(a) * 0.5 * Math.sin(u * Math.PI), mix(p.from.y, 1.5, e) + Math.cos(a) * 0.4 * Math.sin(u * Math.PI), mix(p.from.z, -4.2, e)); p.root.rotation.set(-a * 1.5, a, a); p.root.scale.set(mix(1, 0.12, e), mix(1, 0.5, e), mix(1, 0.12, e)); gloves(p, 0.5, 1, 0.1); eyes(p, 0, 0, 1.4, 0.026);
+  }
+  if (shut >= 1 && !W.closed) { W.closed = true; for (let i = 0; i < 40; i++) { const a = rnd(0, TAU); puff(W.fire, V(0, 1.5, -4.2), V(Math.cos(a) * rnd(1, 4), Math.sin(a) * rnd(1, 4), rnd(0, 3)), rnd(0.3, 0.6), rnd(0.08, 0.2), i % 2 ? '#ffffff' : '#c070ff'); } } tick(dt);
+}
+const shotHole = (s) => { const k = ease((s - 0.4) / 0.6), e = ease((s - 1.3) / 0.4), z = ease((s - 2.55) / 0.4); return { p: V(mix(-0.8, -1.5, k) + e * 0.35 + z * 1.15, mix(1.2, 1.55, k) - e * 0.3 + z * 0.5, mix(3.6, 4.3, k) - e * 1.3 + z * 1.2), t: V(0, mix(1, 1.15, k) - e * 0.2 + z * 0.65, -1.4 + e * 0.7 - z), f: 44, sh: 0.02 * (s > 0.7 && s < 2.75 ? 1 : 0) }; };
+
 Object.assign(SCENES, {
+  speed: { small: true, rack: true, word: 'MAX SPEED!', text: 2.55, end: 4.1, step: stepSpeed, shot: shotSpeed, setup: setupSpeed, label: 'speed', tally: (s) => (s < 2 ? [gear(s), gear(s) ? Math.max(0, 1 - (s - GEAR[gear(s) - 1]) / 0.18) : 0] : null),
+    cues: [...GEAR.map((g, i) => [g, (t) => { noise(t, 0.4, 200 + i * 130, 1, 0.5 + i * 0.12, 'lowpass', 500 + i * 350); tone(t, 120 + i * 70, 0.38, 0.14, 'sawtooth', 200 + i * 120); }]), [1.98, (t) => { noise(t, 0.9, 900, 0.8, 1, 'bandpass', 200); tone(t, 900, 0.7, 0.2, 'sawtooth', 90); }]] },
+  meld: { small: true, rack: true, word: 'MELDED!', text: 2.5, end: 4, step: stepMeld, shot: shotMeld, setup: setupMeld,
+    cues: [[0.45, (t) => { boing(t, 420); boing(t + 0.14, 520); }], [1.05, (t) => tone(t, 200, 0.26, 0.2, 'sawtooth', 900)], [1.31, (t) => { noise(t, 0.5, 400, 0.7, 1); tone(t, 90, 0.5, 0.5, 'sine', 45); [523, 659, 784].forEach((f) => tone(t + 0.05, f, 0.8, 0.1, 'triangle')); }], [2.36, (t) => { plop(t, 500); plop(t + 0.05, 560); }]] },
+  ring: { small: true, rack: true, word: 'MINE!', text: 3.4, end: 5, step: stepRing, shot: shotRing, setup: setupRing,
+    cues: [[0.1, (t) => [880, 1109, 1319].forEach((f, i) => tone(t + i * 0.12, f, 0.9, 0.07, 'sine'))], [0.8, (t) => plop(t, 700)], [1.5, (t) => { noise(t, 0.12, 400, 2, 1); boing(t, 300); }], [1.75, (t) => { tone(t, 110, 1.2, 0.2, 'sawtooth', 116); for (let i = 0; i < 6; i++) tone(t + i * 0.2, 1480 + (i % 2) * 90, 0.3, 0.05, 'sine'); }], [3.1, (t) => tone(t, 1500, 0.8, 0.12, 'sine', 300)], [4, (t) => { for (let i = 0; i < 4; i++) plop(t + i * 0.26, 260); }]] },
+  city: { small: true, word: 'BLESSED!', text: 2.35, end: 3.95, step: stepCity, shot: shotCity, setup: setupCity,
+    cues: [[0.4, (t) => { noise(t, 1.1, 110, 1, 0.9, 'lowpass'); for (let i = 0; i < 9; i++) tone(t + 0.05 + i * 0.085, 330 + i * 60, 0.2, 0.08, 'triangle'); }], [1.65, (t) => [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.1, f, 0.7, 0.1, 'square'))]] },
+  dungeon: { small: true, word: 'TREASURE?', text: 2.4, end: 3.95, step: stepChest, shot: shotChest, setup: setupChest,
+    cues: [[0.88, (t) => { noise(t, 0.12, 500, 2, 1); [523, 659, 784, 1047].forEach((f, i) => tone(t + 0.08 + i * 0.08, f, 0.5, 0.1, 'square')); }], [1.3, (t) => { for (let i = 0; i < 12; i++) noise(t + Math.random() * 0.8, 0.05, 700 + Math.random() * 500, 4, 0.5); }], [2.15, (t) => { tone(t, 330, 0.25, 0.12, 'square', 311); tone(t + 0.25, 262, 0.5, 0.12, 'square', 240); }]] },
+  monarch: { small: true, rack: true, word: 'CROWNED!', text: 2.6, end: 4.05, step: stepMonarch, shot: shotMonarch, setup: setupMonarch,
+    cues: [[0.6, (t) => { tone(t, 1300, 0.5, 0.15, 'triangle'); [392, 523, 659].forEach((f, i) => tone(t + 0.1 + i * 0.1, f, 0.5, 0.1, 'square')); }], [1.45, (t) => { for (let i = 0; i < 5; i++) plop(t + i * 0.2, 420); }], [1.95, (t) => boing(t, 700, 0.2)], [2.5, (t) => tone(t, 500, 0.5, 0.14, 'triangle', 200)]] },
+  hole: { small: true, rack: true, word: 'EVICTED!', text: 2.95, end: 4.4, step: stepHole, shot: shotHole, setup: setupHole,
+    cues: [[0.35, (t) => { noise(t, 2.4, 160, 1, 0.8, 'lowpass', 700); tone(t, 60, 2.4, 0.3, 'sawtooth', 130); }], [1.2, (t) => { for (let i = 0; i < 9; i++) tone(t + i * 0.09, 700 + Math.random() * 300, 0.3, 0.06, 'sine', 200); }], [2.45, (t) => tone(t, 900, 0.32, 0.16, 'sine', 150)], [2.92, (t) => plop(t, 200)]] },
+
   exile: { small: true, word: 'KICKED OUT!', text: 2.3, end: 3.75, step: stepKick, shot: shotKick, setup: setupKick,
     cues: [[0.57, (t) => { noise(t, 0.3, 150, 1, 1, 'lowpass'); tone(t, 80, 0.3, 0.5, 'sine', 40); }], [0.95, (t) => { noise(t, 0.05, 500, 3, 0.6); noise(t + 0.13, 0.05, 500, 3, 0.6); }], [1.53, (t) => { noise(t, 0.15, 700, 1, 1); boing(t, 180, 0.3); tone(t, 600, 0.45, 0.14, 'sine', 1500); }], [1.89, (t) => { noise(t, 0.2, 320, 1, 1); [0.28, 0.56, 0.84].forEach((d, i) => noise(t + d, 0.06, 420, 3, 0.35 - i * 0.1)); }]] },
   destroy: { small: true, word: 'SHATTERED!', text: 2.3, end: 3.8, step: stepShatter, shot: shotShatter, setup: setupShatter,
@@ -332,24 +490,53 @@ const SAY = { exile: 'was exiled', saucer: 'was exiled', destroy: 'was destroyed
 // what a batch of departures is worth showing, or null (dice aside)
 export function pickMoment(batch, still, roll = Math.random) {
   const real = batch.filter((x) => (x.how === 'indestructible') === !!still(x)), gone = real.filter((x) => x.how !== 'indestructible' && !x.walker);
-  if (gone.length >= RARE.wipe) return { kind: 'wipe', items: gone, sub: `${gone.length} creatures ${gone.every((x) => x.how === 'exile') ? 'were exiled' : 'died'}` };
+  if (gone.length >= RARE.wipe) { const ex = gone.filter((x) => x.how === 'exile').length > gone.length / 2; return { kind: ex ? 'hole' : 'wipe', items: gone, sub: `${gone.length} creatures ${ex ? 'were exiled' : 'died'}` }; }
   const big = real.filter((x) => x.commander || x.walker || x.power >= RARE.power);
   if (!big.length) return null;
   const x = big[Math.floor(roll() * big.length)], kind = x.how === 'exile' && roll() < RARE.saucer ? 'saucer' : x.how;
   return SCENES[kind] ? { kind, items: [x], sub: `${x.name} ${SAY[kind]}` } : null;
 }
+// Milestones: once a game for each player, and the harder it is to get there, the better the odds
+export const MILESTONES = {
+  meld: { chance: 1, done: (s, p) => s.players[p].zones.battlefield.some((i) => (s.cards[i] || {}).meldParts), say: (you, n) => `${n} melded two cards into one` }, // two exact cards together, in one of 21 cards' decks
+  speed: { chance: 0.5, done: (s, p) => (s.players[p].speed || 0) >= 4, say: (you, n) => `${n} reached max speed` }, // at least three more of your turns, with an opponent losing life in each
+  ring: { chance: 0.35, done: (s, p) => (s.players[p].ringTimes || 0) >= 4, say: (you, n) => `The Ring has tempted ${you ? 'you' : n} 4 times` },
+  dungeon: { chance: 0.3, done: (s, p) => (s.players[p].dungeonsCompleted || 0) > 0, say: (you, n) => `${n} completed a dungeon` },
+  city: { chance: 0.15, done: (s, p) => !!s.players[p].cityBlessing, say: (you, n) => `${n} ${you ? 'have' : 'has'} the city's blessing` },
+  monarch: { chance: 0.1, done: (s, p) => s.monarch === p, say: (you, n) => `${n} ${you ? 'are' : 'is'} the monarch, for now` },
+};
+// the milestones reached since the last look: [{ kind, pid }]
+export function newMilestones(state, pids) {
+  const had = state.milestones || (state.milestones = {}), out = [];
+  for (const pid of pids) for (const [kind, m] of Object.entries(MILESTONES)) if (!had[kind + pid] && m.done(state, pid)) { had[kind + pid] = true; out.push({ kind, pid }); }
+  return out;
+}
+function playMilestone(state, { kind, pid }) {
+  const you = pid === 'p', cmd = (p) => Object.values(state.cards).find((c) => c.isCommander && c.owner === p), pic = (c) => (c ? img({ def: c.def, face: 0 }) : ''), ci = (c) => ((c && (DB[c.def] || {}).ci) || []).join(''), me = cmd(pid);
+  let out = [pid], arts = [pic(me)], pair = [], colors = ci(me);
+  if (kind === 'monarch' || kind === 'ring') { const foe = seats().filter((p) => p !== pid && !state.players[p].lost); out = [pid, foe[Math.floor(Math.random() * foe.length)] || pid]; arts.push(pic(cmd(out[1]))); pair = ['', ci(cmd(out[1]))]; }
+  if (kind === 'meld') { const c = state.players[pid].zones.battlefield.map((i) => state.cards[i]).find((x) => x && x.meldParts), half = c.meldParts.map((i) => state.cards[i]); arts = [...half.map(pic), pic(c)]; pair = half.map(ci); colors = ci(c); }
+  playKnockout({ out, by: state.active, kind, sub: MILESTONES[kind].say(you, seatNameCap(pid)), art: arts[0], info: { colors, commander: !['meld', 'monarch', 'ring'].includes(kind), arts, pair } });
+}
 const SEEN = 'edhpt:moments', img = (x) => { const d = DB[x.def], f = d && (d.faces[x.face] || d.faces[0]); return (f && f.img) || (d && d.faces[0].img) || ''; };
+let lastState = null;
 export function watchMoments(state) {
   farewell.on = true;
+  // a game that was just loaded or undone: what's already there isn't news
+  const fresh = newMilestones(state, seats()), known = lastState === state; lastState = state;
+  if (known && fresh.length && knockoutSettings().creatures && canPlay() && !state.winner && state.phase === 'play') {
+    const hit = fresh.find((m) => Math.random() < MILESTONES[m.kind].chance);
+    if (hit) { farewell.list.length = 0; return playMilestone(state, hit); }
+  }
   if (!farewell.list.length) return;
   const batch = farewell.list.splice(0);
   if (state.hadMoment || !knockoutSettings().creatures || !canPlay() || state.winner || state.phase !== 'play') return;
   const m = pickMoment(batch, (x) => (state.cards[x.iid] || {}).zone === 'battlefield');
-  if (!m || Math.random() >= (m.kind === 'wipe' ? RARE.wipeChance : RARE.chance)) return;
+  if (!m || Math.random() >= (m.items.length > 1 ? RARE.wipeChance : RARE.chance)) return;
   let seen = []; try { seen = JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { /* private mode */ }
   if (seen.includes(m.kind)) return;
   try { localStorage.setItem(SEEN, JSON.stringify([m.kind, ...seen].slice(0, 2))); } catch (e) { /* private mode */ }
   state.hadMoment = true;
-  const x = m.items[0], arts = m.kind === 'wipe' ? [...new Set(m.items.map(img))].slice(0, 10) : null;
+  const x = m.items[0], arts = m.items.length > 1 ? [...new Set(m.items.map(img))].slice(0, 10) : null;
   playKnockout({ out: [x.ctl], by: state.active, sub: m.sub, kind: m.kind, art: arts ? '' : img(x), info: { colors: x.colors, commander: x.commander, arts } });
 }

@@ -33,3 +33,25 @@ test('only the big ones are worth an animation', async () => {
 test('a big creature shrunk to nothing still counts as big', async () => {
   await go('Craw Wurm', (c) => { S.addCounters(c, '-1/-1', 4); }); assert.equal(F.list[0].how, 'shrink'); assert.equal(F.list[0].power, 6);
 });
+test('a mass exile and a board wipe are different scenes', async () => {
+  const { pickMoment } = await import('../../public/js/moments.js');
+  const many = (n, how) => Array.from({ length: n }, (_, i) => ({ how, iid: how + i, name: 'X', power: 2 })), gone = () => false;
+  assert.equal(pickMoment(many(9, 'exile'), gone).kind, 'hole'); assert.equal(pickMoment(many(9, 'destroy'), gone).kind, 'wipe');
+  assert.equal(pickMoment([...many(7, 'destroy'), ...many(2, 'exile')], gone).kind, 'wipe'); assert.equal(pickMoment(many(7, 'exile'), gone), null);
+});
+test('milestones are noticed when the real cards reach them, once each', async () => {
+  const { newMilestones, MILESTONES } = await import('../../public/js/moments.js');
+  const g = T.fresh({ active: 'p' }) || S.G.s, s = S.G.s, seen = () => newMilestones(s, ['p', 'ai']).map((m) => m.kind + ':' + m.pid).join(); void g;
+  const src = T.put('Craw Wurm', 'p'); assert.equal(seen(), '');
+  for (let i = 0; i < 3; i++) await T.resolve('The Ring tempts you.', src); assert.equal(seen(), '');
+  await T.resolve('The Ring tempts you.', src); assert.equal(seen(), 'ring:p');
+  await T.resolve('The Ring tempts you.', src); assert.equal(seen(), '', 'a fifth time is not news');
+  await T.resolve('You become the monarch.', src); assert.equal(seen(), 'monarch:p');
+  const his = T.put('Craw Wurm', 'ai'); await T.resolve('You become the monarch.', his); assert.equal(seen(), 'monarch:ai');
+  await T.resolve('You become the monarch.', src); assert.equal(seen(), '', 'taking it back is not news');
+  T.put('Wayward Swordtooth', 'p'); for (let i = 0; i < 9; i++) T.put('Forest', 'p'); S.stateBased(); await T.settle(); assert.equal(seen(), 'city:p');
+  T.id('Brisela, Voice of Nightmares'); const gi = T.put('Gisela, the Broken Blade', 'ai'); T.put('Bruna, the Fading Light', 'ai'); await T.resolve(T.TR.triggersOf(gi)[0].text, gi); assert.equal(seen(), 'meld:ai');
+  for (let i = 0; i < 40 && !s.players.p.dungeonsCompleted; i++) { await T.resolve('Venture into the dungeon.', src); await T.settle(); S.stateBased(); } assert.equal(seen(), 'dungeon:p');
+  s.players.p.speed = 3; assert.equal(seen(), ''); s.players.p.speed = 4; assert.equal(seen(), 'speed:p');
+  const odds = ['meld', 'speed', 'ring', 'dungeon', 'city', 'monarch'].map((k) => MILESTONES[k].chance); assert.deepEqual(odds, [...odds].sort((a, b) => b - a));
+});
