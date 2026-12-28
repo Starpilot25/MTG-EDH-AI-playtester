@@ -1773,13 +1773,15 @@ export const playerChooser = {
         <div class="choices modes">${req.modes
           .map((m, k) => `<button class="choice" data-k="${k}"><b>${esc(m.replace(/~/g, req.src ? cardName(req.src).split(',')[0] : 'it'))}</b></button>`)
           .join('')}</div>
+        ${req.note ? `<p class="hint">${esc(req.note)}</p>` : ''}
         ${req.escalate ? `<p class="hint">Escalate: each mode after the first costs ${esc(req.escalate)} more.</p>` : ''}
-        <div class="btns"><button class="primary" id="md-ok"></button><button id="md-cancel">Cancel</button></div>`, { noClose: true });
+        <div class="btns"><button class="primary" id="md-ok"></button><button id="md-cancel"${req.twoOrNone ? ' hidden' : ''}>Cancel</button></div>`, { noClose: true });
       const sync = () => {
         $$('.choice', dlg).forEach((b) => b.classList.toggle('on', chosen.includes(+b.dataset.k)));
         const ok = $('#md-ok', dlg);
-        ok.disabled = chosen.length < (req.min ?? 1) || chosen.length > req.max;
-        ok.textContent = chosen.length ? `Choose ${chosen.length}` : 'Choose';
+        const short = (req.twoOrNone && chosen.length ? 2 : req.min ?? 1) - chosen.length; // how many more it still needs
+        ok.disabled = short > 0 || chosen.length > req.max;
+        ok.textContent = short > 0 ? (chosen.length ? `Choose ${short} more` : `Choose ${short}`) : chosen.length ? `Choose ${chosen.length}` : 'Choose none';
       };
       dlg.addEventListener('click', (e) => {
         const b = e.target.closest('.choice');
@@ -1955,6 +1957,18 @@ T.render = () => {
   renderQueued = true;
   requestAnimationFrame(() => { renderQueued = false; render(); });
 };
+
+// A long chain of triggers leaves the screen no time to draw, and the app looks frozen. Every quarter of a second it gets one frame.
+// Clicks and keys in that instant are ignored: the chain isn't finished.
+let lastBreath = 0, breathing = false;
+T.breathe = async () => {
+  const now = performance.now();
+  if (now - lastBreath > 5000) lastBreath = now; // a new chain
+  if (now - lastBreath < 250) return;
+  breathing = true;
+  try { await new Promise((done) => { const t = setTimeout(done, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); done(); }, 0)); }); } finally { breathing = false; lastBreath = performance.now(); }
+};
+for (const k of ['click', 'dblclick', 'pointerdown', 'keydown', 'contextmenu']) window.addEventListener(k, (e) => { if (breathing) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
 function finishTarget(result) {
   const pt = takePrompt();

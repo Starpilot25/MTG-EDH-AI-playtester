@@ -614,6 +614,7 @@ export function staticMods(c, helpers) {
     if (!key) {
       const twin = cacheTwin(c);
       if (twin && twin.auraBuffs === c.auraBuffs && !anthemSources().some(([, st]) => st.anthems.some((a) => (a.thing && /attacking|block|tapped/.test(a.thing)) || a.f && (a.f.attacking || a.f.blocking || a.f.tapped || a.f.untapped)))) key = twin;
+      if (!key && c.fixed) key = c;
     }
     if (key) {
       const hit = readCache.mods.get(key);

@@ -7,9 +7,9 @@ import {
   isCreature, isType, isLand, oracle, hasKw, power, toughness, canBlock, canAttack, mustAttack, manaAbility, kwNum, cardValue,
   mustBeBlockedNow,
 } from './rules.js';
-import { G, card, cardsIn, opp, casualAI, readCache, cacheTwin, idea } from './state.js';
+import { G, card, cardsIn, opp, casualAI, readCache, cacheTwin, idea, fixedCopy } from './state.js';
 import { opponents, isAI, multiplayer } from './state.js';
-import { minBlockers, maxBlockers, drawnTo, blockCapacity } from './blockrules.js';
+import { minBlockers, maxBlockers, drawnTo, blockCapacity, lures } from './blockrules.js';
 
 // ------------------------------------------------------------ how dangerous is it?
 export function threat(c) {
@@ -113,11 +113,20 @@ export function evasive(c) {
  * mods: {iid: {p, t, indestructible, firstStrike, deathtouch}} temporary changes (pump spells)
  * Returns {aDies, dead:[blocker iids], through: damage to the player, lifelink}
  */
+// what a creature brings to a fight, worked out once per plan
+const bring = (x) => {
+  if (!readCache.on) return { p: power(x), t: toughness(x), kw: {} };
+  const m = readCache.fighters || (readCache.fighters = new WeakMap());
+  let v = m.get(x);
+  if (!v) m.set(x, (v = { p: power(x), t: toughness(x), kw: {} }));
+  return v;
+};
 export function fight(a, blockers, mods = {}) {
-  const md = (x) => mods[x.iid] || {};
-  const P = (x) => Math.max(0, power(x) + (md(x).p || 0));
-  const Tg = (x) => toughness(x) + (md(x).t || 0);
-  const kw = (x, k) => hasKw(x, k) || (k === 'indestructible' && md(x).indestructible) || (k === 'first strike' && md(x).firstStrike) || (k === 'deathtouch' && md(x).deathtouch);
+  const md = (x) => mods[x.iid] || {}, who = new Map();
+  const of = (x) => { let v = who.get(x); if (!v) who.set(x, (v = bring(x))); return v; };
+  const P = (x) => Math.max(0, of(x).p + (md(x).p || 0));
+  const Tg = (x) => of(x).t + (md(x).t || 0);
+  const kw = (x, k) => (of(x).kw[k] ?? (of(x).kw[k] = hasKw(x, k))) || (k === 'indestructible' && md(x).indestructible) || (k === 'first strike' && md(x).firstStrike) || (k === 'deathtouch' && md(x).deathtouch);
   const fs = (x) => kw(x, 'first strike') || kw(x, 'double strike');
   const ds = (x) => kw(x, 'double strike');
   const state = new Map();
@@ -181,11 +190,11 @@ export function planBlocks(defender, attackerIds, opts = {}) {
   const s = G.s;
   const pl = s.players[defender];
   // judge attackers as attacking ("attacking creatures you control have deathtouch", Ohran Frostfang & co.)
-  const atk = attackerIds.map((i) => (typeof i === 'string' ? card(i) : i)).filter(Boolean).map((a) => (a.attacking ? a : { ...a, attacking: true }));
+  const atk = attackerIds.map((i) => (typeof i === 'string' ? card(i) : i)).filter(Boolean).map((a) => (a.attacking ? a : fixedCopy(a, 'attacking', { attacking: true })));
   const targets = (s.combat && s.combat.targets) || opts.targets || {};
   const atMe = (a) => !targets[a.iid] || targets[a.iid] === defender;
   let pool = cardsIn(defender, 'battlefield').filter((c) => isCreature(c) && !c.pacifiedBy);
-  if (opts.untapAll) pool = pool.map((c) => ({ ...c, tapped: false }));
+  if (opts.untapAll) pool = pool.map((c) => fixedCopy(c, 'untapped', { tapped: false }));
   pool = pool.filter((c) => !c.tapped);
   if (opts.exclude) pool = pool.filter((c) => !opts.exclude.includes(c.iid));
   const ok = (b, a) => canBlock(b, a) || (opts.untapAll && canBlock({ ...b, tapped: false }, a));
@@ -203,7 +212,8 @@ export function planBlocks(defender, attackerIds, opts = {}) {
     }
   }
   // Lure and friends: everything that can block that attacker does
-  for (const a of atk) for (const b of pool) {
+  const told = pool.some((b) => b.mustBlockTurn === s.turn);
+  for (const a of atk) if (told || /able to block/.test(oracle(a)) || lures(a)) for (const b of pool) {
     if (!drawnTo(b, a) || !ok(b, a) || (blocks[a.iid] || []).includes(b.iid) || Object.values(blocks).filter((v) => v.includes(b.iid)).length >= blockCapacity(b)) continue;
     blocks[a.iid] = [...(blocks[a.iid] || []), b.iid];
     used.add(b.iid);
@@ -237,11 +247,10 @@ export function planBlocks(defender, attackerIds, opts = {}) {
     const cands = pool.filter((b) => !used.has(b.iid) && ok(b, a)).sort((x, y) => threat(x) - threat(y));
     if (!cands.length) continue;
     const need = minBlockers(a), needTwo = need > 1, one = maxBlockers(a) === 1;
-    const options = [];
+    const options = [], open = dmgCost(a, fight(a, []).through);
     const evalOpt = (bl) => {
       const r = fight(a, bl);
-      const unblocked = fight(a, []);
-      let v = dmgCost(a, unblocked.through) - dmgCost(a, r.through);
+      let v = open - dmgCost(a, r.through);
       if (r.aDies) v += threat(a) + 1;
       for (const d of r.dead) v -= threat(pool.find((b) => b.iid === d)) + 0.5;
       return { bl, v, chump: !r.aDies && r.dead.length === bl.length };
@@ -302,7 +311,7 @@ export function scoreAttack(attacker, ids, def = opp(attacker)) {
   const s = G.s;
   const dpl = s.players[def];
   const me = s.players[attacker];
-  const atk = ids.map(card).filter(Boolean).map((a) => (a.attacking ? a : { ...a, attacking: true }));
+  const atk = ids.map(card).filter(Boolean).map((a) => (a.attacking ? a : fixedCopy(a, 'attacking', { attacking: true })));
   if (!atk.length) return { score: -crackBack(attacker, []) * lifeWeight(me.life) * 0.3, lethal: false };
   const blocks = planBlocks(def, ids, { targets: Object.fromEntries(ids.map((i) => [i, def])) });
   let score = 0;
@@ -340,10 +349,10 @@ export function crackBack(pid, tappedIds) {
   return crackBackFrom(pid, opp(pid), tappedIds);
 }
 function crackBackFrom(pid, foe, tappedIds) {
-  const theirs = cardsIn(foe, 'battlefield').filter((c) => isCreature(c) && !c.pacifiedBy && !hasKw(c, 'defender')).map((c) => ({ ...c, attacking: true }));
+  const theirs = cardsIn(foe, 'battlefield').filter((c) => isCreature(c) && !c.pacifiedBy && !hasKw(c, 'defender')).map((c) => fixedCopy(c, 'attacking', { attacking: true }));
   if (!theirs.length) return 0;
   const home = cardsIn(pid, 'battlefield').filter((c) => isCreature(c) && !tappedIds.includes(c.iid) && !c.pacifiedBy);
-  const blocks = planBlocks(pid, theirs.map((c) => ({ ...c, tapped: false, sick: false })), { exclude: tappedIds, noChump: true, untapAll: true });
+  const blocks = planBlocks(pid, theirs.map((c) => fixedCopy(c, 'swinging', { tapped: false, sick: false })), { exclude: tappedIds, noChump: true, untapAll: true });
   let dmg = 0;
   for (const a of theirs) {
     const bl = (blocks[a.iid] || []).map((i) => home.find((h) => h.iid === i)).filter(Boolean);

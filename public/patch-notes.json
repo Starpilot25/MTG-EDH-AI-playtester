@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.464",
+    "title": "Big boards, less waiting",
+    "notes": [
+      "Much faster with lots of tokens and creatures: the long freezes while the AI thinks are mostly gone.",
+      "Long chains of triggers no longer make the game look frozen.",
+      "Shadrix Silverquill lets you choose two properly, each for a different player. Balor, Vindictive Lich and the Ninja Turtles pairs follow the same rule.",
+      "Balor's damage now works."
+    ]
+  },
+  {
     "version": "1.3.463",
     "title": "Facing dilemmas",
     "notes": [

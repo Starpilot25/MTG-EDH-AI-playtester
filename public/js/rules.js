@@ -825,6 +825,14 @@ export function hasKw(inst, kw) {
       if (v === undefined) per.set(kw, (v = hasKwRaw(inst, kw)));
       return v;
     }
+    if (inst.fixed) {
+      const m = readCache.kw || (readCache.kw = new WeakMap());
+      let per = m.get(inst);
+      if (!per) m.set(inst, (per = new Map()));
+      let v = per.get(kw);
+      if (v === undefined) per.set(kw, (v = hasKwRaw(inst, kw)));
+      return v;
+    }
   }
   return hasKwRaw(inst, kw);
 }
@@ -1165,10 +1173,24 @@ function rawToughness(inst) {
   const st = inst.zone === 'battlefield' ? staticMods(inst, helpers) : { t: 0 };
   return basePT(inst).t + counterPT(inst.counters).t + (inst.ptMod ? inst.ptMod.t : 0) + auraSum(inst, 't') + st.t;
 }
+const fixedPT = (inst, k, fn) => {
+  const m = readCache.pt || (readCache.pt = new WeakMap());
+  let v = m.get(inst);
+  if (!v) m.set(inst, (v = {}));
+  return v[k] ?? (v[k] = fn(inst));
+};
 export function power(inst) {
+  if (inst.fixed && readCache.on) return fixedPT(inst, 'p', powerNow);
+  return powerNow(inst);
+}
+function powerNow(inst) {
   return inst.switchPT && inst.zone === 'battlefield' ? rawToughness(inst) : rawPower(inst);
 }
 export function toughness(inst) {
+  if (inst.fixed && readCache.on) return fixedPT(inst, 't', toughnessNow);
+  return toughnessNow(inst);
+}
+function toughnessNow(inst) {
   return inst.switchPT && inst.zone === 'battlefield' ? rawPower(inst) : rawToughness(inst);
 }
 

@@ -19499,6 +19499,64 @@ export async function pickModes(text, src, ctx) {
 }
 // a modal text whose modes are always chosen, even when its own code asks for them only as it resolves
 export const mustChooseMode = (text) => /(?:^|\n|— )\s*choose (?:one|two|three|four|five|both|one or both|one or more)\b[^•]*•/i.test(String(text || '')) && !/at random|opponent chooses/i.test(String(text).split('•')[0]);
+// "Each mode must target a different player": the modes, then a player for each one, all before anything happens
+async function modesApart(env, modes, two, after) {
+  const canAim = (t) => (/target opponent/i.test(t) ? opponents(env.me) : [...opponents(env.me), env.me]).filter((p) => inGame(p) && !playerHexproof(p, env.me, env.src));
+  const room = new Set(modes.flatMap(canAim)).size, max = Math.min(two ? 2 : modes.length, room);
+  if (!max || (two && max < 2)) return env.did.push('has too few players to target');
+  let plan; // [[mode, player], …]
+  if (isAI(env.me)) {
+    const foes = opponents(env.me).length;
+    let best = -Infinity;
+    const go = (k, used) => {
+      if (used.length && (!two || used.length === 2)) { const v = used.reduce((a, [i, p]) => a + modeAt(env, modes[i], p, foes), 0); if (v > best) { best = v; plan = used; } }
+      if (k >= modes.length || used.length >= max) return;
+      go(k + 1, used);
+      for (const p of canAim(modes[k])) if (!used.some((u) => u[1] === p)) go(k + 1, [...used, [k, p]]);
+    };
+    go(0, []);
+    if (two && best <= 0) plan = [];
+  } else {
+    const picks = await env.choosers[env.me].chooseModes({ prompt: `${cardName(env.src)}: choose ${two ? 'two, or none' : modes.length === 2 && max === 2 ? 'one or both' : max === 1 ? 'one' : 'one or more'}`, modes: modes.map((t) => t.trim()), min: two ? 0 : 1, max, twoOrNone: two, note: 'Each one must target a different player.', src: env.src, aiScore: () => 1 });
+    if (two && picks.length === 1) picks.length = 0;
+    plan = [];
+    for (const k of picks) {
+      const left = canAim(modes[k]).filter((p) => !plan.some((x) => x[1] === p));
+      const t = left.length > 1 ? await env.choosers[env.me].target({ forced: true, prompt: `Choose a player: ${modes[k].trim().replace(/\.$/, '').replace(/~/g, cardName(env.src).split(',')[0])}`, candidates: [], players: left, harm: /opponent/i.test(modes[k]), src: env.src }) : { player: left[0] };
+      if (t && t.player) plan.push([k, t.player]);
+    }
+  }
+  if (!plan || !plan.length) return env.did.push('chooses no modes');
+  env.modesChosen = plan.map((x) => x[0]);
+  await faceDilemma(env, env.me, plan.length);
+  queueEvent({ type: 'abilityTargets', controller: env.me });
+  for (const [k, p] of plan) if (inGame(p)) { env.forcePickPlayer = p; env.forcePickUsed = false; env.it = null; await runText(modes[k], env); }
+  env.forcePickPlayer = undefined; env.forcePickUsed = false;
+  if (after && after.trim()) await runText(after, env);
+}
+// what one of those modes is worth to the AI when it targets this player
+function modeAt(env, t, p, foes) {
+  const hand = cardsIn(p, 'hand').length, bf = cardsIn(p, 'battlefield'), life = G.s.players[p].life;
+  if (/target opponent/i.test(t)) {
+    if (/sacrifices a creature/i.test(t)) { const v = bf.filter(isCreature).map(cardValue); return v.length ? 1 + Math.min(...v) : 0; }
+    if (/sacrifices a nontoken artifact/i.test(t)) { const v = bf.filter((c) => isType(c, 'Artifact') && !c.token).map(cardValue); return v.length ? 1 + Math.min(...v) : 0; }
+    if (/draws three cards, then discards three/i.test(t)) return hand ? 0.8 : 0.1;
+    if (/discards (\w+) cards/i.test(t)) return Math.min(hand, 2) * 1.5;
+    const k = /number of cards in their hand/i.test(t) ? hand : +(t.match(/loses (\d+) life/i) || [])[1] || 0;
+    return k >= life ? 100 : k * 0.5;
+  }
+  const mine = p === env.me, gy = cardsIn(p, 'graveyard'), others = bf.filter((c) => isCreature(c) && c.iid !== env.src.iid);
+  let v = 2.5;
+  if (/draws a card and loses 1 life/i.test(t)) { if (life <= 1) return mine ? -100 : 100; v = 2; }
+  else if (/draws two cards/i.test(t)) v = 4;
+  else if (/two Treasure/i.test(t)) v = 3;
+  else if (/counter on each other creature/i.test(t)) v = others.length;
+  else if (/counter on each creature/i.test(t)) v = bf.filter(isCreature).length;
+  else if (/two \+1\/\+1 counters/i.test(t)) v = bf.some(isCreature) ? 2 : 0;
+  else if (/returns an artifact, instant, or sorcery card/i.test(t)) v = gy.some((c) => /Artifact|Instant|Sorcery/.test(frontTL(c))) ? 3 : 0;
+  else if (/returns a creature or land card/i.test(t)) v = gy.some((c) => /Creature|Land/.test(frontTL(c))) ? 3 : 0;
+  return mine ? v : -v * (foes > 1 ? 0.4 : 0.8); // helping one opponent of three hurts less
+}
 async function runText(text, env) {
   { const cf = env.src && env.src.def && DB[env.src.def] && CARD_FX[DB[env.src.def].faces[0].name]; if (cf) for (const [re, fn] of cf) if (re.test(String(text))) return env.modesOnly ? undefined : fn(env, String(text)); }
   if (env.modesOnly && ((env.src && env.src.def && DB[env.src.def] && WHOLE[DB[env.src.def].faces[0].name]) || /^haunt /i.test(String(text).trim()))) return;
@@ -19535,6 +19593,7 @@ async function runText(text, env) {
   if (/(^|\n|\. )Choose up to zero —/i.test(text)) { env.did.push('chooses no modes'); return; }
   // Zuko, Conflicted: "choose one that hasn't been chosen and you lose 2 life —"
   text = text.replace(/Choose one that hasn't been chosen and you lose (\w+) life ?—/i, "You lose $1 life. Choose one that hasn't been chosen —");
+  const apart = /(?:^|\n)(?:you may )?choose (one or both|one or more|two)\. Each mode must target a different player\./i.exec(text); // Shadrix Silverquill, Balor, Vindictive Lich, the TMNT pairs
   text = text.replace(/(^|\n)choose one or both\. Each mode must target a different player\.\s*/i, '$1Choose one or both —\n'); // Splinter & Leo
   // Shadrix Silverquill: "you may choose two. Each mode must target a different player."
   text = text.replace(/(^|\n)(?:you may )?choose two\. Each mode must target a different player\.\s*/i, '$1Choose up to two —\n');
@@ -19645,6 +19704,7 @@ async function runText(text, env) {
     const atRandom = / at random/i.test(mm[0].slice(mm[1].length, mm[0].length - mm[3].length - mm[4].length)) && !(/If you discarded a card this turn, you choose one instead/i.test(mm[0]) && (G.s.ts[env.me].discarded || []).length);
     if (env.modesOnly && atRandom) return;
     if (!env.modes && !modes.some((t) => modeLegal(t, env))) { env.did.push('has no mode with a legal target'); if (env.modesOnly) env.noMode = true; else if (mm[4].trim()) await runText(mm[4], env); return; }
+    if (apart && !env.modes) return modesApart(env, modes, /two/i.test(apart[1]), mm[4]);
     const picks = env.modes || (atRandom ? [Math.floor(Math.random() * modes.length)] : null) || (await env.choosers[env.me].chooseModes({
       prompt: `${cardName(env.src)}: choose ${want}`, modes: modes.map((t) => t.replace(/\s+$/, '')), min, max: Math.min(max, modes.length), src: env.src,
       escalate: kwCostText(env.src, 'Escalate'), spree: /Spree/i.test(oracle(env.src)),
@@ -29821,6 +29881,17 @@ on(/^if its controller has more than four cards in hand, they exile cards from t
 }, { first: true });
 on(/^(?:you may )?have (it|~) deal damage to (target [^.]+?) equal to (the number of [^.]+)$/, async (m, env) => runSentence(`~ deals X damage to ${m[2]}, where x is ${m[3]}`, env), { first: true });
 on(/^~ deals damage to (target [^.]+?) equal to (twice )?(the number of [^.]+)$/, async (m, env) => {
+  // "… equal to the number of cards in their hand": the player first, then the count (Balor)
+  if (/^target (?:player|opponent)$/.test(m[1]) && /\b(?:their|they|that player)\b/.test(m[3])) {
+    const [p] = await playerTarget(env, m[1]);
+    if (!p) return;
+    env.thatPlayer = p;
+    const of = m[3].match(/^the number of cards in (?:their|that player's) (hand|graveyard|library)$/), q = m[3].replace(/^the number of /, '');
+    const k0 = of ? cardsIn(p, of[1]).length : countPhrase(p, q.replace(/\b(?:that player controls|they control)\b/, 'you control').replace(/\b(?:that player owns|they own)\b/, 'you own').replace(/\b(?:that player's|their)\b/, 'your'), helpers, env.src && env.src.iid) || 0;
+    const k = k0 * (m[2] ? 2 : 1);
+    if (!k) return env.did.push('deals no damage');
+    return runSentence(`~ deals ${k} damage to ${m[1]}`, { ...env, forcePickPlayer: p, forcePickUsed: false });
+  }
   const k = (countPhrase(env.me, m[3].replace(/^the number of /, ''), helpers, env.src && env.src.iid) || 0) * (m[2] ? 2 : 1);
   if (!k) return env.did.push('deals no damage');
   await runSentence(`~ deals ${k} damage to ${m[1]}`, env);

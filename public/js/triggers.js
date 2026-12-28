@@ -4032,6 +4032,7 @@ export async function settle() {
           // the targets announced for the AI's trigger are used up
           if (isAI(controller) && T.choosers && T.choosers[controller] && T.choosers[controller].plan) T.choosers[controller].plan = null;
         }
+        if (T.breathe) await T.breathe();
         if (G.s !== s0) return;
       }
       G.s.trigQueue = [];
@@ -4241,7 +4242,7 @@ async function resolveTriggerRaw(hit, controller, ev) {
   if (trig.optional) {
     text = text.replace(/^you may /i, '');
     // the AI takes optional triggers unless they cost it something
-    const yes = isAI(controller) && badTrade(text, src, controller) ? false : isAI(controller) ? /^pay that much life\. if you do, draw that many cards/i.test(text) /* Niv-Mizzet, Ghost Counsel: the effect decides */ || /^sacrifice one of them\. If you do, reveal cards/i.test(text) /* Descendants' Fury */ || /^sacrifice up to (?:one|two|three) [A-Za-z]+\. When you sacrifice/i.test(text) /* Ravenous Rotbelly: the handler decides */ || /^draw cards equal to the number of opponents dealt damage this way/i.test(text) /* Hordewing Skaab: looting */ || /^discard (?:any number of|one or more) land cards\./i.test(text) /* Nantuko Cultivator, Loamcrafter Faun: the handler decides */ || /^remove a counter from a creature or planeswalker you control\. If you do, draw/i.test(text) /* Sanctuary Warden */ || /^sacrifice an artifact, creature, enchantment, land, or planeswalker\. If you do, each opponent/i.test(text) /* Braids */ || (/^pay life equal to its mana value\. If you do, put it onto the battlefield/i.test(text) && G.s.players[controller].life >= 20) /* Lorcan */ || /^pay (?:\{[^}]+\})+\. (?:If|When) you do, (?!sacrifice|discard|exile [^.]*you control)/i.test(text) || /^pay any amount of \{[WUBRGC]\}\. (?:If|When) you do, /i.test(text) || /^pay (?:\{[^}]+\})+ (?:any number of|up to \w+) times\./i.test(text) /* the Adversaries */ || knownEffect(text) || !/sacrifice|discard|(?:^|\byou )lose \d+ life|\bpay\b|exile [^.]*you control|return [^.]*you control to/i.test(text) : await T.confirm(cardName(src), `${trig.raw.replace(/~/g, cardName(src))}${ctx.thatMuch && /\bthat (?:much|many)\b/i.test(text) ? `\n\n(That's ${ctx.thatMuch}: ${text.replace(/\bthat much\b|\bthat many\b/gi, String(ctx.thatMuch)).replace(/^./, (x) => x.toUpperCase())})` : ''}\n\nDo it?`);
+    const yes = /^choose two\. Each mode must target a different player/i.test(text) ? true /* Shadrix Silverquill: picking the modes asks this */ : isAI(controller) && badTrade(text, src, controller) ? false : isAI(controller) ? /^pay that much life\. if you do, draw that many cards/i.test(text) /* Niv-Mizzet, Ghost Counsel: the effect decides */ || /^sacrifice one of them\. If you do, reveal cards/i.test(text) /* Descendants' Fury */ || /^sacrifice up to (?:one|two|three) [A-Za-z]+\. When you sacrifice/i.test(text) /* Ravenous Rotbelly: the handler decides */ || /^draw cards equal to the number of opponents dealt damage this way/i.test(text) /* Hordewing Skaab: looting */ || /^discard (?:any number of|one or more) land cards\./i.test(text) /* Nantuko Cultivator, Loamcrafter Faun: the handler decides */ || /^remove a counter from a creature or planeswalker you control\. If you do, draw/i.test(text) /* Sanctuary Warden */ || /^sacrifice an artifact, creature, enchantment, land, or planeswalker\. If you do, each opponent/i.test(text) /* Braids */ || (/^pay life equal to its mana value\. If you do, put it onto the battlefield/i.test(text) && G.s.players[controller].life >= 20) /* Lorcan */ || /^pay (?:\{[^}]+\})+\. (?:If|When) you do, (?!sacrifice|discard|exile [^.]*you control)/i.test(text) || /^pay any amount of \{[WUBRGC]\}\. (?:If|When) you do, /i.test(text) || /^pay (?:\{[^}]+\})+ (?:any number of|up to \w+) times\./i.test(text) /* the Adversaries */ || knownEffect(text) || !/sacrifice|discard|(?:^|\byou )lose \d+ life|\bpay\b|exile [^.]*you control|return [^.]*you control to/i.test(text) : await T.confirm(cardName(src), `${trig.raw.replace(/~/g, cardName(src))}${ctx.thatMuch && /\bthat (?:much|many)\b/i.test(text) ? `\n\n(That's ${ctx.thatMuch}: ${text.replace(/\bthat much\b|\bthat many\b/gi, String(ctx.thatMuch)).replace(/^./, (x) => x.toUpperCase())})` : ''}\n\nDo it?`);
     if (!yes) return;
     ctx.lastMay = true; // "you may discard a card. If you do, draw two cards."
   }
@@ -4254,8 +4255,7 @@ async function resolveTriggerRaw(hit, controller, ev) {
   if (did.length) log(controller, `${named} ${trig.event === 'chapter' ? 'chapter' : 'triggers'}${G.s.trigBatch > 1 ? ` ×${G.s.trigBatch}` : ''}: ${did.join('; ')}.`);
   else if (!trig.kw && !did.skipped && (did.handled || knownEffect(text))) log(controller, `${nameTag(src)} triggers, but it does nothing${/\btarget\b/i.test(text) ? ' (no legal targets)' : ''}.`);
   else if (!trig.kw && !did.skipped) log(controller, `${nameTag(src)} triggers: <i>${esc(text.slice(0, 140))}</i> — apply it by hand.`);
-  stateBased();
-  T.render();
+  T.render(); // (resolveEffects has just checked the state)
 }
 
 export { isCreature, isLand, isType, oracle, face, spellText, payCost };

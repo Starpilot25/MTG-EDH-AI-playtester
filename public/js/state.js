@@ -1456,6 +1456,16 @@ export function cacheTwin(inst) {
     && o.extraText === inst.extraText && o.unlocked === inst.unlocked && o.chosenType === inst.chosenType && o.chosenMode === inst.chosenMode && o.def === inst.def && o.lostAbilities === inst.lostAbilities) return o;
   return null;
 }
+// The AI plans with copies ("what if it were attacking?"). While one plan is being made the same copy is handed out each time, so what was
+// worked out about it (keywords, bonuses, power) can be kept. Never change a copy made here.
+export function fixedCopy(c, tag, extra) {
+  if (!readCache.on) return { ...c, ...extra };
+  const m = readCache.copies || (readCache.copies = new Map()), k = `${c.iid}|${tag}`, was = m.get(k);
+  if (was && was.of === c) return was.copy;
+  const copy = { ...c, ...extra, fixed: true };
+  m.set(k, { of: c, copy });
+  return copy;
+}
 // The arena (tests/games/arena.mjs) plays the AI against itself with some ideas switched on or off for one seat.
 // In the app: the "AI thinking" setting. Normal has the quick ideas; Smarter adds the ones that take time.
 const READY = ['fetch', 'abilities', 'gear', 'firebreath', 'finisher', 'costs', 'politics'];
@@ -1486,6 +1496,9 @@ export function withReadCache(fn) {
   readCache.layerFx = null;
   readCache.manaGrants = null;
   readCache.attached = null;
+  readCache.copies = null;
+  readCache.pt = null;
+  readCache.fighters = null;
   try {
     return fn();
   } finally {
@@ -1822,6 +1835,11 @@ function playerCounterGuard(s) {
     pl.ctrSeen = { poison: pl.poison || 0, ...(pl.counters || {}) };
   }
 }
+// does this card's printed text have it anywhere? (looked up once per card)
+function defSays(d, key, re) {
+  const t = d._says && d._says.o === d.faces ? d._says : (d._says = { o: d.faces });
+  return t[key] ?? (t[key] = (d.faces || []).some((f) => re.test(f.oracle || '')));
+}
 export function stateBased() {
   if (G.s && G.s.delayNow) G.s.delayNow = false;
   const s = G.s;
@@ -1834,7 +1852,7 @@ export function stateBased() {
   // Volrath's Shapeshifter: "As long as the top card of your graveyard is a creature card, this creature has the full text of that card and has the text "{2}: Discard a card.""
   if (s.players) for (const p of seats()) for (const c of cardsIn(p, 'battlefield')) {
     const own = c.shifter || c.def;
-    if (c.faceDown || !DB[own] || !/has the full text of that card and has the text/.test((DB[own].faces[0] || {}).oracle || '')) continue;
+    if (c.faceDown || !DB[own] || !defSays(DB[own], 'shifter', /has the full text of that card and has the text/)) continue;
     const g = s.players[c.controller].zones.graveyard, top = s.cards[g[g.length - 1]], want = top && !top.token && /\bCreature\b/.test((DB[top.def].faces[0] || {}).typeLine || '') ? top.def : own;
     if (c.def === want) continue;
     c.shifter = own; c.origDef = own; c.origFace = 0; c.def = want; c.face = 0; c.extraText = want === own ? '' : '{2}: Discard a card.'; s.bfv = (s.bfv || 0) + 1;
@@ -1886,7 +1904,7 @@ export function stateBased() {
   for (const c of Object.values(s.cards)) {
     if (c.zone !== 'battlefield' || c.phasedOut || c.asPending) continue;
     const d = DB[c.def];
-    if (!d || !/When you control no /.test((d.faces || []).map((f) => f.oracle || '').join('\n'))) continue;
+    if (!d || !defSays(d, 'controlNo', /When you control no /)) continue;
     if (abilitiesGone(c)) continue;
     const m = oracle(c).match(/(?:^|\n)When you control no ([^,]+), sacrifice (?:~|this [a-z]+|[A-Z][^.]*)\./);
     if (!m) continue;
@@ -1936,7 +1954,7 @@ export function stateBased() {
     // auras fall off when what they enchant leaves; equipment just unattaches
     for (const a of Object.values(s.cards)) {
       // an Aura that never found anything to enchant (it gets until the turn is over: one that's just entering is still being attached)
-      if (a.zone === 'battlefield' && !a.attachedTo && !a.enchantedPlayer && !a.attachedPlayer && !a.phasedOut && !a.faceDown && /\bAura\b/.test(typeLine(a)) && !/Creature/.test(typeLine(a))) {
+      if (a.zone === 'battlefield' && !a.attachedTo && !a.enchantedPlayer && !a.attachedPlayer && !a.phasedOut && !a.faceDown && (a.layerFx || /\bAura\b/.test(DB[a.def].typeLine || '')) && /\bAura\b/.test(typeLine(a)) && !/Creature/.test(typeLine(a))) {
         if (a.looseTurn === undefined) a.looseTurn = s.turn;
         else if (a.looseTurn !== s.turn) { delete a.looseTurn; log(a.controller, `${nameTag(a)} goes to the graveyard (nothing to enchant).`); move(a.iid, 'graveyard'); changed = true; continue; }
       } else if (a.looseTurn !== undefined) delete a.looseTurn;
@@ -1991,7 +2009,7 @@ export function stateBased() {
     }
     legendRule();
     const died = [];
-    for (const pid of seats()) {
+    withReadCache(() => { for (const pid of seats()) {
       for (const c of cardsIn(pid, 'battlefield')) {
         // a clone that was just put onto the battlefield by an effect hasn't chosen what to copy yet (that happens as its
         // enters event is handled): it isn't a 0/0 Clone in the meantime (Temporal Tribulation returning Colossal Clone Master)
@@ -2002,7 +2020,7 @@ export function stateBased() {
           && !s.players[c.controller].zones.battlefield.some((i) => s.cards[i] && !s.cards[i].phasedOut && /Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty/i.test(oracle(s.cards[i])))) died.push({ c, zero: true, pw: true });
         else if (isType(c, 'Battle') && (c.counters.defense || 0) <= 0 && c.counters.defense !== undefined) died.push({ c, battle: true });
       }
-    }
+    } });
     for (const { c, zero, pw, battle } of died) {
       if (!card(c.iid) || c.zone !== 'battlefield') continue;
       const name = nameTag(c);

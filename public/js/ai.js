@@ -8,7 +8,7 @@ import {
 } from './rules.js';
 import {
   G, card, cardsIn, zoneOf, move, log, nameTag, libTop, opp, cardName, checkLoss, discard as discardCard, restoreInPlace, eventQueue, entersTapped,
- toBattlefield, casualAI, withReadCache, handControl, idea, freshRead } from './state.js';
+ toBattlefield, casualAI, withReadCache, readCache, handControl, idea, freshRead } from './state.js';
 import {
   spellFilterOk, hostileAura, analyze, etbText, spellText, costOf, legalTargets, activatedAbilities, usedUp, aiHelpers, knownEffect, zoneAbilities, understood, matchesFilter,
   Cancelled, _wardCost, _wardPayableNow, activationConds, activationTiming, evalCond,
@@ -93,7 +93,7 @@ export function focusOf(pid) {
   if (focusing.has(pid)) return nextSeat(pid);
   focusing.add(pid);
   try {
-    const scored = opps.map((o) => [o, threatOf(pid, o)]);
+    const scored = withReadCache(() => opps.map((o) => [o, threatOf(pid, o)]));
     return (cache.of[pid] = scored.sort((a, b) => b[1] - a[1])[0][0]);
   } finally {
     focusing.delete(pid);
@@ -248,7 +248,15 @@ function removalWorthRaw(t) {
   return w - 3; // it comes back, but by now recasting it costs them a turn
 }
 
+// How strong a player's board is. Asked for every creature the AI weighs up, so it's worked out once while nothing changes: the note
+// is only good for this board and this uninterrupted run of code.
+let levels = null;
 function threatLevel(pid) {
+  const s = G.s, v = s.bfv || 0;
+  if (!levels || levels.s !== s || levels.v !== v || levels.reading !== readCache.on) { levels = { s, v, reading: readCache.on, of: {} }; queueMicrotask(() => { levels = null; }); }
+  return levels.of[pid] ?? (levels.of[pid] = threatLevelNow(pid));
+}
+function threatLevelNow(pid) {
   return cardsIn(pid, 'battlefield').filter((c) => !isLand(c)).reduce((a, c) => a + threat(c), 0);
 }
 
@@ -446,7 +454,7 @@ const seatChooserCache = {};
 export function chooserFor(seat) {
   if (!seatChooserCache[seat]) {
     const ch = { budget: 0, prefer: null, plan: null, seat };
-    for (const k of Object.keys(chooserImpl)) if (typeof chooserImpl[k] === 'function') ch[k] = (...a) => asSeat(seat, () => chooserImpl[k].apply(ch, a));
+    for (const k of Object.keys(chooserImpl)) if (typeof chooserImpl[k] === 'function') ch[k] = /^(?:target|pickCards|choose|chooseModes)$/.test(k) ? (...a) => asSeat(seat, () => withReadCache(() => chooserImpl[k].apply(ch, a))) : (...a) => asSeat(seat, () => chooserImpl[k].apply(ch, a));
     seatChooserCache[seat] = ch;
   }
   return seatChooserCache[seat];
@@ -485,6 +493,11 @@ export async function aiMaybeCounter(spell, h) {
   return false;
 }
 async function maybeCounterOne(spell, h, caster) {
+  const ways = withReadCache(() => counterPlan(spell, caster));
+  for (const w of ways) if (await tryCounter(w, spell, caster, h)) return true;
+  return false;
+}
+function counterPlan(spell, caster) {
   const d = DB[spell.def];
   const text = (isPermanentCard(d) ? etbText(spell) : spellText(spell)).toLowerCase();
   const a = analyze(text);
@@ -501,10 +514,8 @@ async function maybeCounterOne(spell, h, caster) {
   // save a hard counter for something that matters if the player still has cards
   let bar = zoneOf(caster, 'hand').length >= 3 && G.s.turn > 6 ? 6 : 4;
   if (casualAI()) bar += 4; // casual: let most spells resolve
-  if (worth < bar) return false;
-  const ways = counterWays(spell, caster, worth >= bar + 2);
-  for (const w of ways) if (await tryCounter(w, spell, caster, h)) return true;
-  return false;
+  if (worth < bar) return [];
+  return counterWays(spell, caster, worth >= bar + 2);
 }
 // Every way this seat has to counter that spell: instants in hand (their real cost, or a free one), creatures with flash that
 // counter as they enter (Mystic Snake), and abilities of permanents (Cursecatcher). `dear`: worth giving up cards for.
@@ -1805,7 +1816,7 @@ export async function aiInstantWindow(h, kind) {
   const s0 = G.s;
   if (!s0 || s0.winner || s0.phase !== 'play') return;
   for (let guard = 0; guard < 4 && G.s === s0 && !s0.winner; guard++) {
-    const play = chooseInstant(kind);
+    const play = withReadCache(() => chooseInstant(kind)); // nothing changes while it thinks: rate each permanent once
     if (!play) break;
     CH().prefer = play.target || null;
     try {
