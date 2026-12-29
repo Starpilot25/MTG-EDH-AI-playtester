@@ -1,4 +1,5 @@
 // Setup screen, game start, mulligans.
+import { picSrc } from './cardpics.js';
 import { setVersion } from './tabletools.js';
 import {
   DB, parseDecklist, importFromUrl, resolveDeck, legendaryCandidates, secondCandidates, canPair, wantsPair, SAMPLE_DECKS, PRECON_DECKS,
@@ -36,10 +37,11 @@ const store = {
   },
 };
 
-const cardImg = (d) =>
-  d.faces[0].img
-    ? `<img src="${d.faces[0].img}" alt="${esc(d.name)}">`
-    : `<div class="img-missing">${esc(d.name)}</div>`;
+// a card in the opening hand: its picture, or its text when the picture isn't there (yet)
+const cardImg = (d) => {
+  const f = d.faces[0], src = picSrc(f.img) || f.img; // (one that's still being asked for joins the queue, and appears when it works)
+  return `${src ? `<img src="${src}" alt="${esc(f.name || d.name)}" onerror="cardImgError(this)">` : ''}<div class="mc-text${src ? '' : ' on'}"><b>${esc(f.name || d.name)}</b><span>${esc(f.manaCost || '')}</span><i>${esc(f.typeLine || d.typeLine || '')}</i><p>${esc(f.oracle || '')}</p></div>`;
+};
 
 const slots = { p: { deck: null, mode: 'paste' }, ai: { deck: null, mode: 'sample' }, ai2: { deck: null, mode: 'sample' }, ai3: { deck: null, mode: 'sample' } };
 // How many AI opponents (1 = 1v1, 2–3 = a pod). The extra AI slots are copies of the AI slot.

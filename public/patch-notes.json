@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.465",
+    "title": "Missing pictures",
+    "notes": [
+      "If a card's picture doesn't load, the app now keeps trying and shows it as soon as it arrives.",
+      "Your opening hand shows the card's text while a picture is missing, instead of a broken icon."
+    ]
+  },
+  {
     "version": "1.3.464",
     "title": "Big boards, less waiting",
     "notes": [

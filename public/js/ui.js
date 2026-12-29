@@ -6,22 +6,8 @@ import { applyTheme, themeDoc, decorate } from './theme.js';
 import { watchKnockouts, knockoutDone } from './knockout.js';
 import { watchMoments } from './moments.js';
 import { blockCapacity, minBlockers, maxBlockers } from './blockrules.js';
-import { DB, searchTokens, imageHooks, forgetCachedCard } from './data.js';
-// A card picture that doesn't load (the saved address went stale, e.g. Scryfall replaced the scan): try once more through
-// Scryfall's by-name image link, and forget the saved card so the next deck load picks up the current picture.
-window.cardImgError = (img) => {
-  const name = img.getAttribute('alt') || '';
-  if (!img.dataset.retried && name && name !== 'Face-down') {
-    img.dataset.retried = '1';
-    img.removeAttribute('srcset');
-    const big = /\/large\//.test(img.getAttribute('src') || '');
-    img.src = `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name.split(' // ')[0])}&format=image&version=${big ? 'large' : 'normal'}`;
-    try { forgetCachedCard(name); } catch (e) { /* storage blocked */ }
-    return;
-  }
-  if (img.parentNode) img.parentNode.classList.add('noimg');
-  img.remove();
-};
+import { DB, searchTokens, imageHooks } from './data.js';
+import { picSrc, picFailed } from './cardpics.js';
 import {
   hasSubtype, isLand, isCreature, isType, power, toughness, basePT, oracle, isPermanentCard, canBlock, canAttack, mustAttack, hasKw, face, payCostKeep, keywordChanges, abilitiesGone, tapSick,
 } from './rules.js';
@@ -136,7 +122,7 @@ function cardHTML(c, opts = {}) {
   if (hiddenFromMe(c)) c = { ...c, faceDown: true };
   const d = DB[c.def];
   const f = d.faces[c.face || 0];
-  const src = imgOf(c);
+  const src = picSrc(imgOf(c));
   const cls = ['card'];
   if (c.tapped) cls.push('tapped');
   if (c.faceDown) cls.push('facedown');
@@ -1465,7 +1451,7 @@ function renderPreview() {
   }
   const fi = c ? c.face || 0 : previewFace;
   const f = d.faces[fi] || d.faces[0];
-  const src = f.imgLarge || f.img;
+  const src = picSrc(f.imgLarge || f.img) || picSrc(f.img);
   const extras = [];
   if (c && c.zone === 'battlefield' && isCreature(c)) {
     extras.push(`<span>P/T <b>${power(c)}/${toughness(c)}</b>${c.damage ? ` · ${c.damage} damage` : ''}</span>`);
@@ -3673,8 +3659,8 @@ function mullZoom(e, show) {
   const c = card(el.dataset.iid);
   if (!c || hiddenFromMe(c)) return;
   const f = DB[c.def].faces[c.face || 0] || DB[c.def].faces[0];
-  const src = f.imgLarge || f.img;
-  if (!src) return;
+  const src = picSrc(f.imgLarge || f.img) || picSrc(f.img);
+  if (!src) { if (z) z.hidden = true; return; }
   if (!z) { z = doc.createElement('div'); z.id = 'mull-zoom'; doc.body.appendChild(z); }
   if (z.dataset.iid !== c.iid) { z.innerHTML = `<img src="${src}" alt="${esc(f.name)}" onerror="cardImgError(this)">`; z.dataset.iid = c.iid; }
   z.hidden = false;
@@ -3729,6 +3715,7 @@ function openBoardWindow(key, title) {
     <link rel="stylesheet" href="${location.origin}/css/style.css"></head>
     <body class="popout-body"><div class="board popout-board"></div><div id="menu" class="pop" hidden></div></body></html>`);
   doc.close();
+  w.cardImgError = picFailed;
   themeDoc(doc);
   return { w, doc, holder: doc.querySelector('.popout-board') };
 }

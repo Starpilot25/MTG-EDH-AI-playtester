@@ -54,6 +54,7 @@ npm run ship "Title" "note 1" "note 2"                 # version bump, patch not
 - `knockout.js`: the 3D bowling scene when a player loses (one time in four: `KNOCKOUT_CHANCE`; colours per look in `LOOKS`; needs `vendor/three.module.min.js`, loaded the first time it plays). The AI waits for it through `hooks.wait`. A new look needs an entry there, in `theme.js` and in both Look menus.
 - `moments.js`: the rare animations for big creatures, commanders, planeswalkers and board wipes. `RARE` sets how often; `farewell` in `state.js` notes how each one left. Keep them rare: at most one a game. `MILESTONES` there (max speed, meld, the Ring, a dungeon, the city's blessing, the monarch) play once a game per player at most, with better odds the harder they are to reach.
 - `ui.js`, `main.js`, `builder.js`, `library.js`: screens. `data.js`: cards and precons.
+- `cardpics.js`: card pictures that don't load. Draw a card's picture with `picSrc(address)` and `onerror="window.cardImgError(this)"`, with its text underneath: a failed picture is asked for once per address however often the board is drawn, and appears when it works.
 - `tests/lib.mjs`: test helpers (`fresh`, `put`, `resolve`, `card`, `settle`). Copy a recent file in `tests/cards/` as a starting point.
 
 ## Fixing a reported card

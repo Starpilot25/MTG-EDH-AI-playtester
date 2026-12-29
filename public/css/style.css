@@ -614,6 +614,9 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 #mull-zoom img { width: 100%; display: block; border-radius: 14px; box-shadow: 0 18px 50px rgb(0 0 0 / 0.7); }
 .mull-card { width: 124px; padding: 0; border: 0; background: none; border-radius: 6px; position: relative; }
 .mull-card img { width: 100%; border-radius: 6px; display: block; }
+.mc-text { display: none; text-align: left; }
+.mull-card.noimg .mc-text, .mc-text.on { display: flex; flex-direction: column; gap: 4px; width: 100%; aspect-ratio: 488 / 680; overflow: hidden; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #485a52; background: linear-gradient(160deg, #2e3a34, #1d2622); color: #ece6d4; font-size: 10.5px; line-height: 1.25; }
+.mc-text b { font-size: 12.5px; } .mc-text span { color: #d9b45c; } .mc-text i { color: #a9b5ab; font-style: normal; } .mc-text p { margin: 0; white-space: pre-line; }
 .mull-hand.pick .mull-card.on { outline: 3px solid var(--brass); outline-offset: 2px; }
 .mull-hand.pick .mull-card.on::after {
   content: 'Bottom'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
